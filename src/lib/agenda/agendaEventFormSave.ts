@@ -351,14 +351,14 @@ async function saveTrialLessonAgendaEventForm(
 		if (deviationError) throw deviationError;
 	}
 
-	const sync = await syncTrialLessonScheduleFromSlot({
+	const syncError = await syncTrialLessonScheduleFromSlot({
 		sourceType: event.source_type,
 		sourceId: event.source_id,
 		scheduledDate: actualDate,
 		scheduledStartTime: actualStartTime,
 		endTime: actualEndTime,
 	});
-	if (!sync.ok) throw new Error(sync.message);
+	if (syncError) throw new Error(syncError);
 
 	await syncParticipants(event.id, input.participantIds);
 }

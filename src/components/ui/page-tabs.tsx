@@ -1,11 +1,4 @@
-import {
-	type ComponentPropsWithoutRef,
-	createContext,
-	type ReactNode,
-	useContext,
-	useEffect,
-	useRef,
-} from 'react';
+import { type ComponentPropsWithoutRef, createContext, type ReactNode, useContext, useEffect, useRef } from 'react';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { type PageContentWidth, wrapPageContentWidth } from '@/lib/layout/pageContentWidthHelpers';
 import { cn } from '@/lib/utils';
@@ -50,9 +43,9 @@ export function PageTabs<T extends string>({
 	width = 'full',
 	keepAlive = false,
 }: PageTabsProps<T>) {
-	// Kept-alive panels were `display:none`; nudge layout-sensitive children (e.g. RBC) after show.
+	// Kept-alive inactive panels use `display:none`; nudge layout-sensitive children (e.g. RBC) after show.
 	useEffect(() => {
-		if (!keepAlive) return;
+		if (!keepAlive || value == null) return;
 		const frame = requestAnimationFrame(() => window.dispatchEvent(new Event('resize')));
 		return () => cancelAnimationFrame(frame);
 	}, [keepAlive, value]);

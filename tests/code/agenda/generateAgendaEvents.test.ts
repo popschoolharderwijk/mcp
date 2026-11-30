@@ -237,6 +237,48 @@ describe('generateAgendaEvents', () => {
 		expect(events[0]?.resource.originalDate).toBe('2025-02-17');
 		expect(events[0]?.resource.deviationId).toBe('dev-1');
 	});
+
+	it('keeps a cancelled non-recurring event on the original slot without time-change flag', () => {
+		const rangeStart = new Date('2025-02-01T00:00:00');
+		const rangeEnd = new Date('2025-02-28T23:59:59');
+		const deviation: AgendaEventDeviationRow = {
+			id: 'dev-cancel',
+			event_id: 'event-1',
+			original_date: '2025-02-17',
+			original_start_time: '14:00:00',
+			actual_date: '2025-02-19',
+			actual_start_time: '16:00:00',
+			spans_future_occurrences: false,
+			spans_end_date: null,
+			is_cancelled: true,
+			needs_reschedule: true,
+			cancellation_type: 'teacher',
+			cancelled_participant_ids: null,
+			title: null,
+			description: null,
+			color: null,
+			participant_ids: null,
+			reason: null,
+			created_at: '2025-01-01T00:00:00Z',
+			created_by: null,
+			updated_at: '2025-01-01T00:00:00Z',
+			updated_by: null,
+		};
+		const events = generateAgendaEvents(
+			[mockAgendaEvent({ recurring: false, recurring_frequency: null })],
+			rangeStart,
+			rangeEnd,
+			new Map([['event-1', new Map([['2025-02-17', deviation]])]]),
+		);
+
+		expect(events).toHaveLength(1);
+		expect(formatDateToDb(events[0]?.start as Date)).toBe('2025-02-17');
+		expect(events[0]?.resource.isCancelled).toBe(true);
+		expect(events[0]?.resource.isDeviation).toBe(false);
+		expect(events[0]?.resource.hasTimeOrDateChange).toBe(false);
+		expect(events[0]?.resource.cancellationType).toBe('teacher');
+		expect(events[0]?.resource.needsReschedule).toBe(true);
+	});
 });
 
 describe('formatAgendaEventSaveError', () => {

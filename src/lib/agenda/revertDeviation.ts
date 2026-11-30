@@ -27,14 +27,14 @@ export async function revertDeviation(params: RevertDeviationParams): Promise<Re
 	if (error) return { ok: false, message: 'Fout bij terugzetten' };
 
 	if (agendaEvent) {
-		const sync = await syncTrialLessonScheduleFromSlot({
+		const syncError = await syncTrialLessonScheduleFromSlot({
 			sourceType: agendaEvent.source_type,
 			sourceId: agendaEvent.source_id,
 			scheduledDate: agendaEvent.start_date,
 			scheduledStartTime: agendaEvent.start_time,
 			endTime: agendaEvent.end_time ?? agendaEvent.start_time,
 		});
-		if (!sync.ok) return sync;
+		if (syncError) return { ok: false, message: syncError };
 	}
 
 	const message =

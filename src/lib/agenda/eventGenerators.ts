@@ -2,7 +2,7 @@ import type { CalendarEvent } from '@/components/agenda/types';
 import type { SchoolYearBounds } from '@/lib/billing/schoolYear';
 import { addMinutes } from '@/lib/date/date-format';
 import { APP_SETTINGS_BOOTSTRAP } from '@/lib/settings/appSettingsDefaults';
-import { normalizeTime } from '@/lib/time/time-format';
+import { hasTimeChange } from '@/lib/time/time-format';
 import type { AgendaEventDeviationRow, AgendaEventRow } from '@/types/agenda-events';
 import type { LessonAgreementWithStudent } from '@/types/lesson-agreements';
 import type { NoLessonPeriod } from './noLessonPeriod';
@@ -54,6 +54,106 @@ export function generateAgendaEvents(
 	return events;
 }
 
+function singleEventHasTimeOrDateChange(deviation: AgendaEventDeviationRow, isCancelled: boolean): boolean {
+	if (isCancelled) return false;
+	return (
+		deviation.actual_date !== deviation.original_date ||
+		hasTimeChange(deviation.actual_start_time, deviation.original_start_time)
+	);
+}
+
+function resolveSingleEventDurationMs(ev: AgendaEventRow): number {
+	if (ev.end_time == null) return 60 * 60 * 1000;
+	const endAt = new Date(`${ev.end_date ?? ev.start_date}T${ev.end_time}`);
+	const startAt = new Date(`${ev.start_date}T${ev.start_time}`);
+	return endAt.getTime() - startAt.getTime();
+}
+
+function resolveBaseSingleEventEnd(ev: AgendaEventRow, start: Date): Date {
+	if (ev.end_time) return new Date(`${ev.end_date ?? ev.start_date}T${ev.end_time}`);
+	return addMinutes(start, 60);
+}
+
+function resolveSingleEventBounds(
+	ev: AgendaEventRow,
+	deviation: AgendaEventDeviationRow | undefined,
+	isCancelled: boolean,
+): { start: Date; end: Date } {
+	if (!deviation || isCancelled) {
+		const start = new Date(`${ev.start_date}T${ev.start_time}`);
+		return { start, end: resolveBaseSingleEventEnd(ev, start) };
+	}
+	const start = new Date(`${deviation.actual_date}T${deviation.actual_start_time}`);
+	return { start, end: new Date(start.getTime() + Math.max(resolveSingleEventDurationMs(ev), 60_000)) };
+}
+
+function resolveSingleEventPresentation(ev: AgendaEventRow, deviation: AgendaEventDeviationRow | undefined) {
+	if (!deviation) {
+		return {
+			title: ev.title,
+			color: ev.color ?? null,
+			deviationId: undefined as string | undefined,
+			isCancelled: false,
+			isDeviation: false,
+			hasTimeOrDateChange: false,
+			originalDate: undefined as string | undefined,
+			originalStartTime: undefined as string | undefined,
+			cancellationType: undefined as CalendarEvent['resource']['cancellationType'],
+			needsReschedule: false,
+		};
+	}
+	const isCancelled = !!deviation.is_cancelled;
+	return {
+		title: deviation.title ?? ev.title,
+		color: deviation.color ?? ev.color ?? null,
+		deviationId: deviation.id,
+		isCancelled,
+		isDeviation: !isCancelled,
+		hasTimeOrDateChange: singleEventHasTimeOrDateChange(deviation, isCancelled),
+		originalDate: deviation.original_date,
+		originalStartTime: deviation.original_start_time,
+		cancellationType: deviation.cancellation_type ?? undefined,
+		needsReschedule: deviation.needs_reschedule ?? false,
+	};
+}
+
+function buildSingleAgendaCalendarEvent(
+	ev: AgendaEventRow,
+	deviation: AgendaEventDeviationRow | undefined,
+	isLessonEvent: boolean,
+	start: Date,
+	end: Date,
+): CalendarEvent {
+	const presentation = resolveSingleEventPresentation(ev, deviation);
+	return {
+		title: presentation.title,
+		start,
+		end,
+		resource: {
+			type: 'agenda',
+			agreementId: ev.source_id ?? ev.id,
+			eventId: ev.id,
+			deviationId: presentation.deviationId,
+			studentName: presentation.title,
+			lessonTypeName: presentation.title,
+			lessonTypeColor: presentation.color,
+			lessonTypeIcon: null,
+			isDeviation: presentation.isDeviation,
+			hasTimeOrDateChange: presentation.hasTimeOrDateChange,
+			isCancelled: presentation.isCancelled,
+			isRecurring: false,
+			isGroupLesson: false,
+			originalDate: presentation.originalDate,
+			originalStartTime: presentation.originalStartTime,
+			sourceType: ev.source_type,
+			color: presentation.color,
+			isLesson: isLessonEvent,
+			cancellationType: presentation.cancellationType,
+			needsReschedule: presentation.needsReschedule,
+		},
+	};
+}
+
 function pushSingleAgendaEvent(
 	events: CalendarEvent[],
 	ev: AgendaEventRow,
@@ -63,55 +163,8 @@ function pushSingleAgendaEvent(
 	eventDeviations?: Map<string, AgendaEventDeviationRow>,
 ): void {
 	const deviation = eventDeviations?.get(ev.start_date);
-	const isCancelled = Boolean(deviation?.is_cancelled);
-	const hasTimeOrDateChange = Boolean(
-		deviation &&
-			!isCancelled &&
-			(deviation.actual_date !== deviation.original_date ||
-				normalizeTime(deviation.actual_start_time) !== normalizeTime(deviation.original_start_time)),
-	);
-
-	const displayDate = !isCancelled && deviation ? deviation.actual_date : ev.start_date;
-	const displayStartTime = !isCancelled && deviation ? deviation.actual_start_time : ev.start_time;
-	const start = new Date(`${displayDate}T${displayStartTime}`);
-	const durationMs =
-		ev.end_time != null
-			? new Date(`${ev.end_date ?? ev.start_date}T${ev.end_time}`).getTime() -
-				new Date(`${ev.start_date}T${ev.start_time}`).getTime()
-			: 60 * 60 * 1000;
-	const end =
-		!isCancelled && deviation
-			? new Date(start.getTime() + Math.max(durationMs, 60_000))
-			: ev.end_time
-				? new Date(`${ev.end_date ?? ev.start_date}T${ev.end_time}`)
-				: addMinutes(start, 60);
-
+	const isCancelled = !!deviation?.is_cancelled;
+	const { start, end } = resolveSingleEventBounds(ev, deviation, isCancelled);
 	if (start < rangeStart || start > rangeEnd) return;
-	events.push({
-		title: deviation?.title ?? ev.title,
-		start,
-		end,
-		resource: {
-			type: 'agenda',
-			agreementId: ev.source_id ?? ev.id,
-			eventId: ev.id,
-			deviationId: deviation?.id,
-			studentName: deviation?.title ?? ev.title,
-			lessonTypeName: deviation?.title ?? ev.title,
-			lessonTypeColor: deviation?.color ?? ev.color ?? null,
-			lessonTypeIcon: null,
-			isDeviation: Boolean(deviation) && !isCancelled,
-			hasTimeOrDateChange,
-			isCancelled,
-			isRecurring: false,
-			isGroupLesson: false,
-			originalDate: deviation ? ev.start_date : undefined,
-			originalStartTime: deviation ? ev.start_time : undefined,
-			sourceType: ev.source_type,
-			color: deviation?.color ?? ev.color ?? null,
-			isLesson: isLessonEvent,
-			cancellationType: deviation?.cancellation_type ?? undefined,
-			needsReschedule: deviation?.needs_reschedule ?? false,
-		},
-	});
+	events.push(buildSingleAgendaCalendarEvent(ev, deviation, isLessonEvent, start, end));
 }

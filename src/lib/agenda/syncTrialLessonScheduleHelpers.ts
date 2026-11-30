@@ -10,15 +10,15 @@ export function trialLessonDurationMinutes(startTime: string, endTime: string): 
 	return Math.max(1, end - start);
 }
 
-/** Keep trial_lessons.scheduled_* aligned with the agenda slot staff see. */
+/** Keep trial_lessons.scheduled_* aligned with the agenda slot staff see. Returns error message or null. */
 export async function syncTrialLessonScheduleFromSlot(params: {
 	sourceType: AgendaEventSourceType | null | undefined;
 	sourceId: string | null | undefined;
 	scheduledDate: string;
 	scheduledStartTime: string;
 	endTime: string;
-}): Promise<{ ok: true } | { ok: false; message: string }> {
-	if (params.sourceType !== 'trial_lesson' || !params.sourceId) return { ok: true };
+}): Promise<string | null> {
+	if (params.sourceType !== 'trial_lesson' || !params.sourceId) return null;
 
 	const { error } = await supabase
 		.from('trial_lessons')
@@ -29,6 +29,6 @@ export async function syncTrialLessonScheduleFromSlot(params: {
 		})
 		.eq('id', params.sourceId);
 
-	if (error) return { ok: false, message: 'Proefles-planning bijwerken mislukt' };
-	return { ok: true };
+	if (error) return 'Proefles-planning bijwerken mislukt';
+	return null;
 }

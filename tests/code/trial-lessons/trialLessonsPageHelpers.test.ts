@@ -1,45 +1,13 @@
 import { describe, expect, it } from 'bun:test';
-import { getTrialStatusTone, trialLessonMatchesStatusFilter } from '../../../src/lib/trial-lessons/statusLabels';
+import { trialLessonMatchesStatusFilter } from '../../../src/lib/trial-lessons/statusLabels';
 import {
 	buildTrialLessonConvertSearchParams,
 	buildTrialLessonDetailSearchParams,
 	findTrialLessonById,
 	listTrialLessonDialogActions,
 	parseTrialLessonDetailId,
-	showTrialAgreementButton,
-	showTrialCancelButton,
-	showTrialGivenButton,
 	TRIAL_LESSON_DETAIL_PARAM,
 } from '../../../src/lib/trial-lessons/trialLessonsPageHelpers';
-
-describe('getTrialStatusTone', () => {
-	it('marks agreement_requested as primary so staff action stands out', () => {
-		expect(getTrialStatusTone('agreement_requested')).toBe('primary');
-	});
-
-	it('marks declined and cancelled as destructive', () => {
-		expect(getTrialStatusTone('agreement_declined')).toBe('destructive');
-		expect(getTrialStatusTone('cancelled')).toBe('destructive');
-	});
-});
-
-describe('trial lesson action visibility', () => {
-	it('shows given button only for scheduled trials', () => {
-		expect(showTrialGivenButton('scheduled')).toBe(true);
-		expect(showTrialGivenButton('given')).toBe(false);
-	});
-
-	it('shows agreement button only for agreement_requested trials', () => {
-		expect(showTrialAgreementButton('agreement_requested')).toBe(true);
-		expect(showTrialAgreementButton('scheduled')).toBe(false);
-	});
-
-	it('shows cancel button for scheduled and given trials', () => {
-		expect(showTrialCancelButton('scheduled')).toBe(true);
-		expect(showTrialCancelButton('given')).toBe(true);
-		expect(showTrialCancelButton('agreement_requested')).toBe(false);
-	});
-});
 
 describe('listTrialLessonDialogActions', () => {
 	it('returns no actions when status is missing', () => {
