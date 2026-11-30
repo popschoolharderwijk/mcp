@@ -61,7 +61,7 @@ export function TrialLessonSlotPicker({
 		<div className="divide-y">
 			{Array.from(slotsGroupedByDate.entries()).map(([date, slots]) => (
 				<div key={date}>
-					<div className="sticky top-0 bg-muted/50 px-3 py-1.5 text-xs font-medium text-muted-foreground">
+					<div className="sticky top-0 z-10 bg-muted px-3 py-1.5 text-xs font-medium text-muted-foreground">
 						{formatTrialLessonDateHeader(date)}
 					</div>
 					<ul className="divide-y">
