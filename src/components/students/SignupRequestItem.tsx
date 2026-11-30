@@ -1,8 +1,8 @@
 import { useState } from 'react';
 import { LuClipboardList } from 'react-icons/lu';
-import { Badge } from '@/components/ui/badge';
+import { StatusIndicator } from '@/components/ui/status-indicator';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
-import { SIGNUP_REQUEST_STATUS_LABELS } from '@/lib/signup-requests/signupRequestStatuses';
+import { getSignupRequestStatusTone, SIGNUP_REQUEST_STATUS_LABELS } from '@/lib/signup-requests/signupRequestStatuses';
 import { cn } from '@/lib/utils';
 import { type SignupRequestDetail, SignupRequestDialog } from './SignupRequestDialog';
 
@@ -10,14 +10,6 @@ interface SignupRequestItemProps {
 	request: SignupRequestDetail;
 	className?: string;
 }
-
-const STATUS_BADGE_VARIANT: Record<SignupRequestDetail['status'], 'default' | 'secondary' | 'outline'> = {
-	awaiting_confirmation: 'outline',
-	pending: 'default',
-	approved: 'secondary',
-	rejected: 'outline',
-	trial_scheduled: 'outline',
-};
 
 export function SignupRequestItem({ request, className }: SignupRequestItemProps) {
 	const [open, setOpen] = useState(false);
@@ -44,12 +36,11 @@ export function SignupRequestItem({ request, className }: SignupRequestItemProps
 								<span className="text-sm font-medium truncate">
 									{request.lesson_type_name ?? 'Aanmelding'}
 								</span>
-								<Badge
-									variant={STATUS_BADGE_VARIANT[request.status]}
-									className="w-fit text-[10px] px-1 py-0"
-								>
-									{SIGNUP_REQUEST_STATUS_LABELS[request.status]}
-								</Badge>
+								<StatusIndicator
+									tone={getSignupRequestStatusTone(request.status)}
+									label={SIGNUP_REQUEST_STATUS_LABELS[request.status]}
+									className="text-xs"
+								/>
 							</div>
 						</button>
 					</TooltipTrigger>

@@ -1,8 +1,8 @@
 import { useNavigate } from 'react-router-dom';
 import { DashboardListCardSkeleton } from '@/components/dashboard/DashboardListCardSkeleton';
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
-import { Badge } from '@/components/ui/badge';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { StatusIndicator, type StatusTone } from '@/components/ui/status-indicator';
 import { NAV_ICONS, NAV_LABELS } from '@/config/nav-items';
 import type { DashboardStudent } from '@/hooks/useDashboardData';
 import { formatDateTimeShort } from '@/lib/date/date-format';
@@ -16,17 +16,16 @@ interface RecentStudentsProps {
 	title?: string;
 }
 
-function getStatusBadge(status: string) {
-	switch (status) {
-		case 'active':
-			return <Badge variant="default">Actief</Badge>;
-		case 'trial':
-			return <Badge variant="secondary">Proefles</Badge>;
-		case 'inactive':
-			return <Badge variant="outline">Inactief</Badge>;
-		default:
-			return null;
-	}
+const RECENT_STUDENT_STATUS: Record<string, { label: string; tone: StatusTone }> = {
+	active: { label: 'Actief', tone: 'success' },
+	trial: { label: 'Proefles', tone: 'info' },
+	inactive: { label: 'Inactief', tone: 'muted' },
+};
+
+function RecentStudentStatusIndicator({ status }: { status: string }) {
+	const meta = RECENT_STUDENT_STATUS[status];
+	if (!meta) return null;
+	return <StatusIndicator tone={meta.tone} label={meta.label} />;
 }
 
 export function RecentStudents({
@@ -78,7 +77,7 @@ export function RecentStudents({
 									</div>
 								</div>
 								<div className="flex items-center gap-2">
-									{getStatusBadge(student.status)}
+									<RecentStudentStatusIndicator status={student.status} />
 									<span className="text-xs text-muted-foreground hidden sm:inline">
 										{student.created_at ? formatDateTimeShort(new Date(student.created_at)) : ''}
 									</span>

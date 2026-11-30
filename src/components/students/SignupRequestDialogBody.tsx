@@ -1,23 +1,22 @@
 import type { SignupRequestDetail } from '@/components/students/SignupRequestDialog';
-import { Badge } from '@/components/ui/badge';
 import { DetailField, DetailFields } from '@/components/ui/detail-field';
+import { StatusIndicator } from '@/components/ui/status-indicator';
 import { UserDisplay } from '@/components/ui/user-display';
 import { formatDbDateLong } from '@/lib/date/date-format';
 import {
 	type SignupApplicantProfile,
 	signupApplicantDisplayProfile,
 } from '@/lib/signup-requests/signupRequestEnrichmentHelpers';
-import { SIGNUP_REQUEST_STATUS_LABELS } from '@/lib/signup-requests/signupRequestStatuses';
-import {
-	hasSignupRequestParentInfo,
-	resolveSignupRequestStatusVariant,
-} from '@/lib/students/signupRequestDialogHelpers';
+import { getSignupRequestStatusTone, SIGNUP_REQUEST_STATUS_LABELS } from '@/lib/signup-requests/signupRequestStatuses';
+import { hasSignupRequestParentInfo } from '@/lib/students/signupRequestDialogHelpers';
 
 function SignupRequestStatusHeader({ request }: { request: SignupRequestDetail }) {
-	const statusVariant = resolveSignupRequestStatusVariant(request.status);
 	return (
 		<div className="flex items-center gap-2">
-			<Badge variant={statusVariant}>{SIGNUP_REQUEST_STATUS_LABELS[request.status]}</Badge>
+			<StatusIndicator
+				tone={getSignupRequestStatusTone(request.status)}
+				label={SIGNUP_REQUEST_STATUS_LABELS[request.status]}
+			/>
 			{request.processed_at && (
 				<span className="text-xs text-muted-foreground">
 					Verwerkt op {formatDbDateLong(request.processed_at)}

@@ -1,3 +1,4 @@
+import type { StatusTone } from '@/components/ui/status-indicator';
 import type { Tables } from '@/integrations/supabase/types';
 
 export type SubscriptionRow = Tables<'subscriptions'>;
@@ -16,14 +17,14 @@ export const SUBSCRIPTION_STATUS_LABELS: Record<string, string> = {
 	paused: 'Gepauzeerd',
 };
 
-export const SUBSCRIPTION_STATUS_VARIANTS: Record<string, 'default' | 'secondary' | 'destructive' | 'outline'> = {
-	scheduled: 'secondary',
-	trialing: 'secondary',
-	active: 'default',
-	past_due: 'destructive',
+export const SUBSCRIPTION_STATUS_TONES: Record<string, StatusTone> = {
+	scheduled: 'muted',
+	trialing: 'info',
+	active: 'success',
+	past_due: 'warning',
 	canceled: 'destructive',
 	unpaid: 'destructive',
-	incomplete: 'secondary',
-	incomplete_expired: 'outline',
-	paused: 'secondary',
+	incomplete: 'muted',
+	incomplete_expired: 'muted',
+	paused: 'muted',
 };

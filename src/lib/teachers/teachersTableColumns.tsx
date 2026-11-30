@@ -1,4 +1,4 @@
-import { Badge } from '@/components/ui/badge';
+import { ActiveStatusIndicator } from '@/components/ui/active-status-indicator';
 import type { DataTableColumn } from '@/components/ui/data-table';
 import { LessonTypeBadge } from '@/components/ui/lesson-type-badge';
 import { UserDisplay } from '@/components/ui/user-display';
@@ -54,9 +54,7 @@ export function buildTeachersColumns(): DataTableColumn<TeacherWithLessonTypes>[
 			key: 'is_active',
 			label: 'Status',
 			sortable: true,
-			render: (t) => (
-				<Badge variant={t.is_active ? 'default' : 'secondary'}>{t.is_active ? 'Actief' : 'Inactief'}</Badge>
-			),
+			render: (t) => <ActiveStatusIndicator active={t.is_active} />,
 			className: 'w-24',
 		},
 		{

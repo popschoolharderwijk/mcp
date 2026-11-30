@@ -1,5 +1,5 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
-import { Badge } from '@/components/ui/badge';
+import { ActiveStatusIndicator } from '@/components/ui/active-status-indicator';
 import type { DataTableColumn } from '@/components/ui/data-table';
 import { UserDisplay } from '@/components/ui/user-display';
 import { buildSlotCountByProject, mapProjectRow } from '@/lib/projects/projectsPageMappers';
@@ -67,9 +67,7 @@ export const PROJECT_COLUMNS: DataTableColumn<ProjectRow>[] = [
 		label: 'Status',
 		sortable: true,
 		sortValue: (p) => (p.is_active ? 1 : 0),
-		render: (p) => (
-			<Badge variant={p.is_active ? 'default' : 'secondary'}>{p.is_active ? 'Actief' : 'Inactief'}</Badge>
-		),
+		render: (p) => <ActiveStatusIndicator active={p.is_active} />,
 	},
 ];
 

@@ -11,7 +11,7 @@ import {
 	resolveSubscriptionActionError,
 	resolveSubscriptionActionOutcome,
 	resolveSubscriptionActionSuccess,
-	resolveSubscriptionStatusBadge,
+	resolveSubscriptionStatusIndicator,
 	SUBSCRIPTION_ACTION_FUNCTIONS,
 	shouldShowResendAction,
 	shouldShowResendInvitation,
@@ -143,10 +143,9 @@ describe('subscriptionCardHelpers', () => {
 		);
 	});
 
-	it('extracts portal url and status badge', () => {
+	it('extracts portal url and returns null for unknown subscription status', () => {
 		expect(extractPortalUrl({ url: 'https://billing.stripe.com/x' })).toBe('https://billing.stripe.com/x');
-		expect(resolveSubscriptionStatusBadge('active')).toEqual({ label: 'Actief', variant: 'default' });
-		expect(resolveSubscriptionStatusBadge('unknown')).toBeNull();
+		expect(resolveSubscriptionStatusIndicator('unknown')).toBeNull();
 	});
 
 	it('shows subscription card only for privileged edit mode', () => {

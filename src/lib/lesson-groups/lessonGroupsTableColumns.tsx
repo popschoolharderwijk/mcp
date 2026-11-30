@@ -1,6 +1,6 @@
 import { LuCalendarPlus, LuTrash2 } from 'react-icons/lu';
 import type { NavigateFunction } from 'react-router-dom';
-import { Badge } from '@/components/ui/badge';
+import { ActiveStatusIndicator } from '@/components/ui/active-status-indicator';
 import { Button } from '@/components/ui/button';
 import type { DataTableColumn } from '@/components/ui/data-table';
 import { UserDisplay } from '@/components/ui/user-display';
@@ -88,11 +88,7 @@ export function buildLessonGroupColumns(navigate: NavigateFunction): DataTableCo
 			label: 'Status',
 			sortable: true,
 			sortValue: (group) => (group.is_active ? 1 : 0),
-			render: (group) => (
-				<Badge variant={group.is_active ? 'default' : 'secondary'}>
-					{group.is_active ? 'Actief' : 'Inactief'}
-				</Badge>
-			),
+			render: (group) => <ActiveStatusIndicator active={group.is_active} />,
 		},
 	];
 }

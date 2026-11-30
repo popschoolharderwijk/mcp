@@ -1,3 +1,4 @@
+import { ActiveStatusIndicator } from '@/components/ui/active-status-indicator';
 import { Badge } from '@/components/ui/badge';
 import type { DataTableColumn } from '@/components/ui/data-table';
 import { LessonTypeBadge } from '@/components/ui/lesson-type-badge';
@@ -44,9 +45,7 @@ export function buildLessonTypesColumns(): DataTableColumn<LessonTypeListItem>[]
 			label: 'Status',
 			sortable: true,
 			sortValue: (lt) => (lt.is_active ? 1 : 0),
-			render: (lt) => (
-				<Badge variant={lt.is_active ? 'default' : 'secondary'}>{lt.is_active ? 'Actief' : 'Inactief'}</Badge>
-			),
+			render: (lt) => <ActiveStatusIndicator active={lt.is_active} />,
 		},
 	];
 }

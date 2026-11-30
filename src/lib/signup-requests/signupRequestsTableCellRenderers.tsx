@@ -1,8 +1,8 @@
-import { Badge } from '@/components/ui/badge';
+import { StatusIndicator } from '@/components/ui/status-indicator';
 import { UserDisplay } from '@/components/ui/user-display';
 import { signupApplicantDisplayProfile } from '@/lib/signup-requests/signupRequestEnrichmentHelpers';
-import { SIGNUP_REQUEST_STATUS_LABELS } from '@/lib/signup-requests/signupRequestStatuses';
-import { type SignupRequestRowBase, statusBadgeVariant } from '@/lib/signup-requests/signupRequestsPageHelpers';
+import { getSignupRequestStatusTone, SIGNUP_REQUEST_STATUS_LABELS } from '@/lib/signup-requests/signupRequestStatuses';
+import type { SignupRequestRowBase } from '@/lib/signup-requests/signupRequestsPageHelpers';
 import { SignupLessonTypeCellLines } from '@/lib/signup-requests/signupRequestsTableCellParts';
 import {
 	formatSignupTrialScheduledLine,
@@ -27,7 +27,10 @@ export function SignupRequestStatusCell({ row, formatDate }: SignupStatusCellPro
 	const trialLine = formatSignupTrialScheduledLine(row, formatDate);
 	return (
 		<div className="space-y-1">
-			<Badge variant={statusBadgeVariant(row.status)}>{SIGNUP_REQUEST_STATUS_LABELS[row.status]}</Badge>
+			<StatusIndicator
+				tone={getSignupRequestStatusTone(row.status)}
+				label={SIGNUP_REQUEST_STATUS_LABELS[row.status]}
+			/>
 			{trialLine && <div className="text-xs text-muted-foreground">{trialLine}</div>}
 		</div>
 	);
