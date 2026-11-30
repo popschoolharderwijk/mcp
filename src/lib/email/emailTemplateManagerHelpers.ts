@@ -9,13 +9,6 @@ export interface EmailTemplateEditorState {
 	body_markdown: string;
 }
 
-export function renderEmailTemplatePreview(template: string, vars: Record<string, string>): string {
-	return template.replace(/\{\{\s*([a-zA-Z0-9_]+)\s*\}\}/g, (match, key) => {
-		const value = vars[key];
-		return value !== undefined ? value : match;
-	});
-}
-
 export function buildEmailTemplateRowsMap(rows: EmailTemplateRow[]): Record<string, EmailTemplateRow> {
 	const map: Record<string, EmailTemplateRow> = {};
 	for (const row of rows) {

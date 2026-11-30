@@ -187,7 +187,7 @@ describe('agreement_created payment mail vars', () => {
 			dag: 'maandag',
 			tijd: '16:30',
 			lokaal: 'Studio',
-			startdatum: '10-11-2026',
+			startdatum: '2026-11-10',
 			betaalmethode: 'Stripe',
 			betaalblok: '[Betaal](https://x)',
 		});

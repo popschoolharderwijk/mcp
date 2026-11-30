@@ -167,13 +167,6 @@ function formatAgreementPaymentMailPrice(value: number | null | undefined): stri
 	}).format(value);
 }
 
-function formatAgreementPaymentMailDate(iso: string | null | undefined): string {
-	if (!iso) return '';
-	const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso);
-	if (!match) return iso;
-	return `${match[3]}-${match[2]}-${match[1]}`;
-}
-
 function formatAgreementPaymentMailTime(time: string | null | undefined): string {
 	if (!time) return '';
 	return time.slice(0, 5);
@@ -221,7 +214,7 @@ export function buildAgreementCreatedPaymentMailVars(input: {
 		dag: DAY_NAMES_NL[agreement.day_of_week] ?? '',
 		tijd: formatAgreementPaymentMailTime(agreement.start_time),
 		lokaal: input.roomLabel,
-		startdatum: formatAgreementPaymentMailDate(agreement.start_date),
+		startdatum: agreement.start_date,
 		betaalmethode: STRIPE_PAYMENT_METHOD_LABEL,
 		betaalblok: input.paymentCtaMarkdown,
 	};

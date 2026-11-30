@@ -2,18 +2,7 @@ import { describe, expect, it } from 'bun:test';
 import {
 	buildEmailTemplateRowsMap,
 	mergeSavedEmailTemplateRow,
-	renderEmailTemplatePreview,
 } from '../../../src/lib/email/emailTemplateManagerHelpers';
-
-describe('renderEmailTemplatePreview', () => {
-	it('replaces known template variables', () => {
-		expect(renderEmailTemplatePreview('Hallo {{name}}', { name: 'Jan' })).toBe('Hallo Jan');
-	});
-
-	it('leaves unknown variables unchanged', () => {
-		expect(renderEmailTemplatePreview('Hallo {{name}}', {})).toBe('Hallo {{name}}');
-	});
-});
 
 describe('buildEmailTemplateRowsMap', () => {
 	it('indexes rows by event key', () => {
