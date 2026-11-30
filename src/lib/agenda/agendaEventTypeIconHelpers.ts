@@ -5,7 +5,7 @@ import type { AgendaEventIconType } from '@/lib/agenda/agendaEventDisplay';
 
 export const AGENDA_EVENT_TYPE_ICON_CLASS = 'h-3 w-3 shrink-0 mt-0.5 drop-shadow-md';
 
-export type AgendaEventTypeIconMeta = {
+type AgendaEventTypeIconMeta = {
 	Icon: IconType;
 	title: string;
 };

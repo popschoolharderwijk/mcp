@@ -2,7 +2,7 @@ import type { SupabaseClient } from 'https://esm.sh/@supabase/supabase-js@2';
 
 const ACTIVE_SUBSCRIPTION_STATUSES = ['scheduled', 'trialing', 'active', 'past_due', 'unpaid', 'incomplete', 'paused'];
 
-export interface SubscriptionState {
+interface SubscriptionState {
 	lesson_agreement_id: string;
 	stripe_customer_id: string;
 	stripe_subscription_id: string | null;

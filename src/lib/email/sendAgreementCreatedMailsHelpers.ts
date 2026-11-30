@@ -11,7 +11,7 @@ export function agreementRoomNameFromJoin(rooms: { name: string } | { name: stri
 	return rooms?.name ?? null;
 }
 
-export interface AgreementMailAvailabilitySlot {
+interface AgreementMailAvailabilitySlot {
 	start_time: string;
 	end_time: string;
 	room_name: string | null;

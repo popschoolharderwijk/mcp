@@ -1,4 +1,4 @@
-export type NoLessonPeriodDeleteOutcome = 'success' | 'error';
+type NoLessonPeriodDeleteOutcome = 'success' | 'error';
 
 export function resolveNoLessonPeriodDeleteOutcome(
 	error: unknown,
@@ -12,7 +12,7 @@ export function isNoLessonPeriodFormValid(name: string, startDate: string, endDa
 	return name.trim().length > 0 && startDate.length > 0 && endDate.length > 0 && endDate >= startDate;
 }
 
-export interface NoLessonPeriodPayload {
+interface NoLessonPeriodPayload {
 	name: string;
 	start_date: string;
 	end_date: string;

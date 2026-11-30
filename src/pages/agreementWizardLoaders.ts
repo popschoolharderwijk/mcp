@@ -44,7 +44,7 @@ type SaveParams = {
 	navigate: NavigateFunction;
 };
 
-export type WizardLoadPhase = 'agreement' | 'teacherSlots' | 'teachers' | 'save';
+type WizardLoadPhase = 'agreement' | 'teacherSlots' | 'teachers' | 'save';
 
 async function loadAgreement(params: AgreementLoadParams): Promise<AgreementLoadResult | null> {
 	const { data, error } = await supabase

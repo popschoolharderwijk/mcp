@@ -34,6 +34,7 @@ const signupRow = {
 		last_name: 'Bakker',
 		email: 'anna@example.com',
 		avatar_url: 'https://example.com/anna.png',
+		peekKind: 'student' as const,
 	},
 };
 

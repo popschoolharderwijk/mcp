@@ -9,14 +9,14 @@ import type { Student } from '@/types/students';
 
 export type { StudentFormSaveScope };
 
-export interface StudentProfileSaveParams {
+interface StudentProfileSaveParams {
 	form: StudentFormState;
 	student: Student;
 	scope: StudentFormSaveScope;
 	dateOfBirthDraftSynced?: boolean;
 }
 
-export type StudentFormSubmitOutcome = 'validation-error' | 'persist-error' | 'success';
+type StudentFormSubmitOutcome = 'validation-error' | 'persist-error' | 'success';
 
 export async function executeStudentProfileSave(params: StudentProfileSaveParams): Promise<StudentFormSubmitOutcome> {
 	const validationError = resolveStudentProfileSaveValidationError(params);

@@ -78,12 +78,9 @@ export function useTrialLessonsPageController(params: UseTrialLessonsPageControl
 
 	const setStatus = useCallback(
 		async (row: TrialLessonRow, status: TrialLessonRow['status']) => {
-			const { error } = await supabase
-				.from('trial_lessons')
-				.update({ status, admin_processed_at: new Date().toISOString() })
-				.eq('id', row.id);
+			const { error } = await supabase.from('trial_lessons').update({ status }).eq('id', row.id);
 			if (error) {
-				toast.error('Kon status niet bijwerken');
+				toast.error(status === 'cancelled' ? 'Kon proefles niet annuleren' : 'Kon status niet bijwerken');
 				throw error;
 			}
 			toast.success('Status bijgewerkt');

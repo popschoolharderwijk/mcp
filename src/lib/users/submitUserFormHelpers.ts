@@ -1,6 +1,6 @@
 import type { AppRole } from '@/lib/roles';
 
-export type UserRoleUpdateAction = 'skip' | 'delete' | 'insert' | 'update';
+type UserRoleUpdateAction = 'skip' | 'delete' | 'insert' | 'update';
 
 export function resolveUserRoleUpdateAction(
 	newRole: AppRole | null,

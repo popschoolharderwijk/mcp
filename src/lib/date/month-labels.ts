@@ -14,7 +14,7 @@ export const MONTH_LABELS_NL = [
 	'December',
 ] as const;
 
-export type CalendarMonth = 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12;
+type CalendarMonth = 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12;
 
 export function isCalendarMonth(value: number): value is CalendarMonth {
 	return Number.isInteger(value) && value >= 1 && value <= 12;

@@ -13,7 +13,7 @@ interface ParticipantProfile {
 	email: string | null;
 }
 
-export interface ParticipantBadgeProps {
+interface ParticipantBadgeProps {
 	id: string;
 	currentUserId: string | undefined;
 	effectiveOwnerId: string | undefined;

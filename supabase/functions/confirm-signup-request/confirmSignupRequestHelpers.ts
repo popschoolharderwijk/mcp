@@ -72,7 +72,7 @@ export async function parseConfirmRequestBody(
 	}
 }
 
-export interface ConfirmServiceEnvConfig {
+interface ConfirmServiceEnvConfig {
 	supabaseUrl: string;
 	serviceKey: string;
 }

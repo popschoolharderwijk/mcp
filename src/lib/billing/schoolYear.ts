@@ -9,7 +9,7 @@ import { resolveSchoolYearStartAndEndYear } from '../../../supabase/functions/_s
 
 export type SchoolYearBounds = SchoolYearSetting;
 
-export interface SchoolYearWindow {
+interface SchoolYearWindow {
 	/** YYYY-MM-DD inclusive start (1st of start_month). */
 	start: string;
 	/** YYYY-MM-DD inclusive end (last day of end_month). */

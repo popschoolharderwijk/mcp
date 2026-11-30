@@ -1,14 +1,22 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
+import {
+	agendaEventMayTouchDate,
+	agendaEventOccursOnDate,
+} from '../../../src/lib/agenda/agendaEventOccurrenceHelpers.ts';
 import { jsonResponse } from '../_shared/http.ts';
 
 const SLOT_UNAVAILABLE_CODE = 'slot_unavailable';
 const SLOT_UNAVAILABLE_ERROR = 'Dit tijdslot is niet meer beschikbaar';
 
-interface AgendaEventForConflictCheck {
+export interface AgendaEventForConflictCheck {
 	start_date: string;
+	end_date: string | null;
 	start_time: string;
 	end_time: string | null;
 	is_all_day: boolean;
+	recurring: boolean;
+	recurring_frequency: string | null;
+	recurring_end_date: string | null;
 }
 
 interface TrialLessonForConflictCheck {
@@ -44,7 +52,7 @@ function agendaEventOverlapsSlot(
 	slotStartMin: number,
 	slotEndMin: number,
 ): boolean {
-	if (event.start_date !== dateStr) return false;
+	if (!agendaEventOccursOnDate(event, dateStr)) return false;
 	if (event.is_all_day) return true;
 	const eventStart = timeToMinutes(event.start_time);
 	const eventEnd = event.end_time ? timeToMinutes(event.end_time) : null;
@@ -137,15 +145,17 @@ async function fetchTeacherAgendaEventsForConflict(
 
 	const { data: events, error: eventsError } = await admin
 		.from('agenda_events')
-		.select('start_date, start_time, end_time, is_all_day')
+		.select(
+			'start_date, end_date, start_time, end_time, is_all_day, recurring, recurring_frequency, recurring_end_date',
+		)
 		.in('id', eventIds)
-		.eq('start_date', scheduledDate)
-		.eq('recurring', false);
+		.lte('start_date', scheduledDate);
 	if (eventsError) {
 		console.error('agenda_events conflict lookup', eventsError);
 		return { ok: false };
 	}
-	return { ok: true, data: (events ?? []) as AgendaEventForConflictCheck[] };
+	const rows = (events ?? []) as AgendaEventForConflictCheck[];
+	return { ok: true, data: rows.filter((event) => agendaEventMayTouchDate(event, scheduledDate)) };
 }
 
 async function fetchTeacherTrialsForConflict(

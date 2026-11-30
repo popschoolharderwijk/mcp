@@ -2,7 +2,7 @@ import { asFiniteNumber } from '../shared/numberHelpers';
 import { extractMongoOid } from '../shared/parseMongoExportHelpers';
 import type { LessonFrequency, MappedCourseOption, ScheduleFrequencyEntry } from './types';
 
-export type CoursePriceEntry = {
+type CoursePriceEntry = {
 	durationFreqOid: string;
 	price: number;
 	startDate: string;

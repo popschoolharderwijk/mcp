@@ -9,9 +9,9 @@ How to get an empty Supabase project working with this application.
 1. Go to [supabase.com/dashboard](https://supabase.com/dashboard)
 2. Click "New Project"
 3. Choose an organisation and fill in:
-   - **Name**: `mcp-dev` or `mcp-prod`
-   - **Database Password**: Generate and store securely
-   - **Region**: `West EU (Frankfurt)` (closest)
+    - **Name**: `mcp-dev` or `mcp-prod`
+    - **Database Password**: Generate and store securely
+    - **Region**: `West EU (Frankfurt)` (closest)
 4. Wait until the project is created
 5. Note the **Project ID** (from the URL or Project Settings)
 
@@ -170,10 +170,10 @@ supabase config push --remote=<new-project-ref>
 - [ ] Email provider enabled (Dashboard)
 - [ ] `config.toml` updated with project ID
 - [ ] Auth settings configured in `config.toml`:
-  - [ ] `minimum_password_length = 32`
-  - [ ] `password_requirements = "lower_upper_letters_digits_symbols"`
-  - [ ] `otp_length = 8`
-  - [ ] `site_url` and `additional_redirect_urls` correct
+    - [ ] `minimum_password_length = 32`
+    - [ ] `password_requirements = "lower_upper_letters_digits_symbols"`
+    - [ ] `otp_length = 8`
+    - [ ] `site_url` and `additional_redirect_urls` correct
 - [ ] Config pushed to remote (`bun run db:push:config <env>`)
 - [ ] Password policy tests run (`bun test tests/auth/password-signup.test.ts`)
 - [ ] Email templates configured

@@ -100,14 +100,20 @@ export function buildMarkRescheduledHandler(ctx: ActionContext) {
 	};
 }
 
-export function buildMarkTrialGivenHandler(ctx: ActionContext) {
+export function buildMarkTrialGivenHandler(ctx: ActionContext, eligible: boolean) {
 	const { ui, canEdit, user, reloadAgenda } = ctx;
-	if (ui.editingEvent?.source_type !== 'trial_lesson' || !ui.editingEvent.source_id || !canEdit || !user) {
+	if (
+		!eligible ||
+		ui.editingEvent?.source_type !== 'trial_lesson' ||
+		!ui.editingEvent.source_id ||
+		!canEdit ||
+		!user
+	) {
 		return undefined;
 	}
 	const trialId = ui.editingEvent.source_id;
 	return async () => {
-		const { error } = await supabase.rpc('mark_trial_lesson_given', { _trial_id: trialId });
+		const { error } = await supabase.from('trial_lessons').update({ status: 'given' }).eq('id', trialId);
 		if (error) {
 			toast.error(
 				error.message === 'invalid_status_transition'
@@ -118,6 +124,9 @@ export function buildMarkTrialGivenHandler(ctx: ActionContext) {
 		}
 		toast.success('Proefles gemarkeerd als gegeven');
 		ui.setFormDialogOpen(false);
+		ui.setEditingEvent(null);
+		ui.setNewEventSlot(null);
+		ui.setSelectedEvent(null);
 		await reloadAgenda();
 	};
 }

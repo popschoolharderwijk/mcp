@@ -5,7 +5,7 @@ import type { User } from '@/types/users';
 
 type TrialLessonRow = Tables<'trial_lessons'>;
 
-export type TrialLessonDisplayProfile = Pick<User, 'user_id' | 'first_name' | 'last_name' | 'avatar_url' | 'email'>;
+type TrialLessonDisplayProfile = Pick<User, 'user_id' | 'first_name' | 'last_name' | 'avatar_url' | 'email'>;
 
 type TrialLessonProfileRow = TrialLessonDisplayProfile;
 
@@ -85,19 +85,44 @@ export async function enrichTrialLessons<T extends TrialLessonRow>(
 	const userIds = collectTrialProfileUserIds(trials, includeStudent);
 	const lessonTypeIds = Array.from(new Set(trials.map((trial) => trial.lesson_type_id)));
 
+	const profilesQuery =
+		userIds.length === 0
+			? Promise.resolve({ data: [], error: null })
+			: includeStudent
+				? supabase
+						.from('profiles')
+						.select('user_id, first_name, last_name, email, avatar_url')
+						.in('user_id', userIds)
+				: supabase
+						.from('assigned_teacher_display')
+						.select('user_id, first_name, last_name, avatar_url')
+						.in('user_id', userIds);
+
 	const [profilesRes, lessonTypesRes] = await Promise.all([
-		userIds.length > 0
-			? supabase
-					.from('profiles')
-					.select('user_id, first_name, last_name, email, avatar_url')
-					.in('user_id', userIds)
-			: Promise.resolve({ data: [], error: null }),
+		profilesQuery,
 		lessonTypeIds.length > 0
 			? supabase.from('lesson_types').select('id, name').in('id', lessonTypeIds)
 			: Promise.resolve({ data: [], error: null }),
 	]);
 
-	const profileMap = indexByUserId((profilesRes.data ?? []) as TrialLessonProfileRow[]);
+	const profileMap = indexByUserId(
+		(
+			(profilesRes.data ?? []) as Array<{
+				user_id: string;
+				first_name: string | null;
+				last_name: string | null;
+				avatar_url: string | null;
+				email?: string | null;
+			}>
+		).map((row) => ({
+			user_id: row.user_id,
+			first_name: row.first_name,
+			last_name: row.last_name,
+			avatar_url: row.avatar_url,
+			// Student path uses assigned_teacher_display (no email); staff keeps profiles.email.
+			email: includeStudent ? (row.email ?? '') : '',
+		})),
+	);
 	const lessonTypeMap = new Map((lessonTypesRes.data ?? []).map((lt) => [lt.id, lt.name] as const));
 
 	const enriched: ((T & EnrichedTrialLessonStaff) | (T & EnrichedTrialLessonStudent))[] = [];

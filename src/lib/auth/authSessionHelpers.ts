@@ -18,7 +18,7 @@ export function resolveAuthRoleFlags(role: AppRole | null, teacherUserId: string
 	};
 }
 
-export interface AuthSessionApplyPlan {
+interface AuthSessionApplyPlan {
 	userId: string | null;
 	shouldFetchRoleAndTeacher: boolean;
 	shouldClearRoleOnLogout: boolean;

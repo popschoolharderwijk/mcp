@@ -10,7 +10,7 @@ export function resolveLessonGroupsPageAccess(
 	};
 }
 
-export type LessonGroupsPageView = 'redirect' | 'content';
+type LessonGroupsPageView = 'redirect' | 'content';
 
 export function resolveLessonGroupsPageView(isLoading: boolean, canView: boolean): LessonGroupsPageView {
 	if (!isLoading && !canView) return 'redirect';

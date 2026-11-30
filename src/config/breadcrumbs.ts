@@ -131,7 +131,7 @@ const ROUTE_BREADCRUMBS: RouteBreadcrumb[] = [
 /** Student detail `/students/:userId(/:tab)` — not the list routes. */
 const STUDENT_DETAIL_PATH = /^\/students\/[^/]+(?:\/[^/]+)?$/;
 
-export interface BreadcrumbAccess {
+interface BreadcrumbAccess {
 	isPrivileged: boolean;
 }
 

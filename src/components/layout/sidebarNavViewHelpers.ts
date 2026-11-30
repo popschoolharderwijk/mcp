@@ -3,7 +3,7 @@ import { nextSidebarGroupOpen } from '@/components/layout/sidebar-config';
 import type { SidebarNavLinkConfig } from '@/components/layout/sidebarMainNavHelpers';
 import { cn } from '@/lib/utils';
 
-export type NavItemLinkLayout = 'collapsed-tooltip' | 'trailing-row' | 'link';
+type NavItemLinkLayout = 'collapsed-tooltip' | 'trailing-row' | 'link';
 
 export function resolveNavItemLinkLayout(collapsed: boolean, hasTrailing: boolean): NavItemLinkLayout {
 	if (collapsed) return 'collapsed-tooltip';
@@ -25,7 +25,7 @@ export function navItemLinkClassName(params: { collapsed: boolean; hasTrailing: 
 	);
 }
 
-export type SidebarNavBranchLayout = 'leaf' | 'collapsed-tree' | 'collapsible';
+type SidebarNavBranchLayout = 'leaf' | 'collapsed-tree' | 'collapsible';
 
 export function resolveSidebarNavBranchLayout(hasChildren: boolean, collapsed: boolean): SidebarNavBranchLayout {
 	if (!hasChildren) return 'leaf';
@@ -52,7 +52,7 @@ export function sidebarNavBranchChildHrefs(children: SidebarNavLinkConfig[] | un
 	return children?.map((child) => child.href) ?? [];
 }
 
-export type SidebarGroupTrailingMode = 'none' | 'chevron' | 'toggle';
+type SidebarGroupTrailingMode = 'none' | 'chevron' | 'toggle';
 
 export function resolveSidebarGroupTrailingMode(params: {
 	collapsed: boolean;

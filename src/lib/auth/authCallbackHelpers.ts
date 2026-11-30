@@ -1,6 +1,6 @@
-export type AuthCallbackOutcome = { kind: 'error'; message: string } | { kind: 'success' };
+type AuthCallbackOutcome = { kind: 'error'; message: string } | { kind: 'success' };
 
-export interface AuthCallbackDeps {
+interface AuthCallbackDeps {
 	readHashError: () => string | null;
 	getLocationHref: () => string;
 	getLocationHash: () => string;

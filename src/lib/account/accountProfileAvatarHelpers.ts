@@ -15,7 +15,7 @@ const AVATAR_MIME_BY_EXTENSION = {
 
 export const AVATAR_UPLOAD_ACCEPT = 'image/jpeg,image/png,image/gif,image/webp';
 
-export type AvatarUploadContentType = keyof typeof AVATAR_EXTENSION_BY_MIME;
+type AvatarUploadContentType = keyof typeof AVATAR_EXTENSION_BY_MIME;
 
 /** Resolve a storage-allowed content type from the file type or extension. */
 export function resolveAvatarUploadContentType(file: Pick<File, 'type' | 'name'>): AvatarUploadContentType | null {

@@ -18,7 +18,7 @@ export type LessonFrequency = Enums<'lesson_frequency'>;
 export type LessonTypeDisplayFields = Pick<LessonTypeRow, 'id' | 'name' | 'icon' | 'color'>;
 
 /** Lesson type from join (display fields + is_group_lesson) */
-export type LessonTypeJoined = LessonTypeDisplayFields & Pick<LessonTypeRow, 'is_group_lesson'>;
+type LessonTypeJoined = LessonTypeDisplayFields & Pick<LessonTypeRow, 'is_group_lesson'>;
 
 /** Base agreement fields shared by query/with-student types (no profiles, no joins) */
 type LessonAgreementBaseFields = Pick<
@@ -96,7 +96,7 @@ export interface WizardLessonTypeInfo {
 }
 
 /** Simplified teacher for wizard confirmation step */
-export interface WizardAgreementTeacher {
+interface WizardAgreementTeacher {
 	first_name: string | null;
 	last_name: string | null;
 	email: string | null;
@@ -104,7 +104,7 @@ export interface WizardAgreementTeacher {
 }
 
 /** Simplified lesson type for wizard confirmation step (name from type; frequency/price from snapshot) */
-export interface WizardAgreementLessonType {
+interface WizardAgreementLessonType {
 	name: string | null;
 	frequency?: LessonFrequency;
 	duration_minutes?: number;
@@ -186,7 +186,7 @@ export type AgreementTableRow = LessonAgreementTableFields & {
 };
 
 /** Nested profile shape from get_lesson_agreements_paginated. */
-export type PaginatedAgreementProfile = {
+type PaginatedAgreementProfile = {
 	user_id: string;
 	email: string | null;
 	first_name: string | null;
@@ -196,7 +196,7 @@ export type PaginatedAgreementProfile = {
 };
 
 /** One agreement row from get_lesson_agreements_paginated. */
-export type PaginatedAgreementRow = {
+type PaginatedAgreementRow = {
 	id: string;
 	student_user_id: string;
 	teacher_user_id: string;

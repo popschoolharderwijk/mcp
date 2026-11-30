@@ -47,7 +47,7 @@ function resolveDeleteUserInvokeOutcome(
 	return { outcome: 'success', errorMessage: null };
 }
 
-export interface FetchUsersPageParams {
+interface FetchUsersPageParams {
 	hasAccess: boolean;
 	currentPage: number;
 	rowsPerPage: number;
@@ -123,7 +123,7 @@ export async function fetchUsersPage(params: FetchUsersPageParams): Promise<void
 	}
 }
 
-export interface RunUserDeleteParams {
+interface RunUserDeleteParams {
 	user: UserWithRole;
 	isSiteAdmin: boolean;
 	supabase: SupabaseClient;

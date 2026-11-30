@@ -1,7 +1,7 @@
 import { addDaysToDateStr } from '@/lib/date/date-format';
 import type { DeleteScope } from '@/types/agenda-events';
 
-export type DeleteAgendaEventPlan =
+type DeleteAgendaEventPlan =
 	| { kind: 'all' }
 	| { kind: 'single'; occurrenceDate: string }
 	| { kind: 'thisAndFuture'; occurrenceDate: string; recurringEndDate: string }

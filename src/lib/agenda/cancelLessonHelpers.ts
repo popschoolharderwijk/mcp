@@ -66,7 +66,7 @@ export function cancelLessonSuccessMessage(isPartialCancel: boolean): string {
 	return isPartialCancel ? 'Deelnemer(s) geannuleerd' : 'Les geannuleerd';
 }
 
-export type CancelLessonOperation = 'restore' | 'update' | 'insert';
+type CancelLessonOperation = 'restore' | 'update' | 'insert';
 
 export function resolveCancelLessonOperation(
 	shouldRestore: boolean,

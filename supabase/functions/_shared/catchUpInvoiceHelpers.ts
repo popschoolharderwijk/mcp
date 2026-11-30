@@ -8,7 +8,7 @@
 import { type BillingPhase, getSchoolYearForDateString, type SchoolYearBounds } from './billingHelpers.ts';
 import { needsCatchUpInvoice } from './paymentLinkHelpers.ts';
 
-export interface CatchUpLineItem {
+interface CatchUpLineItem {
 	month: string;
 	amountCents: number;
 }
@@ -120,7 +120,7 @@ export function buildCatchUpProductSearchQuery(): string {
 	return `metadata['kind']:'catch_up' AND metadata['scope']:'${STRIPE_CATCH_UP_PRODUCT_SCOPE}'`;
 }
 
-export type CatchUpProductCandidate = {
+type CatchUpProductCandidate = {
 	id: string;
 	active?: boolean | null;
 	deleted?: boolean | null;
@@ -239,7 +239,7 @@ export function buildCatchUpLineIdempotencyKey(
 	return `${buildCatchUpInvoiceIdempotencyKey(agreementId, fromMonth, toMonth, attemptId)}_item_${month}`;
 }
 
-export type CatchUpInvoiceLike = {
+type CatchUpInvoiceLike = {
 	id: string;
 	status?: string | null;
 	metadata?: { kind?: string | null; lesson_agreement_id?: string | null } | null;
@@ -280,7 +280,7 @@ export function needsCatchUpPaymentMethodUpdate(
 	return Boolean(nextPaymentMethodId) && currentPaymentMethodId !== nextPaymentMethodId;
 }
 
-export type ExistingCatchUpSettleKind = 'done' | 'pay_open' | 'finalize_draft';
+type ExistingCatchUpSettleKind = 'done' | 'pay_open' | 'finalize_draft';
 
 /** How to settle a reusable catch-up already on the customer. */
 export function resolveExistingCatchUpSettleKind(status: string | null | undefined): ExistingCatchUpSettleKind {

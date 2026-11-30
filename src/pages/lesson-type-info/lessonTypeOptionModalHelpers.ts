@@ -1,14 +1,14 @@
 import { toast } from 'sonner';
 import type { OptionModalFormState, OptionRowWithKey } from '@/pages/lesson-type-info/types';
 
-export type SaveOptionInModalFlow =
+type SaveOptionInModalFlow =
 	| { kind: 'abort-no-editing' }
 	| { kind: 'abort-validation'; message: string }
 	| { kind: 'abort-duplicate' }
 	| { kind: 'update-existing'; persistToDatabase: boolean }
 	| { kind: 'create-new' };
 
-export interface ResolveSaveOptionInModalFlowParams {
+interface ResolveSaveOptionInModalFlowParams {
 	editingOption: OptionRowWithKey | null;
 	validationError: string | null;
 	isDuplicate: boolean;
@@ -117,7 +117,7 @@ async function runPersistedOptionRemoval(
 	}
 }
 
-export interface RunConfirmRemoveOptionParams {
+interface RunConfirmRemoveOptionParams {
 	optionToDelete: OptionRowWithKey | null;
 	findOptionIndex: (option: OptionRowWithKey) => number;
 	isEditMode: boolean;
@@ -157,7 +157,7 @@ export async function runConfirmRemoveOption(params: RunConfirmRemoveOptionParam
 	params.clearOptionToDelete();
 }
 
-export interface RunSaveOptionInModalParams {
+interface RunSaveOptionInModalParams {
 	flow: SaveOptionInModalFlow;
 	editingOption: OptionRowWithKey;
 	optionModalForm: OptionModalFormState;

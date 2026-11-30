@@ -132,7 +132,7 @@ function resolveGroupDateRange(members: AgreementCourseSqlRow[]): {
 	return { startDate, endDate, pricePerLesson };
 }
 
-export type ImportLessonGroupMemberRow = {
+type ImportLessonGroupMemberRow = {
 	lessonGroupId: string;
 	studentUserId: string;
 	joinedDate: string;

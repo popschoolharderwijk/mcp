@@ -7,7 +7,7 @@ export interface TurnstileSiteverifyPayload {
 	'error-codes'?: string[];
 }
 
-export type TurnstileSiteverifyOutcome = 'ok' | 'http_error' | 'payload_failed';
+type TurnstileSiteverifyOutcome = 'ok' | 'http_error' | 'payload_failed';
 
 export function resolveTurnstileSiteverifyOutcome(
 	httpOk: boolean,

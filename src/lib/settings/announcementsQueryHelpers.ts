@@ -2,7 +2,7 @@ function isAnnouncementsSchemaMissingError(error: { code?: string; message: stri
 	return error.code === 'PGRST205' || error.code === '42P01' || error.message.toLowerCase().includes('announcements');
 }
 
-export interface AnnouncementsFetchState {
+interface AnnouncementsFetchState {
 	isSchemaMissing: boolean;
 	error: string | null;
 	announcements: unknown[];

@@ -7,7 +7,7 @@ import { buildInitialFormSnapshot, hasAgendaFormChanges } from '@/lib/agenda/age
 import { runPerformAgendaEventSave } from '@/lib/agenda/agendaEventFormPerformSaveHelpers';
 import type { AgendaEventRow, AgendaEventSourceType } from '@/types/agenda-events';
 
-export interface UseAgendaEventFormOptions extends AgendaEventFormCoreOptions {
+interface UseAgendaEventFormOptions extends AgendaEventFormCoreOptions {
 	event: AgendaEventRow | null | undefined;
 	initialSlot: { start: Date; end: Date } | null | undefined;
 	userId: string | undefined;

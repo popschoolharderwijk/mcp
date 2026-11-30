@@ -1,6 +1,6 @@
 import type { AgendaEventRow, AgendaEventSourceType } from '@/types/agenda-events';
 
-export interface AgendaEventSourceSelectionState {
+interface AgendaEventSourceSelectionState {
 	selectedSourceType: AgendaEventSourceType;
 	selectedProjectId: string | null;
 }

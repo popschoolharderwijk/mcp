@@ -11,7 +11,7 @@ import {
 	computeLessonGroupFirstDate,
 } from '@/lib/lesson-groups/lessonGroupsScheduleHelpers';
 
-export type { LessonGroupMemberInfo, LessonGroupTableRow };
+export type { LessonGroupTableRow };
 
 export async function fetchLessonGroupTableRows(client: SupabaseClient): Promise<LessonGroupTableRow[]> {
 	const { data: groupsData, error } = await client.from('lesson_groups').select('*').order('name');

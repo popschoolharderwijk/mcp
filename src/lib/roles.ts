@@ -9,10 +9,10 @@ export type AppRole = Enums<'app_role'>;
 export const allRoles: AppRole[] = ['site_admin', 'admin', 'staff'];
 
 /** Badge variant type */
-export type BadgeVariant = 'default' | 'secondary' | 'destructive' | 'outline';
+type BadgeVariant = 'default' | 'secondary' | 'destructive' | 'outline';
 
 /** Role configuration including label, icon, and badge variant */
-export interface RoleConfig {
+interface RoleConfig {
 	label: string;
 	variant: BadgeVariant;
 	icon: ComponentType<{ className?: string }>;

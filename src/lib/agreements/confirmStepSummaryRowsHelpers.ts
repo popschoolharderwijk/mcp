@@ -1,6 +1,6 @@
 import type { WizardLessonTypeInfo } from '@/types/lesson-agreements';
 
-export interface ConfirmLessonTypeRowValues {
+interface ConfirmLessonTypeRowValues {
 	lessonTypeName: string | null | undefined;
 	frequency: WizardLessonTypeInfo['frequency'] | undefined;
 	durationMinutes: number | null | undefined;

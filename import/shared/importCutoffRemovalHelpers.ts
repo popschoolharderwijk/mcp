@@ -12,12 +12,12 @@ import {
 	type ImportReportLogSections,
 } from './reportHelpers';
 
-export type CutoffRemovedAgreement = {
+type CutoffRemovedAgreement = {
 	oid: string;
 	label: string;
 };
 
-export type CutoffRemovedStudent = {
+type CutoffRemovedStudent = {
 	oid: string;
 	label: string;
 };

@@ -2,7 +2,7 @@ import type { Tables } from '@/integrations/supabase/types';
 
 export type ProjectDomain = Tables<'project_domains'>;
 export type ProjectLabel = Tables<'project_labels'>;
-export type Project = Tables<'projects'>;
+type Project = Tables<'projects'>;
 
 /** Minimal project info for enriching agenda events (e.g. from select('id, name')) */
 export interface ProjectInfo {

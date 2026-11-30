@@ -19,7 +19,7 @@ export interface SidebarNavItemConfig {
 	children?: SidebarNavLinkConfig[];
 }
 
-export interface SidebarMainNavVisibility {
+interface SidebarMainNavVisibility {
 	collapsed: boolean;
 	isStudent: boolean;
 	isTeacher: boolean;

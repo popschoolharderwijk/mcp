@@ -95,12 +95,31 @@ describe('deleteAgendaEvent', () => {
 	});
 
 	it('deletes all occurrences when scope is all', async () => {
+		tableResults['agenda_events:select'] = {
+			data: { source_type: 'manual', source_id: null, start_time: '09:00:00' },
+			error: null,
+		};
 		const result = await deleteAgendaEvent({ eventId: 'event-1', scope: 'all', userId: 'user-1' });
 		expect(result).toEqual({ ok: true, message: 'Alle afspraken verwijderd' });
 		expect(recordedCalls[0]).toEqual({
 			kind: 'delete',
 			table: 'agenda_events',
 			filters: { id: 'event-1' },
+		});
+	});
+
+	it('cancels the linked trial lesson instead of deleting the agenda row', async () => {
+		tableResults['agenda_events:select'] = {
+			data: { source_type: 'trial_lesson', source_id: 'trial-1', start_time: '09:00:00' },
+			error: null,
+		};
+		const result = await deleteAgendaEvent({ eventId: 'event-1', scope: 'all', userId: 'user-1' });
+		expect(result).toEqual({ ok: true, message: 'Proefles geannuleerd' });
+		expect(recordedCalls[0]).toEqual({
+			kind: 'update',
+			table: 'trial_lessons',
+			payload: { status: 'cancelled' },
+			filters: { id: 'trial-1' },
 		});
 	});
 

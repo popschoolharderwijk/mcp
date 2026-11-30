@@ -8,6 +8,7 @@ import {
 	collectTeacherUserIds,
 	collectUniqueOptionIds,
 	enrichSignupRequestRow,
+	resolveSignupApplicantPeekKind,
 	signupApplicantDisplayProfile,
 	signupApplicantForEmail,
 } from '../../../src/lib/signup-requests/signupRequestEnrichmentHelpers';
@@ -126,9 +127,16 @@ describe('signup applicants', () => {
 		avatar_url: 'https://example.com/anna.png',
 	};
 
-	it('matches an existing profile by email ignoring case', () => {
-		const applicants = buildSignupApplicantMap([profile, { ...profile, user_id: 'user-2', first_name: 'Other' }]);
-		expect(signupApplicantForEmail('anna@example.com', applicants)).toEqual(profile);
+	it('matches an existing profile by email ignoring case and attaches peek kind', () => {
+		const applicants = buildSignupApplicantMap(
+			[profile, { ...profile, user_id: 'user-2', first_name: 'Other' }],
+			new Set(['user-1']),
+			new Set(),
+		);
+		expect(signupApplicantForEmail('anna@example.com', applicants)).toEqual({
+			...profile,
+			peekKind: 'student',
+		});
 		expect(signupApplicantForEmail('missing@example.com', applicants)).toBeNull();
 	});
 
@@ -139,13 +147,13 @@ describe('signup applicants', () => {
 		expect(buildSignupApplicantEmailOrFilter([' ', ''])).toBeNull();
 	});
 
-	it('uses the existing profile for display and falls back to the signup name', () => {
+	it('uses the existing profile for display without peek kind and falls back to the signup name', () => {
 		expect(
 			signupApplicantDisplayProfile({
 				first_name: 'Form',
 				last_name: 'Name',
 				email: 'anna@example.com',
-				applicant: profile,
+				applicant: { ...profile, peekKind: 'student' },
 			}),
 		).toEqual(profile);
 		expect(
@@ -161,6 +169,20 @@ describe('signup applicants', () => {
 			email: 'anna@example.com',
 			avatar_url: null,
 		});
+	});
+});
+
+describe('resolveSignupApplicantPeekKind', () => {
+	it('prefers student when the applicant is both student and teacher', () => {
+		expect(resolveSignupApplicantPeekKind('u-1', new Set(['u-1']), new Set(['u-1']))).toBe('student');
+	});
+
+	it('uses teacher when the applicant is only a teacher', () => {
+		expect(resolveSignupApplicantPeekKind('u-1', new Set(), new Set(['u-1']))).toBe('teacher');
+	});
+
+	it('falls back to user when the applicant has no student or teacher row', () => {
+		expect(resolveSignupApplicantPeekKind('u-1', new Set(['other']), new Set(['other']))).toBe('user');
 	});
 });
 

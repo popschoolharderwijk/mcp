@@ -9,8 +9,6 @@ import {
 } from '@/lib/trial-lessons/scheduleTrialLessonHelpers';
 import type { User } from '@/types/users';
 
-export type { ScheduleTrialLessonSignupRequestPrefill };
-
 function resetFormFields(
 	signupRequest: ScheduleTrialLessonSignupRequestPrefill | null | undefined,
 	trial: TrialLessonsSetting,

@@ -2,12 +2,12 @@ import { resolveDuoPerspectiveTitle, shouldRenderReportLessonCategory } from '@/
 import type { ReportRow } from '@/types/reports';
 import { DUO_PERSPECTIVE_LABELS } from '@/types/reports';
 
-export type ReportProjectCategoryDisplay = {
+type ReportProjectCategoryDisplay = {
 	kind: 'project';
 	projectName: string;
 };
 
-export type ReportLessonCategoryDisplay = {
+type ReportLessonCategoryDisplay = {
 	kind: 'lesson';
 	lessonTypeName: string;
 	lessonTypeIcon: string;

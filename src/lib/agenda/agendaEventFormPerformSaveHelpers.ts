@@ -21,7 +21,7 @@ function getAgendaEventSaveFields(
 	return { userId, startDate, startTime };
 }
 
-export interface RunPerformAgendaEventSaveParams {
+interface RunPerformAgendaEventSaveParams {
 	scope: RecurrenceScope;
 	userId: string | undefined;
 	formFields: {

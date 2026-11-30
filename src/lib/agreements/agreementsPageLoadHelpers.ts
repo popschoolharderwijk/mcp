@@ -3,7 +3,7 @@ import { supabase } from '@/integrations/supabase/client';
 import { mapAgreementSortColumn } from '@/lib/agreements/agreementsTableColumns';
 import type { AgreementTableRow, LessonFrequency, PaginatedAgreementsResponseRaw } from '@/types/lesson-agreements';
 
-export interface ExecuteAgreementsPageLoadParams {
+interface ExecuteAgreementsPageLoadParams {
 	authLoading: boolean;
 	hasAccess: boolean;
 	statusFilter: string | null;

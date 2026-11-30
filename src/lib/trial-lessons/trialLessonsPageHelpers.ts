@@ -9,7 +9,7 @@ import {
 /** Query key for the open trial-lesson detail dialog on `/trial-lessons`. */
 export const TRIAL_LESSON_DETAIL_PARAM = 'trial';
 
-export type TrialLessonStaffStatus = EnrichedTrialLessonStaff['status'];
+type TrialLessonStaffStatus = EnrichedTrialLessonStaff['status'];
 
 export function parseTrialLessonDetailId(params: URLSearchParams): string | null {
 	const value = params.get(TRIAL_LESSON_DETAIL_PARAM);
@@ -36,7 +36,7 @@ export function findTrialLessonById<T extends { id: string }>(rows: T[], trialId
 	return rows.find((row) => row.id === trialId) ?? null;
 }
 
-export interface TrialLessonConvertParams {
+interface TrialLessonConvertParams {
 	fromTrial: string;
 	studentUserId: string;
 	lessonTypeId: string;
@@ -64,8 +64,14 @@ export function buildTrialLessonConvertSearchParams(params: TrialLessonConvertPa
 	return searchParams;
 }
 
-function showTrialGivenButton(status: TrialLessonStaffStatus): boolean {
+/** Agenda / teacher path: only scheduled → given is allowed for non-privileged users. */
+export function showTrialGivenButton(status: TrialLessonStaffStatus): boolean {
 	return status === 'scheduled';
+}
+
+/** Staff trial dialog: privileged may mark given from any status (off-system lessons). */
+function showTrialStaffGivenButton(status: TrialLessonStaffStatus): boolean {
+	return status !== 'given';
 }
 
 function showTrialAgreementButton(status: TrialLessonStaffStatus): boolean {
@@ -73,12 +79,12 @@ function showTrialAgreementButton(status: TrialLessonStaffStatus): boolean {
 }
 
 function showTrialCancelButton(status: TrialLessonStaffStatus): boolean {
-	return status === 'scheduled' || status === 'given';
+	return status !== 'cancelled';
 }
 
 export type TrialLessonDialogActionId = 'given' | 'agreement' | 'cancel';
 
-export interface TrialLessonDialogActionItem {
+interface TrialLessonDialogActionItem {
 	id: TrialLessonDialogActionId;
 }
 
@@ -86,7 +92,7 @@ export function listTrialLessonDialogActions(status: TrialLessonStaffStatus | nu
 	if (!status) return [];
 	const actions: TrialLessonDialogActionItem[] = [];
 	if (showTrialCancelButton(status)) actions.push({ id: 'cancel' });
-	if (showTrialGivenButton(status)) actions.push({ id: 'given' });
+	if (showTrialStaffGivenButton(status)) actions.push({ id: 'given' });
 	if (showTrialAgreementButton(status)) actions.push({ id: 'agreement' });
 	return actions;
 }

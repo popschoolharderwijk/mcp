@@ -18,7 +18,7 @@ export type TeacherWithLessonTypes = Teacher & {
 };
 
 /** Raw shape from get_teachers_paginated RPC (nested profile). */
-export type TeacherWithLessonTypesRaw = TeacherRow & {
+type TeacherWithLessonTypesRaw = TeacherRow & {
 	profile: User;
 	lesson_types: LessonTypeDisplayFields[];
 };

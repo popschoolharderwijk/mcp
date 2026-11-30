@@ -412,12 +412,18 @@ BEGIN
     FROM enriched_lessons e
     GROUP BY e.teacher_user_id, e.lesson_type_id, e.age_category, e.duo_perspective
   ),
+  -- Teacher display: profiles under caller RLS, else assigned_teacher_display (students).
   lesson_rows AS (
     SELECT
       json_build_object(
         'source_type', 'lesson',
         'teacher_user_id', a.teacher_user_id,
-        'teacher_name', COALESCE(p.first_name || ' ' || p.last_name, p.first_name, p.last_name, p.email),
+        'teacher_name', COALESCE(
+          COALESCE(p.first_name, atd.first_name) || ' ' || COALESCE(p.last_name, atd.last_name),
+          COALESCE(p.first_name, atd.first_name),
+          COALESCE(p.last_name, atd.last_name),
+          p.email
+        ),
         'lesson_type_id', a.lesson_type_id,
         'lesson_type_name', lt.name,
         'lesson_type_color', lt.color,
@@ -429,13 +435,20 @@ BEGIN
         'project_id', NULL,
         'project_name', NULL
       ) AS row_json,
-      COALESCE(p.first_name || ' ' || p.last_name, p.email) AS sort_name,
+      COALESCE(
+        COALESCE(p.first_name, atd.first_name) || ' ' || COALESCE(p.last_name, atd.last_name),
+        p.email,
+        COALESCE(p.first_name, atd.first_name),
+        COALESCE(p.last_name, atd.last_name)
+      ) AS sort_name,
       lt.name AS sort_category_name,
       a.age_category AS sort_age
     FROM aggregated_lessons a
     INNER JOIN teachers t ON a.teacher_user_id = t.user_id
-    INNER JOIN profiles p ON t.user_id = p.user_id
+    LEFT JOIN profiles p ON t.user_id = p.user_id
+    LEFT JOIN assigned_teacher_display atd ON atd.user_id = a.teacher_user_id
     INNER JOIN lesson_types lt ON a.lesson_type_id = lt.id
+    WHERE p.user_id IS NOT NULL OR atd.user_id IS NOT NULL
   ),
   project_single_events AS (
     SELECT
@@ -534,7 +547,12 @@ BEGIN
       json_build_object(
         'source_type', 'project',
         'teacher_user_id', ap.teacher_user_id,
-        'teacher_name', COALESCE(p.first_name || ' ' || p.last_name, p.first_name, p.last_name, p.email),
+        'teacher_name', COALESCE(
+          COALESCE(p.first_name, atd.first_name) || ' ' || COALESCE(p.last_name, atd.last_name),
+          COALESCE(p.first_name, atd.first_name),
+          COALESCE(p.last_name, atd.last_name),
+          p.email
+        ),
         'lesson_type_id', NULL,
         'lesson_type_name', NULL,
         'lesson_type_color', NULL,
@@ -546,11 +564,18 @@ BEGIN
         'project_id', ap.project_id,
         'project_name', ap.project_name
       ) AS row_json,
-      COALESCE(p.first_name || ' ' || p.last_name, p.email) AS sort_name,
+      COALESCE(
+        COALESCE(p.first_name, atd.first_name) || ' ' || COALESCE(p.last_name, atd.last_name),
+        p.email,
+        COALESCE(p.first_name, atd.first_name),
+        COALESCE(p.last_name, atd.last_name)
+      ) AS sort_name,
       ap.project_name AS sort_category_name,
       'unknown' AS sort_age
     FROM aggregated_projects ap
-    INNER JOIN profiles p ON ap.teacher_user_id = p.user_id
+    LEFT JOIN profiles p ON ap.teacher_user_id = p.user_id
+    LEFT JOIN assigned_teacher_display atd ON atd.user_id = ap.teacher_user_id
+    WHERE p.user_id IS NOT NULL OR atd.user_id IS NOT NULL
   ),
   all_rows AS (
     SELECT row_json, sort_name, sort_category_name, sort_age FROM lesson_rows

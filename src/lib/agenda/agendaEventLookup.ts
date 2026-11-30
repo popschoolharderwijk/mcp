@@ -1,7 +1,7 @@
 import type { AgendaEventRow } from '@/types/agenda-events';
 import type { AgendaAgreementLike } from './moveAgendaEvent';
 
-export type AgendaOpResult = { ok: true; message: string } | { ok: false; message: string };
+type AgendaOpResult = { ok: true; message: string } | { ok: false; message: string };
 
 export function lookupAgendaEvent(
 	eventId: string | undefined | null,

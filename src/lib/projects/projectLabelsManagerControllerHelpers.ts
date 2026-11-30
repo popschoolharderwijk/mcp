@@ -14,7 +14,7 @@ import type { ProjectDomain, ProjectLabel } from '@/types/projects';
 
 export type LabelWithDomain = ProjectLabel & { project_domains: { name: string } | null };
 
-export type ProjectLabelFetchOutcome =
+type ProjectLabelFetchOutcome =
 	| { kind: 'success'; labels: LabelWithDomain[]; domains: ProjectDomain[] }
 	| { kind: 'error' };
 
@@ -127,7 +127,7 @@ async function executeProjectLabelDelete(params: ExecuteProjectLabelDeleteParams
 	return outcome;
 }
 
-export interface RunProjectLabelSaveFlowParams {
+interface RunProjectLabelSaveFlowParams {
 	name: string;
 	domainId: string;
 	editing: LabelWithDomain | null;
@@ -152,7 +152,7 @@ export async function runProjectLabelSaveFlow(params: RunProjectLabelSaveFlowPar
 	await params.fetchData();
 }
 
-export interface RunProjectLabelDeleteFlowParams {
+interface RunProjectLabelDeleteFlowParams {
 	deleteTarget: LabelWithDomain | null;
 	supabase: SupabaseClient;
 	setDeleteTarget: (target: LabelWithDomain | null) => void;

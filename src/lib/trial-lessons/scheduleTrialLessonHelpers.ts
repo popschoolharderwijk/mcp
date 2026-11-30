@@ -38,7 +38,7 @@ export interface ScheduleTrialLessonSignupRequestPrefill {
 	notes: string | null;
 }
 
-export interface ScheduleTrialLessonFormInput {
+interface ScheduleTrialLessonFormInput {
 	signupRequestId: string | null | undefined;
 	lessonTypeId: string | null | undefined;
 	lessonTypeOptionId: string | null | undefined;
@@ -76,7 +76,7 @@ export function getScheduleTrialLessonErrorMessage(
 	return data?.error ?? errorMessage ?? 'Fout bij inplannen';
 }
 
-export interface ScheduleTrialLessonInvokeFailure {
+interface ScheduleTrialLessonInvokeFailure {
 	message: string;
 	slotUnavailable: boolean;
 }
@@ -142,7 +142,7 @@ export function canSubmitScheduleTrialLesson(input: {
 	return Boolean(input.selectedStudentUserId);
 }
 
-export interface ScheduleTrialLessonResetValues {
+interface ScheduleTrialLessonResetValues {
 	studentEmail: string;
 	studentFirstName: string;
 	studentLastName: string;

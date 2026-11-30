@@ -6,7 +6,7 @@ export function isSignupRequestEligibleForTrialScheduling(status: string): boole
 	return ELIGIBLE_SIGNUP_STATUSES.includes(status as (typeof ELIGIBLE_SIGNUP_STATUSES)[number]);
 }
 
-export type PartialResolvedStudentData = {
+type PartialResolvedStudentData = {
 	studentEmail: string | null;
 	studentFirstName: string | null;
 	studentLastName: string | null;
@@ -31,7 +31,8 @@ export function fromSignupRequest(req: SignupRequestRow, body: Body): ResolvedSt
 		parentEmail: req.parent_email ?? null,
 		parentPhone: req.parent_phone_number ?? null,
 		lessonTypeId: body.lesson_type_id ?? req.lesson_type_id,
-		lessonTypeOptionId: body.lesson_type_option_id ?? req.lesson_type_option_id ?? null,
+		lessonTypeOptionId:
+			body.lesson_type_option_id !== undefined ? body.lesson_type_option_id : (req.lesson_type_option_id ?? null),
 		signupReq: { id: req.id, status: req.status },
 	};
 }

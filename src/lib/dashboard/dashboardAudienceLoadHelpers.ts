@@ -8,7 +8,7 @@ import type {
 import type { StudentDashboardData } from '@/lib/dashboard/studentDashboardHelpers';
 import type { TeacherDashboardData } from '@/lib/dashboard/teacherDashboardHelpers';
 
-export interface DashboardViewData {
+interface DashboardViewData {
 	stats: DashboardStats | null;
 	recentStudents: DashboardStudent[];
 	teachers: DashboardTeacher[];
@@ -24,14 +24,14 @@ export const emptyDashboardViewData: DashboardViewData = {
 	studentDashboard: null,
 };
 
-export type DashboardAudienceLoadResult =
+type DashboardAudienceLoadResult =
 	| { kind: 'privileged'; data: DashboardDataLoadResult }
 	| { kind: 'privileged-empty' }
 	| { kind: 'teacher'; teacherDashboard: TeacherDashboardData }
 	| { kind: 'student'; studentDashboard: StudentDashboardData }
 	| { kind: 'skip' };
 
-export interface DashboardAudienceLoaders {
+interface DashboardAudienceLoaders {
 	privileged: (isPrivileged: boolean) => Promise<DashboardDataLoadResult | null>;
 	teacher: (teacherUserId: string) => Promise<TeacherDashboardData>;
 	student: (studentUserId: string) => Promise<StudentDashboardData>;

@@ -8,13 +8,13 @@ export type PasskeyErrorLike = {
 	name?: string;
 };
 
-export type PasskeySignInOutcome =
+type PasskeySignInOutcome =
 	| { kind: 'success' }
 	| { kind: 'silent' }
 	| { kind: 'retry' }
 	| { kind: 'error'; message: string };
 
-export type PasskeyActionOutcome = { kind: 'success' } | { kind: 'silent' } | { kind: 'error'; message: string };
+type PasskeyActionOutcome = { kind: 'success' } | { kind: 'silent' } | { kind: 'error'; message: string };
 
 const SILENT_WEBAUTHN_CODES = new Set([
 	'ERROR_CEREMONY_ABORTED',

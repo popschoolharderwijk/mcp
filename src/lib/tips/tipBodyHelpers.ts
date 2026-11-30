@@ -1,5 +1,5 @@
 /** Split tip body on `{{…}}` tokens. Plain tokens → kbd; `icon:name` → inline icon. */
-export type TipBodyPart =
+type TipBodyPart =
 	| { key: string; type: 'text'; value: string }
 	| { key: string; type: 'key'; value: string }
 	| { key: string; type: 'icon'; value: string };

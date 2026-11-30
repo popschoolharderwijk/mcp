@@ -2,7 +2,7 @@ import { createClient, type SupabaseClient, type User } from 'https://esm.sh/@su
 import { jsonResponse } from './http.ts';
 import { type AppRole, isAdminRole, isAppRole } from './supabaseHelpers.ts';
 
-export type SupabaseClients = {
+type SupabaseClients = {
 	userClient: SupabaseClient;
 	admin: SupabaseClient;
 };

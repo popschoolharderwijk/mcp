@@ -1,10 +1,10 @@
 /** Remote app modes that load a SECRETS_PATH `.env.<mode>.local` overlay. */
-export type RemoteMode = 'development' | 'test' | 'production';
+type RemoteMode = 'development' | 'test' | 'production';
 
 /** All first-party app modes used by this repo (`import.meta.env.MODE`). */
-export type AppMode = 'localdev' | RemoteMode;
+type AppMode = 'localdev' | RemoteMode;
 
-export type ErrorDetailLevel = 'user' | 'technical';
+type ErrorDetailLevel = 'user' | 'technical';
 
 export function isRemoteMode(mode: string): mode is RemoteMode {
 	return mode === 'development' || mode === 'test' || mode === 'production';

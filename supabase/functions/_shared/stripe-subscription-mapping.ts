@@ -39,7 +39,7 @@ export interface StripeSubscriptionLike {
 	};
 }
 
-export interface SubscriptionStatePayload {
+interface SubscriptionStatePayload {
 	lesson_agreement_id: string;
 	stripe_customer_id: string;
 	stripe_subscription_id: string;

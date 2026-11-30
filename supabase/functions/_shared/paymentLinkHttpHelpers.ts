@@ -2,7 +2,7 @@
 
 import { handleCorsPreflight, jsonResponse, requirePost, UUID_RE } from './http.ts';
 
-export type PublicJsonPostResult<T> = { ok: true; body: T } | { ok: false; response: Response };
+type PublicJsonPostResult<T> = { ok: true; body: T } | { ok: false; response: Response };
 
 export async function beginPublicJsonPost<T>(req: Request): Promise<PublicJsonPostResult<T>> {
 	const preflight = handleCorsPreflight(req);
@@ -16,7 +16,7 @@ export async function beginPublicJsonPost<T>(req: Request): Promise<PublicJsonPo
 	}
 }
 
-export type PaymentLinkTokenFields = {
+type PaymentLinkTokenFields = {
 	lesson_agreement_id: string;
 	token: string;
 };
@@ -35,7 +35,7 @@ export function invalidPaymentLinkParamsResponse(): Response {
 	return jsonResponse(400, { error: 'Ongeldige parameters' });
 }
 
-export type PublicPaymentLinkTokenRequest =
+type PublicPaymentLinkTokenRequest =
 	| { ok: false; response: Response }
 	| { ok: true; agreementId: string; token: string; body: { lesson_agreement_id?: string; token?: string } };
 

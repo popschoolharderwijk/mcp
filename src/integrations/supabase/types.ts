@@ -1584,6 +1584,28 @@ export type Database = {
 			};
 		};
 		Views: {
+			assigned_teacher_display: {
+				Row: {
+					avatar_url: string | null;
+					first_name: string | null;
+					last_name: string | null;
+					user_id: string;
+				};
+				ComputedFields: never;
+				Insert: {
+					avatar_url?: string | null;
+					first_name?: string | null;
+					last_name?: string | null;
+					user_id?: string | null;
+				};
+				Update: {
+					avatar_url?: string | null;
+					first_name?: string | null;
+					last_name?: string | null;
+					user_id?: string | null;
+				};
+				Relationships: [];
+			};
 			view_profiles_with_display_name: {
 				Row: {
 					avatar_url: string | null;
@@ -1722,7 +1744,6 @@ export type Database = {
 			is_staff: { Args: Record<PropertyKey, never>; Returns: boolean };
 			is_valid_country_code: { Args: { p_code: string }; Returns: boolean };
 			is_valid_phone_number: { Args: { p_phone: string }; Returns: boolean };
-			mark_trial_lesson_given: { Args: { _trial_id: string }; Returns: undefined };
 			normalize_compact_text: { Args: { p_value: string }; Returns: string };
 			normalize_trim_text: { Args: { p_value: string }; Returns: string };
 			policy_exists: { Args: { p_policy_name: string; p_table_name: string }; Returns: boolean };

@@ -1,7 +1,7 @@
 // Edge function mirror of src/lib/email/events.ts.
 // Keep both files in sync when adding an event.
 
-export interface EmailEventDefinition {
+interface EmailEventDefinition {
 	key: string;
 	label: string;
 	description: string;

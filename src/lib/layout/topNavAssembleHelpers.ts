@@ -9,7 +9,7 @@ import {
 import { buildTopNavNavigationCallbacks } from '@/lib/layout/topNavHookHelpers';
 import { buildTopNavHookState } from '@/lib/layout/topNavHookStateHelpers';
 
-export interface TopNavHookInput {
+interface TopNavHookInput {
 	open: boolean;
 	setOpen: (open: boolean) => void;
 	breadcrumbItems: { label: string; href?: string }[];

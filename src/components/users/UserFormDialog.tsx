@@ -10,6 +10,7 @@ import {
 } from '@/components/ui/dialog';
 import { SubmitButton } from '@/components/ui/submit-button';
 import { UserFormFields } from '@/components/users/UserFormFields';
+import { UserRoleChangeConfirmDialog } from '@/components/users/UserRoleChangeConfirmDialog';
 import { useAuth } from '@/hooks/useAuth';
 import type { AppRole } from '@/lib/roles';
 import { submitUserForm } from '@/lib/users/submitUserForm';
@@ -25,6 +26,7 @@ import {
 	getUserFormDialogCopy,
 	isUserRoleLocked,
 	resolveUserFormSubmitDisabled,
+	shouldConfirmUserRoleChange,
 	type UserFormState,
 } from '@/lib/users/userFormHelpers';
 import type { User } from '@/types/users';
@@ -54,14 +56,16 @@ export function UserFormDialog({ open, onOpenChange, onSuccess, user, hideRole =
 	const [form, setForm] = useState<UserFormState>(emptyUserForm);
 	const [saving, setSaving] = useState(false);
 	const [dateOfBirthDraftSynced, setDateOfBirthDraftSynced] = useState(true);
+	const [roleConfirmOpen, setRoleConfirmOpen] = useState(false);
 
 	useEffect(() => {
 		if (!open) return;
 		setForm(buildUserFormStateForOpen(user, emptyUserForm));
 		setDateOfBirthDraftSynced(true);
+		setRoleConfirmOpen(false);
 	}, [open, user]);
 
-	const handleSubmit = async () => {
+	const performSubmit = async () => {
 		setSaving(true);
 		try {
 			await runUserFormDialogSubmit({
@@ -80,6 +84,14 @@ export function UserFormDialog({ open, onOpenChange, onSuccess, user, hideRole =
 		}
 	};
 
+	const handleSubmit = () => {
+		if (shouldConfirmUserRoleChange(isEditMode, user?.role, form.role)) {
+			setRoleConfirmOpen(true);
+			return;
+		}
+		void performSubmit();
+	};
+
 	const { dialogTitle, dialogDescription, submitLabel, savingLabel } = getUserFormDialogCopy(isEditMode, form);
 	const roleLocked = isUserRoleLocked(isEditMode, isAdmin, isSiteAdmin, user?.role);
 	const roles = assignableRoles(isSiteAdmin);
@@ -87,45 +99,54 @@ export function UserFormDialog({ open, onOpenChange, onSuccess, user, hideRole =
 	const submitDisabled = resolveUserFormSubmitDisabled(isEditMode, form, initialForm, dateOfBirthDraftSynced);
 
 	return (
-		<Dialog
-			open={open}
-			onOpenChange={(newOpen) =>
-				handleUserFormDialogOpenChange(saving, newOpen, setForm, emptyUserForm, onOpenChange)
-			}
-		>
-			<DialogContent>
-				<DialogHeader>
-					<DialogTitle>{dialogTitle}</DialogTitle>
-					<DialogDescription>{dialogDescription}</DialogDescription>
-				</DialogHeader>
-				<UserFormFields
-					form={form}
-					isEditMode={isEditMode}
-					roleLocked={roleLocked}
-					roles={roles}
-					hideRole={hideRole}
-					onFieldChange={setForm}
-					onDateOfBirthDraftSyncedChange={setDateOfBirthDraftSynced}
-				/>
-				<DialogFooter>
-					<Button
-						variant="outline"
-						onClick={() => handleUserFormDialogCancel(saving, setForm, emptyUserForm, onOpenChange)}
-						disabled={saving}
-					>
-						Annuleren
-					</Button>
-					<SubmitButton
-						variant="default"
-						onClick={() => void handleSubmit()}
-						loading={saving}
-						loadingLabel={savingLabel}
-						disabled={submitDisabled}
-					>
-						{submitLabel}
-					</SubmitButton>
-				</DialogFooter>
-			</DialogContent>
-		</Dialog>
+		<>
+			<Dialog
+				open={open}
+				onOpenChange={(newOpen) =>
+					handleUserFormDialogOpenChange(saving, newOpen, setForm, emptyUserForm, onOpenChange)
+				}
+			>
+				<DialogContent>
+					<DialogHeader>
+						<DialogTitle>{dialogTitle}</DialogTitle>
+						<DialogDescription>{dialogDescription}</DialogDescription>
+					</DialogHeader>
+					<UserFormFields
+						form={form}
+						isEditMode={isEditMode}
+						roleLocked={roleLocked}
+						roles={roles}
+						hideRole={hideRole}
+						onFieldChange={setForm}
+						onDateOfBirthDraftSyncedChange={setDateOfBirthDraftSynced}
+					/>
+					<DialogFooter>
+						<Button
+							variant="outline"
+							onClick={() => handleUserFormDialogCancel(saving, setForm, emptyUserForm, onOpenChange)}
+							disabled={saving}
+						>
+							Annuleren
+						</Button>
+						<SubmitButton
+							variant="default"
+							onClick={handleSubmit}
+							loading={saving}
+							loadingLabel={savingLabel}
+							disabled={submitDisabled}
+						>
+							{submitLabel}
+						</SubmitButton>
+					</DialogFooter>
+				</DialogContent>
+			</Dialog>
+			<UserRoleChangeConfirmDialog
+				open={roleConfirmOpen}
+				onOpenChange={setRoleConfirmOpen}
+				fromRole={user?.role ?? null}
+				toRole={form.role}
+				onConfirm={performSubmit}
+			/>
+		</>
 	);
 }

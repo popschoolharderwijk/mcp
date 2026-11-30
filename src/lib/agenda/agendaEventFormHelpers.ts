@@ -11,7 +11,7 @@ export interface OccurrenceOverrides {
 
 import type { LessonFrequency } from '@/types/lesson-agreements';
 
-export interface AgendaFormSnapshot {
+interface AgendaFormSnapshot {
 	title: string;
 	description: string;
 	startDate: string;
@@ -26,7 +26,7 @@ export interface AgendaFormSnapshot {
 	participantIds: string[];
 }
 
-export interface AgendaFormCurrentValues {
+interface AgendaFormCurrentValues {
 	title: string;
 	description: string;
 	startDate: string | null;
@@ -111,7 +111,7 @@ export function hasAgendaFormChanges(snapshot: AgendaFormSnapshot | null, curren
 	);
 }
 
-export interface EditFormSeedValues {
+interface EditFormSeedValues {
 	title: string;
 	description: string;
 	startDate: string;
@@ -151,7 +151,7 @@ export function buildEditFormSeedValues(
 	};
 }
 
-export interface CreateFormSeedValues {
+interface CreateFormSeedValues {
 	startDate: string;
 	startTime: string;
 	endDate: string;

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'bun:test';
 import {
+	agendaEventOverlapsSchedulingRange,
 	buildTeachersMap,
 	groupAgendaEventsByTeacher,
 	groupAgreementsByTeacher,
@@ -8,6 +9,53 @@ import {
 	mapTeacherIdsFromLessonTypes,
 	mapTeacherIdsFromTeachers,
 } from '../../../src/lib/trial-lessons/loadTrialLessonSchedulingDataHelpers';
+
+describe('agendaEventOverlapsSchedulingRange', () => {
+	it('keeps multi-day events that started before fromDate', () => {
+		expect(
+			agendaEventOverlapsSchedulingRange(
+				{
+					start_date: '2026-09-01',
+					end_date: '2026-09-10',
+					recurring: false,
+					recurring_end_date: null,
+				},
+				'2026-09-07',
+				'2026-09-14',
+			),
+		).toBe(true);
+	});
+
+	it('keeps recurring events that started before fromDate when series still open', () => {
+		expect(
+			agendaEventOverlapsSchedulingRange(
+				{
+					start_date: '2026-08-01',
+					end_date: null,
+					recurring: true,
+					recurring_end_date: null,
+				},
+				'2026-09-07',
+				'2026-09-14',
+			),
+		).toBe(true);
+	});
+
+	it('drops recurring events that ended before fromDate', () => {
+		expect(
+			agendaEventOverlapsSchedulingRange(
+				{
+					start_date: '2026-08-01',
+					end_date: null,
+					recurring: true,
+					recurring_end_date: '2026-09-01',
+				},
+				'2026-09-07',
+				'2026-09-14',
+			),
+		).toBe(false);
+	});
+});
 
 describe('mapTeacherIdsFromLessonTypes', () => {
 	it('maps teacher user ids', () => {

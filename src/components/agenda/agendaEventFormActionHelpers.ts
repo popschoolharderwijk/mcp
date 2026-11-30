@@ -1,8 +1,8 @@
 import type { DeleteScope } from '@/types/agenda-events';
 
-export type AgendaFormSubmitAction = 'missing-fields' | 'missing-project' | 'open-recurrence' | 'save-all';
+type AgendaFormSubmitAction = 'missing-fields' | 'missing-project' | 'open-recurrence' | 'save-all';
 
-export interface ResolveAgendaFormSubmitActionInput {
+interface ResolveAgendaFormSubmitActionInput {
 	userId: string | undefined;
 	startDate: string | null;
 	startTime: string;
@@ -37,9 +37,9 @@ export function resolveAgendaFormSubmitAction(input: ResolveAgendaFormSubmitActi
 	return 'save-all';
 }
 
-export type AgendaDeleteClickAction = 'noop' | 'open-recurrence' | 'open-confirm';
+type AgendaDeleteClickAction = 'noop' | 'open-recurrence' | 'open-confirm';
 
-export interface ResolveAgendaDeleteClickActionInput {
+interface ResolveAgendaDeleteClickActionInput {
 	canDelete: boolean;
 	eventId: string | undefined;
 	isRecurringEvent: boolean;

@@ -1,4 +1,4 @@
-export interface TemplateEmailEnvConfig {
+interface TemplateEmailEnvConfig {
 	supabaseUrl: string;
 	anonKey: string;
 	serviceKey: string;

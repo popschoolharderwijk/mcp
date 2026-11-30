@@ -1,4 +1,4 @@
-export type PublicSignupRenderStep = 1 | 2 | 3 | 4 | null;
+type PublicSignupRenderStep = 1 | 2 | 3 | 4 | null;
 
 /** Which step body to render; steps 2 and 4 need a selected lesson type. */
 export function resolvePublicSignupRenderStep(step: number, hasSelectedType: boolean): PublicSignupRenderStep {

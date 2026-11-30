@@ -90,4 +90,13 @@ describe('RLS: profiles SELECT', () => {
 		expect(profile).toBeDefined();
 		expect(profile.email).toBe(TestUsers.USER_001);
 	});
+
+	it('student sees only own profile (not assigned teachers)', async () => {
+		const db = await createClientAs(TestUsers.STUDENT_001);
+
+		const data = unwrap(await db.from('profiles').select('email'));
+
+		expect(data).toHaveLength(1);
+		expect(data[0]?.email).toBe(TestUsers.STUDENT_001);
+	});
 });

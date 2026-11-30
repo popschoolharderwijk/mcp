@@ -58,7 +58,7 @@ export function studentRowWarningReasons(row: MappedStudentRow): string[] {
 	return reasons;
 }
 
-export type MapStudentDocOptions = {
+type MapStudentDocOptions = {
 	/** Keep source email (no duplicate_N_); same name+email as an existing profile. */
 	keepExistingEmail?: boolean;
 };

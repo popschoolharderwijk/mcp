@@ -20,7 +20,7 @@ export async function fetchGroupLessonTypes(): Promise<LessonTypeOpt[]> {
 	return data ?? [];
 }
 
-export interface LessonGroupEditInitial {
+interface LessonGroupEditInitial {
 	name: string;
 	lessonTypeId: string;
 	durationMinutes: number;
@@ -172,7 +172,7 @@ function mapGroupBookings(
 	return mapped;
 }
 
-export interface FetchTeacherSlotsParams {
+interface FetchTeacherSlotsParams {
 	teacherUserId: string;
 	startDate: string;
 	endDate: string;

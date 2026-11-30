@@ -38,30 +38,30 @@ type TrialLessonQueryRow = {
 	lesson_types: LessonTypeQueryRow | LessonTypeQueryRow[] | null;
 };
 
-export interface AgendaCoreData {
+interface AgendaCoreData {
 	events: AgendaEventRow[];
 	deviations: AgendaEventDeviationRow[];
 	participants: AgendaParticipantRow[];
 }
 
-export interface EventParticipantMaps {
+interface EventParticipantMaps {
 	countByEventId: Map<string, number>;
 	userIdsByEventId: Map<string, string[]>;
 }
 
-export interface DeviationParticipantMaps {
+interface DeviationParticipantMaps {
 	countByDeviationId: Map<string, number>;
 	namesByDeviationId: Map<string, string[]>;
 }
 
-export interface AgendaEventSourceIds {
+interface AgendaEventSourceIds {
 	lessonAgreementIds: string[];
 	projectIds: string[];
 	lessonGroupIds: string[];
 	trialLessonIds: string[];
 }
 
-export interface AgendaRelatedData {
+interface AgendaRelatedData {
 	agreements: LessonAgreementQuery[];
 	agreementsError: PostgrestError | null;
 	projectsMap: Map<string, ProjectInfo>;
@@ -69,12 +69,9 @@ export interface AgendaRelatedData {
 	trialsMap: Map<string, TrialLessonInfo>;
 }
 
-export type UserParticipantEventIdsResult =
-	| { status: 'ok'; eventIds: string[] }
-	| { status: 'empty' }
-	| { status: 'error' };
+type UserParticipantEventIdsResult = { status: 'ok'; eventIds: string[] } | { status: 'empty' } | { status: 'error' };
 
-export type AgendaCoreDataResult =
+type AgendaCoreDataResult =
 	| { status: 'ok'; data: AgendaCoreData }
 	| { status: 'events_error' }
 	| { status: 'deviations_error' };
@@ -376,9 +373,29 @@ export function collectAgendaProfileUserIds(params: {
 export async function fetchAgendaProfiles(userIds: string[]): Promise<Map<string, User>> {
 	if (userIds.length === 0) return new Map();
 
-	const { data } = await supabase.from('profiles').select(PROFILE_SELECT).in('user_id', userIds);
-	const profiles = data ?? [];
-	return new Map(profiles.map((profile) => [profile.user_id, profile]));
+	const [profilesRes, teacherDisplayRes] = await Promise.all([
+		supabase.from('profiles').select(PROFILE_SELECT).in('user_id', userIds),
+		supabase
+			.from('assigned_teacher_display')
+			.select('user_id, first_name, last_name, avatar_url')
+			.in('user_id', userIds),
+	]);
+
+	const profileMap = new Map<string, User>();
+	for (const row of teacherDisplayRes.data ?? []) {
+		profileMap.set(row.user_id, {
+			user_id: row.user_id,
+			first_name: row.first_name,
+			last_name: row.last_name,
+			avatar_url: row.avatar_url,
+			email: '',
+			phone_number: null,
+		});
+	}
+	for (const profile of profilesRes.data ?? []) {
+		profileMap.set(profile.user_id, profile);
+	}
+	return profileMap;
 }
 
 export function buildParticipantNamesByEventId(

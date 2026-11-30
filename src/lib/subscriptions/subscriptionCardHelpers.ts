@@ -162,9 +162,7 @@ export function resolveSubscriptionActionSuccess(action: SubscriptionAction, dat
 	}
 }
 
-export type IssueAndOpenPayDecision =
-	| { kind: 'ok'; url: string; successMessage: string }
-	| { kind: 'error'; message: string };
+type IssueAndOpenPayDecision = { kind: 'ok'; url: string; successMessage: string } | { kind: 'error'; message: string };
 
 /**
  * Staff “Open betaalscherm”: same as send-invite (mail + token), then open `/pay`.
@@ -200,7 +198,7 @@ export function shouldShowSubscriptionCard(isEditMode: boolean, isPrivileged: bo
 	return isEditMode && isPrivileged;
 }
 
-export type SubscriptionActionOutcome =
+type SubscriptionActionOutcome =
 	| { kind: 'error'; message: string }
 	| { kind: 'portal'; url: string | null }
 	| { kind: 'success'; message: string };

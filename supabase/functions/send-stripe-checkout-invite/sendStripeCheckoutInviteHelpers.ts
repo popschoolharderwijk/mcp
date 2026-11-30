@@ -39,7 +39,7 @@ export function buildStripeCheckoutInviteSuccessPayload(recipient: string): { ok
 	return { ok: true, recipient };
 }
 
-export type StripeCheckoutInviteAgreement = {
+type StripeCheckoutInviteAgreement = {
 	id: string;
 	student_user_id: string;
 	teacher_user_id: string;

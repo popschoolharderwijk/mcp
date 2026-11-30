@@ -150,6 +150,29 @@ describe('cancelLesson', () => {
 		expect(recordedCalls).toHaveLength(0);
 	});
 
+	it('cancels the linked trial lesson instead of inserting a deviation', async () => {
+		const result = await cancelLesson(
+			baseParams({
+				agendaEvents: [
+					{
+						...mockAgendaEvent(),
+						source_type: 'trial_lesson',
+						source_id: 'trial-1',
+					},
+				],
+			}),
+		);
+		expect(result).toEqual({ ok: true, message: 'Proefles geannuleerd' });
+		expect(recordedCalls).toEqual([
+			{
+				kind: 'update',
+				table: 'trial_lessons',
+				payload: { status: 'cancelled' },
+				filters: { id: 'trial-1' },
+			},
+		]);
+	});
+
 	it('inserts a deviation when cancelling a new occurrence', async () => {
 		const result = await cancelLesson(baseParams({ cancellationType: 'teacher' }));
 		expect(result).toEqual({ ok: true, message: 'Les geannuleerd' });

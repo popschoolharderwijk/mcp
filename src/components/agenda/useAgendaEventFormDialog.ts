@@ -73,7 +73,7 @@ export function useAgendaEventFormDialog(props: AgendaEventFormDialogProps): Age
 	const { formState, handlers, saving, hasChanges } = useAgendaEventForm(
 		buildAgendaEventFormParams(props, defaults, user?.id, sourceSelection),
 	);
-	const permissions = buildAgendaEventFormPermissions(props, sourceSelection);
+	const permissions = buildAgendaEventFormPermissions(props, sourceSelection, isPrivileged);
 	const actions = useAgendaEventFormActions(
 		buildAgendaEventFormActionsParams(props, user?.id, formState, permissions, sourceSelection, handlers),
 	);

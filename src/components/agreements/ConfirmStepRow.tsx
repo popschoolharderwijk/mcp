@@ -4,7 +4,7 @@ import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/comp
 import { resolveConfirmStepRowDisplay } from '@/lib/agreements/confirmStepRowHelpers';
 import { cn } from '@/lib/utils';
 
-export interface ConfirmStepRowProps {
+interface ConfirmStepRowProps {
 	label: string;
 	alwaysSame?: boolean;
 	changed?: boolean;

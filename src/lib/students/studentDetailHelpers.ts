@@ -63,7 +63,7 @@ function resolveStudentDetailRenderTarget(
 	return 'content';
 }
 
-export type StudentDetailPageContent =
+type StudentDetailPageContent =
 	| { kind: 'loading' }
 	| { kind: 'redirect'; to: '/' | '/students' }
 	| {
@@ -104,7 +104,7 @@ export function resolveStudentDetailPageContent(args: {
 	};
 }
 
-export type StudentDetailScreen =
+type StudentDetailScreen =
 	| { kind: 'navigate'; to: string }
 	| { kind: 'loading' }
 	| {

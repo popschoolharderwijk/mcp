@@ -15,7 +15,7 @@ interface RecurrenceSelectedEvent {
 	};
 }
 
-export type RecurrenceScopeChoiceAction = 'change' | 'cancel' | null;
+type RecurrenceScopeChoiceAction = 'change' | 'cancel' | null;
 
 type RecurrenceScopeChoiceResult =
 	| { kind: 'apply-drop'; scope: RecurrenceScope }
@@ -59,7 +59,7 @@ export function handleRecurrenceDialogOpenChange(
 	}
 }
 
-export type RecurrenceScopeChoiceSideEffect =
+type RecurrenceScopeChoiceSideEffect =
 	| { kind: 'apply-drop'; scope: RecurrenceScope }
 	| { kind: 'open-cancel-confirm'; scope: RecurrenceScope }
 	| { kind: 'noop' };

@@ -19,7 +19,7 @@ export function resolveSelectedSignupGroup<T extends { id: string }>(
 	return groups.find((group) => group.id === selectedGroupId) ?? null;
 }
 
-export interface LessonTypeOptionMatch {
+interface LessonTypeOptionMatch {
 	id: string;
 	duration_minutes: number;
 	frequency: string;
@@ -38,7 +38,7 @@ export interface SignupFormFields {
 	notes: string;
 }
 
-export interface SignupLessonType {
+interface SignupLessonType {
 	id: string;
 	is_group_lesson: boolean;
 }
@@ -134,7 +134,7 @@ export function mapConfirmSignupPayload(data: unknown): SignupConfirmViewState {
 	};
 }
 
-export type PublicSignupSubmitOutcome =
+type PublicSignupSubmitOutcome =
 	| { kind: 'invoke-error'; message: string }
 	| { kind: 'response-error'; message: string }
 	| { kind: 'success' };
@@ -212,7 +212,7 @@ export function resolveSignupChoiceStepLabel(isGroupLesson: boolean | null | und
 	return 'Hoe vaak?';
 }
 
-export interface SignupOverviewRow {
+interface SignupOverviewRow {
 	label: string;
 	value: string;
 }

@@ -1,18 +1,13 @@
 import { useEffect, useRef, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { LuPencil } from 'react-icons/lu';
+import { useNavigate } from 'react-router-dom';
 import type { PersonProfileKind } from '@/components/profile/personProfileContext';
-import { Button } from '@/components/ui/button';
-import {
-	Dialog,
-	DialogContent,
-	DialogDescription,
-	DialogFooter,
-	DialogHeader,
-	DialogTitle,
-} from '@/components/ui/dialog';
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import { DialogActionFooter, type DialogActionFooterItem } from '@/components/ui/dialog-action-footer';
 import { SectionSkeleton } from '@/components/ui/page-skeleton';
 import { UserPageHeader } from '@/components/ui/user-page-header';
 import { UserDetailTabs } from '@/components/users/UserDetailTabs';
+import { useAuth } from '@/hooks/useAuth';
 import { supabase } from '@/integrations/supabase/client';
 import { getDisplayName } from '@/lib/display-name';
 import type { PersonDetailTabId } from '@/lib/profile/personDetailTabsHelpers';
@@ -58,6 +53,12 @@ function personProfileKindLabel(kind: PersonProfileKind): string {
 	if (kind === 'student') return 'leerling';
 	if (kind === 'teacher') return 'docent';
 	return 'gebruiker';
+}
+
+function personProfileEditActionLabel(kind: PersonProfileKind): string {
+	if (kind === 'student') return 'Leerling aanpassen';
+	if (kind === 'teacher') return 'Docent aanpassen';
+	return 'Gebruiker aanpassen';
 }
 
 async function loadStudentPersonProfile(userId: string): Promise<PersonProfileLoadState> {
@@ -194,10 +195,33 @@ function PersonProfileDialogBody({
 	return <PersonProfileReadyBody state={state} activeTab={activeTab} onTabChange={onTabChange} />;
 }
 
+function buildPersonProfileFooterActions(
+	isPrivileged: boolean,
+	kind: PersonProfileKind,
+	onEdit: () => void,
+): DialogActionFooterItem[] {
+	if (!isPrivileged) return [];
+	return [
+		{
+			id: 'edit',
+			label: personProfileEditActionLabel(kind),
+			icon: LuPencil,
+			onClick: onEdit,
+		},
+	];
+}
+
 export function PersonProfileDialog({ open, onOpenChange, kind, userId, initialUser }: PersonProfileDialogProps) {
+	const navigate = useNavigate();
+	const { isPrivileged } = useAuth();
 	const { state, activeTab, handleTabChange, bodyScrollRef } = usePersonProfileDialogState(open, kind, userId);
 	const headerProfile = state.status === 'ready' ? headerFromReadyState(state) : (initialUser ?? {});
 	const titleName = getDisplayName(headerProfile) || personProfileKindLabel(kind);
+
+	const footerActions = buildPersonProfileFooterActions(isPrivileged, kind, () => {
+		onOpenChange(false);
+		navigate(resolvePersonProfileFullPagePath(kind, userId));
+	});
 
 	return (
 		<Dialog open={open} onOpenChange={onOpenChange}>
@@ -213,14 +237,11 @@ export function PersonProfileDialog({ open, onOpenChange, kind, userId, initialU
 				<div ref={bodyScrollRef} className="flex min-h-0 flex-1 flex-col overflow-hidden">
 					<PersonProfileDialogBody state={state} activeTab={activeTab} onTabChange={handleTabChange} />
 				</div>
-				<DialogFooter className="shrink-0 bg-background">
-					<Button type="button" variant="outline" asChild>
-						<Link to={resolvePersonProfileFullPagePath(kind, userId)}>Volledige pagina</Link>
-					</Button>
-					<Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
-						Sluiten
-					</Button>
-				</DialogFooter>
+				<DialogActionFooter
+					className="shrink-0 bg-background"
+					actions={footerActions}
+					onClose={() => onOpenChange(false)}
+				/>
 			</DialogContent>
 		</Dialog>
 	);

@@ -1,6 +1,6 @@
 import type { AgreementBillingPreview } from '@/hooks/useAgreementBillingPreview';
 
-export type LessonAgreementPreviewViewState = 'loading' | 'error' | 'content' | 'empty';
+type LessonAgreementPreviewViewState = 'loading' | 'error' | 'content' | 'empty';
 
 export function resolveLessonAgreementPreviewViewState(
 	loading: boolean,
@@ -13,7 +13,7 @@ export function resolveLessonAgreementPreviewViewState(
 	return 'empty';
 }
 
-export type LessonAgreementPreviewRenderKind = 'loading' | 'error' | 'content' | 'none';
+type LessonAgreementPreviewRenderKind = 'loading' | 'error' | 'content' | 'none';
 
 export function resolveLessonAgreementPreviewRenderKind(
 	viewState: LessonAgreementPreviewViewState,

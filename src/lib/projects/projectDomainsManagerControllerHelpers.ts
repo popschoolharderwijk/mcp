@@ -12,7 +12,7 @@ import {
 } from '@/lib/projects/projectDomainsManagerHelpers';
 import type { ProjectDomain } from '@/types/projects';
 
-export type ProjectDomainFetchOutcome = { kind: 'success'; domains: ProjectDomain[] } | { kind: 'error' };
+type ProjectDomainFetchOutcome = { kind: 'success'; domains: ProjectDomain[] } | { kind: 'error' };
 
 export async function executeProjectDomainFetch(supabase: SupabaseClient): Promise<ProjectDomainFetchOutcome> {
 	const { data, error } = await supabase.from('project_domains').select('*').order('name');
@@ -81,7 +81,7 @@ async function executeProjectDomainDelete(
 	return outcome;
 }
 
-export interface RunProjectDomainSaveFlowParams {
+interface RunProjectDomainSaveFlowParams {
 	name: string;
 	editing: ProjectDomain | null;
 	supabase: SupabaseClient;
@@ -106,7 +106,7 @@ export async function runProjectDomainSaveFlow(params: RunProjectDomainSaveFlowP
 	params.onDomainsChange?.();
 }
 
-export interface RunProjectDomainDeleteFlowParams {
+interface RunProjectDomainDeleteFlowParams {
 	deleteTarget: ProjectDomain | null;
 	supabase: SupabaseClient;
 	setDeleteTarget: (target: ProjectDomain | null) => void;

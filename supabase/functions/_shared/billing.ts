@@ -42,10 +42,9 @@ import {
 } from './rebuildScheduleHelpers.ts';
 import { writeSubscriptionState } from './subscription-storage.ts';
 
-export type { AgeTariff, YearlyResult };
 export { buildSetupScheduleIdempotencyKey };
 
-export interface ScheduleContext {
+interface ScheduleContext {
 	lessonAgreementId: string;
 	customerId: string;
 	defaultPaymentMethod?: string;
@@ -55,7 +54,7 @@ export interface ScheduleContext {
 	attemptId: string;
 }
 
-export interface BuiltSchedule {
+interface BuiltSchedule {
 	scheduleId: string;
 	subscriptionId: string | null;
 	yearly: YearlyResult;
@@ -434,7 +433,7 @@ export async function ensureCatchUpInvoiceForAgreement(
 	});
 }
 
-export interface RebuildResult {
+interface RebuildResult {
 	scheduleId: string;
 	keptPhases: number;
 	updatedPhases: number;

@@ -5,12 +5,12 @@ import {
 	fetchTeachersPaginated,
 } from '@/lib/teachers/teachersPageHelpers';
 
-export type TeachersPageLoadOutcome =
+type TeachersPageLoadOutcome =
 	| { kind: 'skipped' }
 	| { kind: 'success'; result: FetchTeachersPaginatedResult }
 	| { kind: 'error' };
 
-export interface ExecuteTeachersPageLoadParams extends FetchTeachersPaginatedParams {
+interface ExecuteTeachersPageLoadParams extends FetchTeachersPaginatedParams {
 	hasAccess: boolean;
 }
 

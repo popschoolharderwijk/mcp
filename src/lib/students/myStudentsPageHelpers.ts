@@ -1,7 +1,7 @@
 import type { PaginatedStudentsResponseRaw, StudentWithAgreements } from '@/types/students';
 import { flattenStudentWithAgreements } from '@/types/students';
 
-export interface MyStudentsLoadParams {
+interface MyStudentsLoadParams {
 	limit: number;
 	offset: number;
 	search: string | null;
@@ -30,7 +30,7 @@ export function mapMyStudentsPaginatedResponse(data: unknown): {
 	};
 }
 
-export interface MyStudentLessonTypeBadge {
+interface MyStudentLessonTypeBadge {
 	key: string;
 	name: string;
 }

@@ -32,7 +32,7 @@ function monthDayOrdinal(month: number, day: number): number {
 	return month * 100 + day;
 }
 
-export interface SchoolYearWindow {
+interface SchoolYearWindow {
 	start: string;
 	end: string;
 	startYear: number;
@@ -130,7 +130,7 @@ export function getOccurrenceDates(
 	return out;
 }
 
-export interface NoLessonPeriod {
+interface NoLessonPeriod {
 	start_date: string;
 	end_date: string;
 }
@@ -461,7 +461,7 @@ export function buildLessonTypeOptionProductSearchQuery(lessonTypeOptionId: stri
 	return `metadata['lesson_type_option_id']:'${lessonTypeOptionId}'`;
 }
 
-export type RecurringPriceCandidate = {
+type RecurringPriceCandidate = {
 	id: string;
 	active?: boolean | null;
 	unit_amount?: number | null;

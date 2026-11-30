@@ -42,7 +42,10 @@ export const TestUsers = {
 	STUDENT_010: 'student-010@test.nl',
 	STUDENT_012: 'student-012@test.nl',
 	STUDENT_020: 'student-020@test.nl',
+	STUDENT_021: 'student-021@test.nl',
 	STUDENT_026: 'student-026@test.nl',
+	STUDENT_033: 'student-033@test.nl',
+	STUDENT_045: 'student-045@test.nl',
 
 	// Users without role, teacher, or student
 	USER_001: 'user-001@test.nl',

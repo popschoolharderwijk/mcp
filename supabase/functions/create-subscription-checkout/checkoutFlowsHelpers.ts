@@ -7,7 +7,7 @@ export function validateCompleteCheckoutSessionId(checkoutSessionId: string | un
 	return null;
 }
 
-export interface CompleteCheckoutSessionLike {
+interface CompleteCheckoutSessionLike {
 	mode: string;
 	metadata?: { lesson_agreement_id?: string } | null;
 }
@@ -27,9 +27,7 @@ export function resolveDirectModePaymentMethodId(defaultPm: string | { id: strin
 	return defaultPm?.id ?? null;
 }
 
-export type CheckoutSessionUrlsResult =
-	| { ok: true; successUrl: string; cancelUrl: string }
-	| { ok: false; error: string };
+type CheckoutSessionUrlsResult = { ok: true; successUrl: string; cancelUrl: string } | { ok: false; error: string };
 
 export function buildCheckoutSessionUrls(
 	origin: string,
@@ -62,7 +60,7 @@ function buildCompleteModePendingResponse(): Response {
 	return jsonResponse(200, { mode: 'complete', pending: true });
 }
 
-export type CompleteModeArrangement = 'not_complete' | 'pending' | 'ready';
+type CompleteModeArrangement = 'not_complete' | 'pending' | 'ready';
 
 /** Map Checkout session + local schedule id to complete-mode poll outcome. */
 export function resolveCompleteModeArrangement(

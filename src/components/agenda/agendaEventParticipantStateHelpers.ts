@@ -1,4 +1,4 @@
-export interface ParticipantProfileRow {
+interface ParticipantProfileRow {
 	user_id: string;
 	first_name: string | null;
 	last_name: string | null;
@@ -42,7 +42,7 @@ export function shouldClearParticipantProfiles(open: boolean, participantCount: 
 	return !open || participantCount === 0;
 }
 
-export type ParticipantIdLoadPlan =
+type ParticipantIdLoadPlan =
 	| { type: 'skip' }
 	| {
 			type: 'occurrence';
@@ -70,10 +70,7 @@ export function resolveParticipantIdLoadPlan(params: {
 	return { type: 'fetch', eventId: params.eventId };
 }
 
-export type ParticipantProfileLoadPlan =
-	| { type: 'skip' }
-	| { type: 'clear' }
-	| { type: 'fetch'; participantIds: string[] };
+type ParticipantProfileLoadPlan = { type: 'skip' } | { type: 'clear' } | { type: 'fetch'; participantIds: string[] };
 
 export function resolveParticipantProfileLoadPlan(open: boolean, participantIds: string[]): ParticipantProfileLoadPlan {
 	if (!open) {

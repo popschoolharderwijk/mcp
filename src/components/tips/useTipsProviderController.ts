@@ -6,7 +6,7 @@ import { useTipsSession } from '@/components/tips/useTipsSession';
 import { useAuth } from '@/hooks/useAuth';
 import type { TipDefinition, TipProgressMap } from '@/types/tips';
 
-export interface TipsProviderController {
+interface TipsProviderController {
 	pathname: string;
 	tipsEnabled: boolean;
 	progress: TipProgressMap;

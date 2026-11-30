@@ -51,7 +51,7 @@ export const CONFIG_TOML_REMOTE_NAME = {
 } as const satisfies Record<Exclude<DeployEnv, 'local'>, string>;
 
 /** `confirmYes` = simple Y/n; `confirmTarget` = must type project ref (or `local`). Omit = no prompt. */
-export type ConfirmMode = 'confirmYes' | 'confirmTarget';
+type ConfirmMode = 'confirmYes' | 'confirmTarget';
 
 export type DeployTarget = {
 	env: DeployEnv;

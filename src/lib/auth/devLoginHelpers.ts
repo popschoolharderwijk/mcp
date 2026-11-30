@@ -1,4 +1,4 @@
-export interface DevUser {
+interface DevUser {
 	email: string;
 	firstName: string;
 	description?: string;

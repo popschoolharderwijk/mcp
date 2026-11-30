@@ -3,12 +3,12 @@ import { frequencyLabels } from '@/lib/frequencies';
 import { formatTime } from '@/lib/time/time-format';
 import type { LessonFrequency } from '@/types/lesson-agreements';
 
-export interface LessonGroupConfirmSlot {
+interface LessonGroupConfirmSlot {
 	day_of_week: number;
 	start_time: string;
 }
 
-export interface LessonGroupConfirmTeacher {
+interface LessonGroupConfirmTeacher {
 	userId: string;
 	firstName: string | null;
 	lastName: string | null;
@@ -16,7 +16,7 @@ export interface LessonGroupConfirmTeacher {
 	avatarUrl: string | null;
 }
 
-export interface LessonGroupConfirmTeacherProfile {
+interface LessonGroupConfirmTeacherProfile {
 	user_id: string;
 	first_name: string | null;
 	last_name: string | null;
@@ -46,7 +46,7 @@ export function formatLessonGroupPriceText(pricePerLesson: number): string {
 	return `€ ${pricePerLesson.toLocaleString('nl-NL', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 }
 
-export type LessonGroupMembersDisplayKind = 'empty' | 'single' | 'multiple';
+type LessonGroupMembersDisplayKind = 'empty' | 'single' | 'multiple';
 
 export function resolveLessonGroupMembersDisplay(memberCount: number): {
 	kind: LessonGroupMembersDisplayKind;

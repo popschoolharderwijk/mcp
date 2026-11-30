@@ -6,6 +6,7 @@ import type {
 	ExistingTrialLessonForSlot,
 } from '@/lib/agreementSlots';
 import {
+	agendaEventOverlapsSchedulingRange,
 	buildTeachersMap,
 	groupAgendaEventsByTeacher,
 	groupAgreementsByTeacher,
@@ -22,7 +23,7 @@ export interface TrialLessonSchedulingTeacher {
 	avatar_url: string | null;
 }
 
-export interface TrialLessonSchedulingData {
+interface TrialLessonSchedulingData {
 	teachers: Map<string, TrialLessonSchedulingTeacher>;
 	availabilityByTeacher: Map<string, AvailabilitySlot[]>;
 	agreementsByTeacher: Map<string, ExistingAgreementForSlot[]>;
@@ -56,6 +57,8 @@ export async function loadTrialLessonSchedulingData(
 	fromDate: string,
 	toDate: string,
 ): Promise<TrialLessonSchedulingData> {
+	if (!fromDate || !toDate) return EMPTY_SCHEDULING_DATA;
+
 	const teacherIds = await resolveTeacherIds(lessonTypeId);
 	if (teacherIds.length === 0) return EMPTY_SCHEDULING_DATA;
 
@@ -91,14 +94,17 @@ export async function loadTrialLessonSchedulingData(
 					)
 					.in('id', eventIds)
 					.in('source_type', ['manual', 'project'])
-					.gte('start_date', fromDate)
 					.lte('start_date', toDate);
+
+	const agendaEvents = (agendaEventsRes.data ?? []).filter((event) =>
+		agendaEventOverlapsSchedulingRange(event, fromDate, toDate),
+	);
 
 	return {
 		teachers: buildTeachersMap(profsRes.data ?? []),
 		availabilityByTeacher: groupAvailabilityByTeacher(availRes.data ?? []),
 		agreementsByTeacher: groupAgreementsByTeacher(agreementsRes.data ?? [], fromDate),
 		trialsByTeacher: groupTrialsByTeacher(trialsRes.data ?? []),
-		agendaEventsByTeacher: groupAgendaEventsByTeacher(participants, agendaEventsRes.data ?? []),
+		agendaEventsByTeacher: groupAgendaEventsByTeacher(participants, agendaEvents),
 	};
 }

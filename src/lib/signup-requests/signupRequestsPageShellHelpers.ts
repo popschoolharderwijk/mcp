@@ -7,7 +7,7 @@ import {
 import type { SignupRequestRowBase } from '@/lib/signup-requests/signupRequestsPageHelpers';
 import type { ScheduleTrialLessonSignupRequestPrefill } from '@/lib/trial-lessons/scheduleTrialLessonHelpers';
 
-export type SignupRequestsPageGate = 'loading' | 'denied' | 'ready';
+type SignupRequestsPageGate = 'loading' | 'denied' | 'ready';
 
 export function resolveSignupRequestsPageGate(isLoading: boolean, isPrivileged: boolean): SignupRequestsPageGate {
 	if (isLoading) return 'loading';

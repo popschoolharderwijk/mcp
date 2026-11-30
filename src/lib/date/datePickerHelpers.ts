@@ -4,7 +4,7 @@ import { DATE_FORMAT_DB, DATE_FORMAT_UI, formatDateToDb, formatDbDateToUi, now }
 /** Earliest selectable day for past-oriented pickers (DOB, CoC issue date, …). */
 export const DATE_PICKER_EARLIEST = startOfDay(new Date(1900, 0, 1));
 
-export type DatePickerRange = {
+type DatePickerRange = {
 	minDate?: Date;
 	maxDate?: Date;
 };

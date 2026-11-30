@@ -58,7 +58,7 @@ export function teacherRowWarningReasons(row: MappedTeacherRow): string[] {
 	return reasons;
 }
 
-export type MapTeacherDocOptions = {
+type MapTeacherDocOptions = {
 	/** Keep source email (no duplicate_N_); same name+email as an existing profile. */
 	keepExistingEmail?: boolean;
 };

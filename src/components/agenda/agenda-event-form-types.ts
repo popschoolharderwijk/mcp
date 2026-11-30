@@ -1,7 +1,7 @@
 import type { OccurrenceOverrides } from '@/lib/agenda/agendaEventFormHelpers';
 import type { AgendaEventSourceType } from '@/types/agenda-events';
 
-export type AgendaOccurrenceParticipantProfiles = Record<
+type AgendaOccurrenceParticipantProfiles = Record<
 	string,
 	{ first_name: string | null; last_name: string | null; email: string | null }
 > | null;

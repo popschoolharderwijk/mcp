@@ -1,4 +1,4 @@
-export interface TeacherProfileFields {
+interface TeacherProfileFields {
 	user_id: string;
 	first_name: string | null;
 	last_name: string | null;
@@ -6,7 +6,7 @@ export interface TeacherProfileFields {
 	avatar_url: string | null;
 }
 
-export interface TeacherOptFields {
+interface TeacherOptFields {
 	id: string;
 	userId: string;
 	firstName: string | null;

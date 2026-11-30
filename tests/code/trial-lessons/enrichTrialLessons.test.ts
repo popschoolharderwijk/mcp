@@ -11,7 +11,7 @@ const supabaseMock = {
 		select: () => ({
 			in: () =>
 				Promise.resolve(
-					table === 'profiles'
+					table === 'profiles' || table === 'assigned_teacher_display'
 						? profilesResult
 						: table === 'lesson_types'
 							? lessonTypesResult
@@ -81,7 +81,7 @@ describe('enrichTrialLessons', () => {
 			user_id: 'tea-1',
 			first_name: 'Piet',
 			last_name: 'Docent',
-			email: 'piet@example.com',
+			email: '',
 			avatar_url: 'https://example.com/piet.png',
 		});
 		expect(result[0]?.lesson_type_name).toBe('Piano');
@@ -145,7 +145,7 @@ describe('enrichTrialLessons', () => {
 			user_id: 'admin-1',
 			first_name: 'Ada',
 			last_name: 'Admin',
-			email: 'ada@example.com',
+			email: '',
 			avatar_url: 'https://example.com/ada.png',
 		});
 	});

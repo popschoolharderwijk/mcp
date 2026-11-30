@@ -9,7 +9,8 @@ type RecordedCall =
 	| { kind: 'update'; table: string; payload: unknown; filters: Record<string, unknown> }
 	| { kind: 'upsert'; table: string; payload: unknown }
 	| { kind: 'delete'; table: string; filters: Record<string, unknown> }
-	| { kind: 'select'; table: string; filters: Record<string, unknown> };
+	| { kind: 'select'; table: string; filters: Record<string, unknown> }
+	| { kind: 'rpc'; fn: string; params: unknown };
 
 const recordedCalls: RecordedCall[] = [];
 let tableResults: Record<string, TableResult> = {};
@@ -95,6 +96,10 @@ function createQueryBuilder(table: string) {
 
 const supabaseMock = {
 	from: (table: string) => createQueryBuilder(table),
+	rpc: (fn: string, params: unknown) => {
+		recordedCalls.push({ kind: 'rpc', fn, params });
+		return Promise.resolve(tableResults[`rpc:${fn}`] ?? { data: null, error: null });
+	},
 };
 
 mock.module('../../../src/integrations/supabase/client', () => ({

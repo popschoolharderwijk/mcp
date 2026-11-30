@@ -76,18 +76,18 @@ export function parseRecentDashboardStudents(data: PaginatedStudentsResponseRaw 
 	return data.data.map(flattenStudentWithAgreements).map(mapStudentWithAgreementsToDashboardStudent);
 }
 
-export interface TeacherProfileRow {
+interface TeacherProfileRow {
 	user_id: string;
 	display_name: string;
 	avatar_url: string | null;
 }
 
-export interface TeacherLessonTypeRow {
+interface TeacherLessonTypeRow {
 	teacher_user_id: string;
 	lesson_types: { name: string } | null;
 }
 
-export interface TeacherAvailabilityRow {
+interface TeacherAvailabilityRow {
 	teacher_user_id: string;
 }
 

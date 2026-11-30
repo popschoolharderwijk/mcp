@@ -1,4 +1,4 @@
-export type UploadImportEnv = {
+type UploadImportEnv = {
 	dbUrl: string;
 };
 

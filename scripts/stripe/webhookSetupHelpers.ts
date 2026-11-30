@@ -21,7 +21,7 @@ export const STRIPE_EVENT_DESTINATION_API_VERSION = '2026-03-25.dahlia';
 
 export const STRIPE_WEBHOOK_SETUP_EVENTS: readonly string[] = STRIPE_WEBHOOK_ENABLED_EVENTS;
 
-export type StripeWebhookSetupGuardError =
+type StripeWebhookSetupGuardError =
 	| 'missing_supabase_url'
 	| 'missing_stripe_secret'
 	| 'env_url_mismatch'
@@ -29,9 +29,7 @@ export type StripeWebhookSetupGuardError =
 	| 'non_test_stripe_secret'
 	| 'non_live_stripe_secret';
 
-export type StripeWebhookSetupGuardResult =
-	| { ok: true }
-	| { ok: false; error: StripeWebhookSetupGuardError; message: string };
+type StripeWebhookSetupGuardResult = { ok: true } | { ok: false; error: StripeWebhookSetupGuardError; message: string };
 
 export type StripeEventDestinationListItem = {
 	id: string;
@@ -41,7 +39,7 @@ export type StripeEventDestinationListItem = {
 	webhook_endpoint?: { url?: string | null } | null;
 };
 
-export type StripeWebhookSetupTarget = { kind: 'destination'; url: string } | { kind: 'local_listen' };
+type StripeWebhookSetupTarget = { kind: 'destination'; url: string } | { kind: 'local_listen' };
 
 export function buildStripeWebhookEndpointUrl(supabaseUrl: string): string {
 	return `${supabaseUrl.replace(/\/$/, '')}/functions/v1/stripe-webhook`;

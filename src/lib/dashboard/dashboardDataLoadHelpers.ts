@@ -13,8 +13,6 @@ function shouldLoadDashboardTeachers(teacherUserIds: string[]): boolean {
 	return teacherUserIds.length > 0;
 }
 
-export type { DashboardDataLoadResult } from '@/lib/dashboard/dashboardDataHelpers';
-
 export async function fetchDashboardData(
 	supabase: SupabaseClient,
 	isPrivileged: boolean,

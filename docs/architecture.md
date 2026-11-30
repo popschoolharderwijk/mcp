@@ -196,15 +196,15 @@ PostgreSQL views and functions can use `SECURITY DEFINER`, which means they run 
 1. **Whitelist in baseline tests**: All SECURITY DEFINER views must be added explicitly to `ALLOWED_SECURITY_DEFINER_VIEWS` in `tests/rls/system/baseline.security.test.ts`. New views without `security_invoker = on` will fail CI.
 
 2. **Required documentation**: Every SECURITY DEFINER view/function must document:
-   - Why SECURITY DEFINER is needed
-   - Which `auth.uid()` checks run
-   - Which columns are exposed
-   - A pointer to the relevant tests
+    - Why SECURITY DEFINER is needed
+    - Which `auth.uid()` checks run
+    - Which columns are exposed
+    - A pointer to the relevant tests
 
 3. **Automated tests**: Baseline security tests verify that:
-   - No unexpected SECURITY DEFINER views exist
-   - All allowed SECURITY DEFINER views are documented
-   - Views with `security_invoker = on` respect RLS
+    - No unexpected SECURITY DEFINER views exist
+    - All allowed SECURITY DEFINER views are documented
+    - Views with `security_invoker = on` respect RLS
 
 ### Allowed SECURITY DEFINER Views
 

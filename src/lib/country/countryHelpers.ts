@@ -21,7 +21,7 @@ export function countryDisplayName(countryCode: string): string {
 	return REGION_DISPLAY_NAMES.of(countryCode) ?? countryCode;
 }
 
-export type CountryLabelParts = {
+type CountryLabelParts = {
 	name: string;
 	code: string | null;
 };

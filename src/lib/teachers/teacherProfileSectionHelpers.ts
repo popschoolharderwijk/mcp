@@ -33,12 +33,12 @@ export function shouldStartProfileLoading(initials: TeacherProfileInitials): boo
 	return !initials.initialBio && !initials.initialFirstName;
 }
 
-export interface TeacherRecord {
+interface TeacherRecord {
 	bio: string | null;
 	coc_issued_on?: string | null;
 }
 
-export interface ProfileRecord {
+interface ProfileRecord {
 	first_name: string | null;
 	last_name: string | null;
 	email: string | null;
@@ -46,7 +46,7 @@ export interface ProfileRecord {
 	date_of_birth: string | null;
 }
 
-export interface LoadedTeacherProfile {
+interface LoadedTeacherProfile {
 	bio: string;
 	firstName: string;
 	lastName: string;

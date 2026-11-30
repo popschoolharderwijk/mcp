@@ -37,6 +37,6 @@ export function formatTrialScheduledTime(scheduledStartTime: string): string {
 	return scheduledStartTime.slice(0, 5);
 }
 
-export type MyTrialViewState = 'auth-loading' | 'unauthenticated' | 'loading' | 'empty' | 'content';
+type MyTrialViewState = 'auth-loading' | 'unauthenticated' | 'loading' | 'empty' | 'content';
 
 export type MyTrialContentState = Exclude<MyTrialViewState, 'auth-loading' | 'unauthenticated'>;

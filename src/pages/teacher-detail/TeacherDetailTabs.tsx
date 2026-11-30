@@ -16,7 +16,7 @@ import {
 import { profileAddressFieldsFromRow } from '@/lib/profile/profileAddressSectionHelpers';
 import type { Teacher } from '@/types/teachers';
 
-export interface TeacherDetailTabsProps {
+interface TeacherDetailTabsProps {
 	targetTeacherUserId: string;
 	teacherProfile: Teacher;
 	agreementsCount: number;

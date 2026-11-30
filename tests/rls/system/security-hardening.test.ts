@@ -76,9 +76,11 @@ const AUTHENTICATED_MUST_NOT_EXECUTE: string[] = [
 	'public.check_teacher_lesson_type_has_no_agreements()',
 	'public.check_teacher_not_own_student()',
 	'public.cleanup_student_if_no_agreements(uuid)',
+	'public.delete_agenda_events_for_cancelled_trial()',
 	'public.enforce_agenda_deviation_immutable_fields()',
 	'public.enforce_agenda_deviation_validity()',
 	'public.enforce_teachers_admin_fields()',
+	'public.enforce_trial_lesson_nonprivileged_update()',
 	'public.ensure_student_exists(uuid)',
 	'public.get_lesson_group_teacher(uuid)',
 	'public.handle_auth_user_email_update()',
@@ -141,10 +143,6 @@ const ANON_MUST_NOT_EXECUTE_RPCS: {
 	{
 		name: 'get_duo_partner_display_name',
 		args: { _agreement_id: '00000000-0000-0000-0000-000000000001' },
-	},
-	{
-		name: 'mark_trial_lesson_given',
-		args: { _trial_id: '00000000-0000-0000-0000-000000000001' },
 	},
 	{
 		name: 'submit_trial_decision',

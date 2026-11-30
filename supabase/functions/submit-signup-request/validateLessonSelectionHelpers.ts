@@ -1,13 +1,13 @@
 import type { LessonTypeRow } from './types.ts';
 import { bad } from './validation.ts';
 
-export interface LessonGroupValidationRow {
+interface LessonGroupValidationRow {
 	id: string;
 	lesson_type_id: string;
 	is_active: boolean;
 }
 
-export interface LessonTypeOptionValidationRow {
+interface LessonTypeOptionValidationRow {
 	id: string;
 	lesson_type_id: string;
 }

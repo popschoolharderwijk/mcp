@@ -10,16 +10,16 @@ export function resolveTeacherProfileSaveErrorLabel(error: TeacherProfileSaveErr
 	return error === 'bio' ? 'bio' : 'profiel';
 }
 
-export type TeacherProfileSaveValidation = 'coc_issued_on' | 'coc_issued_on_draft';
+type TeacherProfileSaveValidation = 'coc_issued_on' | 'coc_issued_on_draft';
 
-export type TeacherProfileSaveActionResult =
+type TeacherProfileSaveActionResult =
 	| { saved: false }
 	| { saved: true }
 	| { saved: false; error: TeacherProfileSaveError; message: string }
 	| { saved: false; validation: TeacherProfileSaveValidation };
 
 /** Map save result to UI feedback. Caller shows toasts / triggers refresh. */
-export type TeacherProfileSaveFeedback =
+type TeacherProfileSaveFeedback =
 	| { kind: 'noop' }
 	| { kind: 'success' }
 	| { kind: 'validation'; message: string }
@@ -43,7 +43,7 @@ export function teacherProfileSaveFeedback(result: TeacherProfileSaveActionResul
 	return { kind: 'noop' };
 }
 
-export type TeacherProfileSaveFeedbackHandlers = {
+type TeacherProfileSaveFeedbackHandlers = {
 	onValidation: (message: string) => void;
 	onError: (label: string, message: string) => void;
 	onSuccess: () => void;

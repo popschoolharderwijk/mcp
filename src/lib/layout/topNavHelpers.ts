@@ -31,7 +31,7 @@ export function shouldShowTopNavVersion(showAppVersion: boolean, appVersion: str
 	return showAppVersion && Boolean(appVersion);
 }
 
-export type ThemeToggleIcon = 'moon' | 'sun';
+type ThemeToggleIcon = 'moon' | 'sun';
 
 export function resolveThemeToggleIcon(resolvedTheme: string): ThemeToggleIcon {
 	return resolvedTheme === 'dark' ? 'moon' : 'sun';

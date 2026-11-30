@@ -2,7 +2,7 @@ import { readFrequencyPriceEntries } from '../courses/courseOptionHelpers';
 import { asFiniteNumber } from '../shared/numberHelpers';
 import { extractMongoOid } from '../shared/parseMongoExportHelpers';
 
-export type CoursePriceCatalog = {
+type CoursePriceCatalog = {
 	/** Latest positive price per durationfreq oid from frequency_mnd_prices. */
 	byDurationFreq: Map<string, number>;
 	/**
@@ -79,7 +79,7 @@ export function lookupCoursePrice(index: CoursePriceIndex, courseOid: string, du
 	return price != null && price > 0 ? price : null;
 }
 
-export type ResolvedAgreementCoursePrice = {
+type ResolvedAgreementCoursePrice = {
 	price: number;
 	/** True when durationfreq was missing from frequency_mnd_prices and fallback was used. */
 	synthesizeLessonTypeOption: boolean;

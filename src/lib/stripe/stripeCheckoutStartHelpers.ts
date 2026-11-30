@@ -5,12 +5,12 @@ type StripeCheckoutStartParams = {
 
 type StripeCheckoutMode = 'complete' | 'checkout';
 
-export type StripeCheckoutStartFlowResult =
+type StripeCheckoutStartFlowResult =
 	| { status: 'error'; message: string }
 	| { status: 'success' }
 	| { status: 'redirect'; url: string };
 
-export type StripeCheckoutStartFlowDeps = {
+type StripeCheckoutStartFlowDeps = {
 	readMagicLinkUrlError: () => string | null;
 	consumeMagicLinkFromUrl: () => Promise<{ ok: boolean; error?: string }>;
 	getSession: () => Promise<{ session: unknown | null }>;

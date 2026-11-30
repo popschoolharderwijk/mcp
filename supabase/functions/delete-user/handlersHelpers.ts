@@ -1,6 +1,6 @@
 const DELETE_OTHER_USER_ROLES = ['admin', 'site_admin'] as const;
 
-export interface DeleteUserBody {
+interface DeleteUserBody {
 	userId?: string;
 }
 
@@ -21,7 +21,7 @@ export function canDeleteOtherUserAccount(role: string): boolean {
 	return DELETE_OTHER_USER_ROLES.includes(role as (typeof DELETE_OTHER_USER_ROLES)[number]);
 }
 
-export type DeleteUserPermissionResult =
+type DeleteUserPermissionResult =
 	| { kind: 'self'; targetUserId: string }
 	| { kind: 'other'; targetUserId: string }
 	| { kind: 'forbidden'; targetUserId: string; reason: 'unverified' | 'forbidden' };
@@ -50,7 +50,7 @@ export function isLastSiteAdminDeleteError(message: string): boolean {
 	return message.includes('last site_admin');
 }
 
-export interface DeleteUserTargetResolution {
+interface DeleteUserTargetResolution {
 	targetUserId: string;
 	error: { status: number; error: string } | null;
 }

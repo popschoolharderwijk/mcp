@@ -4,7 +4,7 @@ import { createClientAs } from '../../db';
 import { unwrap, unwrapSingleRow } from '../../utils';
 import { type DatabaseState, setupDatabaseStateVerification } from '../db-state';
 import { fixtures } from '../fixtures';
-import { LESSON_AGREEMENTS, TEACHER_VIEWED_BY_STUDENT } from '../seed-data-constants';
+import { LESSON_AGREEMENTS } from '../seed-data-constants';
 import { TestUsers } from '../test-users';
 
 const { allProfiles } = fixtures;
@@ -71,14 +71,14 @@ describe('RLS: view_profiles_with_display_name SELECT', () => {
 			expect(data.some((p) => p.email === TestUsers.TEACHER_ALICE)).toBe(true);
 		});
 
-		it('student sees own profile and profiles of their teachers via view', async () => {
+		it('student sees only own profile via view (teachers via assigned_teacher_display)', async () => {
 			const db = await createClientAs(TestUsers.STUDENT_001);
 
 			const data = unwrap(await db.from('view_profiles_with_display_name').select('*'));
 
-			expect(data).toHaveLength(TEACHER_VIEWED_BY_STUDENT.STUDENT_001 + 1);
-			expect(data.some((p) => p.email === TestUsers.STUDENT_001)).toBe(true);
-			expect(data.some((p) => p.email === TestUsers.TEACHER_EVE)).toBe(true);
+			expect(data).toHaveLength(1);
+			expect(data[0]?.email).toBe(TestUsers.STUDENT_001);
+			expect(data.some((p) => p.email === TestUsers.TEACHER_EVE)).toBe(false);
 		});
 
 		it('user without role sees only own profile via view', async () => {

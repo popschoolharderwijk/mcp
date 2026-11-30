@@ -1,6 +1,6 @@
 import { createContext, useContext } from 'react';
 
-export interface AgendaReloadContextValue {
+interface AgendaReloadContextValue {
 	reloading: boolean;
 	reload: () => void;
 }
