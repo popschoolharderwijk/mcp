@@ -69,6 +69,7 @@ function AgendaEventFormHeaderTitle({
 interface AgendaEventFormHeaderProps {
 	isLessonEvent: boolean;
 	isLessonGroupEvent: boolean;
+	isTrialEvent: boolean;
 	lessonType?: { name: string; icon?: string | null; color?: string | null } | null;
 	color: string | null;
 	setColor: (value: string | null) => void;
@@ -78,13 +79,23 @@ interface AgendaEventFormHeaderProps {
 	isNewEvent: boolean;
 }
 
-function isAgendaLessonFormHeader(isLessonEvent: boolean, isLessonGroupEvent: boolean): boolean {
-	return isLessonEvent || isLessonGroupEvent;
+function isAgendaLessonFormHeader(isLessonEvent: boolean, isLessonGroupEvent: boolean, isTrialEvent: boolean): boolean {
+	return isLessonEvent || isLessonGroupEvent || isTrialEvent;
+}
+
+function resolveAgendaEventFormHeaderTitle(
+	isTrialEvent: boolean,
+	lessonType: AgendaEventFormHeaderProps['lessonType'],
+	title: string,
+): string {
+	if (isTrialEvent && lessonType?.name) return lessonType.name;
+	return title;
 }
 
 export function AgendaEventFormHeader({
 	isLessonEvent,
 	isLessonGroupEvent,
+	isTrialEvent,
 	lessonType,
 	color,
 	setColor,
@@ -93,7 +104,8 @@ export function AgendaEventFormHeader({
 	isCancelledEvent,
 	isNewEvent,
 }: AgendaEventFormHeaderProps) {
-	const isLesson = isAgendaLessonFormHeader(isLessonEvent, isLessonGroupEvent);
+	const isLesson = isAgendaLessonFormHeader(isLessonEvent, isLessonGroupEvent, isTrialEvent);
+	const headerTitle = resolveAgendaEventFormHeaderTitle(isTrialEvent, lessonType, title);
 
 	return (
 		<div className="flex items-center gap-3">
@@ -106,7 +118,7 @@ export function AgendaEventFormHeader({
 			/>
 			<AgendaEventFormHeaderTitle
 				isLesson={isLesson}
-				title={title}
+				title={headerTitle}
 				setTitle={setTitle}
 				isCancelledEvent={isCancelledEvent}
 				isNewEvent={isNewEvent}

@@ -20,7 +20,7 @@ export function UserPageHeader({ profile, subtitle, actions }: UserPageHeaderPro
 	const line = subtitle ?? profile.email;
 
 	return (
-		<div className="flex items-center justify-between gap-4">
+		<div className="flex shrink-0 items-center justify-between gap-4">
 			<div className="flex min-w-0 items-center gap-4">
 				<Avatar className="h-16 w-16 flex-shrink-0">
 					<AvatarImage src={profile.avatar_url ?? undefined} alt={displayName} />

@@ -15,6 +15,16 @@ export interface LessonGroupInfo {
 	notes: string | null;
 }
 
+export interface TrialLessonInfo {
+	id: string;
+	studentUserId: string;
+	teacherUserId: string;
+	lessonTypeId: string;
+	lessonTypeName: string;
+	lessonTypeIcon: string | null;
+	lessonTypeColor: string | null;
+}
+
 export interface EnrichAgendaEventContext {
 	participantCountByEventId: Map<string, number>;
 	participantNamesByEventId: Map<string, string[]>;
@@ -23,6 +33,7 @@ export interface EnrichAgendaEventContext {
 	participantNamesByDeviationId: Map<string, string[]>;
 	projectsMap: Map<string, ProjectInfo>;
 	lessonGroupsMap: Map<string, LessonGroupInfo>;
+	trialsMap: Map<string, TrialLessonInfo>;
 	agreementsMap: Map<string, AgendaLessonAgreement>;
 	deviationsByEventId: Map<string, Map<string, AgendaEventDeviationRow>>;
 	profileMap: Map<string, User>;

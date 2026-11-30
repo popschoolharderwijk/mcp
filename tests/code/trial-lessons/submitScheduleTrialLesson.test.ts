@@ -192,6 +192,38 @@ describe('createScheduleTrialLessonSubmitHandler', () => {
 		expect(onSuccessCalls).toBe(0);
 	});
 
+	it('reloads slots when the selected time is no longer available', async () => {
+		invokeResult = {
+			data: { error: 'Dit tijdslot is niet meer beschikbaar', code: 'slot_unavailable' },
+			error: null,
+		};
+		let reloadCalls = 0;
+		const handler = createScheduleTrialLessonSubmitHandler(
+			() => ({
+				lessonTypeId: 'lt-1',
+				duration: 30,
+				notes: '',
+				studentEmail: 'anna@example.com',
+				studentFirstName: 'Anna',
+				studentLastName: 'Bakker',
+				hasSignupRequest: false,
+				onSuccess: () => {
+					onSuccessCalls += 1;
+				},
+				onSlotUnavailable: () => {
+					reloadCalls += 1;
+				},
+			}),
+			() => selectedSlot,
+			() => {},
+		);
+
+		await handler({ preventDefault: () => {} } as FormEvent);
+		expect(toastMessages).toEqual([{ type: 'error', message: 'Dit tijdslot is niet meer beschikbaar' }]);
+		expect(reloadCalls).toBe(1);
+		expect(onSuccessCalls).toBe(0);
+	});
+
 	it('shows error when invoke fails', async () => {
 		invokeResult = { data: null, error: { message: 'Network error' } };
 		const handler = createScheduleTrialLessonSubmitHandler(

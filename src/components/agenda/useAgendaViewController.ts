@@ -24,6 +24,7 @@ export function useAgendaViewController({ userId: viewUserId, canEdit: canEditPr
 
 	return {
 		...viewModel,
+		agendaUserId: effectiveUserId,
 		canEdit,
 		canManageAgenda,
 		user: user ?? null,

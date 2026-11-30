@@ -96,6 +96,7 @@ export function buildAgendaEventFormParams(
 		event: props.event,
 		initialSlot: props.initialSlot,
 		userId,
+		agendaUserId: props.agendaUserId,
 		occurrenceDate: props.occurrenceDate,
 		occurrenceStartTime: props.occurrenceStartTime,
 		occurrenceEndTime: props.occurrenceEndTime,

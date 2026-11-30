@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { FaFlask } from 'react-icons/fa';
 import { LuCheck, LuChevronDown } from 'react-icons/lu';
 import { useAgendaLessonTypeFilter } from '@/components/agenda/AgendaLessonTypeFilterContext';
 import { Button } from '@/components/ui/button';
@@ -9,16 +10,19 @@ import {
 	AGENDA_LESSON_TYPE_FILTER_ALL,
 	AGENDA_LESSON_TYPE_FILTER_VALUE_ALL,
 	AGENDA_LESSON_TYPE_FILTER_VALUE_NON_LESSONS,
+	AGENDA_LESSON_TYPE_FILTER_VALUE_TRIALS,
 	type AgendaLessonTypeFilterOption,
 	type AgendaLessonTypeFilterSelection,
 	agendaLessonTypeFilterSelectionToValue,
 	resolveAgendaLessonTypeFilterSelection,
+	shouldShowAgendaLessonTypeFilter,
 } from '@/lib/agenda/agendaLessonTypeFilterHelpers';
 import { cn } from '@/lib/utils';
 
 function fixedSelectionLabel(selection: AgendaLessonTypeFilterSelection): string | null {
 	if (selection.kind === 'all') return 'Alle afspraken';
 	if (selection.kind === 'non-lessons') return 'Alle afspraken behalve lessen';
+	if (selection.kind === 'trials') return 'Proeflessen';
 	return null;
 }
 
@@ -29,6 +33,14 @@ function TriggerLabel({
 	selection: AgendaLessonTypeFilterSelection;
 	options: AgendaLessonTypeFilterOption[];
 }) {
+	if (selection.kind === 'trials') {
+		return (
+			<span className="flex min-w-0 items-center gap-2 truncate">
+				<FaFlask className="h-3.5 w-3.5 shrink-0" aria-hidden />
+				Proeflessen
+			</span>
+		);
+	}
 	const fixedLabel = fixedSelectionLabel(selection);
 	if (fixedLabel) return <span className="truncate">{fixedLabel}</span>;
 	if (selection.kind !== 'lesson-type') return <span className="truncate">Alle afspraken</span>;
@@ -37,15 +49,16 @@ function TriggerLabel({
 	if (!option) return <span className="truncate">Alle afspraken</span>;
 	return <LessonTypeBadge lessonType={option} size="sm" />;
 }
-/** Toolbar select: all appointments, non-lessons only, or a single lesson type. */
+
+/** Toolbar select: all appointments, non-lessons, trials, or a single lesson type. */
 export function AgendaLessonTypeFilter() {
 	const filter = useAgendaLessonTypeFilter();
 	const [open, setOpen] = useState(false);
 
-	if (!filter || filter.options.length === 0) return null;
+	if (!filter || !shouldShowAgendaLessonTypeFilter(filter.options, filter.hasTrials)) return null;
 
-	const { options, selection, onSelect } = filter;
-	const effectiveSelection = resolveAgendaLessonTypeFilterSelection(selection, options);
+	const { options, selection, onSelect, hasTrials } = filter;
+	const effectiveSelection = resolveAgendaLessonTypeFilterSelection(selection, options, hasTrials);
 	const value = agendaLessonTypeFilterSelectionToValue(effectiveSelection);
 
 	const selectAndClose = (next: AgendaLessonTypeFilterSelection) => {
@@ -103,29 +116,48 @@ export function AgendaLessonTypeFilter() {
 								/>
 								Alle afspraken behalve lessen
 							</CommandItem>
+							{hasTrials ? (
+								<CommandItem
+									value={AGENDA_LESSON_TYPE_FILTER_VALUE_TRIALS}
+									onSelect={() => selectAndClose({ kind: 'trials' })}
+								>
+									<LuCheck
+										className={cn(
+											'mr-2 h-4 w-4 shrink-0',
+											value === AGENDA_LESSON_TYPE_FILTER_VALUE_TRIALS
+												? 'opacity-100'
+												: 'opacity-0',
+										)}
+									/>
+									<FaFlask className="mr-2 h-3.5 w-3.5 shrink-0" aria-hidden />
+									Proeflessen
+								</CommandItem>
+							) : null}
 						</CommandGroup>
-						<CommandGroup heading="Lessoorten">
-							{options.map((option) => {
-								const isSelected = value === option.id;
-								return (
-									<CommandItem
-										key={option.id}
-										value={option.id}
-										onSelect={() =>
-											selectAndClose({ kind: 'lesson-type', lessonTypeId: option.id })
-										}
-									>
-										<LuCheck
-											className={cn(
-												'mr-2 h-4 w-4 shrink-0',
-												isSelected ? 'opacity-100' : 'opacity-0',
-											)}
-										/>
-										<LessonTypeBadge lessonType={option} size="sm" className="flex-1" />
-									</CommandItem>
-								);
-							})}
-						</CommandGroup>
+						{options.length > 0 ? (
+							<CommandGroup heading="Lessoorten">
+								{options.map((option) => {
+									const isSelected = value === option.id;
+									return (
+										<CommandItem
+											key={option.id}
+											value={option.id}
+											onSelect={() =>
+												selectAndClose({ kind: 'lesson-type', lessonTypeId: option.id })
+											}
+										>
+											<LuCheck
+												className={cn(
+													'mr-2 h-4 w-4 shrink-0',
+													isSelected ? 'opacity-100' : 'opacity-0',
+												)}
+											/>
+											<LessonTypeBadge lessonType={option} size="sm" className="flex-1" />
+										</CommandItem>
+									);
+								})}
+							</CommandGroup>
+						) : null}
 					</CommandList>
 				</Command>
 			</PopoverContent>

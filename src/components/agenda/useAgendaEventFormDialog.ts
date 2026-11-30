@@ -46,6 +46,8 @@ export interface AgendaEventFormDialogProps
 	onMarkRescheduled?: () => void;
 	onMarkTrialGiven?: () => void | Promise<void>;
 	isMarkingTrialGiven?: boolean;
+	/** Calendar subject; new events seed this user as participant (may differ from auth user). */
+	agendaUserId?: string;
 }
 
 interface AgendaEventFormDialogContext extends AgendaEventFormDialogProps {

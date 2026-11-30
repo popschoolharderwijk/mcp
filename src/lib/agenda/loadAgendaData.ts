@@ -1,6 +1,6 @@
 import type { PostgrestError } from '@supabase/supabase-js';
 import { supabase } from '@/integrations/supabase/client';
-import type { LessonGroupInfo } from '@/lib/agenda/enrichAgendaEventContext';
+import type { LessonGroupInfo, TrialLessonInfo } from '@/lib/agenda/enrichAgendaEventContext';
 import type { NoLessonPeriod } from '@/lib/agenda/noLessonPeriod';
 import { pushToMapArray } from '@/lib/collections';
 import { getDisplayName } from '@/lib/display-name';
@@ -17,16 +17,25 @@ const PROFILE_SELECT = 'user_id, first_name, last_name, email, avatar_url, phone
 const LESSON_GROUP_SELECT =
 	'id, name, lesson_types(id, name, icon, color), lesson_group_members(student_user_id, left_date)';
 
+const TRIAL_LESSON_SELECT = 'id, student_user_id, teacher_user_id, lesson_type_id, lesson_types(id, name, icon, color)';
+
 type AgendaParticipantRow = { event_id: string; user_id: string };
+
+type LessonTypeQueryRow = { id: string; name: string; icon: string | null; color: string | null };
 
 type LessonGroupQueryRow = {
 	id: string;
 	name: string;
-	lesson_types:
-		| { id: string; name: string; icon: string | null; color: string | null }
-		| { id: string; name: string; icon: string | null; color: string | null }[]
-		| null;
+	lesson_types: LessonTypeQueryRow | LessonTypeQueryRow[] | null;
 	lesson_group_members: { student_user_id: string; left_date: string | null }[] | null;
+};
+
+type TrialLessonQueryRow = {
+	id: string;
+	student_user_id: string;
+	teacher_user_id: string;
+	lesson_type_id: string;
+	lesson_types: LessonTypeQueryRow | LessonTypeQueryRow[] | null;
 };
 
 export interface AgendaCoreData {
@@ -49,6 +58,7 @@ export interface AgendaEventSourceIds {
 	lessonAgreementIds: string[];
 	projectIds: string[];
 	lessonGroupIds: string[];
+	trialLessonIds: string[];
 }
 
 export interface AgendaRelatedData {
@@ -56,6 +66,7 @@ export interface AgendaRelatedData {
 	agreementsError: PostgrestError | null;
 	projectsMap: Map<string, ProjectInfo>;
 	lessonGroupsMap: Map<string, LessonGroupInfo>;
+	trialsMap: Map<string, TrialLessonInfo>;
 }
 
 export type UserParticipantEventIdsResult =
@@ -161,6 +172,7 @@ export function extractAgendaEventSourceIds(events: AgendaEventRow[]): AgendaEve
 		lessonAgreementIds: extractSourceIds(events, 'lesson_agreement'),
 		projectIds: extractSourceIds(events, 'project'),
 		lessonGroupIds: extractSourceIds(events, 'lesson_group'),
+		trialLessonIds: extractSourceIds(events, 'trial_lesson'),
 	};
 }
 
@@ -193,6 +205,13 @@ async function fetchLessonGroups(ids: string[]): Promise<LessonGroupQueryRow[]> 
 	return (data ?? []) as LessonGroupQueryRow[];
 }
 
+async function fetchTrialLessons(ids: string[]): Promise<TrialLessonQueryRow[]> {
+	if (ids.length === 0) return [];
+
+	const { data } = await supabase.from('trial_lessons').select(TRIAL_LESSON_SELECT).in('id', ids);
+	return (data ?? []) as TrialLessonQueryRow[];
+}
+
 /** Active member-agreement notes keyed by lesson_group_id (blank notes omitted). */
 async function fetchLessonGroupNotesByGroupId(groupIds: string[]): Promise<Map<string, string>> {
 	if (groupIds.length === 0) return new Map();
@@ -216,8 +235,12 @@ async function fetchLessonGroupNotesByGroupId(groupIds: string[]): Promise<Map<s
 	return new Map([...notesByGroupId.entries()].map(([groupId, parts]) => [groupId, parts.join('\n\n')] as const));
 }
 
+function lessonTypeFromJoinRow(lessonTypes: LessonTypeQueryRow | LessonTypeQueryRow[] | null) {
+	return Array.isArray(lessonTypes) ? lessonTypes[0] : lessonTypes;
+}
+
 function lessonTypeFromGroupRow(group: LessonGroupQueryRow) {
-	return Array.isArray(group.lesson_types) ? group.lesson_types[0] : group.lesson_types;
+	return lessonTypeFromJoinRow(group.lesson_types);
 }
 
 function resolveLessonGroupLessonTypeFields(
@@ -265,12 +288,30 @@ function buildLessonGroupsMap(
 	return lessonGroupsMap;
 }
 
+function trialLessonInfoFromRow(trial: TrialLessonQueryRow): TrialLessonInfo {
+	const lessonType = lessonTypeFromJoinRow(trial.lesson_types);
+	return {
+		id: trial.id,
+		studentUserId: trial.student_user_id,
+		teacherUserId: trial.teacher_user_id,
+		lessonTypeId: lessonType?.id ?? trial.lesson_type_id,
+		lessonTypeName: lessonType?.name ?? 'Onbekend',
+		lessonTypeIcon: lessonType?.icon ?? null,
+		lessonTypeColor: lessonType?.color ?? null,
+	};
+}
+
+function buildTrialsMap(rows: TrialLessonQueryRow[]): Map<string, TrialLessonInfo> {
+	return new Map(rows.map((trial) => [trial.id, trialLessonInfoFromRow(trial)]));
+}
+
 export async function fetchAgendaRelatedData(sourceIds: AgendaEventSourceIds): Promise<AgendaRelatedData> {
-	const [agreementsResult, projects, lessonGroupRows, notesByGroupId] = await Promise.all([
+	const [agreementsResult, projects, lessonGroupRows, notesByGroupId, trialRows] = await Promise.all([
 		fetchLessonAgreements(sourceIds.lessonAgreementIds),
 		fetchProjects(sourceIds.projectIds),
 		fetchLessonGroups(sourceIds.lessonGroupIds),
 		fetchLessonGroupNotesByGroupId(sourceIds.lessonGroupIds),
+		fetchTrialLessons(sourceIds.trialLessonIds),
 	]);
 
 	return {
@@ -278,6 +319,7 @@ export async function fetchAgendaRelatedData(sourceIds: AgendaEventSourceIds): P
 		agreementsError: agreementsResult.error,
 		projectsMap: new Map(projects.map((project) => [project.id, project])),
 		lessonGroupsMap: buildLessonGroupsMap(lessonGroupRows, notesByGroupId),
+		trialsMap: buildTrialsMap(trialRows),
 	};
 }
 
@@ -310,10 +352,14 @@ export function collectAgendaProfileUserIds(params: {
 	agreements: LessonAgreementQuery[];
 	agreementsError: PostgrestError | null;
 	lessonGroupsMap: Map<string, LessonGroupInfo>;
+	trialsMap: Map<string, TrialLessonInfo>;
 }): string[] {
 	const deviationUserIds = [...new Set(params.deviations.flatMap((deviation) => deviation.participant_ids ?? []))];
 	const { studentUserIds, teacherUserIds } = collectAgreementProfileIds(params.agreements, params.agreementsError);
 	const groupMemberIds = [...new Set([...params.lessonGroupsMap.values()].flatMap((group) => group.memberUserIds))];
+	const trialUserIds = [
+		...new Set([...params.trialsMap.values()].flatMap((trial) => [trial.studentUserId, trial.teacherUserId])),
+	];
 
 	return [
 		...new Set([
@@ -322,6 +368,7 @@ export function collectAgendaProfileUserIds(params: {
 			...studentUserIds,
 			...teacherUserIds,
 			...groupMemberIds,
+			...trialUserIds,
 		]),
 	];
 }

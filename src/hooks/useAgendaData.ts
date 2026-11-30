@@ -1,6 +1,7 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { useAppSettingsContext } from '@/components/AppSettingsProvider';
 import type { CalendarEvent } from '@/components/agenda/types';
+import { type AgendaReloadChangeSummary, countAgendaDataChanges } from '@/lib/agenda/agendaReloadDiffHelpers';
 import type { LessonGroupInfo } from '@/lib/agenda/enrichAgendaEvent';
 import {
 	type AgendaDataState,
@@ -27,31 +28,33 @@ export interface UseAgendaDataResult {
 	lessonGroupsMap: Map<string, LessonGroupInfo>;
 	noLessonPeriods: AgendaDataState['noLessonPeriods'];
 	loading: boolean;
-	loadData: (showLoading?: boolean) => Promise<void>;
+	/** Silent refresh returns a change summary; initial `showLoading` loads return `null`. */
+	loadData: (showLoading?: boolean) => Promise<AgendaReloadChangeSummary | null>;
 	getEnrichedEvents: (currentDate: Date, effectiveUserId: string | undefined) => CalendarEvent[];
 }
 
-function applyAgendaDataState(setState: (state: AgendaDataState) => void, next: AgendaDataState | 'empty'): void {
-	if (next === 'empty') {
-		setState(createEmptyAgendaDataState());
-		return;
-	}
-	setState(next);
+function resolveAgendaDataState(next: AgendaDataState | 'empty'): AgendaDataState {
+	return next === 'empty' ? createEmptyAgendaDataState() : next;
 }
 
 export function useAgendaData(effectiveUserId: string | undefined): UseAgendaDataResult {
 	const { settings } = useAppSettingsContext();
 	const [state, setState] = useState<AgendaDataState>(createEmptyAgendaDataState);
 	const [loading, setLoading] = useState(true);
+	const stateRef = useRef(state);
+	stateRef.current = state;
 
 	const loadData = useCallback(
 		async (showLoading = true) => {
-			if (!effectiveUserId) return;
+			if (!effectiveUserId) return null;
 			if (showLoading) setLoading(true);
 
-			const nextState = await fetchAgendaDataState(effectiveUserId);
-			applyAgendaDataState(setState, nextState);
+			const prev = stateRef.current;
+			const next = resolveAgendaDataState(await fetchAgendaDataState(effectiveUserId));
+			const summary = showLoading ? null : countAgendaDataChanges(prev, next);
+			setState(next);
 			setLoading(false);
+			return summary;
 		},
 		[effectiveUserId],
 	);

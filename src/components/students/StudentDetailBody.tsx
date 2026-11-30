@@ -1,5 +1,6 @@
 import { UserPageHeader } from '@/components/ui/user-page-header';
 import type { useStudentDetailPage } from '@/hooks/useStudentDetailPage';
+import { resolvePersonDetailPageShellClass } from '@/lib/profile/personDetailTabsHelpers';
 import { formatStudentPhoneSubtitle, type StudentProfileData } from '@/lib/students/studentDetailHelpers';
 import type { StudentDetailTabId } from '@/lib/students/studentDetailTabsHelpers';
 import { StudentDetailTabs } from '@/pages/student-detail/StudentDetailTabs';
@@ -38,7 +39,7 @@ export function StudentDetailBody({
 	onProfileUpdate,
 }: StudentDetailBodyProps) {
 	return (
-		<div className="space-y-6">
+		<div className={resolvePersonDetailPageShellClass(activeTab)}>
 			<UserPageHeader
 				profile={profile}
 				subtitle={formatStudentPhoneSubtitle(profile.email, profile.phone_number)}

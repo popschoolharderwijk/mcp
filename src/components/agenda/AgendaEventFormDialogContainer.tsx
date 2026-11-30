@@ -21,6 +21,7 @@ type AgendaUI = ReturnType<typeof useAgendaUI>;
 interface AgendaEventFormDialogContainerProps {
 	ui: AgendaUI;
 	derived: AgendaViewDerivedState;
+	agendaUserId: string | undefined;
 	canEdit: boolean;
 	canManageAgenda: boolean;
 	user: User | null;
@@ -53,6 +54,7 @@ export function AgendaEventFormDialogContainer(props: AgendaEventFormDialogConta
 			onOpenChange={buildFormDialogOpenChangeHandler(input.ui)}
 			event={input.ui.editingEvent}
 			initialSlot={input.ui.newEventSlot}
+			agendaUserId={props.agendaUserId}
 			onSuccess={input.reloadAgenda}
 			onDelete={buildAgendaDeleteHandler(actionCtx)}
 			occurrenceDate={resolveAgendaEventOccurrenceDate(input.ui.selectedEvent)}

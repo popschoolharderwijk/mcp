@@ -130,6 +130,8 @@ function StudentDetailSharedTabs({
 	canMutateAgreements,
 	includeAgenda,
 	onAgreementsMutated,
+	agendaPanelClassName,
+	agendaLayout,
 }: {
 	userId: string;
 	signupRequests: SignupRequestDetail[];
@@ -137,6 +139,8 @@ function StudentDetailSharedTabs({
 	canMutateAgreements: boolean;
 	includeAgenda: boolean;
 	onAgreementsMutated: () => void;
+	agendaPanelClassName: string | undefined;
+	agendaLayout: 'page' | 'embedded';
 }) {
 	return (
 		<>
@@ -158,8 +162,8 @@ function StudentDetailSharedTabs({
 			</PageTabsContent>
 
 			{includeAgenda ? (
-				<PageTabsContent value="agenda">
-					<AgendaView userId={userId} canEdit={canEditAgenda} />
+				<PageTabsContent value="agenda" className={agendaPanelClassName}>
+					<AgendaView userId={userId} canEdit={canEditAgenda} layout={agendaLayout} />
 				</PageTabsContent>
 			) : null}
 		</>
@@ -175,6 +179,7 @@ function StudentDetailExtraTabs({
 	includeAgenda,
 	onAgreementsMutated,
 	agendaPanelClassName,
+	agendaLayout,
 }: {
 	isPeek: boolean;
 	userId: string;
@@ -184,11 +189,12 @@ function StudentDetailExtraTabs({
 	includeAgenda: boolean;
 	onAgreementsMutated: () => void;
 	agendaPanelClassName: string | undefined;
+	agendaLayout: 'page' | 'embedded';
 }) {
 	if (isPeek) {
 		return (
 			<PageTabsContent value="agenda" className={agendaPanelClassName}>
-				<AgendaView userId={userId} canEdit={canEditAgenda} layout="embedded" />
+				<AgendaView userId={userId} canEdit={canEditAgenda} layout={agendaLayout} />
 			</PageTabsContent>
 		);
 	}
@@ -200,6 +206,8 @@ function StudentDetailExtraTabs({
 			canMutateAgreements={canMutateAgreements}
 			includeAgenda={includeAgenda}
 			onAgreementsMutated={onAgreementsMutated}
+			agendaPanelClassName={agendaPanelClassName}
+			agendaLayout={agendaLayout}
 		/>
 	);
 }
@@ -236,6 +244,7 @@ export function StudentDetailTabs({
 			isTabId={isStudentDetailTabId}
 			items={items}
 			className={layout.tabsClassName}
+			keepAlive
 		>
 			{showPersonal ? (
 				<StudentPersonalFormTabs
@@ -256,6 +265,7 @@ export function StudentDetailTabs({
 				includeAgenda={includeAgenda}
 				onAgreementsMutated={onProfileUpdate}
 				agendaPanelClassName={layout.agendaPanelClassName}
+				agendaLayout={layout.agendaLayout}
 			/>
 		</PageTabs>
 	);

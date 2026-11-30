@@ -11,6 +11,8 @@ export interface UseAgendaEventFormOptions extends AgendaEventFormCoreOptions {
 	event: AgendaEventRow | null | undefined;
 	initialSlot: { start: Date; end: Date } | null | undefined;
 	userId: string | undefined;
+	/** Seed create participants as the viewed agenda user; defaults to `userId`. */
+	agendaUserId?: string;
 	sourceType?: AgendaEventSourceType;
 	sourceId?: string | null;
 	onSuccess?: () => void;
@@ -22,6 +24,7 @@ export function useAgendaEventForm(options: UseAgendaEventFormOptions) {
 		event,
 		initialSlot,
 		userId,
+		agendaUserId,
 		occurrenceDate,
 		occurrenceStartTime,
 		occurrenceEndTime,
@@ -50,7 +53,7 @@ export function useAgendaEventForm(options: UseAgendaEventFormOptions) {
 		open,
 		event,
 		initialSlot,
-		userId,
+		userId: agendaUserId ?? userId,
 		occurrenceDate,
 		occurrenceStartTime,
 		occurrenceEndTime,

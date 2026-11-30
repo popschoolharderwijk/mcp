@@ -111,6 +111,7 @@ describe('loadTrialLessonSchedulingData', () => {
 				duration_minutes: 30,
 			},
 		]);
+		expect(result.agendaEventsByTeacher.size).toBe(0);
 	});
 
 	it('loads active teachers when no lesson type is selected', async () => {

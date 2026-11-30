@@ -12,6 +12,7 @@ type AgendaUI = ReturnType<typeof useAgendaUI>;
 interface AgendaViewDialogsProps {
 	ui: AgendaUI;
 	derived: AgendaViewDerivedState;
+	agendaUserId: string | undefined;
 	canEdit: boolean;
 	canManageAgenda: boolean;
 	user: User | null;
@@ -29,7 +30,17 @@ interface AgendaViewDialogsProps {
 }
 
 export function AgendaViewDialogs(props: AgendaViewDialogsProps) {
-	const { ui, derived, canEdit, canManageAgenda, user, reloadAgenda, handleEventDrop, handleCancelLesson } = props;
+	const {
+		ui,
+		derived,
+		agendaUserId,
+		canEdit,
+		canManageAgenda,
+		user,
+		reloadAgenda,
+		handleEventDrop,
+		handleCancelLesson,
+	} = props;
 
 	return (
 		<>
@@ -42,6 +53,7 @@ export function AgendaViewDialogs(props: AgendaViewDialogsProps) {
 			<AgendaEventFormDialogContainer
 				ui={ui}
 				derived={derived}
+				agendaUserId={agendaUserId}
 				canEdit={canEdit}
 				canManageAgenda={canManageAgenda}
 				user={user}

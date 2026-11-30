@@ -2,33 +2,36 @@ import { AgendaCalendarPanel } from '@/components/agenda/AgendaCalendarPanel';
 import { AgendaViewDialogs } from '@/components/agenda/AgendaViewDialogs';
 import { useAgendaViewController } from '@/components/agenda/useAgendaViewController';
 import { PageSkeleton } from '@/components/ui/page-skeleton';
-import { cn } from '@/lib/utils';
 import 'react-big-calendar/lib/css/react-big-calendar.css';
 import 'react-big-calendar/lib/addons/dragAndDrop/styles.css';
 
 export interface AgendaViewProps {
 	userId?: string;
 	canEdit?: boolean;
-	/** Page fills the viewport; embedded fits dialogs/peek panels. */
+	/** Parent must supply a bounded height (`h-full` fill chain). */
 	layout?: 'page' | 'embedded';
 }
 
 export function AgendaView(props: AgendaViewProps = {}) {
-	const { layout = 'page' } = props;
-	const { ui, derived, handlers, calendarProps, loading, canEdit, canManageAgenda, user, lessonTypeFilter } =
-		useAgendaViewController(props);
+	const {
+		ui,
+		derived,
+		handlers,
+		calendarProps,
+		loading,
+		agendaUserId,
+		canEdit,
+		canManageAgenda,
+		user,
+		lessonTypeFilter,
+	} = useAgendaViewController(props);
 
 	if (loading) {
-		return <PageSkeleton variant="agenda" className={layout === 'embedded' ? 'h-full min-h-0' : undefined} />;
+		return <PageSkeleton variant="agenda" className="h-full min-h-0" />;
 	}
 
 	return (
-		<div
-			className={cn(
-				'flex flex-col gap-4',
-				layout === 'embedded' ? 'h-full min-h-0' : 'h-[calc(100dvh-112px)] min-h-[640px]',
-			)}
-		>
+		<div className="flex h-full min-h-0 flex-col gap-4">
 			<AgendaCalendarPanel
 				calendarProps={calendarProps}
 				currentView={ui.currentView}
@@ -37,10 +40,12 @@ export function AgendaView(props: AgendaViewProps = {}) {
 				onFullscreenChange={ui.setIsFullscreen}
 				lessonTypeFilter={lessonTypeFilter}
 				canEdit={canEdit}
+				onReload={handlers.reloadAgendaWithFeedback}
 			/>
 			<AgendaViewDialogs
 				ui={ui}
 				derived={derived}
+				agendaUserId={agendaUserId}
 				canEdit={canEdit}
 				canManageAgenda={canManageAgenda}
 				user={user}

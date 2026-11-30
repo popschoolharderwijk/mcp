@@ -41,6 +41,7 @@ export function buildScheduleTrialLessonDialogView(params: BuildScheduleTrialLes
 				params.onOpenChange(false);
 				params.onScheduled?.();
 			},
+			onSlotUnavailable: params.slotMaps.reloadSlots,
 		}),
 		() => params.form.selected,
 		params.form.setSubmitting,

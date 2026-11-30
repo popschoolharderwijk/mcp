@@ -114,6 +114,7 @@ export function TeacherDetailTabs({
 			isTabId={isPersonDetailTabId}
 			items={items}
 			className={layout.tabsClassName}
+			keepAlive
 		>
 			<PageTabsContent value="profile" panelWidth={layout.panelWidth} className={layout.formPanelClassName}>
 				<TeacherDetailProfileTab

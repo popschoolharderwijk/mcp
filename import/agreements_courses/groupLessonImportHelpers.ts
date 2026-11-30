@@ -1,9 +1,8 @@
+import { getDayNameFromDbIndex } from '../../src/lib/date/day-index';
 import type { LessonFrequency } from '../courses/types';
 import { formatYmd } from '../shared/dateHelpers';
 import { ensureMappedId, type MongoIdMap } from '../shared/idMapHelpers';
 import type { AgreementCourseSqlRow } from './types';
-
-const DAY_NAMES_NL = ['zondag', 'maandag', 'dinsdag', 'woensdag', 'donderdag', 'vrijdag', 'zaterdag'] as const;
 
 /**
  * Biweekly phase for an anchor date on `dayOfWeek` (0–13 day-of-epoch bucket).
@@ -61,7 +60,7 @@ export function groupLessonSlotKey(
 }
 
 export function buildGroupLessonName(courseName: string, dayOfWeek: number, startTime: string): string {
-	const day = DAY_NAMES_NL[dayOfWeek] ?? `dag-${dayOfWeek}`;
+	const day = getDayNameFromDbIndex(dayOfWeek).toLowerCase();
 	const time = startTime.slice(0, 5);
 	const base = courseName.trim() || 'Groepsles';
 	return `${base} ${day} ${time}`;

@@ -1,7 +1,13 @@
 import { supabase } from '@/integrations/supabase/client';
-import type { AvailabilitySlot, ExistingAgreementForSlot, ExistingTrialLessonForSlot } from '@/lib/agreementSlots';
+import type {
+	AvailabilitySlot,
+	ExistingAgendaEventForSlot,
+	ExistingAgreementForSlot,
+	ExistingTrialLessonForSlot,
+} from '@/lib/agreementSlots';
 import {
 	buildTeachersMap,
+	groupAgendaEventsByTeacher,
 	groupAgreementsByTeacher,
 	groupAvailabilityByTeacher,
 	groupTrialsByTeacher,
@@ -21,6 +27,7 @@ export interface TrialLessonSchedulingData {
 	availabilityByTeacher: Map<string, AvailabilitySlot[]>;
 	agreementsByTeacher: Map<string, ExistingAgreementForSlot[]>;
 	trialsByTeacher: Map<string, ExistingTrialLessonForSlot[]>;
+	agendaEventsByTeacher: Map<string, ExistingAgendaEventForSlot[]>;
 }
 
 const EMPTY_SCHEDULING_DATA: TrialLessonSchedulingData = {
@@ -28,6 +35,7 @@ const EMPTY_SCHEDULING_DATA: TrialLessonSchedulingData = {
 	availabilityByTeacher: new Map(),
 	agreementsByTeacher: new Map(),
 	trialsByTeacher: new Map(),
+	agendaEventsByTeacher: new Map(),
 };
 
 async function resolveTeacherIds(lessonTypeId: string | null): Promise<string[]> {
@@ -51,7 +59,7 @@ export async function loadTrialLessonSchedulingData(
 	const teacherIds = await resolveTeacherIds(lessonTypeId);
 	if (teacherIds.length === 0) return EMPTY_SCHEDULING_DATA;
 
-	const [profsRes, availRes, agreementsRes, trialsRes] = await Promise.all([
+	const [profsRes, availRes, agreementsRes, trialsRes, participantsRes] = await Promise.all([
 		supabase.from('profiles').select('user_id, first_name, last_name, avatar_url').in('user_id', teacherIds),
 		supabase
 			.from('teacher_availability')
@@ -68,12 +76,29 @@ export async function loadTrialLessonSchedulingData(
 			.in('teacher_user_id', teacherIds)
 			.gte('scheduled_date', fromDate)
 			.lte('scheduled_date', toDate),
+		supabase.from('agenda_participants').select('event_id, user_id').in('user_id', teacherIds),
 	]);
+
+	const participants = participantsRes.data ?? [];
+	const eventIds = [...new Set(participants.map((row) => row.event_id))];
+	const agendaEventsRes =
+		eventIds.length === 0
+			? { data: [] }
+			: await supabase
+					.from('agenda_events')
+					.select(
+						'id, start_date, end_date, start_time, end_time, is_all_day, recurring, recurring_frequency, recurring_end_date, source_type',
+					)
+					.in('id', eventIds)
+					.in('source_type', ['manual', 'project'])
+					.gte('start_date', fromDate)
+					.lte('start_date', toDate);
 
 	return {
 		teachers: buildTeachersMap(profsRes.data ?? []),
 		availabilityByTeacher: groupAvailabilityByTeacher(availRes.data ?? []),
 		agreementsByTeacher: groupAgreementsByTeacher(agreementsRes.data ?? [], fromDate),
 		trialsByTeacher: groupTrialsByTeacher(trialsRes.data ?? []),
+		agendaEventsByTeacher: groupAgendaEventsByTeacher(participants, agendaEventsRes.data ?? []),
 	};
 }

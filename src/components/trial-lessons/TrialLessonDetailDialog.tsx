@@ -6,7 +6,7 @@ import { Button } from '@/components/ui/button';
 import { ConfirmDeleteDialog } from '@/components/ui/confirm-delete-dialog';
 import { DetailField, DetailFields } from '@/components/ui/detail-field';
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
-import type { StatusTone } from '@/components/ui/status-indicator';
+import { STATUS_TONE_OUTLINE_CLASS } from '@/components/ui/status-indicator';
 import { UserDisplay } from '@/components/ui/user-display';
 import { formatDateTimeLong, formatDbDateLong } from '@/lib/date/date-format';
 import { formatTime } from '@/lib/time/time-format';
@@ -30,15 +30,6 @@ const TRIAL_DIALOG_ACTION_STATUS = {
 	agreement: 'agreement_requested',
 	cancel: 'cancelled',
 } as const satisfies Record<TrialLessonDialogActionId, TrialLessonStatus>;
-
-const STATUS_TONE_OUTLINE_CLASS: Record<StatusTone, string> = {
-	muted: '',
-	info: 'text-info-on-surface hover:bg-info-muted hover:text-info-on-surface',
-	warning: 'text-warning-on-surface hover:bg-warning-muted hover:text-warning-on-surface',
-	primary: 'text-primary-on-surface hover:bg-primary-muted hover:text-primary-on-surface',
-	success: 'text-success-on-surface hover:bg-success-muted hover:text-success-on-surface',
-	destructive: 'text-destructive-on-surface hover:bg-destructive-muted hover:text-destructive-on-surface',
-};
 
 const TRIAL_DIALOG_ACTION_COPY = {
 	given: {

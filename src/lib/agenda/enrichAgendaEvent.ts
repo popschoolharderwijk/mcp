@@ -163,14 +163,48 @@ function enrichLessonAgreementAgendaEvent(ev: CalendarEvent, ctx: EnrichAgendaEv
 	};
 }
 
+function buildTrialAgendaCalendarTitle(studentName: string): string {
+	return `Proefles ${studentName}`.trim();
+}
+
+function enrichTrialLessonAgendaEvent(ev: CalendarEvent, ctx: EnrichAgendaEventContext): CalendarEvent | null {
+	if (ev.resource.sourceType !== 'trial_lesson' || !ev.resource.agreementId) return null;
+	const trial = ctx.trialsMap.get(ev.resource.agreementId);
+	if (!trial) return null;
+
+	const student = ctx.profileMap.get(trial.studentUserId);
+	const studentName = student ? getDisplayName(student) : 'Onbekend';
+	const teacher = ctx.profileMap.get(trial.teacherUserId);
+	const teacherName = teacher ? getDisplayName(teacher) : undefined;
+
+	return {
+		...ev,
+		title: buildTrialAgendaCalendarTitle(studentName),
+		resource: {
+			...ev.resource,
+			studentName,
+			teacherName,
+			teacherUserId: trial.teacherUserId,
+			viewerIsTeacher: ctx.viewerUserId === trial.teacherUserId,
+			lessonTypeId: trial.lessonTypeId,
+			lessonTypeName: trial.lessonTypeName,
+			lessonTypeColor: ev.resource.color ?? trial.lessonTypeColor,
+			lessonTypeIcon: trial.lessonTypeIcon,
+			user: student,
+			isLesson: true,
+		},
+	};
+}
+
 export function enrichAgendaEvent(ev: CalendarEvent, ctx: EnrichAgendaEventContext): CalendarEvent {
 	const enriched = withParticipants(ev, ctx);
 	return (
 		enrichProjectAgendaEvent(enriched, ctx) ??
 		enrichLessonGroupAgendaEvent(enriched, ctx) ??
 		enrichLessonAgreementAgendaEvent(enriched, ctx) ??
+		enrichTrialLessonAgendaEvent(enriched, ctx) ??
 		enriched
 	);
 }
 
-export type { EnrichAgendaEventContext, LessonGroupInfo } from './enrichAgendaEventContext';
+export type { EnrichAgendaEventContext, LessonGroupInfo, TrialLessonInfo } from './enrichAgendaEventContext';

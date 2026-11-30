@@ -1,7 +1,8 @@
 import type { ToolbarProps, View } from 'react-big-calendar';
-import { LuChevronLeft, LuChevronRight, LuMaximize2, LuMinimize2 } from 'react-icons/lu';
+import { LuChevronLeft, LuChevronRight, LuLoaderCircle, LuMaximize2, LuMinimize2, LuRefreshCw } from 'react-icons/lu';
 import { useAgendaFullscreen } from '@/components/agenda/AgendaFullscreenContext';
 import { AgendaLessonTypeFilter } from '@/components/agenda/AgendaLessonTypeFilter';
+import { useAgendaReload } from '@/components/agenda/AgendaReloadContext';
 import { DatePicker } from '@/components/ui/date-picker';
 import { resolveCalendarViewLabel } from '@/lib/agenda/calendarToolbarHelpers';
 import {
@@ -91,6 +92,7 @@ interface CalendarToolbarViewSelectProps {
 
 export function CalendarToolbarViewSelect({ view, viewOptions, messages, onView }: CalendarToolbarViewSelectProps) {
 	const fullscreen = useAgendaFullscreen();
+	const reload = useAgendaReload();
 	const showViewSelect = viewOptions.length > 1;
 	const fullscreenLabel = fullscreen?.isFullscreen ? 'Agenda verkleinen (F)' : 'Agenda vergroten (F)';
 
@@ -110,6 +112,23 @@ export function CalendarToolbarViewSelect({ view, viewOptions, messages, onView 
 						</option>
 					))}
 				</select>
+			)}
+			{reload && (
+				<button
+					type="button"
+					onClick={reload.reload}
+					disabled={reload.reloading}
+					aria-label="Agenda vernieuwen"
+					title="Agenda vernieuwen"
+					className="rbc-toolbar-icon"
+					data-tip-target="agenda-reload"
+				>
+					{reload.reloading ? (
+						<LuLoaderCircle className="h-4 w-4 animate-spin" />
+					) : (
+						<LuRefreshCw className="h-4 w-4" />
+					)}
+				</button>
 			)}
 			{fullscreen && (
 				<button

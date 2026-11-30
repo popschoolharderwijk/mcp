@@ -43,6 +43,7 @@ function emptyContext(overrides: Partial<EnrichAgendaEventContext> = {}): Enrich
 		participantNamesByDeviationId: new Map(),
 		projectsMap: new Map(),
 		lessonGroupsMap: new Map(),
+		trialsMap: new Map(),
 		agreementsMap: new Map(),
 		deviationsByEventId: new Map(),
 		profileMap: new Map(),

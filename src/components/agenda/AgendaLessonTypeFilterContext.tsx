@@ -8,6 +8,7 @@ export interface AgendaLessonTypeFilterContextValue {
 	options: AgendaLessonTypeFilterOption[];
 	selection: AgendaLessonTypeFilterSelection;
 	onSelect: (selection: AgendaLessonTypeFilterSelection) => void;
+	hasTrials: boolean;
 }
 
 const AgendaLessonTypeFilterContext = createContext<AgendaLessonTypeFilterContextValue | null>(null);

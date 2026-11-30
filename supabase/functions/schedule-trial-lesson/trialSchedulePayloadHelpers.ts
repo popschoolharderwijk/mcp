@@ -27,8 +27,8 @@ export function buildTrialLessonInsertRow(
 	};
 }
 
-export function buildTrialAgendaEventTitle(lessonTypeName: string): string {
-	return `Proefles ${lessonTypeName}`.trim();
+export function buildTrialAgendaEventTitle(studentFirstName: string, studentLastName: string): string {
+	return `Proefles ${`${studentFirstName} ${studentLastName}`.trim()}`.trim();
 }
 
 export function buildTrialAgendaEventDescription(studentFirstName: string, studentLastName: string): string {
@@ -40,14 +40,13 @@ export function buildTrialAgendaEventInsertRow(
 	args: {
 		trialId: string;
 		endTime: string;
-		lessonTypeName: string;
 		lessonTypeColor: string | null;
 		studentFirstName: string;
 		studentLastName: string;
 	},
 ) {
 	return {
-		title: buildTrialAgendaEventTitle(args.lessonTypeName),
+		title: buildTrialAgendaEventTitle(args.studentFirstName, args.studentLastName),
 		description: buildTrialAgendaEventDescription(args.studentFirstName, args.studentLastName),
 		owner_user_id: body.teacher_user_id,
 		source_type: 'trial_lesson' as const,

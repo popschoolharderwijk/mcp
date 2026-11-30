@@ -4,12 +4,9 @@ import { ActiveStatusIndicator } from '@/components/ui/active-status-indicator';
 import { Button } from '@/components/ui/button';
 import type { DataTableColumn } from '@/components/ui/data-table';
 import { UserDisplay } from '@/components/ui/user-display';
+import { DAY_NAMES } from '@/lib/date/day-index';
 import { frequencyLabels } from '@/lib/frequencies';
-import {
-	formatLessonGroupMemberLabel,
-	LESSON_GROUP_DAY_LABELS,
-	type LessonGroupTableRow,
-} from '@/lib/lesson-groups/lessonGroupsPageHelpers';
+import { formatLessonGroupMemberLabel, type LessonGroupTableRow } from '@/lib/lesson-groups/lessonGroupsPageHelpers';
 
 export function buildLessonGroupColumns(navigate: NavigateFunction): DataTableColumn<LessonGroupTableRow>[] {
 	return [
@@ -46,8 +43,7 @@ export function buildLessonGroupColumns(navigate: NavigateFunction): DataTableCo
 			label: 'Schema',
 			render: (group) => (
 				<span className="text-muted-foreground">
-					{LESSON_GROUP_DAY_LABELS[group.day_of_week]} {group.start_time.slice(0, 5)} ·{' '}
-					{frequencyLabels[group.frequency]}
+					{DAY_NAMES[group.day_of_week]} {group.start_time.slice(0, 5)} · {frequencyLabels[group.frequency]}
 				</span>
 			),
 		},

@@ -160,6 +160,18 @@ export interface ExistingTrialLessonForSlot {
 	duration_minutes: number;
 }
 
+/** An agenda appointment (manual/project/etc.) that can occupy a teacher slot */
+export interface ExistingAgendaEventForSlot {
+	start_date: string;
+	end_date: string | null;
+	start_time: string;
+	end_time: string | null;
+	is_all_day: boolean;
+	recurring: boolean;
+	recurring_frequency: LessonFrequency | null;
+	recurring_end_date: string | null;
+}
+
 /** A free slot for a specific teacher on a specific date */
 export interface FreeSlotForTeacher {
 	date: string;
@@ -211,6 +223,46 @@ function slotOverlapsTrial(
 	return false;
 }
 
+/** Free-slot maps only include non-recurring manual/project appointments. */
+function agendaEventOccursOnDate(event: ExistingAgendaEventForSlot, dateStr: string): boolean {
+	if (event.recurring) return false;
+	if (dateStr < event.start_date) return false;
+	const rangeEnd = event.end_date ?? event.start_date;
+	return dateStr <= rangeEnd;
+}
+
+function slotOverlapsAgendaEvent(
+	startMin: number,
+	endMin: number,
+	dateStr: string,
+	agendaEvents: ExistingAgendaEventForSlot[],
+): boolean {
+	for (const event of agendaEvents) {
+		if (!agendaEventOccursOnDate(event, dateStr)) continue;
+		if (event.is_all_day) return true;
+		const eventStart = timeToMinutes(event.start_time);
+		const eventEnd = event.end_time ? timeToMinutes(event.end_time) : null;
+		if (eventStart === null || eventEnd === null) continue;
+		if (timeRangesOverlap(startMin, endMin, eventStart, eventEnd)) return true;
+	}
+	return false;
+}
+
+function isTeacherSubSlotOccupied(
+	startMin: number,
+	endMin: number,
+	dateStr: string,
+	agreements: ExistingAgreementForSlot[],
+	trialLessons: ExistingTrialLessonForSlot[],
+	agendaEvents: ExistingAgendaEventForSlot[],
+): boolean {
+	return (
+		slotOverlapsAgreement(startMin, endMin, dateStr, agreements) ||
+		slotOverlapsTrial(startMin, endMin, dateStr, trialLessons) ||
+		slotOverlapsAgendaEvent(startMin, endMin, dateStr, agendaEvents)
+	);
+}
+
 function appendFreeSlotsForTeacherDay(
 	result: FreeSlotForTeacher[],
 	dateStr: string,
@@ -219,6 +271,7 @@ function appendFreeSlotsForTeacherDay(
 	dayAvail: AvailabilitySlot[],
 	agreements: ExistingAgreementForSlot[],
 	trialLessons: ExistingTrialLessonForSlot[],
+	agendaEvents: ExistingAgendaEventForSlot[],
 	durationMinutes: number,
 ): void {
 	for (const avail of dayAvail) {
@@ -227,8 +280,9 @@ function appendFreeSlotsForTeacherDay(
 			const startMin = timeToMinutes(sub.start_time);
 			if (startMin === null) continue;
 			const endMin = startMin + durationMinutes;
-			if (slotOverlapsAgreement(startMin, endMin, dateStr, agreements)) continue;
-			if (slotOverlapsTrial(startMin, endMin, dateStr, trialLessons)) continue;
+			if (isTeacherSubSlotOccupied(startMin, endMin, dateStr, agreements, trialLessons, agendaEvents)) {
+				continue;
+			}
 			result.push({
 				date: dateStr,
 				day_of_week: dow,
@@ -254,6 +308,7 @@ function compareFreeSlots(a: FreeSlotForTeacher, b: FreeSlotForTeacher): number 
  * A slot is "free" when it does not overlap with:
  *  - any lesson_agreement occurrence on that date for that teacher
  *  - any already scheduled trial lesson for that teacher on that date
+ *  - any agenda appointment for that teacher on that date
  */
 export function getFreeSlotsAcrossTeachers(
 	periodStart: Date,
@@ -262,6 +317,7 @@ export function getFreeSlotsAcrossTeachers(
 	agreementsByTeacher: Map<string, ExistingAgreementForSlot[]>,
 	trialLessonsByTeacher: Map<string, ExistingTrialLessonForSlot[]>,
 	durationMinutes: number,
+	agendaEventsByTeacher: Map<string, ExistingAgendaEventForSlot[]> = new Map(),
 ): FreeSlotForTeacher[] {
 	const result: FreeSlotForTeacher[] = [];
 
@@ -281,6 +337,7 @@ export function getFreeSlotsAcrossTeachers(
 				dayAvail,
 				agreementsByTeacher.get(teacherId) ?? [],
 				trialLessonsByTeacher.get(teacherId) ?? [],
+				agendaEventsByTeacher.get(teacherId) ?? [],
 				durationMinutes,
 			);
 		}

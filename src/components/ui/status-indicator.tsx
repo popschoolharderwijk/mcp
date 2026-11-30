@@ -13,6 +13,16 @@ const TONE_CLASSES: Record<StatusTone, { text: string; dot: string }> = {
 	destructive: { text: 'text-destructive-on-surface', dot: 'bg-destructive' },
 };
 
+/** Outline button text/hover fills keyed by status tone (e.g. trial action buttons). */
+export const STATUS_TONE_OUTLINE_CLASS: Record<StatusTone, string> = {
+	muted: '',
+	info: 'text-info-on-surface hover:bg-info-muted hover:text-info-on-surface',
+	warning: 'text-warning-on-surface hover:bg-warning-muted hover:text-warning-on-surface',
+	primary: 'text-primary-on-surface hover:bg-primary-muted hover:text-primary-on-surface',
+	success: 'text-success-on-surface hover:bg-success-muted hover:text-success-on-surface',
+	destructive: 'text-destructive-on-surface hover:bg-destructive-muted hover:text-destructive-on-surface',
+};
+
 export interface StatusIndicatorProps {
 	tone: StatusTone;
 	label: ReactNode;

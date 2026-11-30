@@ -41,6 +41,7 @@ export function AgendaEventFormDialogContent({ ctx }: AgendaEventFormDialogConte
 					<AgendaEventFormHeader
 						isLessonEvent={permissions.isLessonEvent}
 						isLessonGroupEvent={permissions.isLessonGroupEvent}
+						isTrialEvent={permissions.isTrialEvent}
 						lessonType={ctx.lessonType}
 						color={formState.color}
 						setColor={formState.setColor}

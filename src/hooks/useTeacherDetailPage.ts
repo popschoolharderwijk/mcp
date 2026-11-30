@@ -86,7 +86,7 @@ export function useTeacherDetailPage() {
 	});
 
 	const onTabChange = (tab: PersonDetailTabId) => {
-		navigate(resolvePersonDetailTabRoute(basePath, tab), { replace: true });
+		navigate(resolvePersonDetailTabRoute(basePath, tab));
 	};
 
 	return {

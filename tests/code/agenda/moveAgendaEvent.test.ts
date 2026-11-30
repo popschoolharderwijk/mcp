@@ -391,4 +391,118 @@ describe('moveAgendaEvent', () => {
 		const result = await moveAgendaEvent(baseParams());
 		expect(result).toEqual({ ok: false, message: 'Afspraak kan niet in het verleden worden geplaatst.' });
 	});
+
+	it('moves a trial lesson via deviation and syncs trial_lessons', async () => {
+		const result = await moveAgendaEvent(
+			baseParams({
+				agendaEvents: [
+					mockAgendaEvent({
+						recurring: false,
+						recurring_frequency: null,
+						recurring_end_date: null,
+						source_type: 'trial_lesson',
+						source_id: 'trial-1',
+					}),
+				],
+				event: mockCalendarEvent({
+					resource: {
+						type: 'agenda',
+						agreementId: 'trial-1',
+						eventId: 'event-1',
+						studentName: 'Proefles',
+						lessonTypeName: 'Proefles',
+						lessonTypeColor: null,
+						lessonTypeIcon: null,
+						isDeviation: false,
+						isCancelled: false,
+						isGroupLesson: false,
+						sourceType: 'trial_lesson',
+					},
+				}),
+			}),
+		);
+		expect(result).toEqual({ ok: true, message: 'Afspraak verplaatst' });
+		expect(recordedCalls).toHaveLength(2);
+		expect(recordedCalls[0]).toEqual({
+			kind: 'upsert',
+			table: 'agenda_event_deviations',
+			payload: {
+				event_id: 'event-1',
+				original_date: '2025-02-17',
+				original_start_time: '14:00:00',
+				actual_date: '2025-02-18',
+				actual_start_time: '15:00:00',
+				spans_future_occurrences: false,
+			},
+		});
+		expect(recordedCalls[1]).toEqual({
+			kind: 'update',
+			table: 'trial_lessons',
+			payload: {
+				scheduled_date: '2025-02-18',
+				scheduled_start_time: '15:00:00',
+				duration_minutes: 60,
+			},
+			filters: { id: 'trial-1' },
+		});
+	});
+
+	it('restores a trial lesson deviation and syncs trial_lessons back to original', async () => {
+		const deviation = mockDeviation();
+		const result = await moveAgendaEvent(
+			baseParams({
+				start: new Date('2025-02-17T14:00:00'),
+				end: new Date('2025-02-17T15:00:00'),
+				deviations: [deviation],
+				agendaEvents: [
+					mockAgendaEvent({
+						recurring: false,
+						recurring_frequency: null,
+						recurring_end_date: null,
+						source_type: 'trial_lesson',
+						source_id: 'trial-1',
+					}),
+				],
+				event: mockCalendarEvent({
+					resource: {
+						type: 'agenda',
+						agreementId: 'trial-1',
+						eventId: 'event-1',
+						deviationId: 'dev-1',
+						studentName: 'Proefles',
+						lessonTypeName: 'Proefles',
+						lessonTypeColor: null,
+						lessonTypeIcon: null,
+						isDeviation: true,
+						isCancelled: false,
+						isGroupLesson: false,
+						sourceType: 'trial_lesson',
+						originalDate: '2025-02-17',
+						originalStartTime: '14:00:00',
+					},
+				}),
+			}),
+		);
+		expect(result).toEqual({ ok: true, message: 'Afspraak teruggezet naar originele planning' });
+		expect(recordedCalls).toHaveLength(2);
+		expect(recordedCalls[0]).toEqual({
+			kind: 'rpc',
+			fn: 'ensure_week_shows_original_slot',
+			params: {
+				p_event_id: 'event-1',
+				p_week_date: '2025-02-17',
+				p_scope: 'only_this',
+			},
+		});
+		expect(recordedCalls[1]).toEqual({
+			kind: 'update',
+			table: 'trial_lessons',
+			payload: {
+				scheduled_date: '2025-02-17',
+				scheduled_start_time: '14:00:00',
+				duration_minutes: 60,
+			},
+			filters: { id: 'trial-1' },
+		});
+	});
 });

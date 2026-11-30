@@ -1,5 +1,10 @@
-import { useEffect, useState } from 'react';
-import type { AvailabilitySlot, ExistingAgreementForSlot, ExistingTrialLessonForSlot } from '@/lib/agreementSlots';
+import { useCallback, useEffect, useState } from 'react';
+import type {
+	AvailabilitySlot,
+	ExistingAgendaEventForSlot,
+	ExistingAgreementForSlot,
+	ExistingTrialLessonForSlot,
+} from '@/lib/agreementSlots';
 import {
 	loadTrialLessonSchedulingData,
 	type TrialLessonSchedulingTeacher,
@@ -16,22 +21,45 @@ export function useTrialLessonSlotMaps(
 	const [availabilityByTeacher, setAvailabilityByTeacher] = useState<Map<string, AvailabilitySlot[]>>(new Map());
 	const [agreementsByTeacher, setAgreementsByTeacher] = useState<Map<string, ExistingAgreementForSlot[]>>(new Map());
 	const [trialsByTeacher, setTrialsByTeacher] = useState<Map<string, ExistingTrialLessonForSlot[]>>(new Map());
+	const [agendaEventsByTeacher, setAgendaEventsByTeacher] = useState<Map<string, ExistingAgendaEventForSlot[]>>(
+		new Map(),
+	);
 	const [loading, setLoading] = useState(false);
 
-	useEffect(() => {
-		if (!open) return;
-		setLoading(true);
-		void loadTrialLessonSchedulingData(lessonTypeId ?? null, fromDate, toDate).then((data) => {
+	const applySchedulingData = useCallback(
+		(data: Awaited<ReturnType<typeof loadTrialLessonSchedulingData>>) => {
 			setTeachers(data.teachers);
 			setAvailabilityByTeacher(data.availabilityByTeacher);
 			setAgreementsByTeacher(data.agreementsByTeacher);
 			setTrialsByTeacher(data.trialsByTeacher);
-			setLoading(false);
+			setAgendaEventsByTeacher(data.agendaEventsByTeacher);
 			clearSelected();
-		});
-	}, [open, lessonTypeId, fromDate, toDate, clearSelected]);
+		},
+		[clearSelected],
+	);
 
-	return { teachers, availabilityByTeacher, agreementsByTeacher, trialsByTeacher, loading };
+	const reloadSlots = useCallback(() => {
+		if (!open) return;
+		setLoading(true);
+		void loadTrialLessonSchedulingData(lessonTypeId ?? null, fromDate, toDate).then((data) => {
+			applySchedulingData(data);
+			setLoading(false);
+		});
+	}, [open, lessonTypeId, fromDate, toDate, applySchedulingData]);
+
+	useEffect(() => {
+		reloadSlots();
+	}, [reloadSlots]);
+
+	return {
+		teachers,
+		availabilityByTeacher,
+		agreementsByTeacher,
+		trialsByTeacher,
+		agendaEventsByTeacher,
+		loading,
+		reloadSlots,
+	};
 }
 
 export function createTrialLessonClearSelectedHandler(setSelected: (value: null) => void): () => void {

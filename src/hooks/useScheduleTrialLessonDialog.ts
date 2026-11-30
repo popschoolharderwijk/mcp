@@ -40,6 +40,7 @@ export function useScheduleTrialLessonDialog(params: UseScheduleTrialLessonDialo
 				slotMaps.availabilityByTeacher,
 				slotMaps.agreementsByTeacher,
 				slotMaps.trialsByTeacher,
+				slotMaps.agendaEventsByTeacher,
 			),
 		[
 			form.fromDate,
@@ -48,6 +49,7 @@ export function useScheduleTrialLessonDialog(params: UseScheduleTrialLessonDialo
 			slotMaps.availabilityByTeacher,
 			slotMaps.agreementsByTeacher,
 			slotMaps.trialsByTeacher,
+			slotMaps.agendaEventsByTeacher,
 		],
 	);
 

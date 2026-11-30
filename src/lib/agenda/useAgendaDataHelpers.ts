@@ -1,7 +1,7 @@
 import { toast } from 'sonner';
 import type { CalendarEvent } from '@/components/agenda/types';
 import { buildDeviationsByEventId, buildRecurringByEventId } from '@/lib/agenda/agendaDataIndexes';
-import { enrichAgendaEvent, type LessonGroupInfo } from '@/lib/agenda/enrichAgendaEvent';
+import { enrichAgendaEvent, type LessonGroupInfo, type TrialLessonInfo } from '@/lib/agenda/enrichAgendaEvent';
 import { generateAgendaEvents, type NoLessonPeriod } from '@/lib/agenda/eventGenerators';
 import {
 	buildAgendaAgreementsWithProfiles,
@@ -35,6 +35,7 @@ export interface AgendaDataState {
 	agreements: AgendaLessonAgreement[];
 	projectsMap: Map<string, ProjectInfo>;
 	lessonGroupsMap: Map<string, LessonGroupInfo>;
+	trialsMap: Map<string, TrialLessonInfo>;
 	profileMap: Map<string, User>;
 	noLessonPeriods: NoLessonPeriod[];
 }
@@ -51,6 +52,7 @@ export function createEmptyAgendaDataState(): AgendaDataState {
 		agreements: [],
 		projectsMap: new Map(),
 		lessonGroupsMap: new Map(),
+		trialsMap: new Map(),
 		profileMap: new Map(),
 		noLessonPeriods: [],
 	};
@@ -82,6 +84,7 @@ export async function fetchAgendaDataState(effectiveUserId: string): Promise<Age
 		agreements: relatedData.agreements,
 		agreementsError: relatedData.agreementsError,
 		lessonGroupsMap: relatedData.lessonGroupsMap,
+		trialsMap: relatedData.trialsMap,
 	});
 	const profileMap = await fetchAgendaProfiles(profileUserIds);
 	const participantNamesByEventId = buildParticipantNamesByEventId(profileMap, eventParticipantMaps.userIdsByEventId);
@@ -98,6 +101,7 @@ export async function fetchAgendaDataState(effectiveUserId: string): Promise<Age
 		agreements: buildAgendaAgreementsWithProfiles(relatedData.agreements, relatedData.agreementsError, profileMap),
 		projectsMap: relatedData.projectsMap,
 		lessonGroupsMap: relatedData.lessonGroupsMap,
+		trialsMap: relatedData.trialsMap,
 		profileMap,
 		noLessonPeriods,
 	};
@@ -138,6 +142,7 @@ export function buildEnrichedAgendaEvents(
 			participantNamesByDeviationId: state.participantNamesByDeviationId,
 			projectsMap: state.projectsMap,
 			lessonGroupsMap: state.lessonGroupsMap,
+			trialsMap: state.trialsMap,
 			agreementsMap,
 			deviationsByEventId,
 			profileMap: state.profileMap,

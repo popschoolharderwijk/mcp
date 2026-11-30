@@ -1,4 +1,4 @@
-import { type ComponentProps, type ReactNode, useEffect } from 'react';
+import { type ComponentProps, type ReactNode, useCallback, useEffect, useState } from 'react';
 import type { View } from 'react-big-calendar';
 import { Calendar } from 'react-big-calendar';
 import withDragAndDrop from 'react-big-calendar/lib/addons/dragAndDrop';
@@ -7,6 +7,7 @@ import {
 	type AgendaLessonTypeFilterContextValue,
 	AgendaLessonTypeFilterProvider,
 } from '@/components/agenda/AgendaLessonTypeFilterContext';
+import { AgendaReloadProvider } from '@/components/agenda/AgendaReloadContext';
 import { CalendarViewProvider } from '@/components/agenda/CalendarViewContext';
 import { Legend } from '@/components/agenda/Legend';
 import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog';
@@ -22,10 +23,12 @@ const AGENDA_EVENT_LAYOUT_STYLE = `
 		container-type: size;
 		container-name: agenda-event;
 	}
+	/* Half-hour (and other short) slots: single-line ellipsis. Taller slots use -webkit-line-clamp below. */
 	.popschool-calendar .rbc-time-view .agenda-event-title {
+		min-inline-size: 0;
 		overflow: hidden;
-		overflow-wrap: anywhere;
-		line-clamp: 1;
+		white-space: nowrap;
+		text-overflow: ellipsis;
 	}
 	@container agenda-event (max-height: 1.5rem) {
 		.popschool-calendar .rbc-time-view .rbc-event-label {
@@ -34,17 +37,21 @@ const AGENDA_EVENT_LAYOUT_STYLE = `
 	}
 	@container agenda-event (min-height: 2.25rem) {
 		.popschool-calendar .rbc-time-view .agenda-event-title {
-			line-clamp: 2;
+			white-space: normal;
+			overflow-wrap: break-word;
+			display: -webkit-box;
+			-webkit-box-orient: vertical;
+			-webkit-line-clamp: 2;
 		}
 	}
 	@container agenda-event (min-height: 3rem) {
 		.popschool-calendar .rbc-time-view .agenda-event-title {
-			line-clamp: 3;
+			-webkit-line-clamp: 3;
 		}
 	}
 	@container agenda-event (min-height: 3.75rem) {
 		.popschool-calendar .rbc-time-view .agenda-event-title {
-			line-clamp: 4;
+			-webkit-line-clamp: 4;
 		}
 	}
 `;
@@ -57,6 +64,7 @@ interface AgendaCalendarPanelProps {
 	onFullscreenChange: (fullscreen: boolean) => void;
 	lessonTypeFilter: AgendaLessonTypeFilterContextValue;
 	canEdit: boolean;
+	onReload: () => void | Promise<void>;
 }
 
 function agendaCalendarShellClass(canEdit: boolean, isFullscreen: boolean) {
@@ -121,8 +129,16 @@ export function AgendaCalendarPanel({
 	onFullscreenChange,
 	lessonTypeFilter,
 	canEdit,
+	onReload,
 }: AgendaCalendarPanelProps) {
 	const dndProps = calendarProps as unknown as ComponentProps<typeof DragAndDropCalendar>;
+	const [reloading, setReloading] = useState(false);
+	const reload = useCallback(() => {
+		if (reloading) return;
+		setReloading(true);
+		void Promise.resolve(onReload()).finally(() => setReloading(false));
+	}, [onReload, reloading]);
+
 	useAgendaCalendarKeyboard({
 		onNavigateDate: calendarProps.onNavigate,
 		currentDate,
@@ -155,21 +171,23 @@ export function AgendaCalendarPanel({
 				toggleFullscreen: () => onFullscreenChange(!isFullscreen),
 			}}
 		>
-			<AgendaLessonTypeFilterProvider value={lessonTypeFilter}>
-				<div className="flex flex-col gap-4 flex-1 min-h-0">
-					<style>{AGENDA_EVENT_LAYOUT_STYLE}</style>
-					{isFullscreen ? null : panelBody}
-					<Dialog open={isFullscreen} onOpenChange={onFullscreenChange}>
-						<DialogContent
-							hideCloseButton
-							className="flex h-[100dvh] max-h-[100dvh] w-screen max-w-none flex-col gap-4 rounded-none border-0 p-4 sm:rounded-none"
-						>
-							<DialogTitle className="sr-only">Agenda volledig scherm</DialogTitle>
-							{isFullscreen ? panelBody : null}
-						</DialogContent>
-					</Dialog>
-				</div>
-			</AgendaLessonTypeFilterProvider>
+			<AgendaReloadProvider value={{ reloading, reload }}>
+				<AgendaLessonTypeFilterProvider value={lessonTypeFilter}>
+					<div className="flex flex-col gap-4 flex-1 min-h-0">
+						<style>{AGENDA_EVENT_LAYOUT_STYLE}</style>
+						{isFullscreen ? null : panelBody}
+						<Dialog open={isFullscreen} onOpenChange={onFullscreenChange}>
+							<DialogContent
+								hideCloseButton
+								className="flex h-[100dvh] max-h-[100dvh] w-screen max-w-none flex-col gap-4 rounded-none border-0 p-4 sm:rounded-none"
+							>
+								<DialogTitle className="sr-only">Agenda volledig scherm</DialogTitle>
+								{isFullscreen ? panelBody : null}
+							</DialogContent>
+						</Dialog>
+					</div>
+				</AgendaLessonTypeFilterProvider>
+			</AgendaReloadProvider>
 		</AgendaFullscreenProvider>
 	);
 }

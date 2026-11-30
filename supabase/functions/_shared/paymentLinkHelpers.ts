@@ -3,6 +3,7 @@
  * Only the SHA-256 hash of the token is stored. No Deno/DB IO (Bun-testable).
  */
 
+import { getDayNameFromDbIndex } from '../../../src/lib/date/day-index.ts';
 import { type FrequencyKey, getFrequencyLabel } from '../../../src/lib/frequenciesHelpers.ts';
 import { generateUrlToken, hashUrlToken, isPlausibleUrlToken, urlTokenMatches } from './tokenCryptoHelpers.ts';
 
@@ -141,8 +142,6 @@ export function buildPaymentLinkEmailHtml(paymentUrl: string): string {
 Of open deze link: [${paymentUrl}](${paymentUrl})`;
 }
 
-const DAY_NAMES_NL = ['zondag', 'maandag', 'dinsdag', 'woensdag', 'donderdag', 'vrijdag', 'zaterdag'];
-
 const STRIPE_PAYMENT_METHOD_LABEL = 'Stripe';
 
 export type AgreementPaymentMailAgreement = {
@@ -211,7 +210,7 @@ export function buildAgreementCreatedPaymentMailVars(input: {
 		les_type: input.lessonTypeName,
 		frequentie: agreement.frequency ? getFrequencyLabel(agreement.frequency) : '',
 		prijs_per_les: formatAgreementPaymentMailPrice(agreement.price_per_lesson),
-		dag: DAY_NAMES_NL[agreement.day_of_week] ?? '',
+		dag: getDayNameFromDbIndex(agreement.day_of_week).toLowerCase(),
 		tijd: formatAgreementPaymentMailTime(agreement.start_time),
 		lokaal: input.roomLabel,
 		startdatum: agreement.start_date,

@@ -53,6 +53,7 @@ describe('buildScheduleTrialLessonDialogView', () => {
 					['teacher-1', { userId: 'teacher-1', firstName: 'Piet', lastName: 'Docent', avatarUrl: null }],
 				]),
 				loading: false,
+				reloadSlots: () => undefined,
 			} as never,
 			slotsGroupedByDate: new Map(),
 		});

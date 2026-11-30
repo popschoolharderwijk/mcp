@@ -58,8 +58,8 @@ describe('buildTrialLessonInsertRow', () => {
 });
 
 describe('buildTrialAgendaEventTitle', () => {
-	it('builds the agenda title from the lesson type name', () => {
-		expect(buildTrialAgendaEventTitle('Piano')).toBe('Proefles Piano');
+	it('builds the agenda title from the student name', () => {
+		expect(buildTrialAgendaEventTitle('Anna', 'Bakker')).toBe('Proefles Anna Bakker');
 	});
 });
 
@@ -75,13 +75,12 @@ describe('buildTrialAgendaEventInsertRow', () => {
 			buildTrialAgendaEventInsertRow(baseBody, {
 				trialId: TRIAL_ID,
 				endTime: '14:45:00',
-				lessonTypeName: 'Piano',
 				lessonTypeColor: '#112233',
 				studentFirstName: 'Anna',
 				studentLastName: 'Bakker',
 			}),
 		).toEqual({
-			title: 'Proefles Piano',
+			title: 'Proefles Anna Bakker',
 			description: 'Proefles voor Anna Bakker',
 			owner_user_id: TEACHER_ID,
 			source_type: 'trial_lesson',

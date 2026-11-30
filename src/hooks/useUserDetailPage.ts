@@ -62,7 +62,7 @@ export function useUserDetailPage() {
 
 	const onTabChange = (tab: PersonDetailTabId) => {
 		if (!route.basePath) return;
-		navigate(resolvePersonDetailTabRoute(route.basePath, tab), { replace: true });
+		navigate(resolvePersonDetailTabRoute(route.basePath, tab));
 	};
 
 	return {

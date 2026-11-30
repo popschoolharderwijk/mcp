@@ -6,6 +6,7 @@ import { useAgendaViewHandlers } from '@/components/agenda/useAgendaViewHandlers
 import { useAgendaData } from '@/hooks/useAgendaData';
 import { useAgendaUI } from '@/hooks/useAgendaUI';
 import {
+	agendaRowsIncludeTrialLessons,
 	collectAgendaLessonTypeFilterOptions,
 	filterAgendaEventsByLessonTypeSelection,
 	resolveAgendaLessonTypeFilterSelection,
@@ -41,11 +42,17 @@ export function useAgendaViewModel(params: UseAgendaViewModelParams) {
 		[agendaData.agreementsMap, agendaData.lessonGroupsMap],
 	);
 
+	const hasTrials = useMemo(() => agendaRowsIncludeTrialLessons(agendaData.agendaEvents), [agendaData.agendaEvents]);
+
 	const events = useMemo(
 		() =>
 			filterAgendaEventsByLessonTypeSelection(
 				buildCalendarEvents(agendaData.getEnrichedEvents(ui.currentDate, effectiveUserId), ui.optimisticMove),
-				resolveAgendaLessonTypeFilterSelection(ui.lessonTypeFilterSelection, lessonTypeFilterOptions),
+				resolveAgendaLessonTypeFilterSelection(
+					ui.lessonTypeFilterSelection,
+					lessonTypeFilterOptions,
+					hasTrials,
+				),
 			),
 		[
 			agendaData.getEnrichedEvents,
@@ -54,6 +61,7 @@ export function useAgendaViewModel(params: UseAgendaViewModelParams) {
 			ui.optimisticMove,
 			ui.lessonTypeFilterSelection,
 			lessonTypeFilterOptions,
+			hasTrials,
 		],
 	);
 
@@ -112,6 +120,7 @@ export function useAgendaViewModel(params: UseAgendaViewModelParams) {
 			options: lessonTypeFilterOptions,
 			selection: ui.lessonTypeFilterSelection,
 			onSelect: ui.setLessonTypeFilterSelection,
+			hasTrials,
 		},
 	};
 }

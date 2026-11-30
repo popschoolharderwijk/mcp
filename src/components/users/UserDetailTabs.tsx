@@ -19,7 +19,7 @@ interface UserDetailTabsProps {
 	onTabChange: (tab: PersonDetailTabId) => void;
 	onUpdate: () => void;
 	canEdit?: boolean;
-	/** Full page uses page agenda height; peek fits the dialog. */
+	/** Full page vs peek dialog shell. */
 	variant?: PersonDetailTabsVariant;
 }
 
@@ -41,6 +41,7 @@ export function UserDetailTabs({
 			isTabId={isPersonDetailTabId}
 			items={buildPersonDetailTabItems({ includeAgenda })}
 			className={layout.tabsClassName}
+			keepAlive
 		>
 			<PageTabsContent value="profile" panelWidth={layout.panelWidth} className={layout.formPanelClassName}>
 				<UserProfileSection user={user} onUpdate={onUpdate} canEdit={canEdit} />

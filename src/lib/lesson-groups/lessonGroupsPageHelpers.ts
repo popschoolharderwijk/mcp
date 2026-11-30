@@ -13,8 +13,6 @@ import {
 
 export type { LessonGroupMemberInfo, LessonGroupTableRow };
 
-export const LESSON_GROUP_DAY_LABELS = ['Zondag', 'Maandag', 'Dinsdag', 'Woensdag', 'Donderdag', 'Vrijdag', 'Zaterdag'];
-
 export async function fetchLessonGroupTableRows(client: SupabaseClient): Promise<LessonGroupTableRow[]> {
 	const { data: groupsData, error } = await client.from('lesson_groups').select('*').order('name');
 	if (error) throw error;

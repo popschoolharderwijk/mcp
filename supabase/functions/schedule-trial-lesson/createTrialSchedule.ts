@@ -1,5 +1,6 @@
 import type { SupabaseClient } from 'https://esm.sh/@supabase/supabase-js@2';
 import { jsonResponse } from '../_shared/http.ts';
+import { checkTeacherSlotConflictResponse } from './checkTeacherSlotConflict.ts';
 import {
 	buildTrialParticipantRows,
 	buildTrialScheduleSuccessResult,
@@ -69,7 +70,6 @@ async function insertTrialAgendaEvent(
 			buildTrialAgendaEventInsertRow(body, {
 				trialId,
 				endTime: args.endTime,
-				lessonTypeName,
 				lessonTypeColor,
 				studentFirstName: args.studentFirstName,
 				studentLastName: args.studentLastName,
@@ -105,6 +105,14 @@ export async function createTrialSchedule(
 	body: Body,
 	args: CreateTrialScheduleArgs,
 ): Promise<{ ok: true; result: TrialScheduleResult } | { ok: false; response: Response }> {
+	const conflictResponse = await checkTeacherSlotConflictResponse(admin, {
+		teacherUserId: body.teacher_user_id,
+		scheduledDate: body.scheduled_date,
+		scheduledStartTime: body.scheduled_start_time,
+		endTime: args.endTime,
+	});
+	if (conflictResponse) return { ok: false, response: conflictResponse };
+
 	const trialInserted = await insertTrialLesson(admin, body, args);
 	if (!trialInserted.ok) return trialInserted;
 

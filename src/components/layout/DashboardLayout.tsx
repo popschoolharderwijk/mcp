@@ -19,7 +19,7 @@ export function DashboardLayout() {
 						<TipsProvider>
 							<TopNav />
 
-							<main className="flex-1 overflow-auto p-6">
+							<main className="min-h-0 flex-1 overflow-auto p-6">
 								<Outlet />
 							</main>
 						</TipsProvider>

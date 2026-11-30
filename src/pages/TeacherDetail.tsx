@@ -2,6 +2,7 @@ import { Navigate } from 'react-router-dom';
 import { PageSkeleton } from '@/components/ui/page-skeleton';
 import { UserPageHeader } from '@/components/ui/user-page-header';
 import { useTeacherDetailPage } from '@/hooks/useTeacherDetailPage';
+import { resolvePersonDetailPageShellClass } from '@/lib/profile/personDetailTabsHelpers';
 import { resolveTeacherDetailScreen } from '@/lib/teachers/teacherDetailPageShellHelpers';
 import { TeacherDetailTabs } from '@/pages/teacher-detail/TeacherDetailTabs';
 
@@ -18,7 +19,7 @@ export default function TeacherDetail() {
 	if (screen.kind === 'loading') return <PageSkeleton variant="header-and-tabs" />;
 
 	return (
-		<div className="space-y-6">
+		<div className={resolvePersonDetailPageShellClass(page.activeTab)}>
 			<UserPageHeader profile={screen.teacherProfile} />
 			<TeacherDetailTabs
 				targetTeacherUserId={screen.targetTeacherUserId}

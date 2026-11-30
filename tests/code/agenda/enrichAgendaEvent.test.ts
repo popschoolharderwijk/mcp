@@ -38,6 +38,7 @@ function emptyContext(overrides: Partial<EnrichAgendaEventContext> = {}): Enrich
 		participantNamesByDeviationId: new Map(),
 		projectsMap: new Map(),
 		lessonGroupsMap: new Map(),
+		trialsMap: new Map(),
 		agreementsMap: new Map(),
 		deviationsByEventId: new Map(),
 		profileMap: new Map(),
@@ -388,6 +389,49 @@ describe('enrichAgendaEvent', () => {
 		expect(result.title).toBe('Piet Docent');
 		expect(result.resource.viewerIsTeacher).toBe(false);
 		expect(result.resource.studentName).toBe('Jan Jansen');
+	});
+
+	it('enriches trial lessons with student title and lesson type metadata', () => {
+		const ctx = emptyContext({
+			trialsMap: new Map([
+				[
+					'trial-1',
+					{
+						id: 'trial-1',
+						studentUserId: 'stu-1',
+						teacherUserId: 'tea-1',
+						lessonTypeId: 'lt-1',
+						lessonTypeName: 'Gitaarles',
+						lessonTypeIcon: 'guitar',
+						lessonTypeColor: '#336699',
+					},
+				],
+			]),
+			profileMap: new Map([
+				['stu-1', studentProfile],
+				['tea-1', teacherProfile],
+			]),
+			viewerUserId: 'tea-1',
+		});
+		const result = enrichAgendaEvent(
+			mockEvent({
+				title: 'Proefles Gitaarles',
+				resource: {
+					...mockEvent().resource,
+					sourceType: 'trial_lesson',
+					agreementId: 'trial-1',
+					color: null,
+				},
+			}),
+			ctx,
+		);
+		expect(result.title).toBe('Proefles Jan Jansen');
+		expect(result.resource.studentName).toBe('Jan Jansen');
+		expect(result.resource.lessonTypeName).toBe('Gitaarles');
+		expect(result.resource.lessonTypeIcon).toBe('guitar');
+		expect(result.resource.lessonTypeColor).toBe('#336699');
+		expect(result.resource.viewerIsTeacher).toBe(true);
+		expect(result.resource.isLesson).toBe(true);
 	});
 
 	it('returns the event unchanged when no enrichment source matches', () => {

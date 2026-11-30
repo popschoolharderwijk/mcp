@@ -7,6 +7,7 @@ import type { CalendarEvent } from '@/components/agenda/types';
 import type { useAgendaData } from '@/hooks/useAgendaData';
 import type { useAgendaUI } from '@/hooks/useAgendaUI';
 import { supabase } from '@/integrations/supabase/client';
+import { formatAgendaReloadToast } from '@/lib/agenda/agendaReloadDiffHelpers';
 import { cancelLesson } from '@/lib/agenda/cancelLesson';
 import type { AgendaEventRow, CancellationType } from '@/types/agenda-events';
 
@@ -26,7 +27,14 @@ interface HandlersInput {
 export function useAgendaViewHandlers(input: HandlersInput) {
 	const { ui, canEdit, user, agendaEvents, deviations, agreementsMap, loadData } = input;
 
-	const reloadAgenda = useCallback(() => loadData(false), [loadData]);
+	const reloadAgenda = useCallback(() => {
+		void loadData(false);
+	}, [loadData]);
+
+	const reloadAgendaWithFeedback = useCallback(async () => {
+		const summary = await loadData(false);
+		if (summary) toast.success(formatAgendaReloadToast(summary));
+	}, [loadData]);
 
 	const handleEventDrop = useCallback(
 		(
@@ -107,6 +115,7 @@ export function useAgendaViewHandlers(input: HandlersInput) {
 
 	return {
 		reloadAgenda,
+		reloadAgendaWithFeedback,
 		handleEventDrop,
 		handleCancelLesson,
 		handleSelectEvent,
