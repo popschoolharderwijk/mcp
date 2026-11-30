@@ -1,12 +1,10 @@
 import { useState } from 'react';
 import { LuBan, LuCalendarCheck, LuFileText } from 'react-icons/lu';
-import { PersonProfileDialog, type PersonProfileKind } from '@/components/profile/PersonProfileDialog';
 import { TrialStatusIndicator } from '@/components/trial-lessons/TrialStatusIndicator';
-import { Button } from '@/components/ui/button';
 import { ConfirmDeleteDialog } from '@/components/ui/confirm-delete-dialog';
 import { DetailField, DetailFields } from '@/components/ui/detail-field';
-import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
-import { STATUS_TONE_OUTLINE_CLASS } from '@/components/ui/status-indicator';
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import { DialogActionFooter, type DialogActionFooterItem } from '@/components/ui/dialog-action-footer';
 import { UserDisplay } from '@/components/ui/user-display';
 import { formatDateTimeLong, formatDbDateLong } from '@/lib/date/date-format';
 import { formatTime } from '@/lib/time/time-format';
@@ -15,15 +13,7 @@ import { getTrialStatusTone, type TrialLessonStatus } from '@/lib/trial-lessons/
 import {
 	listTrialLessonDialogActions,
 	type TrialLessonDialogActionId,
-	type TrialLessonDialogActionItem,
 } from '@/lib/trial-lessons/trialLessonsPageHelpers';
-import type { UserOptional } from '@/types/users';
-
-type TrialPersonPeek = {
-	kind: PersonProfileKind;
-	userId: string;
-	initialUser: UserOptional;
-};
 
 const TRIAL_DIALOG_ACTION_STATUS = {
 	given: 'given',
@@ -35,27 +25,21 @@ const TRIAL_DIALOG_ACTION_COPY = {
 	given: {
 		label: 'Markeer als gegeven',
 		variant: 'outline' as const,
-		Icon: LuCalendarCheck,
+		icon: LuCalendarCheck,
 	},
 	agreement: {
 		label: 'Overeenkomst',
 		variant: 'default' as const,
-		Icon: LuFileText,
+		icon: LuFileText,
 	},
 	cancel: {
 		label: 'Proefles annuleren',
 		variant: 'outline' as const,
-		Icon: LuBan,
+		icon: LuBan,
 	},
 };
 
-function TrialLessonScheduledByField({
-	row,
-	onOpenCreatedBy,
-}: {
-	row: EnrichedTrialLessonStaff;
-	onOpenCreatedBy: () => void;
-}) {
+function TrialLessonScheduledByField({ row }: { row: EnrichedTrialLessonStaff }) {
 	const scheduledAt = formatDateTimeLong(new Date(row.created_at));
 	const scheduler = row.created_by ? row.created_by_profile : null;
 	return (
@@ -64,22 +48,12 @@ function TrialLessonScheduledByField({
 			label={scheduler ? `Ingepland op ${scheduledAt} door` : `Ingepland op ${scheduledAt}`}
 			empty=""
 		>
-			{scheduler ? <UserDisplay profile={scheduler} onClick={onOpenCreatedBy} /> : null}
+			{scheduler ? <UserDisplay kind="user" profile={scheduler} /> : null}
 		</DetailField>
 	);
 }
 
-function TrialLessonDetailBody({
-	row,
-	onOpenStudent,
-	onOpenTeacher,
-	onOpenCreatedBy,
-}: {
-	row: EnrichedTrialLessonStaff;
-	onOpenStudent: () => void;
-	onOpenTeacher: () => void;
-	onOpenCreatedBy: () => void;
-}) {
+function TrialLessonDetailBody({ row }: { row: EnrichedTrialLessonStaff }) {
 	return (
 		<div className="space-y-4 py-2">
 			<DetailFields>
@@ -91,12 +65,12 @@ function TrialLessonDetailBody({
 				</DetailField>
 				<DetailField label="Lessoort">{row.lesson_type_name}</DetailField>
 				<DetailField className="col-span-2" label="Leerling">
-					<UserDisplay profile={row.student} showEmail onClick={onOpenStudent} />
+					<UserDisplay kind="student" profile={row.student} showEmail />
 				</DetailField>
 				<DetailField className="col-span-2" label="Docent">
-					<UserDisplay profile={row.teacher} showEmail onClick={onOpenTeacher} />
+					<UserDisplay kind="teacher" profile={row.teacher} showEmail />
 				</DetailField>
-				<TrialLessonScheduledByField row={row} onOpenCreatedBy={onOpenCreatedBy} />
+				<TrialLessonScheduledByField row={row} />
 			</DetailFields>
 			{row.notes ? (
 				<div className="border-t pt-4">
@@ -106,27 +80,6 @@ function TrialLessonDetailBody({
 				</div>
 			) : null}
 		</div>
-	);
-}
-
-function TrialLessonDialogActionButton({
-	action,
-	onClick,
-}: {
-	action: TrialLessonDialogActionItem;
-	onClick: () => void;
-}) {
-	const copy = TRIAL_DIALOG_ACTION_COPY[action.id];
-	const Icon = copy.Icon;
-	const toneClass =
-		copy.variant === 'outline'
-			? STATUS_TONE_OUTLINE_CLASS[getTrialStatusTone(TRIAL_DIALOG_ACTION_STATUS[action.id])]
-			: undefined;
-	return (
-		<Button type="button" variant={copy.variant} className={toneClass} onClick={onClick}>
-			<Icon className="h-4 w-4 mr-2" />
-			{copy.label}
-		</Button>
 	);
 }
 
@@ -152,48 +105,25 @@ function trialCancelDescription(row: EnrichedTrialLessonStaff): string {
 	return `Weet je zeker dat je de proefles van ${studentName} op ${formatDbDateLong(row.scheduled_date)} om ${formatTime(row.scheduled_start_time)} wilt annuleren?`;
 }
 
-function TrialLessonDetailFooter({
-	row,
-	actions,
-	onSetStatus,
-	onConvert,
-	onRequestCancel,
-	onClose,
-}: {
-	row: EnrichedTrialLessonStaff;
-	actions: TrialLessonDialogActionItem[];
-	onSetStatus: (row: EnrichedTrialLessonStaff, status: EnrichedTrialLessonStaff['status']) => void;
-	onConvert: (row: EnrichedTrialLessonStaff) => void;
-	onRequestCancel: () => void;
-	onClose: () => void;
-}) {
-	const hasActions = actions.length > 0;
-	return (
-		<DialogFooter
-			className={`flex-wrap gap-2 sm:space-x-0 ${hasActions ? 'sm:justify-between' : 'sm:justify-end'}`}
-		>
-			{hasActions ? (
-				<div className="flex flex-wrap gap-2 order-last sm:order-none">
-					{actions.map((action) => (
-						<TrialLessonDialogActionButton
-							key={action.id}
-							action={action}
-							onClick={() =>
-								clickTrialLessonDialogAction(action.id, row, {
-									onSetStatus,
-									onConvert,
-									onRequestCancel,
-								})
-							}
-						/>
-					))}
-				</div>
-			) : null}
-			<Button type="button" variant="outline" onClick={onClose}>
-				Sluiten
-			</Button>
-		</DialogFooter>
-	);
+function buildTrialLessonDialogFooterActions(
+	row: EnrichedTrialLessonStaff,
+	handlers: {
+		onSetStatus: (row: EnrichedTrialLessonStaff, status: EnrichedTrialLessonStaff['status']) => void;
+		onConvert: (row: EnrichedTrialLessonStaff) => void;
+		onRequestCancel: () => void;
+	},
+): DialogActionFooterItem[] {
+	return listTrialLessonDialogActions(row.status).map((action) => {
+		const copy = TRIAL_DIALOG_ACTION_COPY[action.id];
+		return {
+			id: action.id,
+			label: copy.label,
+			icon: copy.icon,
+			variant: copy.variant,
+			tone: copy.variant === 'outline' ? getTrialStatusTone(TRIAL_DIALOG_ACTION_STATUS[action.id]) : undefined,
+			onClick: () => clickTrialLessonDialogAction(action.id, row, handlers),
+		};
+	});
 }
 
 function TrialLessonCancelConfirmDialog({
@@ -237,33 +167,22 @@ function TrialLessonDetailContent({
 	onConvert,
 	onRequestCancel,
 	onClose,
-	onOpenStudent,
-	onOpenTeacher,
-	onOpenCreatedBy,
 }: {
 	row: EnrichedTrialLessonStaff;
 	onSetStatus: (row: EnrichedTrialLessonStaff, status: EnrichedTrialLessonStaff['status']) => Promise<void>;
 	onConvert: (row: EnrichedTrialLessonStaff) => void;
 	onRequestCancel: () => void;
 	onClose: () => void;
-	onOpenStudent: () => void;
-	onOpenTeacher: () => void;
-	onOpenCreatedBy: () => void;
 }) {
 	return (
 		<>
-			<TrialLessonDetailBody
-				row={row}
-				onOpenStudent={onOpenStudent}
-				onOpenTeacher={onOpenTeacher}
-				onOpenCreatedBy={onOpenCreatedBy}
-			/>
-			<TrialLessonDetailFooter
-				row={row}
-				actions={listTrialLessonDialogActions(row.status)}
-				onSetStatus={onSetStatus}
-				onConvert={onConvert}
-				onRequestCancel={onRequestCancel}
+			<TrialLessonDetailBody row={row} />
+			<DialogActionFooter
+				actions={buildTrialLessonDialogFooterActions(row, {
+					onSetStatus,
+					onConvert,
+					onRequestCancel,
+				})}
 				onClose={onClose}
 			/>
 		</>
@@ -272,7 +191,6 @@ function TrialLessonDetailContent({
 
 export function TrialLessonDetailDialog({ row, onOpenChange, onSetStatus, onConvert }: TrialLessonDetailDialogProps) {
 	const [confirmCancel, setConfirmCancel] = useState(false);
-	const [personPeek, setPersonPeek] = useState<TrialPersonPeek | null>(null);
 
 	return (
 		<>
@@ -280,7 +198,6 @@ export function TrialLessonDetailDialog({ row, onOpenChange, onSetStatus, onConv
 				open={row !== null}
 				onOpenChange={(open) => {
 					setConfirmCancel(false);
-					setPersonPeek(null);
 					onOpenChange(open);
 				}}
 			>
@@ -295,28 +212,6 @@ export function TrialLessonDetailDialog({ row, onOpenChange, onSetStatus, onConv
 							onConvert={onConvert}
 							onRequestCancel={() => setConfirmCancel(true)}
 							onClose={() => onOpenChange(false)}
-							onOpenStudent={() =>
-								setPersonPeek({
-									kind: 'student',
-									userId: row.student_user_id,
-									initialUser: row.student,
-								})
-							}
-							onOpenTeacher={() =>
-								setPersonPeek({
-									kind: 'teacher',
-									userId: row.teacher_user_id,
-									initialUser: row.teacher,
-								})
-							}
-							onOpenCreatedBy={() => {
-								if (!row.created_by || !row.created_by_profile) return;
-								setPersonPeek({
-									kind: 'user',
-									userId: row.created_by,
-									initialUser: row.created_by_profile,
-								});
-							}}
 						/>
 					) : null}
 				</DialogContent>
@@ -327,17 +222,6 @@ export function TrialLessonDetailDialog({ row, onOpenChange, onSetStatus, onConv
 				onOpenChange={setConfirmCancel}
 				onConfirmCancel={(trial) => onSetStatus(trial, 'cancelled')}
 			/>
-			{personPeek ? (
-				<PersonProfileDialog
-					open
-					onOpenChange={(open) => {
-						if (!open) setPersonPeek(null);
-					}}
-					kind={personPeek.kind}
-					userId={personPeek.userId}
-					initialUser={personPeek.initialUser}
-				/>
-			) : null}
 		</>
 	);
 }

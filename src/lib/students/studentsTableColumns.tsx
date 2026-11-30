@@ -4,7 +4,7 @@ import type { SignupRequestDetail } from '@/components/students/SignupRequestDia
 import { ActiveStatusIndicator } from '@/components/ui/active-status-indicator';
 import { Badge } from '@/components/ui/badge';
 import type { DataTableColumn } from '@/components/ui/data-table';
-import { UserDisplay } from '@/components/ui/user-display';
+import { UserDisplayStatic } from '@/components/ui/user-display';
 import { collectMyStudentLessonTypes } from '@/lib/students/myStudentsPageHelpers';
 import { buildStudentDetailPath } from '@/lib/students/studentDetailTabsHelpers';
 import { formatAgreementListCount, formatSignupRequestCount } from '@/lib/students/studentsPageHelpers';
@@ -23,7 +23,7 @@ export function mapStudentSortColumn(sortColumn: string | null): string {
 }
 
 function renderStudentIdentity(student: StudentWithAgreements) {
-	return <UserDisplay profile={student} showEmail />;
+	return <UserDisplayStatic profile={student} showEmail />;
 }
 
 function renderStudentPhone(student: StudentWithAgreements) {

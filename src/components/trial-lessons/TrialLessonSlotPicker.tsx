@@ -1,4 +1,4 @@
-import { UserDisplay } from '@/components/ui/user-display';
+import { UserDisplayStatic } from '@/components/ui/user-display';
 import type { FreeSlotForTeacher } from '@/lib/agreementSlots';
 import { agreementRoomDisplayLabel } from '@/lib/email/sendAgreementCreatedMailsHelpers';
 import type { TrialLessonSchedulingTeacher } from '@/lib/trial-lessons/loadTrialLessonSchedulingData';
@@ -52,7 +52,7 @@ function TrialLessonSlotRow({
 					</span>
 				</span>
 				<div className="min-w-0 flex-1">
-					<UserDisplay profile={teacher ?? UNKNOWN_TEACHER_PROFILE} />
+					<UserDisplayStatic profile={teacher ?? UNKNOWN_TEACHER_PROFILE} />
 				</div>
 			</button>
 		</li>

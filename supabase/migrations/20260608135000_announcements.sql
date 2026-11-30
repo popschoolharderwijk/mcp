@@ -5,13 +5,11 @@ CREATE TABLE IF NOT EXISTS public.announcements (
 	audience text[] NOT NULL DEFAULT ARRAY['teachers', 'students']::text[],
 	published_at timestamptz DEFAULT now(),
 	is_active boolean NOT NULL DEFAULT true,
-	created_at timestamptz NOT NULL DEFAULT now(),
-	updated_at timestamptz NOT NULL DEFAULT now(),
-	created_by uuid,
-	updated_by uuid,
 	CONSTRAINT announcements_audience_not_empty CHECK (COALESCE(array_length(audience, 1), 0) > 0),
 	CONSTRAINT announcements_audience_allowed CHECK (audience <@ ARRAY['teachers', 'students']::text[])
 );
+
+SELECT public.apply_audit_trail('public.announcements'::regclass);
 
 GRANT SELECT ON public.announcements TO anon;
 GRANT SELECT, INSERT, UPDATE, DELETE ON public.announcements TO authenticated;
@@ -36,12 +34,6 @@ FOR ALL
 TO authenticated
 USING (public.is_privileged())
 WITH CHECK (public.is_privileged());
-
-DROP TRIGGER IF EXISTS trg_audit_announcements ON public.announcements;
-CREATE TRIGGER trg_audit_announcements
-BEFORE INSERT OR UPDATE ON public.announcements
-FOR EACH ROW
-EXECUTE FUNCTION public.set_audit_fields();
 
 INSERT INTO storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
 VALUES (

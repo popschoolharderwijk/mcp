@@ -253,6 +253,8 @@ export type Database = {
 			};
 			app_settings: {
 				Row: {
+					created_at: string;
+					created_by: string | null;
 					key: string;
 					updated_at: string;
 					updated_by: string | null;
@@ -260,12 +262,16 @@ export type Database = {
 				};
 				ComputedFields: never;
 				Insert: {
+					created_at?: string;
+					created_by?: string | null;
 					key: string;
 					updated_at?: string;
 					updated_by?: string | null;
 					value: NonNullable<Json>;
 				};
 				Update: {
+					created_at?: string;
+					created_by?: string | null;
 					key?: string;
 					updated_at?: string;
 					updated_by?: string | null;

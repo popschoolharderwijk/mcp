@@ -21,7 +21,7 @@ import { PageSkeleton } from '@/components/ui/page-skeleton';
 import { PageTabs, PageTabsContent } from '@/components/ui/page-tabs';
 import { StatusIndicator } from '@/components/ui/status-indicator';
 import { SubmitButton } from '@/components/ui/submit-button';
-import { UserDisplay } from '@/components/ui/user-display';
+import { UserDisplay, UserDisplayStatic } from '@/components/ui/user-display';
 import { NAV_DESCRIPTIONS, NAV_LABELS } from '@/config/nav-items';
 import { useAuth } from '@/hooks/useAuth';
 import { type PaymentInviteBusyKind, useResendPaymentInvite } from '@/hooks/useResendPaymentInvite';
@@ -29,7 +29,6 @@ import { supabase } from '@/integrations/supabase/client';
 import { getInvokeErrorMessage } from '@/lib/auth/invokeError';
 import { formatDbDateToUi } from '@/lib/date/date-format';
 import { getDisplayName } from '@/lib/display-name';
-import { buildStudentDetailPath } from '@/lib/students/studentDetailTabsHelpers';
 import {
 	type AwaitingMandateRow,
 	awaitingSentLabel,
@@ -63,28 +62,6 @@ import {
 } from '@/lib/subscriptions/mandatesTabsHelpers';
 import { resolveSubscriptionStatusIndicator } from '@/lib/subscriptions/subscriptionCardHelpers';
 
-function ClickableStudentDisplay({
-	student,
-	className,
-}: {
-	student: AwaitingMandateRow['student'];
-	className?: string;
-}) {
-	const navigate = useNavigate();
-	return (
-		<button
-			type="button"
-			onClick={(e) => {
-				e.stopPropagation();
-				navigate(buildStudentDetailPath(student.user_id));
-			}}
-			className={className ?? 'block w-full min-w-0 text-left'}
-		>
-			<UserDisplay profile={student} showEmail />
-		</button>
-	);
-}
-
 type MandateTablePerson = {
 	student: AwaitingMandateRow['student'];
 	lesson_type_name: string;
@@ -99,7 +76,7 @@ function buildSharedMandateColumns<T extends MandateTablePerson>(): DataTableCol
 			sortable: true,
 			sortValue: (r) => getDisplayName(r.student),
 			className: 'w-64 max-w-64 min-w-0',
-			render: (r) => <UserDisplay profile={r.student} showEmail />,
+			render: (r) => <UserDisplayStatic profile={r.student} showEmail />,
 		},
 		{ key: 'lesson_type_name', label: 'Lesvorm', sortable: true, sortValue: (r) => r.lesson_type_name },
 		{
@@ -221,7 +198,7 @@ function WaitingMandateDialogDetails(props: {
 }) {
 	return (
 		<div className="space-y-3 py-2">
-			<DetailRow label="Leerling" value={<ClickableStudentDisplay student={props.row.student} />} />
+			<DetailRow label="Leerling" value={<UserDisplay kind="student" profile={props.row.student} showEmail />} />
 			<DetailRow label="Lesvorm" value={props.row.lesson_type_name} />
 			<DetailRow label="Startdatum" value={formatDbDateToUi(props.row.start_date)} />
 			<MandateDialogModeRows

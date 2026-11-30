@@ -29,6 +29,16 @@ export function buildSignupRequestColumns(): DataTableColumn<SignupRequestRowBas
 			render: (row) => <SignupRequestLessonTypeCell row={row} />,
 		},
 		{
+			key: 'notes',
+			label: 'Opmerkingen',
+			render: (row) =>
+				row.notes ? (
+					<span className="text-sm line-clamp-2 max-w-xs whitespace-pre-wrap">{row.notes}</span>
+				) : (
+					<span className="text-sm text-muted-foreground">—</span>
+				),
+		},
+		{
 			key: 'status',
 			label: 'Status',
 			render: (row) => <SignupRequestStatusCell row={row} formatDate={formatDbDateLong} />,

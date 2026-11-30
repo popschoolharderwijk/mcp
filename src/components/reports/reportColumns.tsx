@@ -1,7 +1,7 @@
 import { ReportCategoryCell } from '@/components/reports/ReportCategoryCell';
 import { Badge } from '@/components/ui/badge';
 import type { DataTableColumn } from '@/components/ui/data-table';
-import { UserDisplay } from '@/components/ui/user-display';
+import { UserDisplayStatic } from '@/components/ui/user-display';
 import { resolveReportCategorySortValue } from '@/lib/reports/reportCategoryCellHelpers';
 import { formatDurationMinutes } from '@/lib/time/time-format';
 import { AGE_LABELS, type ReportRow } from '@/types/reports';
@@ -15,7 +15,7 @@ export function buildReportColumns(isPrivileged: boolean): DataTableColumn<Repor
 			sortable: true,
 			sortValue: (r) => r.teacher_name.toLowerCase(),
 			render: (row) => (
-				<UserDisplay
+				<UserDisplayStatic
 					profile={{
 						first_name: null,
 						last_name: null,

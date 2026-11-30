@@ -1,4 +1,4 @@
-import { LuLoader } from 'react-icons/lu';
+import { LuLoaderCircle } from 'react-icons/lu';
 import { TrialLessonSlotPicker } from '@/components/trial-lessons/TrialLessonSlotPicker';
 import { Button } from '@/components/ui/button';
 import { DatePicker } from '@/components/ui/date-picker';
@@ -7,9 +7,14 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { type LessonTypeOption, LessonTypeSelect } from '@/components/ui/lesson-type-select';
 import { ScrollArea } from '@/components/ui/scroll-area';
+import { Textarea } from '@/components/ui/textarea';
+import { UserDisplay } from '@/components/ui/user-display';
 import type { FreeSlotForTeacher } from '@/lib/agreementSlots';
 import type { TrialLessonSchedulingTeacher } from '@/lib/trial-lessons/loadTrialLessonSchedulingData';
-import { canSubmitScheduleTrialLesson } from '@/lib/trial-lessons/scheduleTrialLessonHelpers';
+import {
+	canSubmitScheduleTrialLesson,
+	type ScheduleTrialLessonSignupRequestPrefill,
+} from '@/lib/trial-lessons/scheduleTrialLessonHelpers';
 import type { User } from '@/types/users';
 
 interface ScheduleTrialLessonDateFieldsProps {
@@ -80,7 +85,7 @@ function ScheduleTrialLessonSlotsPanel({
 						<div className="p-6 text-center text-sm text-muted-foreground">Kies eerst een lessoort.</div>
 					) : loading ? (
 						<div className="flex items-center justify-center gap-2 p-6 text-sm text-muted-foreground">
-							<LuLoader className="h-4 w-4 animate-spin" />
+							<LuLoaderCircle className="h-4 w-4 animate-spin" />
 							Slots laden…
 						</div>
 					) : slotsGroupedByDate.size === 0 ? (
@@ -120,8 +125,33 @@ function ScheduleTrialLessonFormActions({ submitting, canSubmit, onCancel }: Sch
 	);
 }
 
+function ScheduleTrialLessonSignupStudent({
+	signupRequest,
+}: {
+	signupRequest: ScheduleTrialLessonSignupRequestPrefill;
+}) {
+	return (
+		<div>
+			<Label>Leerling</Label>
+			<div className="mt-1">
+				<UserDisplay
+					kind="student"
+					profile={{
+						user_id: signupRequest.student_user_id ?? undefined,
+						first_name: signupRequest.first_name,
+						last_name: signupRequest.last_name,
+						email: signupRequest.email,
+						avatar_url: signupRequest.avatar_url,
+					}}
+					showEmail
+				/>
+			</div>
+		</div>
+	);
+}
+
 export interface ScheduleTrialLessonFormBodyProps {
-	hasSignupRequest: boolean;
+	signupRequest?: ScheduleTrialLessonSignupRequestPrefill | null;
 	selectedStudentUserId: string | null;
 	lessonTypeId: string | null;
 	lessonTypes: LessonTypeOption[];
@@ -145,7 +175,7 @@ export interface ScheduleTrialLessonFormBodyProps {
 }
 
 function ScheduleTrialLessonFormPrimaryFields({
-	hasSignupRequest,
+	signupRequest,
 	selectedStudentUserId,
 	lessonTypeId,
 	lessonTypes,
@@ -159,7 +189,7 @@ function ScheduleTrialLessonFormPrimaryFields({
 	onDurationChange,
 }: Pick<
 	ScheduleTrialLessonFormBodyProps,
-	| 'hasSignupRequest'
+	| 'signupRequest'
 	| 'selectedStudentUserId'
 	| 'lessonTypeId'
 	| 'lessonTypes'
@@ -174,27 +204,27 @@ function ScheduleTrialLessonFormPrimaryFields({
 >) {
 	return (
 		<>
-			{!hasSignupRequest && (
-				<>
-					<ExistingOrNewUserSelect
-						value={selectedStudentUserId}
-						onChange={onSelectedStudentChange}
-						filter="all"
-						placeholder="Selecteer bestaande gebruiker..."
-						label="Leerling"
-						required
-					/>
-					<div>
-						<Label>Lessoort</Label>
-						<LessonTypeSelect
-							options={lessonTypes}
-							value={lessonTypeId}
-							onChange={onLessonTypeChange}
-							placeholder="Selecteer lessoort..."
-						/>
-					</div>
-				</>
+			{signupRequest ? (
+				<ScheduleTrialLessonSignupStudent signupRequest={signupRequest} />
+			) : (
+				<ExistingOrNewUserSelect
+					value={selectedStudentUserId}
+					onChange={onSelectedStudentChange}
+					filter="all"
+					placeholder="Selecteer bestaande gebruiker..."
+					label="Leerling"
+					required
+				/>
 			)}
+			<div>
+				<Label>Lessoort</Label>
+				<LessonTypeSelect
+					options={lessonTypes}
+					value={lessonTypeId}
+					onChange={onLessonTypeChange}
+					placeholder="Selecteer lessoort..."
+				/>
+			</div>
 			<ScheduleTrialLessonDateFields
 				fromDate={fromDate}
 				toDate={toDate}
@@ -217,7 +247,7 @@ export function ScheduleTrialLessonFormBody(props: ScheduleTrialLessonFormBodyPr
 }
 
 function ScheduleTrialLessonFormSecondaryFields({
-	hasSignupRequest,
+	signupRequest,
 	selectedStudentUserId,
 	lessonTypeId,
 	loading,
@@ -231,7 +261,7 @@ function ScheduleTrialLessonFormSecondaryFields({
 	onCancel,
 }: Pick<
 	ScheduleTrialLessonFormBodyProps,
-	| 'hasSignupRequest'
+	| 'signupRequest'
 	| 'selectedStudentUserId'
 	| 'lessonTypeId'
 	| 'loading'
@@ -244,7 +274,8 @@ function ScheduleTrialLessonFormSecondaryFields({
 	| 'onSelectSlot'
 	| 'onCancel'
 >) {
-	const hasLessonType = hasSignupRequest || Boolean(lessonTypeId);
+	const hasSignupRequest = Boolean(signupRequest);
+	const hasLessonType = Boolean(lessonTypeId);
 	return (
 		<>
 			<ScheduleTrialLessonSlotsPanel
@@ -256,8 +287,8 @@ function ScheduleTrialLessonFormSecondaryFields({
 				onSelectSlot={onSelectSlot}
 			/>
 			<div>
-				<Label>Notitie</Label>
-				<Input value={notes} onChange={(e) => onNotesChange(e.target.value)} />
+				<Label>Opmerkingen</Label>
+				<Textarea value={notes} onChange={(e) => onNotesChange(e.target.value)} rows={3} />
 			</div>
 			<ScheduleTrialLessonFormActions
 				submitting={submitting}

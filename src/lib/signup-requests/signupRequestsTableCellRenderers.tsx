@@ -1,5 +1,5 @@
 import { StatusIndicator } from '@/components/ui/status-indicator';
-import { UserDisplay } from '@/components/ui/user-display';
+import { UserDisplayStatic } from '@/components/ui/user-display';
 import { signupApplicantDisplayProfile } from '@/lib/signup-requests/signupRequestEnrichmentHelpers';
 import { getSignupRequestStatusTone, SIGNUP_REQUEST_STATUS_LABELS } from '@/lib/signup-requests/signupRequestStatuses';
 import type { SignupRequestRowBase } from '@/lib/signup-requests/signupRequestsPageHelpers';
@@ -41,5 +41,5 @@ interface SignupNameCellProps {
 }
 
 export function SignupRequestNameCell({ row }: SignupNameCellProps) {
-	return <UserDisplay profile={signupApplicantDisplayProfile(row)} showEmail />;
+	return <UserDisplayStatic profile={signupApplicantDisplayProfile(row)} showEmail />;
 }

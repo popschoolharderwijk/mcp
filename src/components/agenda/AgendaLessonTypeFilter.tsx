@@ -1,5 +1,4 @@
 import { useState } from 'react';
-import { FaFlask } from 'react-icons/fa';
 import { LuCheck, LuChevronDown } from 'react-icons/lu';
 import { useAgendaLessonTypeFilter } from '@/components/agenda/AgendaLessonTypeFilterContext';
 import { Button } from '@/components/ui/button';
@@ -33,14 +32,6 @@ function TriggerLabel({
 	selection: AgendaLessonTypeFilterSelection;
 	options: AgendaLessonTypeFilterOption[];
 }) {
-	if (selection.kind === 'trials') {
-		return (
-			<span className="flex min-w-0 items-center gap-2 truncate">
-				<FaFlask className="h-3.5 w-3.5 shrink-0" aria-hidden />
-				Proeflessen
-			</span>
-		);
-	}
 	const fixedLabel = fixedSelectionLabel(selection);
 	if (fixedLabel) return <span className="truncate">{fixedLabel}</span>;
 	if (selection.kind !== 'lesson-type') return <span className="truncate">Alle afspraken</span>;
@@ -129,7 +120,6 @@ export function AgendaLessonTypeFilter() {
 												: 'opacity-0',
 										)}
 									/>
-									<FaFlask className="mr-2 h-3.5 w-3.5 shrink-0" aria-hidden />
 									Proeflessen
 								</CommandItem>
 							) : null}

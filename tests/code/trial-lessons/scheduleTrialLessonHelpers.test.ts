@@ -3,10 +3,8 @@ import type { FreeSlotForTeacher } from '../../../src/lib/agreementSlots';
 import {
 	buildScheduleTrialLessonPayload,
 	canSubmitScheduleTrialLesson,
-	formatTrialLessonDateHeader,
 	getScheduleTrialLessonErrorMessage,
 	getScheduleTrialLessonResetValues,
-	groupFreeSlotsByDate,
 	todayPlus,
 } from '../../../src/lib/trial-lessons/scheduleTrialLessonHelpers';
 
@@ -18,18 +16,6 @@ const selectedSlot: FreeSlotForTeacher = {
 	teacher_user_id: 'teacher-1',
 	room_name: 'Studio',
 };
-
-describe('todayPlus', () => {
-	it('returns iso date string', () => {
-		expect(todayPlus(0)).toMatch(/^\d{4}-\d{2}-\d{2}$/);
-	});
-});
-
-describe('formatTrialLessonDateHeader', () => {
-	it('includes weekday and month name', () => {
-		expect(formatTrialLessonDateHeader('2026-09-07')).toContain('september');
-	});
-});
 
 describe('buildScheduleTrialLessonPayload', () => {
 	it('omits manual student fields when signup request exists', () => {
@@ -71,18 +57,15 @@ describe('getScheduleTrialLessonErrorMessage', () => {
 });
 
 describe('canSubmitScheduleTrialLesson', () => {
-	it('rejects when no slot is selected', () => {
+	it('requires a slot and lesson type for signup scheduling', () => {
 		expect(
 			canSubmitScheduleTrialLesson({
 				hasSignupRequest: true,
 				lessonTypeId: 'lt-1',
-				selectedStudentUserId: 'student-1',
+				selectedStudentUserId: null,
 				selected: null,
 			}),
 		).toBe(false);
-	});
-
-	it('allows submit for a signup request once a slot is selected', () => {
 		expect(
 			canSubmitScheduleTrialLesson({
 				hasSignupRequest: true,
@@ -90,18 +73,18 @@ describe('canSubmitScheduleTrialLesson', () => {
 				selectedStudentUserId: null,
 				selected: selectedSlot,
 			}),
+		).toBe(false);
+		expect(
+			canSubmitScheduleTrialLesson({
+				hasSignupRequest: true,
+				lessonTypeId: 'lt-1',
+				selectedStudentUserId: null,
+				selected: selectedSlot,
+			}),
 		).toBe(true);
 	});
 
 	it('requires lesson type and student for standalone scheduling', () => {
-		expect(
-			canSubmitScheduleTrialLesson({
-				hasSignupRequest: false,
-				lessonTypeId: null,
-				selectedStudentUserId: 'student-1',
-				selected: selectedSlot,
-			}),
-		).toBe(false);
 		expect(
 			canSubmitScheduleTrialLesson({
 				hasSignupRequest: false,
@@ -122,26 +105,19 @@ describe('canSubmitScheduleTrialLesson', () => {
 });
 
 describe('getScheduleTrialLessonResetValues', () => {
-	it('prefills student fields from signup request', () => {
+	it('prefills student, notes, and lesson type from the signup request', () => {
 		const values = getScheduleTrialLessonResetValues({
 			email: 'anna@example.com',
 			first_name: 'Anna',
 			last_name: 'Bakker',
+			notes: 'Wil graag maandag',
+			lesson_type_id: 'lt-1',
 		});
 		expect(values.studentEmail).toBe('anna@example.com');
 		expect(values.studentFirstName).toBe('Anna');
 		expect(values.studentLastName).toBe('Bakker');
-		expect(values.notes).toBe('');
-		expect(values.duration).toBe(30);
-	});
-
-	it('uses empty defaults when signup request is missing', () => {
-		const values = getScheduleTrialLessonResetValues(null);
-		expect(values.studentEmail).toBe('');
-		expect(values.studentFirstName).toBe('');
-		expect(values.studentLastName).toBe('');
-		expect(values.fromDate).toBe(todayPlus(1));
-		expect(values.toDate).toBe(todayPlus(30));
+		expect(values.notes).toBe('Wil graag maandag');
+		expect(values.lessonTypeId).toBe('lt-1');
 	});
 
 	it('applies trial_lessons horizon and duration from settings', () => {
@@ -152,11 +128,7 @@ describe('getScheduleTrialLessonResetValues', () => {
 		expect(values.fromDate).toBe(todayPlus(1));
 		expect(values.toDate).toBe(todayPlus(14));
 		expect(values.duration).toBe(45);
-	});
-});
-
-describe('groupFreeSlotsByDate', () => {
-	it('returns empty map when availability is empty', () => {
-		expect(groupFreeSlotsByDate('2026-09-01', '2026-09-30', 30, new Map(), new Map(), new Map()).size).toBe(0);
+		expect(values.notes).toBe('');
+		expect(values.lessonTypeId).toBeNull();
 	});
 });

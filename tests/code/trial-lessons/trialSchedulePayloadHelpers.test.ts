@@ -14,6 +14,7 @@ const STUDENT_ID = '33333333-3333-3333-3333-333333333333';
 const LESSON_TYPE_ID = '44444444-4444-4444-4444-444444444444';
 const LESSON_OPTION_ID = '55555555-5555-5555-5555-555555555555';
 const TRIAL_ID = '66666666-6666-6666-6666-666666666666';
+const CREATED_BY_ID = '77777777-7777-7777-7777-777777777777';
 
 const baseBody: Body = {
 	signup_request_id: SIGNUP_REQUEST_ID,
@@ -41,6 +42,7 @@ describe('buildTrialLessonInsertRow', () => {
 				studentUserId: STUDENT_ID,
 				lessonTypeId: LESSON_TYPE_ID,
 				lessonTypeOptionId: LESSON_OPTION_ID,
+				createdByUserId: CREATED_BY_ID,
 			}),
 		).toEqual({
 			signup_request_id: SIGNUP_REQUEST_ID,
@@ -53,6 +55,7 @@ describe('buildTrialLessonInsertRow', () => {
 			duration_minutes: 45,
 			status: 'scheduled',
 			notes: 'Eerste proefles',
+			created_by: CREATED_BY_ID,
 		});
 	});
 });
@@ -78,6 +81,7 @@ describe('buildTrialAgendaEventInsertRow', () => {
 				lessonTypeColor: '#112233',
 				studentFirstName: 'Anna',
 				studentLastName: 'Bakker',
+				createdByUserId: CREATED_BY_ID,
 			}),
 		).toEqual({
 			title: 'Proefles Anna Bakker',
@@ -92,6 +96,7 @@ describe('buildTrialAgendaEventInsertRow', () => {
 			is_all_day: false,
 			recurring: false,
 			color: '#112233',
+			created_by: CREATED_BY_ID,
 		});
 	});
 });

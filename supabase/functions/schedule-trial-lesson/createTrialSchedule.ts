@@ -22,6 +22,7 @@ interface CreateTrialScheduleArgs {
 	endTime: string;
 	studentFirstName: string;
 	studentLastName: string;
+	createdByUserId: string;
 }
 
 async function insertTrialLesson(
@@ -36,6 +37,7 @@ async function insertTrialLesson(
 				studentUserId: args.studentUserId,
 				lessonTypeId: args.lessonTypeId,
 				lessonTypeOptionId: args.lessonTypeOptionId,
+				createdByUserId: args.createdByUserId,
 			}),
 		)
 		.select('id')
@@ -73,6 +75,7 @@ async function insertTrialAgendaEvent(
 				lessonTypeColor,
 				studentFirstName: args.studentFirstName,
 				studentLastName: args.studentLastName,
+				createdByUserId: args.createdByUserId,
 			}),
 		)
 		.select('id')

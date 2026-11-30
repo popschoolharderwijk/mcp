@@ -11,6 +11,7 @@ export function buildTrialLessonInsertRow(
 		studentUserId: string;
 		lessonTypeId: string;
 		lessonTypeOptionId: string | null;
+		createdByUserId: string;
 	},
 ) {
 	return {
@@ -24,6 +25,8 @@ export function buildTrialLessonInsertRow(
 		duration_minutes: body.duration_minutes,
 		status: 'scheduled' as const,
 		notes: normalizeTrialLessonNotes(body.notes),
+		// Service-role insert has no auth.uid(); set_audit_fields only fills created_by when present.
+		created_by: args.createdByUserId,
 	};
 }
 
@@ -43,6 +46,7 @@ export function buildTrialAgendaEventInsertRow(
 		lessonTypeColor: string | null;
 		studentFirstName: string;
 		studentLastName: string;
+		createdByUserId: string;
 	},
 ) {
 	return {
@@ -58,5 +62,6 @@ export function buildTrialAgendaEventInsertRow(
 		is_all_day: false,
 		recurring: false,
 		color: args.lessonTypeColor,
+		created_by: args.createdByUserId,
 	};
 }

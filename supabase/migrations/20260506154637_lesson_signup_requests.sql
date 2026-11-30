@@ -38,11 +38,7 @@ CREATE TABLE IF NOT EXISTS public.lesson_signup_requests (
   confirmation_expires_at timestamptz NULL,
   created_agreement_id uuid NULL REFERENCES public.lesson_agreements(id) ON DELETE SET NULL,
   processed_by uuid NULL,
-  processed_at timestamptz NULL,
-  created_at timestamptz NOT NULL DEFAULT now(),
-  updated_at timestamptz NOT NULL DEFAULT now(),
-  created_by uuid NULL,
-  updated_by uuid NULL
+  processed_at timestamptz NULL
 );
 
 CREATE INDEX IF NOT EXISTS idx_lesson_signup_requests_status
@@ -53,10 +49,7 @@ CREATE UNIQUE INDEX IF NOT EXISTS lesson_signup_requests_confirmation_token_hash
   ON public.lesson_signup_requests (confirmation_token_hash)
   WHERE confirmation_token_hash IS NOT NULL;
 
-DROP TRIGGER IF EXISTS trg_audit_lesson_signup_requests ON public.lesson_signup_requests;
-CREATE TRIGGER trg_audit_lesson_signup_requests
-  BEFORE INSERT OR UPDATE ON public.lesson_signup_requests
-  FOR EACH ROW EXECUTE FUNCTION public.set_audit_fields();
+SELECT public.apply_audit_trail('public.lesson_signup_requests'::regclass);
 
 -- 3. RLS lesson_signup_requests (no client INSERT — edge service_role only)
 ALTER TABLE public.lesson_signup_requests ENABLE ROW LEVEL SECURITY;

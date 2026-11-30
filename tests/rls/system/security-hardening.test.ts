@@ -89,7 +89,6 @@ const AUTHENTICATED_MUST_NOT_EXECUTE: string[] = [
 	'public.prevent_profile_email_change()',
 	'public.prevent_user_id_change()',
 	'public.set_audit_fields()',
-	'public.set_no_lesson_periods_updated_at()',
 	'public.sync_group_member_to_agreement()',
 	'public.sync_group_to_agreements()',
 	'public.sync_lesson_group_event_participants(uuid)',

@@ -23,7 +23,7 @@ export function MyTrialCard({ trial, busyId, onDecide }: MyTrialCardProps) {
 			<div className="flex items-start justify-between gap-3">
 				<div className="space-y-2 min-w-0">
 					<div className="text-lg font-semibold">{trial.lesson_type_name ?? 'Proefles'}</div>
-					<UserDisplay profile={trial.teacher} />
+					<UserDisplay kind="teacher" profile={trial.teacher} />
 				</div>
 				<TrialStatusIndicator status={trial.status} audience="student" />
 			</div>

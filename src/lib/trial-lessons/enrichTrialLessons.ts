@@ -5,20 +5,22 @@ import type { User } from '@/types/users';
 
 type TrialLessonRow = Tables<'trial_lessons'>;
 
-export type TrialLessonDisplayProfile = Pick<User, 'first_name' | 'last_name' | 'avatar_url' | 'email'>;
+export type TrialLessonDisplayProfile = Pick<User, 'user_id' | 'first_name' | 'last_name' | 'avatar_url' | 'email'>;
 
-type TrialLessonProfileRow = TrialLessonDisplayProfile & { user_id: string };
+type TrialLessonProfileRow = TrialLessonDisplayProfile;
 
-const EMPTY_PROFILE: TrialLessonDisplayProfile = {
-	first_name: null,
-	last_name: null,
-	avatar_url: null,
-	email: '',
-};
-
-function toDisplayProfile(profile: TrialLessonProfileRow | undefined): TrialLessonDisplayProfile {
-	if (!profile) return EMPTY_PROFILE;
+function toDisplayProfile(userId: string, profile: TrialLessonProfileRow | undefined): TrialLessonDisplayProfile {
+	if (!profile) {
+		return {
+			user_id: userId,
+			first_name: null,
+			last_name: null,
+			avatar_url: null,
+			email: '',
+		};
+	}
 	return {
+		user_id: profile.user_id,
 		first_name: profile.first_name,
 		last_name: profile.last_name,
 		avatar_url: profile.avatar_url,
@@ -58,9 +60,11 @@ function enrichSingleTrialLesson<T extends TrialLessonRow>(
 ): (T & EnrichedTrialLessonStaff) | (T & EnrichedTrialLessonStudent) {
 	const base = {
 		...trial,
-		teacher: toDisplayProfile(profileMap.get(trial.teacher_user_id)),
+		teacher: toDisplayProfile(trial.teacher_user_id, profileMap.get(trial.teacher_user_id)),
 		lesson_type_name: lessonTypeMap.get(trial.lesson_type_id) ?? null,
-		created_by_profile: trial.created_by ? toDisplayProfile(profileMap.get(trial.created_by)) : null,
+		created_by_profile: trial.created_by
+			? toDisplayProfile(trial.created_by, profileMap.get(trial.created_by))
+			: null,
 	};
 
 	if (!includeStudent) {
@@ -69,7 +73,7 @@ function enrichSingleTrialLesson<T extends TrialLessonRow>(
 
 	return {
 		...base,
-		student: toDisplayProfile(profileMap.get(trial.student_user_id)),
+		student: toDisplayProfile(trial.student_user_id, profileMap.get(trial.student_user_id)),
 	};
 }
 

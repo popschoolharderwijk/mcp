@@ -13,19 +13,7 @@ export {
 export function ConfirmStudentRow({ selectedUser }: { selectedUser: UserOptional | null }) {
 	return (
 		<ConfirmStepRow label="Leerling" alwaysSame>
-			{selectedUser ? (
-				<UserDisplay
-					profile={{
-						first_name: selectedUser.first_name,
-						last_name: selectedUser.last_name,
-						email: selectedUser.email,
-						avatar_url: selectedUser.avatar_url,
-					}}
-					showEmail
-				/>
-			) : (
-				<span>-</span>
-			)}
+			{selectedUser ? <UserDisplay kind="student" profile={selectedUser} showEmail /> : <span>-</span>}
 		</ConfirmStepRow>
 	);
 }

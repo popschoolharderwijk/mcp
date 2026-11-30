@@ -3,7 +3,7 @@ import type { NavigateFunction } from 'react-router-dom';
 import { ActiveStatusIndicator } from '@/components/ui/active-status-indicator';
 import { Button } from '@/components/ui/button';
 import type { DataTableColumn } from '@/components/ui/data-table';
-import { UserDisplay } from '@/components/ui/user-display';
+import { UserDisplayStatic } from '@/components/ui/user-display';
 import { DAY_NAMES } from '@/lib/date/day-index';
 import { frequencyLabels } from '@/lib/frequencies';
 import { formatLessonGroupMemberLabel, type LessonGroupTableRow } from '@/lib/lesson-groups/lessonGroupsPageHelpers';
@@ -28,7 +28,7 @@ export function buildLessonGroupColumns(navigate: NavigateFunction): DataTableCo
 			key: 'teacher',
 			label: 'Docent',
 			render: (group) => (
-				<UserDisplay
+				<UserDisplayStatic
 					profile={{
 						first_name: group.teacher_first_name,
 						last_name: group.teacher_last_name,

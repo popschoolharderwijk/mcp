@@ -10,32 +10,35 @@ import {
 import { getSignupRequestStatusTone, SIGNUP_REQUEST_STATUS_LABELS } from '@/lib/signup-requests/signupRequestStatuses';
 import { hasSignupRequestParentInfo } from '@/lib/students/signupRequestDialogHelpers';
 
-function SignupRequestStatusHeader({ request }: { request: SignupRequestDetail }) {
-	return (
-		<div className="flex items-center gap-2">
-			<StatusIndicator
-				tone={getSignupRequestStatusTone(request.status)}
-				label={SIGNUP_REQUEST_STATUS_LABELS[request.status]}
-			/>
-			{request.processed_at && (
-				<span className="text-xs text-muted-foreground">
-					Verwerkt op {formatDbDateLong(request.processed_at)}
-				</span>
-			)}
-		</div>
-	);
-}
-
 type SignupRequestDialogRequest = SignupRequestDetail & {
 	applicant?: SignupApplicantProfile | null;
 };
 
+function SignupRequestStatusField({ request }: { request: SignupRequestDetail }) {
+	return (
+		<DetailField className="col-span-2" label="Status">
+			<div className="flex flex-wrap items-center gap-2">
+				<StatusIndicator
+					tone={getSignupRequestStatusTone(request.status)}
+					label={SIGNUP_REQUEST_STATUS_LABELS[request.status]}
+				/>
+				{request.processed_at ? (
+					<span className="text-xs text-muted-foreground">
+						Verwerkt op {formatDbDateLong(request.processed_at)}
+					</span>
+				) : null}
+			</div>
+		</DetailField>
+	);
+}
+
 function SignupRequestMainFields({ request }: { request: SignupRequestDialogRequest }) {
 	return (
 		<DetailFields>
-			<div className="col-span-2">
-				<UserDisplay profile={signupApplicantDisplayProfile(request)} showEmail />
-			</div>
+			<SignupRequestStatusField request={request} />
+			<DetailField className="col-span-2" label="Leerling">
+				<UserDisplay kind="student" profile={signupApplicantDisplayProfile(request)} showEmail />
+			</DetailField>
 			<DetailField label="Lessoort">{request.lesson_type_name}</DetailField>
 			<DetailField label="Groep">{request.lesson_group_name}</DetailField>
 			<DetailField label="Telefoon">{request.phone_number}</DetailField>
@@ -74,7 +77,6 @@ function SignupRequestNotesSection({ request }: { request: SignupRequestDetail }
 export function SignupRequestDialogBody({ request }: { request: SignupRequestDialogRequest }) {
 	return (
 		<div className="space-y-4 py-2">
-			<SignupRequestStatusHeader request={request} />
 			<SignupRequestMainFields request={request} />
 			<SignupRequestParentSection request={request} />
 			<SignupRequestNotesSection request={request} />

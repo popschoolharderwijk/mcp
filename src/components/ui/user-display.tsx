@@ -1,4 +1,6 @@
 import { Link } from 'react-router-dom';
+import type { PersonProfileKind } from '@/components/profile/PersonProfileDialog';
+import { usePersonProfile } from '@/components/profile/PersonProfileProvider';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { getDisplayName } from '@/lib/display-name';
 import { getUserInitials } from '@/lib/user-initials';
@@ -10,31 +12,35 @@ export { getUserInitials } from '@/lib/user-initials';
 const interactiveClassName =
 	'inline-flex w-auto max-w-full rounded-md px-2 py-1.5 text-inherit no-underline transition-colors hover:bg-accent hover:text-accent-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2';
 
-interface UserDisplayProps {
-	/** User profile data */
+interface UserDisplayStaticProps {
 	profile: UserOptional;
-	/** Show email below name */
 	showEmail?: boolean;
-	/** Text to show after the name (e.g., "(you)") */
 	nameSuffix?: React.ReactNode;
-	/** Additional className */
 	className?: string;
-	/** When set, the whole display navigates to this in-app path (mutually exclusive with onClick) */
+}
+
+interface UserDisplayProps extends UserDisplayStaticProps {
+	kind: PersonProfileKind;
+	/** Escape hatch: navigate instead of peek (mutually exclusive with onClick). */
 	to?: string;
-	/** When set, the whole display acts as a button (mutually exclusive with to) */
+	/** Escape hatch: custom click instead of peek (mutually exclusive with to). */
 	onClick?: () => void;
 }
 
-/**
- * Displays a user with avatar and name in a consistent format.
- * Use this component everywhere a user needs to be displayed.
- */
-export function UserDisplay({ profile, showEmail = false, nameSuffix, className, to, onClick }: UserDisplayProps) {
+function UserDisplayBody({
+	profile,
+	showEmail,
+	nameSuffix,
+	interactive,
+}: {
+	profile: UserOptional;
+	showEmail: boolean;
+	nameSuffix?: React.ReactNode;
+	interactive: boolean;
+}) {
 	const displayName = getDisplayName(profile);
 	const initials = getUserInitials(profile);
-	const interactive = Boolean(to || onClick);
-
-	const body = (
+	return (
 		<>
 			<Avatar className="h-8 w-8 flex-shrink-0">
 				<AvatarImage src={profile.avatar_url ?? undefined} alt={displayName} />
@@ -45,14 +51,47 @@ export function UserDisplay({ profile, showEmail = false, nameSuffix, className,
 					{displayName}
 					{nameSuffix}
 				</p>
-				{showEmail && profile.email && (
+				{showEmail && profile.email ? (
 					<p className="text-xs text-muted-foreground truncate">{profile.email}</p>
-				)}
+				) : null}
 			</div>
 		</>
 	);
+}
 
-	const layoutClass = cn('flex min-w-0 items-center gap-3', interactive ? null : 'w-full', className);
+/** Non-interactive avatar + name. Safe outside PersonProfileProvider (e.g. `/pay`). */
+export function UserDisplayStatic({ profile, showEmail = false, nameSuffix, className }: UserDisplayStaticProps) {
+	return (
+		<div className={cn('flex min-w-0 w-full items-center gap-3', className)}>
+			<UserDisplayBody profile={profile} showEmail={showEmail} nameSuffix={nameSuffix} interactive={false} />
+		</div>
+	);
+}
+
+/**
+ * Interactive user chip. With `profile.user_id`, opens person peek via PersonProfileProvider.
+ * Without `user_id`, renders as static. `to` / `onClick` remain rare escape hatches.
+ */
+export function UserDisplay({
+	profile,
+	kind,
+	showEmail = false,
+	nameSuffix,
+	className,
+	to,
+	onClick,
+}: UserDisplayProps) {
+	const { openPersonProfile } = usePersonProfile();
+	const userId = profile.user_id ?? null;
+
+	if (!userId && !to && !onClick) {
+		return (
+			<UserDisplayStatic profile={profile} showEmail={showEmail} nameSuffix={nameSuffix} className={className} />
+		);
+	}
+
+	const layoutClass = cn('flex min-w-0 items-center gap-3', className);
+	const body = <UserDisplayBody profile={profile} showEmail={showEmail} nameSuffix={nameSuffix} interactive />;
 
 	if (to) {
 		return (
@@ -77,5 +116,17 @@ export function UserDisplay({ profile, showEmail = false, nameSuffix, className,
 		);
 	}
 
-	return <div className={layoutClass}>{body}</div>;
+	return (
+		<button
+			type="button"
+			onClick={(e) => {
+				e.stopPropagation();
+				if (!userId) return;
+				openPersonProfile({ kind, userId, initialUser: profile });
+			}}
+			className={cn(layoutClass, interactiveClassName)}
+		>
+			{body}
+		</button>
+	);
 }

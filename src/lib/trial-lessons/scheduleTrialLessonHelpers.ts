@@ -24,6 +24,20 @@ export function formatTrialLessonDateHeader(dateStr: string): string {
 	return `${getDayNameFromDbIndex(d.getDay()).toLowerCase()} ${d.getDate()} ${d.toLocaleString('nl-NL', { month: 'long' })}`;
 }
 
+/** Prefill when opening the schedule-trial dialog from a signup request. */
+export interface ScheduleTrialLessonSignupRequestPrefill {
+	id: string;
+	first_name: string;
+	last_name: string;
+	email: string;
+	student_user_id: string | null;
+	avatar_url: string | null;
+	lesson_type_id: string;
+	lesson_type_option_id: string | null;
+	lesson_type_name: string | null;
+	notes: string | null;
+}
+
 export interface ScheduleTrialLessonFormInput {
 	signupRequestId: string | null | undefined;
 	lessonTypeId: string | null | undefined;
@@ -123,9 +137,9 @@ export function canSubmitScheduleTrialLesson(input: {
 	selectedStudentUserId: string | null;
 	selected: FreeSlotForTeacher | null;
 }): boolean {
-	if (!input.selected) return false;
+	if (!input.selected || !input.lessonTypeId) return false;
 	if (input.hasSignupRequest) return true;
-	return Boolean(input.lessonTypeId) && Boolean(input.selectedStudentUserId);
+	return Boolean(input.selectedStudentUserId);
 }
 
 export interface ScheduleTrialLessonResetValues {
@@ -133,6 +147,7 @@ export interface ScheduleTrialLessonResetValues {
 	studentFirstName: string;
 	studentLastName: string;
 	notes: string;
+	lessonTypeId: string | null;
 	fromDate: string;
 	toDate: string;
 	duration: number;
@@ -147,7 +162,16 @@ function trialLessonDefaultsFromSetting(trial: TrialLessonsSetting) {
 }
 
 export function getScheduleTrialLessonResetValues(
-	signupRequest: { email?: string; first_name?: string; last_name?: string } | null | undefined,
+	signupRequest:
+		| {
+				email?: string;
+				first_name?: string;
+				last_name?: string;
+				notes?: string | null;
+				lesson_type_id?: string;
+		  }
+		| null
+		| undefined,
 	trial: TrialLessonsSetting = APP_SETTINGS_BOOTSTRAP.trial_lessons,
 ): ScheduleTrialLessonResetValues {
 	const defaults = trialLessonDefaultsFromSetting(trial);
@@ -155,7 +179,8 @@ export function getScheduleTrialLessonResetValues(
 		studentEmail: signupRequest?.email ?? '',
 		studentFirstName: signupRequest?.first_name ?? '',
 		studentLastName: signupRequest?.last_name ?? '',
-		notes: '',
+		notes: signupRequest?.notes ?? '',
+		lessonTypeId: signupRequest?.lesson_type_id ?? null,
 		fromDate: defaults.fromDate,
 		toDate: defaults.toDate,
 		duration: defaults.duration,

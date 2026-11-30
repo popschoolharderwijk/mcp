@@ -37,7 +37,7 @@ function LessonGroupMembersSummary({ memberCount }: { memberCount: number }) {
 function LessonGroupTeacherSummary({ wizard }: { wizard: LessonGroupWizardState }) {
 	const teacherProfile = resolveLessonGroupTeacherProfile(wizard.selectedTeacher);
 	if (!teacherProfile) return <>-</>;
-	return <UserDisplay profile={teacherProfile} showEmail />;
+	return <UserDisplay kind="teacher" profile={teacherProfile} showEmail />;
 }
 
 export function LessonGroupConfirmStep({ wizard }: LessonGroupConfirmStepProps) {

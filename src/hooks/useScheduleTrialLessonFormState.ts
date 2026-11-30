@@ -2,17 +2,14 @@ import { useEffect, useState } from 'react';
 import { useAppSettingsContext } from '@/components/AppSettingsProvider';
 import type { FreeSlotForTeacher } from '@/lib/agreementSlots';
 import type { TrialLessonsSetting } from '@/lib/settings/appSettingsTypes';
-import { getScheduleTrialLessonResetValues, todayPlus } from '@/lib/trial-lessons/scheduleTrialLessonHelpers';
+import {
+	getScheduleTrialLessonResetValues,
+	type ScheduleTrialLessonSignupRequestPrefill,
+	todayPlus,
+} from '@/lib/trial-lessons/scheduleTrialLessonHelpers';
 import type { User } from '@/types/users';
 
-export interface ScheduleTrialLessonSignupRequestPrefill {
-	id: string;
-	first_name: string;
-	last_name: string;
-	email: string;
-	lesson_type_id: string;
-	lesson_type_option_id: string | null;
-}
+export type { ScheduleTrialLessonSignupRequestPrefill };
 
 function resetFormFields(
 	signupRequest: ScheduleTrialLessonSignupRequestPrefill | null | undefined,
@@ -35,7 +32,7 @@ function resetFormFields(
 	setters.setStudentEmail(values.studentEmail);
 	setters.setStudentFirstName(values.studentFirstName);
 	setters.setStudentLastName(values.studentLastName);
-	setters.setLessonTypeId(null);
+	setters.setLessonTypeId(values.lessonTypeId);
 	setters.setNotes(values.notes);
 	setters.setSelected(null);
 	setters.setFromDate(values.fromDate);

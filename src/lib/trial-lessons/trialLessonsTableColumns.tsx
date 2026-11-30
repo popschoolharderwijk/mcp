@@ -1,6 +1,6 @@
 import { TrialStatusIndicator } from '@/components/trial-lessons/TrialStatusIndicator';
 import type { DataTableColumn } from '@/components/ui/data-table';
-import { UserDisplay } from '@/components/ui/user-display';
+import { UserDisplayStatic } from '@/components/ui/user-display';
 import { formatDbDateLong } from '@/lib/date/date-format';
 import { formatTime } from '@/lib/time/time-format';
 import type { EnrichedTrialLessonStaff } from '@/lib/trial-lessons/enrichTrialLessons';
@@ -24,12 +24,12 @@ export function buildTrialLessonsColumns(): DataTableColumn<TrialLessonRow>[] {
 		{
 			key: 'student',
 			label: 'Leerling',
-			render: (row) => <UserDisplay profile={row.student} showEmail />,
+			render: (row) => <UserDisplayStatic profile={row.student} showEmail />,
 		},
 		{
 			key: 'teacher',
 			label: 'Docent',
-			render: (row) => <UserDisplay profile={row.teacher} showEmail />,
+			render: (row) => <UserDisplayStatic profile={row.teacher} showEmail />,
 		},
 		{
 			key: 'lesson_type',

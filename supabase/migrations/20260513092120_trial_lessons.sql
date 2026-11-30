@@ -26,11 +26,7 @@ CREATE TABLE public.trial_lessons (
   admin_processed_at timestamptz,
   admin_processed_by uuid REFERENCES auth.users(id),
   created_agreement_id uuid REFERENCES public.lesson_agreements(id) ON DELETE SET NULL,
-  notes text,
-  created_at timestamptz NOT NULL DEFAULT now(),
-  updated_at timestamptz NOT NULL DEFAULT now(),
-  created_by uuid REFERENCES auth.users(id),
-  updated_by uuid REFERENCES auth.users(id)
+  notes text
 );
 
 CREATE INDEX idx_trial_lessons_student ON public.trial_lessons(student_user_id);
@@ -38,13 +34,9 @@ CREATE INDEX idx_trial_lessons_teacher ON public.trial_lessons(teacher_user_id);
 CREATE INDEX idx_trial_lessons_status ON public.trial_lessons(status);
 CREATE INDEX idx_trial_lessons_signup ON public.trial_lessons(signup_request_id);
 CREATE INDEX idx_trial_lessons_agenda_event ON public.trial_lessons(agenda_event_id);
-CREATE INDEX idx_trial_lessons_created_by ON public.trial_lessons(created_by);
-CREATE INDEX idx_trial_lessons_updated_by ON public.trial_lessons(updated_by);
 CREATE INDEX idx_trial_lessons_admin_processed_by ON public.trial_lessons(admin_processed_by);
 
-CREATE TRIGGER trg_audit_trial_lessons
-  BEFORE INSERT OR UPDATE ON public.trial_lessons
-  FOR EACH ROW EXECUTE FUNCTION public.set_audit_fields();
+SELECT public.apply_audit_trail('public.trial_lessons'::regclass);
 
 ALTER TABLE public.trial_lessons ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.trial_lessons FORCE ROW LEVEL SECURITY;

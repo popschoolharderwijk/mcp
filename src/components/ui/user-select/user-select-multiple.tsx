@@ -4,7 +4,7 @@ import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import { CommandItem } from '@/components/ui/command';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
-import { UserDisplay } from '@/components/ui/user-display';
+import { UserDisplayStatic } from '@/components/ui/user-display';
 import { supabase } from '@/integrations/supabase/client';
 import { USER_SELECT_PROFILE_COLUMNS } from '@/lib/profiles/searchProfilesForSelectHelpers';
 import { cn } from '@/lib/utils';
@@ -135,7 +135,7 @@ export function UserSelectMultiple({
 								<LuCheck
 									className={cn('mr-2 h-4 w-4 shrink-0', isSelected ? 'opacity-100' : 'opacity-0')}
 								/>
-								<UserDisplay profile={user} showEmail className="flex-1" />
+								<UserDisplayStatic profile={user} showEmail className="flex-1" />
 							</CommandItem>
 						);
 					})}

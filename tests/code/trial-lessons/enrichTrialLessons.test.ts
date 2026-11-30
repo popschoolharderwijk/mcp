@@ -78,6 +78,7 @@ describe('enrichTrialLessons', () => {
 		const result = await enrichTrialLessons([trial]);
 		expect(result).toHaveLength(1);
 		expect(result[0]?.teacher).toEqual({
+			user_id: 'tea-1',
 			first_name: 'Piet',
 			last_name: 'Docent',
 			email: 'piet@example.com',
@@ -110,6 +111,7 @@ describe('enrichTrialLessons', () => {
 		};
 		const result = (await enrichTrialLessons([trial], { includeStudent: true })) as EnrichedTrialLessonStaff[];
 		expect(result[0]?.student).toEqual({
+			user_id: 'stu-1',
 			first_name: 'Jan',
 			last_name: 'Jansen',
 			email: 'jan@example.com',
@@ -140,6 +142,7 @@ describe('enrichTrialLessons', () => {
 		};
 		const result = await enrichTrialLessons([scheduled]);
 		expect(result[0]?.created_by_profile).toEqual({
+			user_id: 'admin-1',
 			first_name: 'Ada',
 			last_name: 'Admin',
 			email: 'ada@example.com',
@@ -152,6 +155,7 @@ describe('enrichTrialLessons', () => {
 		profilesResult = { data: [], error: null };
 		const result = await enrichTrialLessons([scheduled]);
 		expect(result[0]?.created_by_profile).toEqual({
+			user_id: 'admin-missing',
 			first_name: null,
 			last_name: null,
 			avatar_url: null,
@@ -164,6 +168,7 @@ describe('enrichTrialLessons', () => {
 		lessonTypesResult = { data: [], error: null };
 		const result = (await enrichTrialLessons([trial], { includeStudent: true })) as EnrichedTrialLessonStaff[];
 		expect(result[0]?.teacher).toEqual({
+			user_id: 'tea-1',
 			first_name: null,
 			last_name: null,
 			avatar_url: null,
@@ -171,6 +176,7 @@ describe('enrichTrialLessons', () => {
 		});
 		expect(result[0]?.lesson_type_name).toBeNull();
 		expect(result[0]?.student).toEqual({
+			user_id: 'stu-1',
 			first_name: null,
 			last_name: null,
 			avatar_url: null,
@@ -217,12 +223,14 @@ describe('enrichTrialLessons', () => {
 		})) as EnrichedTrialLessonStaff[];
 		expect(result).toHaveLength(2);
 		expect(result[0]?.student).toEqual({
+			user_id: 'stu-1',
 			first_name: 'Jan',
 			last_name: 'Jansen',
 			email: 'jan@example.com',
 			avatar_url: null,
 		});
 		expect(result[1]?.student).toEqual({
+			user_id: 'stu-2',
 			first_name: 'Anna',
 			last_name: 'Bakker',
 			email: 'anna@example.com',

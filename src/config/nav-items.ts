@@ -7,6 +7,7 @@ import {
 	LuClipboardList,
 	LuDoorOpen,
 	LuFingerprint,
+	LuFlaskConical,
 	LuFolderOpen,
 	LuGraduationCap,
 	LuInbox,
@@ -109,12 +110,12 @@ const NAV_ITEMS = {
 	},
 	trialLessons: {
 		label: 'Proeflessen',
-		icon: LuGraduationCap,
+		icon: LuFlaskConical,
 		description: 'Overzicht van ingeplande proeflessen',
 	},
 	myTrial: {
 		label: 'Mijn proefles',
-		icon: LuGraduationCap,
+		icon: LuFlaskConical,
 		description: 'Bekijk je proefles en geef aan of je verder wilt',
 	},
 	reports: {

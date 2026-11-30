@@ -1533,9 +1533,11 @@ END $$;
 -- -----------------------------------------------------------------------------
 -- SIGNUP REQUESTS
 -- -----------------------------------------------------------------------------
--- One pending row uses student-001@test.nl so that student's Aanmeldingen tab
--- has a row. The other emails match no profile: user-001 must see zero rows,
--- and student-009 / teacher-alice tests require every visible row to be their email.
+-- pending + trial_scheduled both use student-001@test.nl (Lucas): Aanmeldingen
+-- tab + schedule-trial product rule (user exists once a trial is linked).
+-- Trial 75000000-0001.student_user_id must match that email.
+-- approved uses student-008 (ensureStudent ran). rejected keeps a non-profile
+-- email (reject before user create). RLS email-match tests seed their own rows.
 -- -----------------------------------------------------------------------------
 INSERT INTO public.lesson_signup_requests (
   id, lesson_type_id, first_name, last_name, email, phone_number,
@@ -1578,15 +1580,15 @@ FROM (VALUES
   (
     '74000000-0002-0000-0000-000000000000'::uuid,
     'Bandcoaching',
-    'Noa',
-    'Jansen',
-    'noa.jansen@example.nl',
-    '0687650002',
-    '2011-04-12'::date,
-    'Ingrid Jansen',
-    'ingrid.jansen@example.nl',
-    '0687650003',
-    NULL,
+    'Lucas',
+    'van der Berg',
+    'student-001@test.nl',
+    '0656789012',
+    '2009-01-15'::date,
+    'Karin van der Berg',
+    'karin.vandenberg@example.nl',
+    '0612340001',
+    'Proefles Bandcoaching.',
     'trial_scheduled',
     NULL::uuid,
     NULL::timestamptz
@@ -1595,9 +1597,9 @@ FROM (VALUES
     '74000000-0003-0000-0000-000000000000'::uuid,
     'Zangles',
     'Milan',
-    'Bakker',
-    'milan.bakker@example.nl',
-    '0687650004',
+    'Mulder',
+    'student-008@test.nl',
+    '0656789017',
     '2004-09-01'::date,
     NULL,
     NULL,
@@ -1633,8 +1635,8 @@ JOIN public.lesson_types lt ON lt.name = v.lesson_type_name;
 -- -----------------------------------------------------------------------------
 -- TRIAL LESSONS
 -- -----------------------------------------------------------------------------
--- scheduled is student 001 with Eve, linked to the trial_scheduled signup,
--- so /my-trial has a row. No agenda event: the list reads trial_lessons.
+-- scheduled is student 001 with Eve, linked to trial_scheduled signup 0002
+-- (same email/user). /my-trial reads this row; no agenda event required.
 -- -----------------------------------------------------------------------------
 INSERT INTO public.trial_lessons (
   id, signup_request_id, student_user_id, teacher_user_id, lesson_type_id,

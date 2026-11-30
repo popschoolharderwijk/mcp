@@ -1,7 +1,7 @@
 import type { IconType } from 'react-icons';
 import type { DataTableColumn, QuickFilterGroup } from '@/components/ui/data-table';
 import { RoleBadge } from '@/components/ui/role-badge';
-import { UserDisplay } from '@/components/ui/user-display';
+import { UserDisplayStatic } from '@/components/ui/user-display';
 import { formatDateTimeShort } from '@/lib/date/date-format';
 import { type AppRole, allRoles, roleLabels } from '@/lib/roles';
 
@@ -80,7 +80,7 @@ export function buildUsersColumns(currentUserId: string | undefined): DataTableC
 			label: 'Gebruiker',
 			sortable: true,
 			render: (u) => (
-				<UserDisplay
+				<UserDisplayStatic
 					profile={u}
 					showEmail
 					nameSuffix={
