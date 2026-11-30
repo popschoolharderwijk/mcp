@@ -18,6 +18,7 @@ interface DialogActionFooterProps {
 	actions: DialogActionFooterItem[];
 	onClose: () => void;
 	closeLabel?: string;
+	className?: string;
 }
 
 function dialogActionFooterLayoutClass(hasActions: boolean): string {
@@ -43,10 +44,10 @@ function DialogActionFooterButton({ action }: { action: DialogActionFooterItem }
 }
 
 /** Detail-dialog footer: status-colored actions on the left, dismiss on the right. */
-export function DialogActionFooter({ actions, onClose, closeLabel = 'Sluiten' }: DialogActionFooterProps) {
+export function DialogActionFooter({ actions, onClose, closeLabel = 'Sluiten', className }: DialogActionFooterProps) {
 	const hasActions = actions.length > 0;
 	return (
-		<DialogFooter className={dialogActionFooterLayoutClass(hasActions)}>
+		<DialogFooter className={cn(dialogActionFooterLayoutClass(hasActions), className)}>
 			{hasActions ? (
 				<div className="flex flex-wrap gap-2 order-last sm:order-none">
 					{actions.map((action) => (

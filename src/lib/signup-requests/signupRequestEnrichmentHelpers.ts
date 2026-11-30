@@ -1,9 +1,29 @@
+import type { PersonProfileKind } from '@/components/profile/personProfileContext';
 import { formatLessonOptionSummary } from '@/lib/frequencies';
 import type { SignupRequestRowBase } from '@/lib/signup-requests/signupRequestsPageHelpers';
 import type { LessonFrequency } from '@/types/lesson-agreements';
 import type { User } from '@/types/users';
 
-export type SignupApplicantProfile = Pick<User, 'user_id' | 'first_name' | 'last_name' | 'email' | 'avatar_url'>;
+export type SignupApplicantProfileRow = Pick<User, 'user_id' | 'first_name' | 'last_name' | 'email' | 'avatar_url'>;
+
+export type SignupApplicantProfile = SignupApplicantProfileRow & {
+	peekKind: PersonProfileKind;
+};
+
+/** Signup context prefers student when someone is both student and teacher. */
+export function resolveSignupApplicantPeekKind(
+	userId: string,
+	studentIds: Set<string>,
+	teacherIds: Set<string>,
+): PersonProfileKind {
+	if (studentIds.has(userId)) return 'student';
+	if (teacherIds.has(userId)) return 'teacher';
+	return 'user';
+}
+
+export function collectSignupApplicantUserIds(profiles: SignupApplicantProfileRow[] | null): string[] {
+	return [...new Set((profiles ?? []).map((profile) => profile.user_id))];
+}
 
 function formatTeacherDisplayName(firstName: string | null, lastName: string | null): string {
 	return `${firstName ?? ''} ${lastName ?? ''}`.trim() || 'Docent';
@@ -83,13 +103,18 @@ export function buildSignupApplicantEmailOrFilter(emails: string[]): string | nu
 }
 
 export function buildSignupApplicantMap(
-	profiles: SignupApplicantProfile[] | null,
+	profiles: SignupApplicantProfileRow[] | null,
+	studentIds: Set<string>,
+	teacherIds: Set<string>,
 ): Map<string, SignupApplicantProfile> {
 	const applicants = new Map<string, SignupApplicantProfile>();
 	for (const profile of profiles ?? []) {
 		const email = profile.email.trim().toLowerCase();
 		if (!email || applicants.has(email)) continue;
-		applicants.set(email, profile);
+		applicants.set(email, {
+			...profile,
+			peekKind: resolveSignupApplicantPeekKind(profile.user_id, studentIds, teacherIds),
+		});
 	}
 	return applicants;
 }
@@ -107,7 +132,15 @@ export function signupApplicantDisplayProfile(row: {
 	email: string;
 	applicant?: SignupApplicantProfile | null;
 }): Pick<User, 'first_name' | 'last_name' | 'email' | 'avatar_url'> & { user_id?: string } {
-	if (row.applicant) return row.applicant;
+	if (row.applicant) {
+		return {
+			user_id: row.applicant.user_id,
+			first_name: row.applicant.first_name,
+			last_name: row.applicant.last_name,
+			email: row.applicant.email,
+			avatar_url: row.applicant.avatar_url,
+		};
+	}
 	return {
 		first_name: row.first_name,
 		last_name: row.last_name,

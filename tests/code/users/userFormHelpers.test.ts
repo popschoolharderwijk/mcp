@@ -9,6 +9,7 @@ import {
 	isUserRoleLocked,
 	parseUserRoleSelectValue,
 	resolveUserFormSubmitDisabled,
+	shouldConfirmUserRoleChange,
 	trimUserFormState,
 	validateUserFormSubmit,
 } from '../../../src/lib/users/userFormHelpers';
@@ -253,6 +254,23 @@ describe('hasUserFormChanges', () => {
 
 	it('returns true when role changed', () => {
 		expect(hasUserFormChanges(baseForm, { ...baseForm, role: null })).toBe(true);
+	});
+});
+
+describe('shouldConfirmUserRoleChange', () => {
+	it('requires confirmation when editing and the role differs', () => {
+		expect(shouldConfirmUserRoleChange(true, 'admin', 'staff')).toBe(true);
+		expect(shouldConfirmUserRoleChange(true, null, 'admin')).toBe(true);
+		expect(shouldConfirmUserRoleChange(true, 'staff', null)).toBe(true);
+	});
+
+	it('skips confirmation when the role is unchanged', () => {
+		expect(shouldConfirmUserRoleChange(true, 'admin', 'admin')).toBe(false);
+		expect(shouldConfirmUserRoleChange(true, null, null)).toBe(false);
+	});
+
+	it('skips confirmation when creating a user', () => {
+		expect(shouldConfirmUserRoleChange(false, null, 'admin')).toBe(false);
 	});
 });
 

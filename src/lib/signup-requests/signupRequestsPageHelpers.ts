@@ -1,10 +1,12 @@
 import type { Tables } from '@/integrations/supabase/types';
+import { membershipIdsFromRows } from '@/lib/layout/commandPaletteSearchHelpers';
 import {
 	buildOptionLabelMap,
 	buildSignupApplicantEmailOrFilter,
 	buildSignupApplicantMap,
 	buildTeacherNameMap,
 	buildTrialMap,
+	collectSignupApplicantUserIds,
 	collectTeacherUserIds,
 	collectUniqueOptionIds,
 	enrichSignupRequestRow,
@@ -105,7 +107,18 @@ export async function enrichSignupRequestRows(baseRows: SignupRequestRowBase[]):
 			.from('profiles')
 			.select('user_id, first_name, last_name, email, avatar_url')
 			.or(applicantFilter);
-		applicantMap = buildSignupApplicantMap(profiles);
+		const applicantUserIds = collectSignupApplicantUserIds(profiles);
+		let studentIds = new Set<string>();
+		let teacherIds = new Set<string>();
+		if (applicantUserIds.length > 0) {
+			const [studentsResult, teachersResult] = await Promise.all([
+				supabase.from('students').select('user_id').in('user_id', applicantUserIds),
+				supabase.from('teachers').select('user_id').in('user_id', applicantUserIds),
+			]);
+			studentIds = membershipIdsFromRows(studentsResult.data);
+			teacherIds = membershipIdsFromRows(teachersResult.data);
+		}
+		applicantMap = buildSignupApplicantMap(profiles, studentIds, teacherIds);
 	}
 
 	return baseRows.map((row) => ({

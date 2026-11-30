@@ -36,8 +36,12 @@ function SignupRequestMainFields({ request }: { request: SignupRequestDialogRequ
 	return (
 		<DetailFields>
 			<SignupRequestStatusField request={request} />
-			<DetailField className="col-span-2" label="Leerling">
-				<UserDisplay kind="student" profile={signupApplicantDisplayProfile(request)} showEmail />
+			<DetailField className="col-span-2" label="Aanmelder">
+				<UserDisplay
+					kind={request.applicant?.peekKind ?? 'user'}
+					profile={signupApplicantDisplayProfile(request)}
+					showEmail
+				/>
 			</DetailField>
 			<DetailField label="Lessoort">{request.lesson_type_name}</DetailField>
 			<DetailField label="Groep">{request.lesson_group_name}</DetailField>

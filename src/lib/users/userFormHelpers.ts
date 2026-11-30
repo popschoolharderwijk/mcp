@@ -1,5 +1,5 @@
 import type { AppRole } from '@/lib/roles';
-import { allRoles } from '@/lib/roles';
+import { allRoles, roleLabels } from '@/lib/roles';
 import { normalizeCompactText, normalizeTrimmedText } from '@/lib/text/normalizeText';
 import type { User } from '@/types/users';
 
@@ -107,6 +107,21 @@ export function getUserFormDialogCopy(isEditMode: boolean, form: UserFormState) 
 
 export function parseUserRoleSelectValue(value: string): AppRole | null {
 	return value === 'none' ? null : (value as AppRole);
+}
+
+export function formatUserRoleLabel(role: AppRole | null): string {
+	if (role == null) return 'Geen rol';
+	return roleLabels[role].label;
+}
+
+/** Role changes on edit always require ConfirmDeleteDialog before save. */
+export function shouldConfirmUserRoleChange(
+	isEditMode: boolean,
+	currentRole: AppRole | null | undefined,
+	nextRole: AppRole | null,
+): boolean {
+	if (!isEditMode) return false;
+	return (currentRole ?? null) !== nextRole;
 }
 
 export function isUserRoleLocked(
