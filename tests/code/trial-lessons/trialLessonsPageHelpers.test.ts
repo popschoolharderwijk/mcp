@@ -2,10 +2,14 @@ import { describe, expect, it } from 'bun:test';
 import { getTrialStatusTone, trialLessonMatchesStatusFilter } from '../../../src/lib/trial-lessons/statusLabels';
 import {
 	buildTrialLessonConvertSearchParams,
+	buildTrialLessonDetailSearchParams,
+	findTrialLessonById,
 	listTrialLessonDialogActions,
+	parseTrialLessonDetailId,
 	showTrialAgreementButton,
 	showTrialCancelButton,
 	showTrialGivenButton,
+	TRIAL_LESSON_DETAIL_PARAM,
 } from '../../../src/lib/trial-lessons/trialLessonsPageHelpers';
 
 describe('getTrialStatusTone', () => {
@@ -102,5 +106,34 @@ describe('buildTrialLessonConvertSearchParams', () => {
 				lessonTypeId: 'lesson-type-1',
 			}).toString(),
 		).toBe('fromTrial=trial-1&studentUserId=student-1&lessonTypeId=lesson-type-1');
+	});
+});
+
+describe('trial lesson detail URL params', () => {
+	it('parses a non-empty trial id from search params', () => {
+		expect(parseTrialLessonDetailId(new URLSearchParams(`${TRIAL_LESSON_DETAIL_PARAM}=trial-1`))).toBe('trial-1');
+	});
+
+	it('returns null for missing or blank trial ids', () => {
+		expect(parseTrialLessonDetailId(new URLSearchParams())).toBeNull();
+		expect(parseTrialLessonDetailId(new URLSearchParams(`${TRIAL_LESSON_DETAIL_PARAM}=`))).toBeNull();
+		expect(parseTrialLessonDetailId(new URLSearchParams(`${TRIAL_LESSON_DETAIL_PARAM}=%20`))).toBeNull();
+	});
+
+	it('sets the trial param while preserving unrelated keys', () => {
+		const current = new URLSearchParams('q=piano');
+		expect(buildTrialLessonDetailSearchParams(current, 'trial-1').toString()).toBe('q=piano&trial=trial-1');
+	});
+
+	it('clears the trial param while preserving unrelated keys', () => {
+		const current = new URLSearchParams('q=piano&trial=trial-1');
+		expect(buildTrialLessonDetailSearchParams(current, null).toString()).toBe('q=piano');
+	});
+
+	it('finds a trial row by id and returns null when absent', () => {
+		const rows = [{ id: 'trial-1' }, { id: 'trial-2' }];
+		expect(findTrialLessonById(rows, 'trial-2')).toEqual({ id: 'trial-2' });
+		expect(findTrialLessonById(rows, 'missing')).toBeNull();
+		expect(findTrialLessonById(rows, null)).toBeNull();
 	});
 });

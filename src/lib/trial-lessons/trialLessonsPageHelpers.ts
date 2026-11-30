@@ -6,7 +6,35 @@ import {
 	TRIAL_STATUS_FILTER_ORDER,
 } from '@/lib/trial-lessons/statusLabels';
 
+/** Query key for the open trial-lesson detail dialog on `/trial-lessons`. */
+export const TRIAL_LESSON_DETAIL_PARAM = 'trial';
+
 export type TrialLessonStaffStatus = EnrichedTrialLessonStaff['status'];
+
+export function parseTrialLessonDetailId(params: URLSearchParams): string | null {
+	const value = params.get(TRIAL_LESSON_DETAIL_PARAM);
+	if (!value) return null;
+	const trimmed = value.trim();
+	return trimmed.length > 0 ? trimmed : null;
+}
+
+/**
+ * Set or clear the trial detail query key while preserving unrelated params.
+ */
+export function buildTrialLessonDetailSearchParams(current: URLSearchParams, trialId: string | null): URLSearchParams {
+	const next = new URLSearchParams(current);
+	if (trialId) {
+		next.set(TRIAL_LESSON_DETAIL_PARAM, trialId);
+	} else {
+		next.delete(TRIAL_LESSON_DETAIL_PARAM);
+	}
+	return next;
+}
+
+export function findTrialLessonById<T extends { id: string }>(rows: T[], trialId: string | null): T | null {
+	if (!trialId) return null;
+	return rows.find((row) => row.id === trialId) ?? null;
+}
 
 export interface TrialLessonConvertParams {
 	fromTrial: string;

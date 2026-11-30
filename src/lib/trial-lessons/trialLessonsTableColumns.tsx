@@ -2,6 +2,8 @@ import { TrialStatusIndicator } from '@/components/trial-lessons/TrialStatusIndi
 import type { DataTableColumn } from '@/components/ui/data-table';
 import { UserDisplay } from '@/components/ui/user-display';
 import { formatDbDateLong } from '@/lib/date/date-format';
+import { buildStudentDetailPath } from '@/lib/students/studentInfoTabsHelpers';
+import { buildTeacherInfoPath } from '@/lib/teachers/teacherInfoTabsHelpers';
 import { formatTime } from '@/lib/time/time-format';
 import type { EnrichedTrialLessonStaff } from '@/lib/trial-lessons/enrichTrialLessons';
 
@@ -24,12 +26,14 @@ export function buildTrialLessonsColumns(): DataTableColumn<TrialLessonRow>[] {
 		{
 			key: 'student',
 			label: 'Leerling',
-			render: (row) => <UserDisplay profile={row.student} showEmail />,
+			render: (row) => (
+				<UserDisplay profile={row.student} showEmail to={buildStudentDetailPath(row.student_user_id)} />
+			),
 		},
 		{
 			key: 'teacher',
 			label: 'Docent',
-			render: (row) => <UserDisplay profile={row.teacher} />,
+			render: (row) => <UserDisplay profile={row.teacher} to={buildTeacherInfoPath(row.teacher_user_id)} />,
 		},
 		{
 			key: 'lesson_type',

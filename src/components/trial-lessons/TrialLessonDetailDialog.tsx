@@ -8,6 +8,8 @@ import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '
 import type { StatusTone } from '@/components/ui/status-indicator';
 import { UserDisplay } from '@/components/ui/user-display';
 import { formatDbDateLong } from '@/lib/date/date-format';
+import { buildStudentDetailPath } from '@/lib/students/studentInfoTabsHelpers';
+import { buildTeacherInfoPath } from '@/lib/teachers/teacherInfoTabsHelpers';
 import { formatTime } from '@/lib/time/time-format';
 import type { EnrichedTrialLessonStaff } from '@/lib/trial-lessons/enrichTrialLessons';
 import { getTrialStatusTone, type TrialLessonStatus } from '@/lib/trial-lessons/statusLabels';
@@ -62,10 +64,10 @@ function TrialLessonDetailBody({ row }: { row: EnrichedTrialLessonStaff }) {
 				</DetailField>
 				<DetailField label="Lessoort">{row.lesson_type_name}</DetailField>
 				<DetailField className="col-span-2" label="Leerling">
-					<UserDisplay profile={row.student} showEmail />
+					<UserDisplay profile={row.student} showEmail to={buildStudentDetailPath(row.student_user_id)} />
 				</DetailField>
 				<DetailField className="col-span-2" label="Docent">
-					<UserDisplay profile={row.teacher} />
+					<UserDisplay profile={row.teacher} to={buildTeacherInfoPath(row.teacher_user_id)} />
 				</DetailField>
 			</DetailFields>
 			{row.notes ? (
