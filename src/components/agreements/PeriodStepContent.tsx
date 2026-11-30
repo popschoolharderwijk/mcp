@@ -6,7 +6,7 @@ interface PeriodStepContentProps {
 	endDate: string;
 	onStartDateChange: (date: string) => void;
 	onEndDateChange: (date: string) => void;
-	startDatePickerRef?: React.RefObject<HTMLButtonElement>;
+	startDatePickerRef?: React.RefObject<HTMLInputElement | null>;
 }
 
 export function PeriodStepContent({

@@ -1,6 +1,7 @@
 import { LuLoader } from 'react-icons/lu';
 import { TrialLessonSlotPicker } from '@/components/trial-lessons/TrialLessonSlotPicker';
 import { Button } from '@/components/ui/button';
+import { DatePicker } from '@/components/ui/date-picker';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { ScrollArea } from '@/components/ui/scroll-area';
@@ -74,11 +75,11 @@ function ScheduleTrialLessonDateFields({
 		<div className="grid grid-cols-3 gap-3">
 			<div>
 				<Label>Van</Label>
-				<Input type="date" value={fromDate} onChange={(e) => onFromDateChange(e.target.value)} required />
+				<DatePicker value={fromDate || null} onChange={(value) => onFromDateChange(value ?? '')} />
 			</div>
 			<div>
 				<Label>Tot</Label>
-				<Input type="date" value={toDate} onChange={(e) => onToDateChange(e.target.value)} required />
+				<DatePicker value={toDate || null} onChange={(value) => onToDateChange(value ?? '')} />
 			</div>
 			<div>
 				<Label>Duur (min)</Label>

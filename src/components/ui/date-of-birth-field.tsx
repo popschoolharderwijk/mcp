@@ -27,7 +27,6 @@ export function DateOfBirthField({
 		<div className={cn('space-y-1.5', className)}>
 			<Label htmlFor={id}>{label}</Label>
 			<DatePicker
-				variant="input"
 				id={id}
 				value={value}
 				onChange={onChange}
