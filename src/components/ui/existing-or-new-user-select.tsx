@@ -105,6 +105,7 @@ export function ExistingOrNewUserSelect({
 				open={newUserDialogOpen}
 				onOpenChange={setNewUserDialogOpen}
 				onSuccess={handleNewUserSuccess}
+				hideRole
 			/>
 		</>
 	);

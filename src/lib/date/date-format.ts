@@ -28,6 +28,12 @@ export function formatDbDateLong(dateStr: string) {
 	return format(parsed, 'EEEE d MMMM', { locale: nl });
 }
 
+/** Long Dutch date + time (e.g. maandag 30 november om 16:44). */
+export function formatDateTimeLong(date: Date): string {
+	if (Number.isNaN(date.getTime())) return '-';
+	return format(date, "EEEE d MMMM 'om' HH:mm", { locale: nl });
+}
+
 /** Short date + time for tables/lists (nl-NL style: dd-MM-yyyy HH:mm). */
 export function formatDateTimeShort(date: Date): string {
 	if (Number.isNaN(date.getTime())) return '-';

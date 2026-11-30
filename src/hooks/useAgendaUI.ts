@@ -1,46 +1,19 @@
-import { useEffect, useRef, useState } from 'react';
+import { useRef, useState } from 'react';
 import type { View } from 'react-big-calendar';
-import { useSearchParams } from 'react-router-dom';
 import type { RecurrenceScope } from '@/components/agenda/RecurrenceChoiceDialog';
 import type { CalendarEvent } from '@/components/agenda/types';
 import {
 	AGENDA_LESSON_TYPE_FILTER_ALL,
 	type AgendaLessonTypeFilterSelection,
 } from '@/lib/agenda/agendaLessonTypeFilterHelpers';
-import { buildAgendaUrlSearchParams, parseAgendaUrlState } from '@/lib/agenda/agendaUrlState';
 import type { OptimisticMove } from '@/lib/agenda/buildCalendarEvents';
-import { formatDateToDb, now } from '@/lib/date/date-format';
+import { now } from '@/lib/date/date-format';
 import type { AgendaEventRow } from '@/types/agenda-events';
-import type { User } from '@/types/users';
 
-function useAgendaUrlSyncedState() {
-	const [searchParams, setSearchParams] = useSearchParams();
-	const initialUrlState = useRef(parseAgendaUrlState(searchParams, now())).current;
-
-	const [currentView, setCurrentView] = useState<View>(initialUrlState.view);
-	const [currentDate, setCurrentDate] = useState(initialUrlState.date);
-	const [isFullscreen, setIsFullscreen] = useState(initialUrlState.fullscreen);
-
-	// Keep URL in sync; omit default view/date/fullscreen.
-	useEffect(() => {
-		const today = now();
-		const state = { view: currentView, date: currentDate, fullscreen: isFullscreen };
-		setSearchParams(
-			(prev) => {
-				const next = buildAgendaUrlSearchParams(prev, state, today);
-				return next.toString() === prev.toString() ? prev : next;
-			},
-			{ replace: true },
-		);
-	}, [currentView, currentDate, isFullscreen, setSearchParams]);
-
-	// Apply browser back/forward into local state (searchParams-only deps — do not fight local edits).
-	useEffect(() => {
-		const parsed = parseAgendaUrlState(searchParams, now());
-		setCurrentView((view) => (view === parsed.view ? view : parsed.view));
-		setCurrentDate((date) => (formatDateToDb(date) === formatDateToDb(parsed.date) ? date : parsed.date));
-		setIsFullscreen((fullscreen) => (fullscreen === parsed.fullscreen ? fullscreen : parsed.fullscreen));
-	}, [searchParams]);
+function useAgendaCalendarUiState() {
+	const [currentView, setCurrentView] = useState<View>('week');
+	const [currentDate, setCurrentDate] = useState(() => now());
+	const [isFullscreen, setIsFullscreen] = useState(false);
 
 	return {
 		currentView,
@@ -96,18 +69,12 @@ function useAgendaCancelRecurrenceUiState() {
 function useAgendaMoveModalUiState() {
 	const [pendingDrop, setPendingDrop] = useState<{ event: CalendarEvent; start: Date; end: Date } | null>(null);
 	const [optimisticMove, setOptimisticMove] = useState<OptimisticMove | null>(null);
-	const [studentInfoModal, setStudentInfoModal] = useState<{
-		open: boolean;
-		student: User | null;
-	}>({ open: false, student: null });
 
 	return {
 		pendingDrop,
 		setPendingDrop,
 		optimisticMove,
 		setOptimisticMove,
-		studentInfoModal,
-		setStudentInfoModal,
 	};
 }
 
@@ -123,7 +90,7 @@ function useAgendaLessonTypeFilterUiState() {
 
 export function useAgendaUI() {
 	return {
-		...useAgendaUrlSyncedState(),
+		...useAgendaCalendarUiState(),
 		...useAgendaFormDialogUiState(),
 		...useAgendaCancelRecurrenceUiState(),
 		...useAgendaMoveModalUiState(),

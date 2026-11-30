@@ -1,4 +1,5 @@
 import type { DataTableColumn } from '@/components/ui/data-table';
+import { NotesClampCell } from '@/components/ui/notes-clamp-cell';
 import { formatDateTimeShort, formatDbDateLong } from '@/lib/date/date-format';
 import type { SignupRequestRowBase } from '@/lib/signup-requests/signupRequestsPageHelpers';
 import {
@@ -27,6 +28,11 @@ export function buildSignupRequestColumns(): DataTableColumn<SignupRequestRowBas
 			key: 'type',
 			label: 'Lessoort',
 			render: (row) => <SignupRequestLessonTypeCell row={row} />,
+		},
+		{
+			key: 'notes',
+			label: 'Opmerkingen',
+			render: (row) => <NotesClampCell notes={row.notes} />,
 		},
 		{
 			key: 'status',

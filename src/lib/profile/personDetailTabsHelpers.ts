@@ -61,6 +61,26 @@ export function buildPersonDetailTabItems(options?: { includeAgenda?: boolean })
 	return items;
 }
 
+export type PersonDetailTabsVariant = 'full' | 'peek';
+
+/** Page shell: agenda fills the main viewport; other tabs use normal document flow. */
+export function resolvePersonDetailPageShellClass(activeTab: string): string {
+	return activeTab === 'agenda' ? 'flex h-full min-h-0 flex-col gap-6' : 'space-y-6';
+}
+
+/** Shared page vs peek shell classes for person detail tab strips. */
+export function resolvePersonDetailTabsLayout(variant: PersonDetailTabsVariant = 'full') {
+	const isPeek = variant === 'peek';
+	return {
+		isPeek,
+		panelWidth: (isPeek ? 'full' : '1/2') as 'full' | '1/2',
+		tabsClassName: 'flex min-h-0 flex-1 flex-col gap-2',
+		formPanelClassName: isPeek ? 'mt-0 min-h-0 flex-1 overflow-y-auto overscroll-contain' : undefined,
+		agendaPanelClassName: 'mt-0 flex min-h-0 flex-1 flex-col overflow-hidden',
+		agendaLayout: 'embedded' as const,
+	};
+}
+
 export function buildAgreementsTabLabel(agreementsCount: number): string {
 	return `Lesovereenkomsten (${agreementsCount})`;
 }

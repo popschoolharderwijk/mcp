@@ -9,6 +9,7 @@ export interface LessonGroupConfirmSlot {
 }
 
 export interface LessonGroupConfirmTeacher {
+	userId: string;
 	firstName: string | null;
 	lastName: string | null;
 	email: string | null;
@@ -16,6 +17,7 @@ export interface LessonGroupConfirmTeacher {
 }
 
 export interface LessonGroupConfirmTeacherProfile {
+	user_id: string;
 	first_name: string | null;
 	last_name: string | null;
 	email: string | null;
@@ -64,6 +66,7 @@ export function resolveLessonGroupTeacherProfile(
 ): LessonGroupConfirmTeacherProfile | null {
 	if (!teacher) return null;
 	return {
+		user_id: teacher.userId,
 		first_name: teacher.firstName,
 		last_name: teacher.lastName,
 		email: teacher.email,

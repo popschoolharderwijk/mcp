@@ -66,7 +66,7 @@ export function ConfirmTeacherDisplayRow({
 	const profile = teacherProfileFromWizard(teacher);
 	return (
 		<ConfirmStepRow label="Docent">
-			{profile ? <UserDisplay profile={profile} showEmail /> : <p className="font-medium">-</p>}
+			{profile ? <UserDisplay kind="teacher" profile={profile} showEmail /> : <p className="font-medium">-</p>}
 		</ConfirmStepRow>
 	);
 }
@@ -141,13 +141,14 @@ export function ConfirmTeacherDiffValue({
 }) {
 	const profile = teacherProfileFromWizard(teacher);
 	if (!profile) return <span>-</span>;
-	return <UserDisplay profile={profile} showEmail />;
+	return <UserDisplay kind="teacher" profile={profile} showEmail />;
 }
 
 function teacherProfileFromWizard(teacher: WizardTeacherInfo | WizardInitialAgreement['teacher'] | null | undefined) {
 	if (!teacher) return null;
 	if ('firstName' in teacher) {
 		return {
+			user_id: teacher.userId,
 			first_name: teacher.firstName,
 			last_name: teacher.lastName,
 			email: teacher.email,

@@ -11,8 +11,6 @@ export interface AgreementBillingPreviewInput {
 	end_date: string | null;
 }
 
-export type AgreementStatusVariant = 'default' | 'secondary';
-
 export function buildAgreementBillingPreviewInput(
 	agreement: LessonAgreementWithTeacher | null,
 	studentUserId: string | undefined,
@@ -30,14 +28,6 @@ export function buildAgreementBillingPreviewInput(
 		start_date: agreement.start_date,
 		end_date: agreement.end_date,
 	};
-}
-
-export function resolveAgreementStatusVariant(isActive: boolean): AgreementStatusVariant {
-	return isActive ? 'default' : 'secondary';
-}
-
-export function resolveAgreementStatusLabel(isActive: boolean): string {
-	return isActive ? 'Actief' : 'Inactief';
 }
 
 export function resolveAgreementDayLabel(dayOfWeek: number, dayNames: readonly string[]): string {

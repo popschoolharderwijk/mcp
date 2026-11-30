@@ -14,6 +14,7 @@ async function scheduleTrialLessonForStudent(
 	req: Request,
 	body: Body,
 	resolved: Extract<Awaited<ReturnType<typeof resolveStudentData>>, { ok: true }>['data'],
+	createdByUserId: string,
 ): Promise<Response> {
 	const ensured = await ensureStudentUser(admin, {
 		studentEmail: resolved.studentEmail,
@@ -37,6 +38,7 @@ async function scheduleTrialLessonForStudent(
 		endTime,
 		studentFirstName: resolved.studentFirstName,
 		studentLastName: resolved.studentLastName,
+		createdByUserId,
 	});
 	if (!scheduled.ok) return scheduled.response;
 
@@ -67,15 +69,12 @@ async function executeScheduleTrialLesson(authHeader: string, body: Body, req: R
 	const resolved = await resolveStudentData(access.admin, body);
 	if (!resolved.ok) return resolved.response;
 
-	const studentValidation = validateStudentData(
-		resolved.data.studentEmail,
-		resolved.data.studentFirstName,
-		resolved.data.studentLastName,
-		resolved.data.lessonTypeId,
-	);
+	const studentValidation = validateStudentData(resolved.data.studentEmail, resolved.data.lessonTypeId);
 	if (studentValidation) return studentValidation;
 
-	return runScheduleTrialLessonSafely(() => scheduleTrialLessonForStudent(access.admin, req, body, resolved.data));
+	return runScheduleTrialLessonSafely(() =>
+		scheduleTrialLessonForStudent(access.admin, req, body, resolved.data, access.callerUserId),
+	);
 }
 
 export async function handleScheduleTrialLesson(req: Request): Promise<Response> {

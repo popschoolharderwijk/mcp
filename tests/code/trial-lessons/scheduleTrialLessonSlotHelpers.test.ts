@@ -12,6 +12,7 @@ const slot: FreeSlotForTeacher = {
 	start_time: '09:00:00',
 	end_time: '09:30:00',
 	teacher_user_id: 'teacher-1',
+	room_name: 'Studio',
 };
 
 describe('isTrialLessonSlotSelected', () => {

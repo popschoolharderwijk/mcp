@@ -1,20 +1,14 @@
-import { TrialLessonsActionsCell } from '@/components/trial-lessons/TrialLessonsActionsCell';
-import { Badge } from '@/components/ui/badge';
+import { TrialStatusIndicator } from '@/components/trial-lessons/TrialStatusIndicator';
 import type { DataTableColumn } from '@/components/ui/data-table';
-import { UserDisplay } from '@/components/ui/user-display';
+import { NotesClampCell } from '@/components/ui/notes-clamp-cell';
+import { UserDisplayStatic } from '@/components/ui/user-display';
 import { formatDbDateLong } from '@/lib/date/date-format';
+import { formatTime } from '@/lib/time/time-format';
 import type { EnrichedTrialLessonStaff } from '@/lib/trial-lessons/enrichTrialLessons';
-import { getTrialStatusLabel } from '@/lib/trial-lessons/statusLabels';
-import { getTrialStatusBadgeVariant } from '@/lib/trial-lessons/trialLessonsPageHelpers';
 
 type TrialLessonRow = EnrichedTrialLessonStaff;
 
-interface BuildTrialLessonsColumnsParams {
-	onSetStatus: (row: TrialLessonRow, status: TrialLessonRow['status']) => void;
-	onConvert: (row: TrialLessonRow) => void;
-}
-
-export function buildTrialLessonsColumns(params: BuildTrialLessonsColumnsParams): DataTableColumn<TrialLessonRow>[] {
+export function buildTrialLessonsColumns(): DataTableColumn<TrialLessonRow>[] {
 	return [
 		{
 			key: 'scheduled_date',
@@ -23,7 +17,7 @@ export function buildTrialLessonsColumns(params: BuildTrialLessonsColumnsParams)
 				<div>
 					<div className="text-sm">{formatDbDateLong(row.scheduled_date)}</div>
 					<div className="text-xs text-muted-foreground">
-						{row.scheduled_start_time.slice(0, 5)} · {row.duration_minutes} min
+						{formatTime(row.scheduled_start_time)} · {row.duration_minutes} min
 					</div>
 				</div>
 			),
@@ -31,12 +25,12 @@ export function buildTrialLessonsColumns(params: BuildTrialLessonsColumnsParams)
 		{
 			key: 'student',
 			label: 'Leerling',
-			render: (row) => <UserDisplay profile={row.student} showEmail />,
+			render: (row) => <UserDisplayStatic profile={row.student} showEmail />,
 		},
 		{
 			key: 'teacher',
 			label: 'Docent',
-			render: (row) => <UserDisplay profile={row.teacher} />,
+			render: (row) => <UserDisplayStatic profile={row.teacher} showEmail />,
 		},
 		{
 			key: 'lesson_type',
@@ -44,20 +38,14 @@ export function buildTrialLessonsColumns(params: BuildTrialLessonsColumnsParams)
 			render: (row) => <span className="text-sm">{row.lesson_type_name ?? '—'}</span>,
 		},
 		{
-			key: 'status',
-			label: 'Status',
-			render: (row) => (
-				<Badge variant={getTrialStatusBadgeVariant(row.status)}>
-					{getTrialStatusLabel(row.status, 'staff')}
-				</Badge>
-			),
+			key: 'notes',
+			label: 'Opmerkingen',
+			render: (row) => <NotesClampCell notes={row.notes} />,
 		},
 		{
-			key: 'actions',
-			label: '',
-			render: (row) => (
-				<TrialLessonsActionsCell row={row} onSetStatus={params.onSetStatus} onConvert={params.onConvert} />
-			),
+			key: 'status',
+			label: 'Status',
+			render: (row) => <TrialStatusIndicator status={row.status} audience="staff" />,
 		},
 	];
 }

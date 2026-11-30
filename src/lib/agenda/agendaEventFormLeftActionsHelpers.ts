@@ -4,21 +4,21 @@ export interface AgendaEventFormLeftActionVisibility {
 	showDelete: boolean;
 	showCancelLesson: boolean;
 	showRestoreLesson: boolean;
-	showMarkTrialCompleted: boolean;
+	showMarkTrialGiven: boolean;
 }
 
 export function resolveAgendaEventFormLeftActionVisibility(
 	permissions: AgendaEventFormPermissions,
 	hasOpenCancelConfirm: boolean,
 	hasCancelLesson: boolean,
-	hasMarkTrialCompleted: boolean,
+	hasMarkTrialGiven: boolean,
 ): AgendaEventFormLeftActionVisibility {
-	const { canDelete, canCancelLesson, canMarkTrialCompleted, isCancelledEvent } = permissions;
+	const { canDelete, canCancelLesson, canMarkTrialGiven, isCancelledEvent } = permissions;
 
 	return {
 		showDelete: canDelete,
 		showCancelLesson: canCancelLesson && !isCancelledEvent && hasOpenCancelConfirm,
 		showRestoreLesson: canCancelLesson && isCancelledEvent && hasCancelLesson,
-		showMarkTrialCompleted: canMarkTrialCompleted && hasMarkTrialCompleted,
+		showMarkTrialGiven: canMarkTrialGiven && hasMarkTrialGiven,
 	};
 }

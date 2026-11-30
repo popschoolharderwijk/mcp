@@ -2,11 +2,11 @@ import { Navigate } from 'react-router-dom';
 import { PageSkeleton } from '@/components/ui/page-skeleton';
 import { useAuth } from '@/hooks/useAuth';
 import StudentDetail from '@/pages/StudentDetail';
-import TeacherInfo from '@/pages/TeacherInfo';
+import TeacherDetail from '@/pages/TeacherDetail';
 import UserDetail from '@/pages/UserDetail';
 
 const OWN_PROFILE_PAGES = {
-	teacher: TeacherInfo,
+	teacher: TeacherDetail,
 	user: UserDetail,
 	student: StudentDetail,
 } as const;

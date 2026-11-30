@@ -20,12 +20,12 @@ export function AgendaEventFormDialogContent({ ctx }: AgendaEventFormDialogConte
 		event,
 		onOpenCancelConfirm,
 		onCancelLesson,
-		onMarkTrialCompleted,
+		onMarkTrialGiven,
 		userId,
 		readonlyParticipantIds,
 		canAddParticipants,
 		isCancelling,
-		isMarkingTrialCompleted,
+		isMarkingTrialGiven,
 		formState,
 		handlers,
 		saving,
@@ -41,6 +41,7 @@ export function AgendaEventFormDialogContent({ ctx }: AgendaEventFormDialogConte
 					<AgendaEventFormHeader
 						isLessonEvent={permissions.isLessonEvent}
 						isLessonGroupEvent={permissions.isLessonGroupEvent}
+						isTrialEvent={permissions.isTrialEvent}
 						lessonType={ctx.lessonType}
 						color={formState.color}
 						setColor={formState.setColor}
@@ -101,13 +102,13 @@ export function AgendaEventFormDialogContent({ ctx }: AgendaEventFormDialogConte
 						saving={saving}
 						reverting={actions.reverting}
 						isCancelling={isCancelling}
-						isMarkingTrialCompleted={isMarkingTrialCompleted}
+						isMarkingTrialGiven={isMarkingTrialGiven}
 						hasChanges={hasChanges}
 						isEditing={Boolean(event)}
 						onDeleteClick={actions.handleDeleteClick}
 						onOpenCancelConfirm={onOpenCancelConfirm}
 						onCancelLesson={onCancelLesson}
-						onMarkTrialCompleted={onMarkTrialCompleted}
+						onMarkTrialGiven={onMarkTrialGiven}
 						onClose={() => onOpenChange(false)}
 					/>
 				</form>

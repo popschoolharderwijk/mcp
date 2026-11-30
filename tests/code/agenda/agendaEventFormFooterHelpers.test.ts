@@ -1,14 +1,6 @@
 import { describe, expect, it } from 'bun:test';
 import type { AgendaEventFormPermissions } from '../../../src/components/agenda/agenda-event-form-types';
-import {
-	getAsyncActionLabel,
-	getCloseButtonLabel,
-	getFooterLayoutClass,
-	getSubmitButtonLabel,
-	hasLeftFooterActions,
-	isFooterBusy,
-	isSubmitDisabled,
-} from '../../../src/lib/agenda/agendaEventFormFooterHelpers';
+import { hasLeftFooterActions, isSubmitDisabled } from '../../../src/lib/agenda/agendaEventFormFooterHelpers';
 
 const basePermissions: AgendaEventFormPermissions = {
 	isManualEvent: false,
@@ -21,7 +13,7 @@ const basePermissions: AgendaEventFormPermissions = {
 	canRevert: false,
 	canCancelLesson: true,
 	isTrialEvent: false,
-	canMarkTrialCompleted: false,
+	canMarkTrialGiven: false,
 };
 
 describe('hasLeftFooterActions', () => {
@@ -35,41 +27,9 @@ describe('hasLeftFooterActions', () => {
 				...basePermissions,
 				canDelete: false,
 				canCancelLesson: false,
-				canMarkTrialCompleted: false,
+				canMarkTrialGiven: false,
 			}),
 		).toBe(false);
-	});
-});
-
-describe('getFooterLayoutClass', () => {
-	it('uses space-between when left actions exist', () => {
-		expect(getFooterLayoutClass(true)).toBe('flex-wrap gap-2 sm:justify-between');
-	});
-
-	it('uses end alignment when no left actions exist', () => {
-		expect(getFooterLayoutClass(false)).toBe('flex-wrap gap-2 sm:justify-end');
-	});
-});
-
-describe('footer button labels', () => {
-	it('returns close label for cancelled events', () => {
-		expect(getCloseButtonLabel(true)).toBe('Sluiten');
-	});
-
-	it('returns cancel label for active events', () => {
-		expect(getCloseButtonLabel(false)).toBe('Annuleren');
-	});
-
-	it('returns saving label while submitting', () => {
-		expect(getSubmitButtonLabel(true, true)).toBe('Opslaan...');
-	});
-
-	it('returns create label for new events', () => {
-		expect(getSubmitButtonLabel(false, false)).toBe('Aanmaken');
-	});
-
-	it('returns busy label while action is running', () => {
-		expect(getAsyncActionLabel(true, 'Les annuleren')).toBe('Bezig...');
 	});
 });
 
@@ -81,7 +41,7 @@ describe('isSubmitDisabled', () => {
 					saving: true,
 					reverting: false,
 					isCancelling: false,
-					isMarkingTrialCompleted: false,
+					isMarkingTrialGiven: false,
 					hasChanges: true,
 					isEditing: true,
 				},
@@ -97,7 +57,7 @@ describe('isSubmitDisabled', () => {
 					saving: false,
 					reverting: false,
 					isCancelling: false,
-					isMarkingTrialCompleted: false,
+					isMarkingTrialGiven: false,
 					hasChanges: false,
 					isEditing: true,
 				},
@@ -105,19 +65,36 @@ describe('isSubmitDisabled', () => {
 			),
 		).toBe(true);
 	});
-});
 
-describe('isFooterBusy', () => {
-	it('returns true when reverting', () => {
+	it('allows submit when editing with changes and not busy', () => {
 		expect(
-			isFooterBusy({
-				saving: false,
-				reverting: true,
-				isCancelling: false,
-				isMarkingTrialCompleted: false,
-				hasChanges: false,
-				isEditing: false,
-			}),
+			isSubmitDisabled(
+				{
+					saving: false,
+					reverting: false,
+					isCancelling: false,
+					isMarkingTrialGiven: false,
+					hasChanges: true,
+					isEditing: true,
+				},
+				false,
+			),
+		).toBe(false);
+	});
+
+	it('disables submit for cancelled events even with changes', () => {
+		expect(
+			isSubmitDisabled(
+				{
+					saving: false,
+					reverting: false,
+					isCancelling: false,
+					isMarkingTrialGiven: false,
+					hasChanges: true,
+					isEditing: true,
+				},
+				true,
+			),
 		).toBe(true);
 	});
 });

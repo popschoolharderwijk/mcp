@@ -1,6 +1,6 @@
 import type { FormEvent } from 'react';
-import { ScheduleTrialLessonFormFields } from '@/components/trial-lessons/ScheduleTrialLessonFormFields';
-import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import { ScheduleTrialLessonFormBody } from '@/components/trial-lessons/ScheduleTrialLessonFormSections';
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { useScheduleTrialLessonDialog } from '@/hooks/useScheduleTrialLessonDialog';
 
 interface Props {
@@ -18,14 +18,13 @@ export function ScheduleTrialLessonDialog({ open, onOpenChange, signupRequest, o
 			<DialogContent className="max-w-2xl">
 				<DialogHeader>
 					<DialogTitle>Proefles inplannen</DialogTitle>
-					<DialogDescription>{dialog.dialogDescription}</DialogDescription>
 				</DialogHeader>
 				<form onSubmit={(e: FormEvent) => void dialog.handleSubmit(e)} className="space-y-3">
-					<ScheduleTrialLessonFormFields
-						hasSignupRequest={!!signupRequest}
-						studentFirstName={dialog.studentFirstName}
-						studentLastName={dialog.studentLastName}
-						studentEmail={dialog.studentEmail}
+					<ScheduleTrialLessonFormBody
+						signupRequest={signupRequest}
+						selectedStudentUserId={dialog.selectedStudentUserId}
+						lessonTypeId={dialog.lessonTypeId}
+						lessonTypes={dialog.lessonTypes}
 						fromDate={dialog.fromDate}
 						toDate={dialog.toDate}
 						duration={dialog.duration}
@@ -35,9 +34,8 @@ export function ScheduleTrialLessonDialog({ open, onOpenChange, signupRequest, o
 						selected={dialog.selected}
 						slotsGroupedByDate={dialog.slotsGroupedByDate}
 						teachers={dialog.teachers}
-						onStudentFirstNameChange={dialog.setStudentFirstName}
-						onStudentLastNameChange={dialog.setStudentLastName}
-						onStudentEmailChange={dialog.setStudentEmail}
+						onSelectedStudentChange={dialog.setSelectedStudent}
+						onLessonTypeChange={dialog.setLessonTypeId}
 						onFromDateChange={dialog.setFromDate}
 						onToDateChange={dialog.setToDate}
 						onDurationChange={dialog.setDuration}

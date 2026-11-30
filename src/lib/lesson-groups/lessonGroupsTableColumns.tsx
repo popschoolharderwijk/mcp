@@ -1,15 +1,12 @@
 import { LuCalendarPlus, LuTrash2 } from 'react-icons/lu';
 import type { NavigateFunction } from 'react-router-dom';
-import { Badge } from '@/components/ui/badge';
+import { ActiveStatusIndicator } from '@/components/ui/active-status-indicator';
 import { Button } from '@/components/ui/button';
 import type { DataTableColumn } from '@/components/ui/data-table';
-import { UserDisplay } from '@/components/ui/user-display';
+import { UserDisplayStatic } from '@/components/ui/user-display';
+import { DAY_NAMES } from '@/lib/date/day-index';
 import { frequencyLabels } from '@/lib/frequencies';
-import {
-	formatLessonGroupMemberLabel,
-	LESSON_GROUP_DAY_LABELS,
-	type LessonGroupTableRow,
-} from '@/lib/lesson-groups/lessonGroupsPageHelpers';
+import { formatLessonGroupMemberLabel, type LessonGroupTableRow } from '@/lib/lesson-groups/lessonGroupsPageHelpers';
 
 export function buildLessonGroupColumns(navigate: NavigateFunction): DataTableColumn<LessonGroupTableRow>[] {
 	return [
@@ -31,7 +28,7 @@ export function buildLessonGroupColumns(navigate: NavigateFunction): DataTableCo
 			key: 'teacher',
 			label: 'Docent',
 			render: (group) => (
-				<UserDisplay
+				<UserDisplayStatic
 					profile={{
 						first_name: group.teacher_first_name,
 						last_name: group.teacher_last_name,
@@ -46,8 +43,7 @@ export function buildLessonGroupColumns(navigate: NavigateFunction): DataTableCo
 			label: 'Schema',
 			render: (group) => (
 				<span className="text-muted-foreground">
-					{LESSON_GROUP_DAY_LABELS[group.day_of_week]} {group.start_time.slice(0, 5)} ·{' '}
-					{frequencyLabels[group.frequency]}
+					{DAY_NAMES[group.day_of_week]} {group.start_time.slice(0, 5)} · {frequencyLabels[group.frequency]}
 				</span>
 			),
 		},
@@ -88,11 +84,7 @@ export function buildLessonGroupColumns(navigate: NavigateFunction): DataTableCo
 			label: 'Status',
 			sortable: true,
 			sortValue: (group) => (group.is_active ? 1 : 0),
-			render: (group) => (
-				<Badge variant={group.is_active ? 'default' : 'secondary'}>
-					{group.is_active ? 'Actief' : 'Inactief'}
-				</Badge>
-			),
+			render: (group) => <ActiveStatusIndicator active={group.is_active} />,
 		},
 	];
 }
@@ -123,7 +115,7 @@ export function LessonGroupRowActions({ group, onSchedule, onDelete }: LessonGro
 				type="button"
 				size="icon"
 				variant="ghost"
-				className="h-8 w-8 text-destructive hover:text-destructive hover:bg-destructive/10"
+				className="h-8 w-8 text-destructive-on-surface hover:bg-destructive-muted hover:text-destructive-on-surface"
 				onClick={(event) => {
 					event.stopPropagation();
 					onDelete(group);

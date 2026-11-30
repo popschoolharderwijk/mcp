@@ -4,7 +4,6 @@ import {
 	formatAgreementListCount,
 	formatSignupRequestCount,
 	getAgreementIds,
-	getStudentActiveStatusLabel,
 } from '../../../src/lib/students/studentsPageHelpers';
 
 describe('studentsPageHelpers', () => {
@@ -18,11 +17,6 @@ describe('studentsPageHelpers', () => {
 	it('formats signup request count labels', () => {
 		expect(formatSignupRequestCount(1)).toBe('1 aanmelding');
 		expect(formatSignupRequestCount(4)).toBe('4 aanmeldingen');
-	});
-
-	it('returns active status label', () => {
-		expect(getStudentActiveStatusLabel(1)).toBe('Actief');
-		expect(getStudentActiveStatusLabel(0)).toBe('Inactief');
 	});
 
 	it('collects agreement ids', () => {

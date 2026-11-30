@@ -1,14 +1,17 @@
 import {
 	type AvailabilitySlot,
+	type ExistingAgendaEventForSlot,
 	type ExistingAgreementForSlot,
 	type ExistingTrialLessonForSlot,
 	type FreeSlotForTeacher,
 	getFreeSlotsAcrossTeachers,
 } from '@/lib/agreementSlots';
+import { getDayNameFromDbIndex } from '@/lib/date/day-index';
 import { APP_SETTINGS_BOOTSTRAP } from '@/lib/settings/appSettingsDefaults';
 import type { TrialLessonsSetting } from '@/lib/settings/appSettingsTypes';
 
-const DAY_NAMES = ['zondag', 'maandag', 'dinsdag', 'woensdag', 'donderdag', 'vrijdag', 'zaterdag'];
+const SCHEDULE_TRIAL_SLOT_UNAVAILABLE_CODE = 'slot_unavailable';
+const SCHEDULE_TRIAL_SLOT_UNAVAILABLE_ERROR = 'Dit tijdslot is niet meer beschikbaar';
 
 export function todayPlus(days: number): string {
 	const d = new Date();
@@ -18,7 +21,21 @@ export function todayPlus(days: number): string {
 
 export function formatTrialLessonDateHeader(dateStr: string): string {
 	const d = new Date(`${dateStr}T12:00:00`);
-	return `${DAY_NAMES[d.getDay()]} ${d.getDate()} ${d.toLocaleString('nl-NL', { month: 'long' })}`;
+	return `${getDayNameFromDbIndex(d.getDay()).toLowerCase()} ${d.getDate()} ${d.toLocaleString('nl-NL', { month: 'long' })}`;
+}
+
+/** Prefill when opening the schedule-trial dialog from a signup request. */
+export interface ScheduleTrialLessonSignupRequestPrefill {
+	id: string;
+	first_name: string;
+	last_name: string;
+	email: string;
+	student_user_id: string | null;
+	avatar_url: string | null;
+	lesson_type_id: string;
+	lesson_type_option_id: string | null;
+	lesson_type_name: string | null;
+	notes: string | null;
 }
 
 export interface ScheduleTrialLessonFormInput {
@@ -59,15 +76,70 @@ export function getScheduleTrialLessonErrorMessage(
 	return data?.error ?? errorMessage ?? 'Fout bij inplannen';
 }
 
-export function getScheduleTrialLessonDescription(
-	hasSignupRequest: boolean,
-	firstName: string,
-	lastName: string,
-): string {
-	if (hasSignupRequest) {
-		return `Voor ${firstName} ${lastName} — kies een vrij tijdslot.`;
+export interface ScheduleTrialLessonInvokeFailure {
+	message: string;
+	slotUnavailable: boolean;
+}
+
+function readScheduleTrialLessonErrorBody(body: unknown): { error?: string; code?: string } | null {
+	if (typeof body !== 'object' || body === null) return null;
+	return body as { error?: string; code?: string };
+}
+
+function isScheduleTrialSlotUnavailable(body: { error?: string; code?: string }): boolean {
+	return body.code === SCHEDULE_TRIAL_SLOT_UNAVAILABLE_CODE || body.error === SCHEDULE_TRIAL_SLOT_UNAVAILABLE_ERROR;
+}
+
+function failureFromErrorBody(body: { error?: string; code?: string } | null): ScheduleTrialLessonInvokeFailure | null {
+	if (!body?.error) return null;
+	return { message: body.error, slotUnavailable: isScheduleTrialSlotUnavailable(body) };
+}
+
+function invokeErrorFallbackMessage(error: unknown): string | undefined {
+	if (error instanceof Error) return error.message;
+	if (typeof error === 'object' && error !== null && 'message' in error) {
+		const message = (error as { message: unknown }).message;
+		if (typeof message === 'string') return message;
 	}
-	return 'Kies een vrij tijdslot binnen de periode.';
+	return undefined;
+}
+
+async function errorBodyFromInvokeError(error: unknown): Promise<{ error?: string; code?: string } | null> {
+	if (typeof error !== 'object' || error === null || !('context' in error)) return null;
+	const context = (error as { context?: { json?: () => Promise<unknown> } }).context;
+	if (!context || typeof context.json !== 'function') return null;
+	try {
+		return readScheduleTrialLessonErrorBody(await context.json());
+	} catch {
+		return null;
+	}
+}
+
+export async function resolveScheduleTrialLessonInvokeFailure(
+	data: { error?: string; code?: string } | null,
+	error: unknown,
+): Promise<ScheduleTrialLessonInvokeFailure> {
+	const fromData = failureFromErrorBody(readScheduleTrialLessonErrorBody(data));
+	if (fromData) return fromData;
+
+	const fromInvoke = failureFromErrorBody(await errorBodyFromInvokeError(error));
+	if (fromInvoke) return fromInvoke;
+
+	return {
+		message: getScheduleTrialLessonErrorMessage(null, invokeErrorFallbackMessage(error)),
+		slotUnavailable: false,
+	};
+}
+
+export function canSubmitScheduleTrialLesson(input: {
+	hasSignupRequest: boolean;
+	lessonTypeId: string | null | undefined;
+	selectedStudentUserId: string | null;
+	selected: FreeSlotForTeacher | null;
+}): boolean {
+	if (!input.selected || !input.lessonTypeId) return false;
+	if (input.hasSignupRequest) return true;
+	return Boolean(input.selectedStudentUserId);
 }
 
 export interface ScheduleTrialLessonResetValues {
@@ -75,6 +147,7 @@ export interface ScheduleTrialLessonResetValues {
 	studentFirstName: string;
 	studentLastName: string;
 	notes: string;
+	lessonTypeId: string | null;
 	fromDate: string;
 	toDate: string;
 	duration: number;
@@ -89,7 +162,16 @@ function trialLessonDefaultsFromSetting(trial: TrialLessonsSetting) {
 }
 
 export function getScheduleTrialLessonResetValues(
-	signupRequest: { email?: string; first_name?: string; last_name?: string } | null | undefined,
+	signupRequest:
+		| {
+				email?: string;
+				first_name?: string;
+				last_name?: string;
+				notes?: string | null;
+				lesson_type_id?: string;
+		  }
+		| null
+		| undefined,
 	trial: TrialLessonsSetting = APP_SETTINGS_BOOTSTRAP.trial_lessons,
 ): ScheduleTrialLessonResetValues {
 	const defaults = trialLessonDefaultsFromSetting(trial);
@@ -97,7 +179,8 @@ export function getScheduleTrialLessonResetValues(
 		studentEmail: signupRequest?.email ?? '',
 		studentFirstName: signupRequest?.first_name ?? '',
 		studentLastName: signupRequest?.last_name ?? '',
-		notes: '',
+		notes: signupRequest?.notes ?? '',
+		lessonTypeId: signupRequest?.lesson_type_id ?? null,
 		fromDate: defaults.fromDate,
 		toDate: defaults.toDate,
 		duration: defaults.duration,
@@ -111,6 +194,7 @@ export function groupFreeSlotsByDate(
 	availabilityByTeacher: Map<string, AvailabilitySlot[]>,
 	agreementsByTeacher: Map<string, ExistingAgreementForSlot[]>,
 	trialsByTeacher: Map<string, ExistingTrialLessonForSlot[]>,
+	agendaEventsByTeacher: Map<string, ExistingAgendaEventForSlot[]> = new Map(),
 ): Map<string, FreeSlotForTeacher[]> {
 	const map = new Map<string, FreeSlotForTeacher[]>();
 	if (!fromDate || !toDate || availabilityByTeacher.size === 0) return map;
@@ -124,6 +208,7 @@ export function groupFreeSlotsByDate(
 		agreementsByTeacher,
 		trialsByTeacher,
 		duration,
+		agendaEventsByTeacher,
 	)) {
 		const arr = map.get(slot.date) ?? [];
 		arr.push(slot);

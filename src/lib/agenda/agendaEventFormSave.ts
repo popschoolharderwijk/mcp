@@ -1,7 +1,11 @@
 import { supabase } from '@/integrations/supabase/client';
 import { resolveAgendaEventUpdateFields } from '@/lib/agenda/agendaEventUpdateHelpers';
-import { addDaysToDateStr } from '@/lib/date/date-format';
-import { normalizeTime } from '@/lib/time/time-format';
+import {
+	syncTrialLessonScheduleFromSlot,
+	trialLessonDurationMinutes,
+} from '@/lib/agenda/syncTrialLessonScheduleHelpers';
+import { addDaysToDateStr, addMinutes, formatDateToDb } from '@/lib/date/date-format';
+import { normalizeTime, normalizeTimeFromDate } from '@/lib/time/time-format';
 import type { AgendaEventInsert, AgendaEventRow, AgendaEventSourceType } from '@/types/agenda-events';
 import type { LessonFrequency } from '@/types/lesson-agreements';
 
@@ -276,6 +280,89 @@ async function updateExistingAgendaEvent(
 	await syncParticipants(event.id, input.participantIds);
 }
 
+function resolveTrialLessonStoredEnd(
+	originalDate: string,
+	originalStartTime: string,
+	formStartTime: string,
+	formEndTime: string | null,
+): { end_date: string; end_time: string | null } {
+	if (!formEndTime) return { end_date: originalDate, end_time: null };
+	const duration = trialLessonDurationMinutes(formStartTime, formEndTime);
+	const end = addMinutes(new Date(`${originalDate}T${normalizeTime(originalStartTime)}`), duration);
+	return { end_date: formatDateToDb(end), end_time: normalizeTimeFromDate(end) };
+}
+
+/**
+ * Trial lessons stay non-recurring on agenda_events; schedule edits use a deviation
+ * so staff can revert, and trial_lessons.scheduled_* stays aligned with the visible slot.
+ */
+async function saveTrialLessonAgendaEventForm(
+	input: AgendaEventFormSaveInput,
+	event: AgendaEventRow,
+	payload: AgendaEventInsert,
+): Promise<void> {
+	const originalDate = event.start_date;
+	const originalStartTime = normalizeTime(event.start_time);
+	const actualDate = input.startDate;
+	const actualStartTime = normalizeTime(input.startTime);
+	const actualEndTime = resolveAgendaEventEndTime(input.isAllDay, input.endTime) ?? actualStartTime;
+	const restoring =
+		actualDate === originalDate && normalizeTime(actualStartTime) === normalizeTime(originalStartTime);
+	const storedEnd = resolveTrialLessonStoredEnd(originalDate, originalStartTime, input.startTime, actualEndTime);
+
+	const { error: updateError } = await supabase
+		.from('agenda_events')
+		.update({
+			title: payload.title,
+			description: payload.description,
+			color: payload.color,
+			is_all_day: payload.is_all_day,
+			start_date: originalDate,
+			start_time: originalStartTime,
+			end_date: storedEnd.end_date,
+			end_time: storedEnd.end_time,
+			recurring: false,
+			recurring_frequency: null,
+			recurring_end_date: null,
+		})
+		.eq('id', event.id);
+	if (updateError) throw updateError;
+
+	if (restoring) {
+		const { error: deleteError } = await supabase
+			.from('agenda_event_deviations')
+			.delete()
+			.eq('event_id', event.id)
+			.eq('original_date', originalDate);
+		if (deleteError) throw deleteError;
+	} else {
+		const { error: deviationError } = await supabase.from('agenda_event_deviations').upsert(
+			{
+				event_id: event.id,
+				original_date: originalDate,
+				original_start_time: originalStartTime,
+				actual_date: actualDate,
+				actual_start_time: actualStartTime,
+				spans_future_occurrences: false,
+				is_cancelled: false,
+			},
+			{ onConflict: 'event_id,original_date' },
+		);
+		if (deviationError) throw deviationError;
+	}
+
+	const syncError = await syncTrialLessonScheduleFromSlot({
+		sourceType: event.source_type,
+		sourceId: event.source_id,
+		scheduledDate: actualDate,
+		scheduledStartTime: actualStartTime,
+		endTime: actualEndTime,
+	});
+	if (syncError) throw new Error(syncError);
+
+	await syncParticipants(event.id, input.participantIds);
+}
+
 export async function saveAgendaEventForm(input: AgendaEventFormSaveInput): Promise<void> {
 	const payload = buildAgendaEventPayload(input);
 
@@ -285,6 +372,11 @@ export async function saveAgendaEventForm(input: AgendaEventFormSaveInput): Prom
 	}
 
 	const event = input.event;
+	if (event.source_type === 'trial_lesson') {
+		await saveTrialLessonAgendaEventForm(input, event, payload);
+		return;
+	}
+
 	if (input.scope === 'single' && input.occurrenceDate) {
 		await saveSingleOccurrenceDeviation(input, event, input.occurrenceDate);
 		return;

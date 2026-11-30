@@ -22,7 +22,7 @@ type AnnouncementsManagerState = ReturnType<typeof useAnnouncementsManager>;
 
 function AnnouncementsSchemaMissingPanel({ error }: { error: string | null }) {
 	return (
-		<div className="flex gap-3 rounded-md border border-destructive/30 bg-destructive/10 p-3 text-sm text-destructive">
+		<div className="flex gap-3 rounded-md border border-destructive/30 bg-destructive-muted p-3 text-sm text-destructive-on-surface">
 			<LuTriangleAlert className="mt-0.5 h-4 w-4 shrink-0" />
 			<div>
 				<p className="font-medium">Nieuwsberichten zijn nog niet beschikbaar.</p>

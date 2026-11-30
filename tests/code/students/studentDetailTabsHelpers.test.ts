@@ -1,60 +1,60 @@
 import { describe, expect, it } from 'bun:test';
 import {
 	buildStudentDetailPath,
-	parseStudentInfoTab,
+	parseStudentDetailTab,
 	resolveStudentDetailAccess,
+	resolveStudentDetailBasePath,
 	resolveStudentDetailRouteState,
+	resolveStudentDetailTabRedirect,
+	resolveStudentDetailTabRoute,
 	resolveStudentDetailTabState,
-	resolveStudentInfoBasePath,
-	resolveStudentInfoTabRedirect,
-	resolveStudentInfoTabRoute,
-} from '../../../src/lib/students/studentInfoTabsHelpers';
+} from '../../../src/lib/students/studentDetailTabsHelpers';
 
-describe('parseStudentInfoTab', () => {
+describe('parseStudentDetailTab', () => {
 	it('defaults by personal-data view access when the tab is missing or invalid', () => {
-		expect(parseStudentInfoTab(undefined, true)).toBe('profile');
-		expect(parseStudentInfoTab('unknown', true)).toBe('profile');
-		expect(parseStudentInfoTab(undefined, false)).toBe('agreements');
+		expect(parseStudentDetailTab(undefined, true)).toBe('profile');
+		expect(parseStudentDetailTab('unknown', true)).toBe('profile');
+		expect(parseStudentDetailTab(undefined, false)).toBe('agreements');
 	});
 
 	it('blocks personal-data tabs without view access', () => {
-		expect(parseStudentInfoTab('profile', false)).toBe('agreements');
-		expect(parseStudentInfoTab('address', false)).toBe('agreements');
-		expect(parseStudentInfoTab('parent', false)).toBe('agreements');
-		expect(parseStudentInfoTab('agenda', false)).toBe('agenda');
+		expect(parseStudentDetailTab('profile', false)).toBe('agreements');
+		expect(parseStudentDetailTab('address', false)).toBe('agreements');
+		expect(parseStudentDetailTab('parent', false)).toBe('agreements');
+		expect(parseStudentDetailTab('agenda', false)).toBe('agenda');
 	});
 
 	it('keeps valid tabs when personal-data view access is allowed', () => {
-		expect(parseStudentInfoTab('parent', true)).toBe('parent');
-		expect(parseStudentInfoTab('signups', true)).toBe('signups');
+		expect(parseStudentDetailTab('parent', true)).toBe('parent');
+		expect(parseStudentDetailTab('signups', true)).toBe('signups');
 	});
 });
 
-describe('student info tab routes', () => {
+describe('student detail tab routes', () => {
 	it('builds detail paths with english tab segments', () => {
-		expect(resolveStudentInfoBasePath('student-1', false)).toBe('/students/student-1');
-		expect(resolveStudentInfoBasePath('student-1', true)).toBe('/profile');
-		expect(resolveStudentInfoTabRoute('/students/student-1', 'address')).toBe('/students/student-1/address');
-		expect(resolveStudentInfoTabRoute('/profile', 'profile')).toBe('/profile');
-		expect(resolveStudentInfoTabRoute('/profile', 'address')).toBe('/profile/address');
+		expect(resolveStudentDetailBasePath('student-1', false)).toBe('/students/student-1');
+		expect(resolveStudentDetailBasePath('student-1', true)).toBe('/profile');
+		expect(resolveStudentDetailTabRoute('/students/student-1', 'address')).toBe('/students/student-1/address');
+		expect(resolveStudentDetailTabRoute('/profile', 'profile')).toBe('/profile');
+		expect(resolveStudentDetailTabRoute('/profile', 'address')).toBe('/profile/address');
 		expect(buildStudentDetailPath('student-1')).toBe('/students/student-1/profile');
 		expect(buildStudentDetailPath('student-1', 'agreements')).toBe('/students/student-1/agreements');
 	});
 
 	it('redirects missing or disallowed tabs', () => {
-		expect(resolveStudentInfoTabRedirect('/students/student-1', undefined, true)).toBe(
+		expect(resolveStudentDetailTabRedirect('/students/student-1', undefined, true)).toBe(
 			'/students/student-1/profile',
 		);
-		expect(resolveStudentInfoTabRedirect('/students/student-1', undefined, false)).toBe(
+		expect(resolveStudentDetailTabRedirect('/students/student-1', undefined, false)).toBe(
 			'/students/student-1/agreements',
 		);
-		expect(resolveStudentInfoTabRedirect('/students/student-1', 'profile', false)).toBe(
+		expect(resolveStudentDetailTabRedirect('/students/student-1', 'profile', false)).toBe(
 			'/students/student-1/agreements',
 		);
-		expect(resolveStudentInfoTabRedirect('/students/student-1', 'agenda', true)).toBeNull();
-		expect(resolveStudentInfoTabRedirect('/profile', undefined, true)).toBeNull();
-		expect(resolveStudentInfoTabRedirect('/profile', 'profile', true)).toBe('/profile');
-		expect(resolveStudentInfoTabRedirect('/profile', 'agenda', true)).toBe('/profile');
+		expect(resolveStudentDetailTabRedirect('/students/student-1', 'agenda', true)).toBeNull();
+		expect(resolveStudentDetailTabRedirect('/profile', undefined, true)).toBeNull();
+		expect(resolveStudentDetailTabRedirect('/profile', 'profile', true)).toBe('/profile');
+		expect(resolveStudentDetailTabRedirect('/profile', 'agenda', true)).toBe('/profile');
 	});
 });
 

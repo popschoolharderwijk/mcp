@@ -30,7 +30,7 @@ export function LessonTypeOptionDeleteDialog({
 		<AlertDialog open onOpenChange={(open) => !open && onClose()}>
 			<AlertDialogContent>
 				<AlertDialogHeader>
-					<AlertDialogMedia className="bg-destructive/10 text-destructive">
+					<AlertDialogMedia className="bg-destructive-muted text-destructive-on-surface">
 						<LuTriangleAlert className="h-6 w-6" />
 					</AlertDialogMedia>
 					<AlertDialogTitle>Lesoptie verwijderen</AlertDialogTitle>

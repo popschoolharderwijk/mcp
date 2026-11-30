@@ -17,14 +17,6 @@ function unwrapRelation<T>(value: T | T[] | null | undefined): T | null {
 	return Array.isArray(value) ? (value[0] ?? null) : value;
 }
 
-export function statusBadgeVariant(
-	status: Tables<'lesson_signup_requests'>['status'],
-): 'default' | 'secondary' | 'outline' {
-	if (status === 'pending') return 'default';
-	if (status === 'approved' || status === 'trial_scheduled') return 'secondary';
-	return 'outline';
-}
-
 export function buildAgreementWizardUrl(input: {
 	requestId: string;
 	studentUserId: string;

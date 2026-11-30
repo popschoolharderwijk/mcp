@@ -1,8 +1,5 @@
 import { describe, expect, it } from 'bun:test';
-import {
-	AGREEMENT_MAIL_UNKNOWN_ROOM,
-	resolveAgreementRoomLabel,
-} from '../../../src/lib/email/sendAgreementCreatedMailsHelpers';
+import { resolveAgreementRoomLabel, UNKNOWN_ROOM_LABEL } from '../../../src/lib/email/sendAgreementCreatedMailsHelpers';
 
 describe('resolveAgreementRoomLabel', () => {
 	const slots = [
@@ -20,20 +17,20 @@ describe('resolveAgreementRoomLabel', () => {
 		expect(resolveAgreementRoomLabel(slots, '11:30')).toBe('Drumlokaal');
 	});
 
-	it('returns onbekend when the matching slot has no room', () => {
-		expect(resolveAgreementRoomLabel(slots, '15:00:00')).toBe(AGREEMENT_MAIL_UNKNOWN_ROOM);
+	it('returns Lokaal onbekend when the matching slot has no room', () => {
+		expect(resolveAgreementRoomLabel(slots, '15:00:00')).toBe(UNKNOWN_ROOM_LABEL);
 	});
 
-	it('returns onbekend when the matching room name is blank', () => {
-		expect(resolveAgreementRoomLabel(slots, '17:00:00')).toBe(AGREEMENT_MAIL_UNKNOWN_ROOM);
+	it('returns Lokaal onbekend when the matching room name is blank', () => {
+		expect(resolveAgreementRoomLabel(slots, '17:00:00')).toBe(UNKNOWN_ROOM_LABEL);
 	});
 
-	it('returns onbekend when no slot contains the lesson start', () => {
-		expect(resolveAgreementRoomLabel(slots, '13:00:00')).toBe(AGREEMENT_MAIL_UNKNOWN_ROOM);
-		expect(resolveAgreementRoomLabel(slots, '08:00:00')).toBe(AGREEMENT_MAIL_UNKNOWN_ROOM);
+	it('returns Lokaal onbekend when no slot contains the lesson start', () => {
+		expect(resolveAgreementRoomLabel(slots, '13:00:00')).toBe(UNKNOWN_ROOM_LABEL);
+		expect(resolveAgreementRoomLabel(slots, '08:00:00')).toBe(UNKNOWN_ROOM_LABEL);
 	});
 
-	it('returns onbekend when the lesson start is not a time', () => {
-		expect(resolveAgreementRoomLabel(slots, '')).toBe(AGREEMENT_MAIL_UNKNOWN_ROOM);
+	it('returns Lokaal onbekend when the lesson start is not a time', () => {
+		expect(resolveAgreementRoomLabel(slots, '')).toBe(UNKNOWN_ROOM_LABEL);
 	});
 });

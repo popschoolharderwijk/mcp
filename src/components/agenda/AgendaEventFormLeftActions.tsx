@@ -1,7 +1,7 @@
 import {
 	AgendaEventCancelLessonActionSlot,
 	AgendaEventDeleteActionSlot,
-	AgendaEventMarkTrialCompletedActionSlot,
+	AgendaEventMarkTrialGivenActionSlot,
 	AgendaEventRestoreLessonActionSlot,
 } from '@/components/agenda/AgendaEventFormLeftActionSlots';
 import type { AgendaEventFormPermissions } from '@/components/agenda/agenda-event-form-types';
@@ -13,7 +13,7 @@ interface AgendaEventFormLeftActionsProps {
 	onDeleteClick: () => void;
 	onOpenCancelConfirm?: () => void;
 	onCancelLesson?: () => void;
-	onMarkTrialCompleted?: () => void | Promise<void>;
+	onMarkTrialGiven?: () => void | Promise<void>;
 }
 
 export function AgendaEventFormLeftActions({
@@ -22,7 +22,7 @@ export function AgendaEventFormLeftActions({
 	onDeleteClick,
 	onOpenCancelConfirm,
 	onCancelLesson,
-	onMarkTrialCompleted,
+	onMarkTrialGiven,
 }: AgendaEventFormLeftActionsProps) {
 	const isBusy = isFooterBusy(state);
 
@@ -41,11 +41,11 @@ export function AgendaEventFormLeftActions({
 				isBusy={isBusy}
 				onCancelLesson={onCancelLesson}
 			/>
-			<AgendaEventMarkTrialCompletedActionSlot
+			<AgendaEventMarkTrialGivenActionSlot
 				permissions={permissions}
 				state={state}
 				isBusy={isBusy}
-				onMarkTrialCompleted={onMarkTrialCompleted}
+				onMarkTrialGiven={onMarkTrialGiven}
 			/>
 		</div>
 	);

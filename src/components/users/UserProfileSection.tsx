@@ -19,9 +19,10 @@ import type { UserWithRole } from '@/lib/users/usersPageHelpers';
 interface UserProfileSectionProps {
 	user: UserWithRole;
 	onUpdate: () => void;
+	canEdit?: boolean;
 }
 
-export function UserProfileSection({ user, onUpdate }: UserProfileSectionProps) {
+export function UserProfileSection({ user, onUpdate, canEdit = true }: UserProfileSectionProps) {
 	const { isAdmin, isSiteAdmin } = useAuth();
 	const [form, setForm] = useState<UserFormState>(() => buildUserFormStateForOpen(user, emptyUserForm));
 	const [baseline, setBaseline] = useState<UserFormState>(() => buildUserFormStateForOpen(user, emptyUserForm));
@@ -90,6 +91,7 @@ export function UserProfileSection({ user, onUpdate }: UserProfileSectionProps) 
 			title="Persoonlijke gegevens"
 			saving={saving || avatarSaving}
 			onSave={() => void onSave()}
+			canEdit={canEdit}
 			disabled={saveDisabled}
 		>
 			<UserFormFields
@@ -97,16 +99,19 @@ export function UserProfileSection({ user, onUpdate }: UserProfileSectionProps) 
 				isEditMode
 				roleLocked={roleLocked}
 				roles={roles}
+				canEdit={canEdit}
 				onFieldChange={setForm}
 				onDateOfBirthDraftSyncedChange={setDateOfBirthDraftSynced}
 				avatar={
-					<AccountProfileAvatarSection
-						profile={{ avatar_url: avatarUrl }}
-						userInitials={initials}
-						saving={saving || avatarSaving}
-						onUploadAvatar={(e) => void onUploadAvatar(e)}
-						onDeleteAvatar={() => void onDeleteAvatar()}
-					/>
+					canEdit ? (
+						<AccountProfileAvatarSection
+							profile={{ avatar_url: avatarUrl }}
+							userInitials={initials}
+							saving={saving || avatarSaving}
+							onUploadAvatar={(e) => void onUploadAvatar(e)}
+							onDeleteAvatar={() => void onDeleteAvatar()}
+						/>
+					) : undefined
 				}
 			/>
 		</ProfileFormSaveCard>

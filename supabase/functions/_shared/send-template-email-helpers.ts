@@ -22,10 +22,31 @@ export function appendFooter(html: string, footer: string): string {
 	return `${html}${footer}`;
 }
 
+/** YYYY-MM-dd → Dutch long date (e.g. "woensdag 3 december 2026"). */
+export function formatMailDate(value: string): string {
+	if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return value;
+	const date = new Date(`${value}T12:00:00`);
+	if (Number.isNaN(date.getTime())) return value;
+	return date.toLocaleDateString('nl-NL', {
+		weekday: 'long',
+		day: 'numeric',
+		month: 'long',
+		year: 'numeric',
+	});
+}
+
+const MAIL_DATE_VAR_KEYS = new Set(['datum', 'startdatum']);
+
+function resolveTemplateVarValue(key: string, value: string): string {
+	if (MAIL_DATE_VAR_KEYS.has(key)) return formatMailDate(value);
+	return value;
+}
+
 export function renderTemplate(template: string, vars: Record<string, string>): string {
 	return template.replace(/\{\{\s*([a-zA-Z0-9_]+)\s*\}\}/g, (match, key) => {
 		const value = vars[key];
-		return value !== undefined && value !== null ? String(value) : match;
+		if (value === undefined || value === null) return match;
+		return resolveTemplateVarValue(key, String(value));
 	});
 }
 

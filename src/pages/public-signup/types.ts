@@ -24,8 +24,6 @@ export interface GroupOption {
 	members_count: number;
 }
 
-export const DAY_LABELS = ['Zondag', 'Maandag', 'Dinsdag', 'Woensdag', 'Donderdag', 'Vrijdag', 'Zaterdag'];
-
 export interface PublicSignupFlowProps {
 	/** 1-based step index; same scale as `Stepper`. */
 	step: number;

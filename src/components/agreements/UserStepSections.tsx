@@ -23,15 +23,7 @@ export function UserStepEditContent({ selectedUser, selectedLessonType }: UserSt
 				<Label className="text-base">Leerling</Label>
 				<div className="opacity-60">
 					{selectedUser ? (
-						<UserDisplay
-							profile={{
-								first_name: selectedUser.first_name,
-								last_name: selectedUser.last_name,
-								email: selectedUser.email,
-								avatar_url: selectedUser.avatar_url,
-							}}
-							showEmail
-						/>
+						<UserDisplay kind="student" profile={selectedUser} showEmail />
 					) : (
 						<p className="text-muted-foreground">-</p>
 					)}

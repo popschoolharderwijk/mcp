@@ -3,6 +3,7 @@ import { toast } from 'sonner';
 import { useAuth } from '@/hooks/useAuth';
 import { supabase } from '@/integrations/supabase/client';
 import { deleteProfileAvatar, takeAvatarFileFromInput, uploadProfileAvatar } from '@/lib/account/profileAvatarActions';
+import { fetchTeacherProfile } from '@/lib/teachers/fetchTeacherProfile';
 import {
 	applyTeacherProfileSaveFeedback,
 	runTeacherProfileSave,
@@ -32,26 +33,6 @@ export interface UseTeacherProfileSectionParams {
 	initialDateOfBirth?: string | null;
 	initialAvatarUrl?: string | null;
 	initialCocIssuedOn?: string | null;
-}
-
-async function loadTeacherProfileData(teacherUserId: string, userId: string) {
-	const { data: teacherData, error: teacherError } = await supabase
-		.from('teachers')
-		.select('bio, coc_issued_on')
-		.eq('user_id', teacherUserId)
-		.single();
-
-	if (teacherError) throw teacherError;
-
-	const { data: profileData, error: profileError } = await supabase
-		.from('profiles')
-		.select('first_name, last_name, email, phone_number, date_of_birth')
-		.eq('user_id', userId)
-		.single();
-
-	if (profileError) throw profileError;
-
-	return mapLoadedTeacherProfile(teacherData, profileData);
 }
 
 async function maybeUploadAvatar(canEdit: boolean, userId: string, event: ChangeEvent<HTMLInputElement>) {
@@ -121,8 +102,23 @@ export function useTeacherProfileSection({
 		if (!shouldFetchTeacherProfile(profileInitials, teacherUserId, user_id)) return;
 
 		setLoading(true);
-		void loadTeacherProfileData(teacherUserId, user_id)
-			.then((loaded) => {
+		void fetchTeacherProfile(teacherUserId)
+			.then((teacher) => {
+				if (!teacher) {
+					toast.error('Fout bij laden profiel');
+					setLoading(false);
+					return;
+				}
+				const loaded = mapLoadedTeacherProfile(
+					{ bio: teacher.bio, coc_issued_on: teacher.coc_issued_on },
+					{
+						first_name: teacher.first_name,
+						last_name: teacher.last_name,
+						email: teacher.email,
+						phone_number: teacher.phone_number,
+						date_of_birth: teacher.date_of_birth ?? null,
+					},
+				);
 				const next = {
 					bio: loaded.bio,
 					cocIssuedOn: loaded.cocIssuedOn,
@@ -135,6 +131,7 @@ export function useTeacherProfileSection({
 				};
 				setForm(next);
 				setBaseline(next);
+				setAvatarUrl(teacher.avatar_url);
 				setCocIssuedOnDraftSynced(true);
 				setDateOfBirthDraftSynced(true);
 				setLoading(false);

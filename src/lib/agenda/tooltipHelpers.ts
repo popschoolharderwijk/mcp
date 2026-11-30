@@ -95,5 +95,5 @@ export function buildTooltipNotesLines(
 	if (resolveErrorDetailLevel(mode) !== 'technical') return [];
 	const notes = resource.notes?.trim();
 	if (!notes) return [];
-	return [`Notities: ${notes}`];
+	return [`Opmerkingen: ${notes}`];
 }

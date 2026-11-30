@@ -44,9 +44,11 @@ interface UserFormDialogProps {
 	onOpenChange: (open: boolean) => void;
 	onSuccess: (createdUser?: User) => void;
 	user?: UserData;
+	/** Hide the role field (e.g. create-from-select flows that assign roles elsewhere). */
+	hideRole?: boolean;
 }
 
-export function UserFormDialog({ open, onOpenChange, onSuccess, user }: UserFormDialogProps) {
+export function UserFormDialog({ open, onOpenChange, onSuccess, user, hideRole = false }: UserFormDialogProps) {
 	const { isAdmin, isSiteAdmin } = useAuth();
 	const isEditMode = !!user;
 	const [form, setForm] = useState<UserFormState>(emptyUserForm);
@@ -101,6 +103,7 @@ export function UserFormDialog({ open, onOpenChange, onSuccess, user }: UserForm
 					isEditMode={isEditMode}
 					roleLocked={roleLocked}
 					roles={roles}
+					hideRole={hideRole}
 					onFieldChange={setForm}
 					onDateOfBirthDraftSyncedChange={setDateOfBirthDraftSynced}
 				/>

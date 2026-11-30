@@ -33,7 +33,7 @@ export function AgendaEvent({ event, title }: AgendaEventProps) {
 				className={`flex h-full items-start gap-1 leading-tight overflow-hidden pr-4 min-h-0 ${isAgendaList ? 'text-sm' : 'text-xs'}`}
 			>
 				<AgendaEventTypeIcon iconType={iconType} iconColorClass={iconColorClass} />
-				<span className="agenda-event-title min-w-0 flex-1">{displayTitle}</span>
+				<span className="agenda-event-title min-w-0 min-h-0 flex-1">{displayTitle}</span>
 			</span>
 		</div>
 	);

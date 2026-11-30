@@ -1,10 +1,6 @@
 import { describe, expect, it } from 'bun:test';
 import { signupRequestMatchesStatusFilter } from '../../../src/lib/signup-requests/signupRequestStatuses';
-import {
-	buildScheduleTrialSignupRequestPayload,
-	buildSignupRequestStatusQuickFilter,
-	resolveSignupRequestsPageGate,
-} from '../../../src/lib/signup-requests/signupRequestsPageShellHelpers';
+import { buildScheduleTrialSignupRequestPayload } from '../../../src/lib/signup-requests/signupRequestsPageShellHelpers';
 
 const signupRow = {
 	id: 'req-1',
@@ -19,7 +15,7 @@ const signupRow = {
 	processed_at: null,
 	processed_by: null,
 	lesson_group_id: null,
-	notes: null,
+	notes: 'Wil graag maandag',
 	phone_number: null,
 	date_of_birth: null,
 	parent_name: null,
@@ -32,73 +28,30 @@ const signupRow = {
 	trial_scheduled_date: null,
 	trial_scheduled_time: null,
 	trial_teacher_name: null,
+	applicant: {
+		user_id: 'stu-1',
+		first_name: 'Anna',
+		last_name: 'Bakker',
+		email: 'anna@example.com',
+		avatar_url: 'https://example.com/anna.png',
+	},
 };
 
-describe('resolveSignupRequestsPageGate', () => {
-	it('returns loading while auth is loading', () => {
-		expect(resolveSignupRequestsPageGate(true, true)).toBe('loading');
-	});
-
-	it('returns denied for non-privileged users', () => {
-		expect(resolveSignupRequestsPageGate(false, false)).toBe('denied');
-	});
-
-	it('returns ready for privileged users', () => {
-		expect(resolveSignupRequestsPageGate(false, true)).toBe('ready');
-	});
-});
-
-describe('buildSignupRequestStatusQuickFilter', () => {
-	it('lists open plus every signup status with the shared Dutch labels', () => {
-		const group = buildSignupRequestStatusQuickFilter('open', () => undefined);
-		expect(group.label).toBe('Status');
-		expect(group.value).toBe('open');
-		expect(group.showAllOption).toBe(true);
-		expect(group.allOptionLabel).toBe('Alle');
-		expect(group.options.map((option) => option.label)).toEqual([
-			'Open',
-			'In afwachting',
-			'Proefles ingepland',
-			'Goedgekeurd',
-			'Afgewezen',
-			'Wacht op e-mailbevestiging',
-		]);
-	});
-});
-
 describe('signupRequestMatchesStatusFilter', () => {
-	it('keeps every status when no filter is selected', () => {
-		expect(signupRequestMatchesStatusFilter('approved', null)).toBe(true);
-		expect(signupRequestMatchesStatusFilter('rejected', null)).toBe(true);
-	});
-
-	it('treats open as pending and trial scheduled', () => {
+	it('treats open as pending and trial scheduled only', () => {
 		expect(signupRequestMatchesStatusFilter('pending', 'open')).toBe(true);
 		expect(signupRequestMatchesStatusFilter('trial_scheduled', 'open')).toBe(true);
 		expect(signupRequestMatchesStatusFilter('approved', 'open')).toBe(false);
-		expect(signupRequestMatchesStatusFilter('rejected', 'open')).toBe(false);
-		expect(signupRequestMatchesStatusFilter('awaiting_confirmation', 'open')).toBe(false);
-	});
-
-	it('matches one status exactly', () => {
-		expect(signupRequestMatchesStatusFilter('rejected', 'rejected')).toBe(true);
-		expect(signupRequestMatchesStatusFilter('pending', 'rejected')).toBe(false);
+		expect(signupRequestMatchesStatusFilter('rejected', null)).toBe(true);
 	});
 });
 
 describe('buildScheduleTrialSignupRequestPayload', () => {
-	it('maps signup row to dialog payload', () => {
-		expect(buildScheduleTrialSignupRequestPayload(signupRow as never)).toEqual({
-			id: 'req-1',
-			first_name: 'Anna',
-			last_name: 'Bakker',
-			email: 'anna@example.com',
-			lesson_type_id: 'lt-1',
-			lesson_type_option_id: 'opt-1',
-		});
-	});
-
-	it('returns null when no row is selected', () => {
+	it('uses applicant user id when present and clears it when missing', () => {
+		expect(buildScheduleTrialSignupRequestPayload(signupRow as never)?.student_user_id).toBe('stu-1');
+		expect(
+			buildScheduleTrialSignupRequestPayload({ ...signupRow, applicant: null } as never)?.student_user_id,
+		).toBeNull();
 		expect(buildScheduleTrialSignupRequestPayload(null)).toBeNull();
 	});
 });

@@ -32,10 +32,6 @@ export function formatAgreementCount(count: number): string {
 	return `${count} lesovereenkomst${count === 1 ? '' : 'en'}`;
 }
 
-export function getStudentActiveStatusLabel(activeAgreementsCount: number): 'Actief' | 'Inactief' {
-	return activeAgreementsCount > 0 ? 'Actief' : 'Inactief';
-}
-
 export function formatSignupRequestCount(count: number): string {
 	return `${count} ${count === 1 ? 'aanmelding' : 'aanmeldingen'}`;
 }

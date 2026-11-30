@@ -1,9 +1,6 @@
+import type { StatusTone } from '@/components/ui/status-indicator';
 import { getInvokeErrorMessage } from '@/lib/auth/invokeError';
-import {
-	SUBSCRIPTION_STATUS_LABELS,
-	SUBSCRIPTION_STATUS_VARIANTS,
-	type SubscriptionStatus,
-} from '@/types/subscriptions';
+import { SUBSCRIPTION_STATUS_LABELS, SUBSCRIPTION_STATUS_TONES, type SubscriptionStatus } from '@/types/subscriptions';
 
 export type SubscriptionAction = 'send-invite' | 'open-portal' | 'rebuild' | 'sync';
 
@@ -190,13 +187,13 @@ export function extractPortalUrl(data: unknown): string | null {
 	return typeof url === 'string' ? url : null;
 }
 
-export function resolveSubscriptionStatusBadge(status: string | null | undefined): {
+export function resolveSubscriptionStatusIndicator(status: string | null | undefined): {
 	label: string;
-	variant: 'default' | 'secondary' | 'destructive' | 'outline';
+	tone: StatusTone;
 } | null {
 	if (!status || !(status in SUBSCRIPTION_STATUS_LABELS)) return null;
 	const key = status as SubscriptionStatus;
-	return { label: SUBSCRIPTION_STATUS_LABELS[key], variant: SUBSCRIPTION_STATUS_VARIANTS[key] };
+	return { label: SUBSCRIPTION_STATUS_LABELS[key], tone: SUBSCRIPTION_STATUS_TONES[key] };
 }
 
 export function shouldShowSubscriptionCard(isEditMode: boolean, isPrivileged: boolean): boolean {

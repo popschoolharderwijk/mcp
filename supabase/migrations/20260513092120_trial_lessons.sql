@@ -3,11 +3,11 @@
 -- ============================================================================
 CREATE TYPE public.trial_lesson_status AS ENUM (
   'scheduled',
-  'completed',
+  'given',
   'cancelled',
-  'student_confirmed',
-  'student_declined',
-  'converted'
+  'agreement_requested',
+  'agreement_declined',
+  'agreement_created'
 );
 
 CREATE TABLE public.trial_lessons (
@@ -26,11 +26,7 @@ CREATE TABLE public.trial_lessons (
   admin_processed_at timestamptz,
   admin_processed_by uuid REFERENCES auth.users(id),
   created_agreement_id uuid REFERENCES public.lesson_agreements(id) ON DELETE SET NULL,
-  notes text,
-  created_at timestamptz NOT NULL DEFAULT now(),
-  updated_at timestamptz NOT NULL DEFAULT now(),
-  created_by uuid REFERENCES auth.users(id),
-  updated_by uuid REFERENCES auth.users(id)
+  notes text
 );
 
 CREATE INDEX idx_trial_lessons_student ON public.trial_lessons(student_user_id);
@@ -38,13 +34,9 @@ CREATE INDEX idx_trial_lessons_teacher ON public.trial_lessons(teacher_user_id);
 CREATE INDEX idx_trial_lessons_status ON public.trial_lessons(status);
 CREATE INDEX idx_trial_lessons_signup ON public.trial_lessons(signup_request_id);
 CREATE INDEX idx_trial_lessons_agenda_event ON public.trial_lessons(agenda_event_id);
-CREATE INDEX idx_trial_lessons_created_by ON public.trial_lessons(created_by);
-CREATE INDEX idx_trial_lessons_updated_by ON public.trial_lessons(updated_by);
 CREATE INDEX idx_trial_lessons_admin_processed_by ON public.trial_lessons(admin_processed_by);
 
-CREATE TRIGGER trg_audit_trial_lessons
-  BEFORE INSERT OR UPDATE ON public.trial_lessons
-  FOR EACH ROW EXECUTE FUNCTION public.set_audit_fields();
+SELECT public.apply_audit_trail('public.trial_lessons'::regclass);
 
 ALTER TABLE public.trial_lessons ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.trial_lessons FORCE ROW LEVEL SECURITY;
@@ -141,13 +133,13 @@ BEGIN
     RAISE EXCEPTION 'Not allowed' USING ERRCODE = '42501';
   END IF;
 
-  IF v_trial.status NOT IN ('scheduled', 'completed') THEN
+  IF v_trial.status NOT IN ('scheduled', 'given') THEN
     RAISE EXCEPTION 'Trial cannot be decided in current status' USING ERRCODE = '22023';
   END IF;
 
   v_new_status := CASE
-    WHEN p_decision = 'confirm' THEN 'student_confirmed'::public.trial_lesson_status
-    ELSE 'student_declined'::public.trial_lesson_status
+    WHEN p_decision = 'confirm' THEN 'agreement_requested'::public.trial_lesson_status
+    ELSE 'agreement_declined'::public.trial_lesson_status
   END;
 
   UPDATE public.trial_lessons
@@ -166,7 +158,7 @@ GRANT EXECUTE ON FUNCTION public.submit_trial_decision(uuid, text) TO authentica
 
 COMMENT ON TABLE public.trial_lessons IS 'Trial lessons (proeflessen) — optional step between signup and lesson agreement.';
 
-CREATE OR REPLACE FUNCTION public.mark_trial_lesson_completed(_trial_id uuid)
+CREATE OR REPLACE FUNCTION public.mark_trial_lesson_given(_trial_id uuid)
 RETURNS void
 LANGUAGE plpgsql
 SECURITY DEFINER
@@ -199,7 +191,7 @@ BEGIN
   END IF;
 
   UPDATE public.trial_lessons
-     SET status = 'completed',
+     SET status = 'given',
          admin_processed_at = now(),
          admin_processed_by = v_caller,
          updated_by = v_caller,
@@ -208,9 +200,9 @@ BEGIN
 END;
 $$;
 
-REVOKE ALL ON FUNCTION public.mark_trial_lesson_completed(uuid) FROM PUBLIC;
-REVOKE ALL ON FUNCTION public.mark_trial_lesson_completed(uuid) FROM anon;
-GRANT EXECUTE ON FUNCTION public.mark_trial_lesson_completed(uuid) TO authenticated;
+REVOKE ALL ON FUNCTION public.mark_trial_lesson_given(uuid) FROM PUBLIC;
+REVOKE ALL ON FUNCTION public.mark_trial_lesson_given(uuid) FROM anon;
+GRANT EXECUTE ON FUNCTION public.mark_trial_lesson_given(uuid) TO authenticated;
 
 GRANT SELECT, INSERT, UPDATE, DELETE ON public.trial_lessons TO authenticated;
 REVOKE ALL ON TABLE public.trial_lessons FROM anon;

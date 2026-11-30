@@ -1,8 +1,5 @@
 import { describe, expect, it } from 'bun:test';
-import {
-	hasSignupRequestParentInfo,
-	resolveSignupRequestStatusVariant,
-} from '../../../src/lib/students/signupRequestDialogHelpers';
+import { hasSignupRequestParentInfo } from '../../../src/lib/students/signupRequestDialogHelpers';
 
 const baseRequest = {
 	id: 'req-1',
@@ -21,20 +18,6 @@ const baseRequest = {
 	lesson_type_name: 'Piano',
 	lesson_group_name: null,
 };
-
-describe('resolveSignupRequestStatusVariant', () => {
-	it('returns default for pending requests', () => {
-		expect(resolveSignupRequestStatusVariant('pending')).toBe('default');
-	});
-
-	it('returns secondary for approved requests', () => {
-		expect(resolveSignupRequestStatusVariant('approved')).toBe('secondary');
-	});
-
-	it('returns outline for rejected requests', () => {
-		expect(resolveSignupRequestStatusVariant('rejected')).toBe('outline');
-	});
-});
 
 describe('hasSignupRequestParentInfo', () => {
 	it('returns false when parent fields are empty', () => {

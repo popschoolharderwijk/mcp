@@ -146,5 +146,8 @@ export function useUserSelectData({
 		};
 	}, [open, filter, searchQuery]);
 
-	return { users, filteredUsers, loading, searchQuery, setSearchQuery, fetchedUsers };
+	// Keep prior results visible while refetching — avoids open flicker (spinner → list).
+	const blockingLoading = loading && fetchedUsers.length === 0;
+
+	return { users, filteredUsers, loading: blockingLoading, searchQuery, setSearchQuery, fetchedUsers };
 }

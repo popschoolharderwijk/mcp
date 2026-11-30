@@ -2,34 +2,34 @@ import { supabase } from '@/integrations/supabase/client';
 import { PROFILE_ADDRESS_SELECT } from '@/lib/profile/profileAddressHelpers';
 import type { Teacher } from '@/types/teachers';
 
-export async function fetchTeacherProfile(userId: string): Promise<Teacher | null> {
-	const { data: teacherData, error: teacherError } = await supabase
+type TeacherRow = Pick<Teacher, 'user_id' | 'bio' | 'coc_issued_on' | 'is_active' | 'created_at' | 'updated_at'>;
+
+async function loadTeacherRow(userId: string): Promise<TeacherRow | null> {
+	const { data, error } = await supabase
 		.from('teachers')
 		.select('user_id, bio, coc_issued_on, is_active, created_at, updated_at')
 		.eq('user_id', userId)
-		.single();
+		.maybeSingle();
+	if (error) console.error('Error loading teacher:', error);
+	return data ?? null;
+}
 
-	if (teacherError) {
-		console.error('Error loading teacher:', teacherError);
-		return null;
-	}
-
-	const profileQuery = await supabase
+async function loadTeacherProfileRow(userId: string): Promise<Teacher | null> {
+	const { data, error } = await supabase
 		.from('profiles')
 		.select(
 			`user_id, first_name, last_name, email, avatar_url, phone_number, date_of_birth, ${PROFILE_ADDRESS_SELECT}`,
 		)
-		.eq('user_id', teacherData.user_id)
-		.single();
+		.eq('user_id', userId)
+		.maybeSingle();
+	if (error) console.error('Error loading profile:', error);
+	return (data as Teacher | null) ?? null;
+}
 
-	const profileData = profileQuery.data as unknown as Teacher | null;
-	if (profileQuery.error || !profileData) {
-		console.error('Error loading profile:', profileQuery.error);
-		return null;
-	}
-
-	return {
-		...teacherData,
-		...profileData,
-	};
+export async function fetchTeacherProfile(userId: string): Promise<Teacher | null> {
+	const teacherRow = await loadTeacherRow(userId);
+	if (!teacherRow) return null;
+	const profileRow = await loadTeacherProfileRow(teacherRow.user_id);
+	if (!profileRow) return null;
+	return { ...teacherRow, ...profileRow };
 }

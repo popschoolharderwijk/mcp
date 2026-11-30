@@ -5,6 +5,7 @@ import type { CalendarEvent } from '@/components/agenda/types';
 import { supabase } from '@/integrations/supabase/client';
 import { PostgresErrorCodes } from '@/integrations/supabase/errorcodes';
 import { getAgendaLessonContext, lookupAgendaEvent } from '@/lib/agenda/agendaEventLookup';
+import { syncTrialLessonScheduleFromSlot } from '@/lib/agenda/syncTrialLessonScheduleHelpers';
 import { addDaysToDateStr, formatDateToDb } from '@/lib/date/date-format';
 import { normalizeTime, normalizeTimeFromDate } from '@/lib/time/time-format';
 import type { AgendaEventDeviationRow, AgendaEventRow } from '@/types/agenda-events';
@@ -132,6 +133,36 @@ async function moveNonRecurring(agendaEvent: AgendaEventRow, slot: MoveSlot): Pr
 
 	if (error) return { ok: false, message: 'Afspraak verplaatsen mislukt' };
 	return { ok: true, message: 'Afspraak verplaatst' };
+}
+
+async function syncTrialLessonAfterMove(
+	agendaEvent: AgendaEventRow,
+	slot: MoveSlot,
+	restoring: boolean,
+): Promise<MoveAgendaEventResult | null> {
+	const syncError = await syncTrialLessonScheduleFromSlot({
+		sourceType: agendaEvent.source_type,
+		sourceId: agendaEvent.source_id,
+		scheduledDate: restoring ? agendaEvent.start_date : slot.actualDateStr,
+		scheduledStartTime: restoring ? agendaEvent.start_time : slot.actualStartTime,
+		endTime: restoring ? (agendaEvent.end_time ?? agendaEvent.start_time) : slot.actualEndTime,
+	});
+	if (syncError) return { ok: false, message: syncError };
+	return null;
+}
+
+/** Trial lessons stay non-recurring on agenda_events but use a deviation so staff can revert. */
+async function moveTrialLessonEvent(ctx: RecurringMoveContext): Promise<MoveAgendaEventResult> {
+	const original = resolveOriginalSlot(
+		ctx.event,
+		getAgendaLessonContext(ctx.agendaEvent, ctx.agreementsMap).baseStartTime,
+		ctx.slot.actualDateStr,
+	);
+	const restoring = isRestoringToOriginal(original, ctx.slot.actualDateStr, ctx.slot.actualStartTime);
+	const result = await moveRecurringEvent({ ...ctx, scope: 'single' });
+	if (!result.ok) return result;
+	const syncError = await syncTrialLessonAfterMove(ctx.agendaEvent, ctx.slot, restoring);
+	return syncError ?? result;
 }
 
 async function moveEntireSeries(
@@ -310,6 +341,16 @@ export async function moveAgendaEvent(params: MoveAgendaEventParams): Promise<Mo
 
 	const slot = buildMoveSlot(start, end);
 	if (!lookup.event.recurring) {
+		if (lookup.event.source_type === 'trial_lesson') {
+			return moveTrialLessonEvent({
+				event,
+				agendaEvent: lookup.event,
+				slot,
+				scope: 'single',
+				deviations,
+				agreementsMap,
+			});
+		}
 		return moveNonRecurring(lookup.event, slot);
 	}
 

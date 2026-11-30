@@ -35,7 +35,6 @@ export function TeacherProfileCocFields({
 						Afgiftedatum <span className="text-destructive">*</span>
 					</Label>
 					<DatePicker
-						variant="input"
 						id="coc-issued-on"
 						value={form.cocIssuedOn || null}
 						onChange={(value) => onChange({ cocIssuedOn: value ?? '' })}

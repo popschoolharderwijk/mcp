@@ -5,6 +5,7 @@ import {
 	type SignupRequestStatus,
 } from '@/lib/signup-requests/signupRequestStatuses';
 import type { SignupRequestRowBase } from '@/lib/signup-requests/signupRequestsPageHelpers';
+import type { ScheduleTrialLessonSignupRequestPrefill } from '@/lib/trial-lessons/scheduleTrialLessonHelpers';
 
 export type SignupRequestsPageGate = 'loading' | 'denied' | 'ready';
 
@@ -42,25 +43,20 @@ export function buildSignupRequestStatusQuickFilter(
 	};
 }
 
-export interface ScheduleTrialSignupRequestPayload {
-	id: string;
-	first_name: string;
-	last_name: string;
-	email: string;
-	lesson_type_id: string;
-	lesson_type_option_id: string | null;
-}
-
 export function buildScheduleTrialSignupRequestPayload(
 	trialFor: SignupRequestRowBase | null,
-): ScheduleTrialSignupRequestPayload | null {
+): ScheduleTrialLessonSignupRequestPrefill | null {
 	if (!trialFor) return null;
 	return {
 		id: trialFor.id,
-		first_name: trialFor.first_name,
-		last_name: trialFor.last_name,
-		email: trialFor.email,
+		first_name: trialFor.applicant?.first_name ?? trialFor.first_name,
+		last_name: trialFor.applicant?.last_name ?? trialFor.last_name,
+		email: trialFor.applicant?.email ?? trialFor.email,
+		student_user_id: trialFor.applicant?.user_id ?? null,
+		avatar_url: trialFor.applicant?.avatar_url ?? null,
 		lesson_type_id: trialFor.lesson_type_id,
 		lesson_type_option_id: trialFor.lesson_type_option_id,
+		lesson_type_name: trialFor.lesson_type_name,
+		notes: trialFor.notes,
 	};
 }

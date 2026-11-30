@@ -68,12 +68,14 @@ describe('resolveLessonGroupTeacherProfile', () => {
 	it('maps teacher fields to profile shape', () => {
 		expect(
 			resolveLessonGroupTeacherProfile({
+				userId: 'tea-1',
 				firstName: 'Jan',
 				lastName: 'Jansen',
 				email: 'jan@example.com',
 				avatarUrl: 'avatar.png',
 			}),
 		).toEqual({
+			user_id: 'tea-1',
 			first_name: 'Jan',
 			last_name: 'Jansen',
 			email: 'jan@example.com',

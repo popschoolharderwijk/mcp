@@ -120,11 +120,30 @@ describe('getFreeSlotsAcrossTeachers', () => {
 		expect(result).toHaveLength(4);
 		expect(result[0]?.teacher_user_id).toBe('teacher-a');
 		expect(result[0]?.start_time).toBe('09:00');
+		expect(result[0]?.room_name).toBeNull();
 		expect(result[1]?.teacher_user_id).toBe('teacher-b');
 		expect(result[1]?.start_time).toBe('09:00');
 		expect(result[2]?.teacher_user_id).toBe('teacher-a');
 		expect(result[2]?.start_time).toBe('10:00');
 		expect(result[3]?.teacher_user_id).toBe('teacher-b');
+	});
+
+	it('copies the availability room name onto each free slot', () => {
+		const periodStart = new Date('2026-09-07T12:00:00');
+		const periodEnd = new Date('2026-09-07T12:00:00');
+		const availabilityByTeacher = new Map<string, AvailabilitySlot[]>([
+			['t1', [{ day_of_week: 1, start_time: '09:00', end_time: '10:00', room_name: 'Studio' }]],
+		]);
+		const result = getFreeSlotsAcrossTeachers(
+			periodStart,
+			periodEnd,
+			availabilityByTeacher,
+			new Map(),
+			new Map(),
+			60,
+		);
+		expect(result).toHaveLength(1);
+		expect(result[0]?.room_name).toBe('Studio');
 	});
 
 	it('excludes slots that overlap an agreement occurrence', () => {
@@ -185,6 +204,40 @@ describe('getFreeSlotsAcrossTeachers', () => {
 		);
 		expect(result).toHaveLength(1);
 		expect(result[0]?.start_time).toBe('09:00');
+	});
+
+	it('excludes slots that overlap a manual agenda appointment', () => {
+		const periodStart = new Date('2026-09-07T12:00:00');
+		const periodEnd = new Date('2026-09-07T12:00:00');
+		const availabilityByTeacher = new Map([['t1', mondayAvail]]);
+		const agendaEventsByTeacher = new Map([
+			[
+				't1',
+				[
+					{
+						start_date: '2026-09-07',
+						end_date: '2026-09-07',
+						start_time: '09:00',
+						end_time: '10:00',
+						is_all_day: false,
+						recurring: false,
+						recurring_frequency: null,
+						recurring_end_date: null,
+					},
+				],
+			],
+		]);
+		const result = getFreeSlotsAcrossTeachers(
+			periodStart,
+			periodEnd,
+			availabilityByTeacher,
+			new Map(),
+			new Map(),
+			60,
+			agendaEventsByTeacher,
+		);
+		expect(result).toHaveLength(1);
+		expect(result[0]?.start_time).toBe('10:00');
 	});
 
 	it('skips teachers with no availability on that weekday', () => {

@@ -1,16 +1,13 @@
 import type { NavigateFunction } from 'react-router-dom';
 import { LessonAgreementItem } from '@/components/students/LessonAgreementItem';
 import type { SignupRequestDetail } from '@/components/students/SignupRequestDialog';
+import { ActiveStatusIndicator } from '@/components/ui/active-status-indicator';
 import { Badge } from '@/components/ui/badge';
 import type { DataTableColumn } from '@/components/ui/data-table';
-import { UserDisplay } from '@/components/ui/user-display';
+import { UserDisplayStatic } from '@/components/ui/user-display';
 import { collectMyStudentLessonTypes } from '@/lib/students/myStudentsPageHelpers';
-import { buildStudentDetailPath } from '@/lib/students/studentInfoTabsHelpers';
-import {
-	formatAgreementListCount,
-	formatSignupRequestCount,
-	getStudentActiveStatusLabel,
-} from '@/lib/students/studentsPageHelpers';
+import { buildStudentDetailPath } from '@/lib/students/studentDetailTabsHelpers';
+import { formatAgreementListCount, formatSignupRequestCount } from '@/lib/students/studentsPageHelpers';
 import type { StudentWithAgreements } from '@/types/students';
 
 const STUDENT_SORT_COLUMNS: Record<string, string> = {
@@ -26,7 +23,7 @@ export function mapStudentSortColumn(sortColumn: string | null): string {
 }
 
 function renderStudentIdentity(student: StudentWithAgreements) {
-	return <UserDisplay profile={student} showEmail />;
+	return <UserDisplayStatic profile={student} showEmail />;
 }
 
 function renderStudentPhone(student: StudentWithAgreements) {
@@ -87,11 +84,7 @@ export function buildStudentColumns(
 			key: 'status',
 			label: 'Status',
 			sortable: true,
-			render: (s) => (
-				<Badge variant={s.active_agreements_count > 0 ? 'default' : 'secondary'}>
-					{getStudentActiveStatusLabel(s.active_agreements_count)}
-				</Badge>
-			),
+			render: (s) => <ActiveStatusIndicator active={s.active_agreements_count > 0} />,
 			className: 'w-24',
 		},
 		{

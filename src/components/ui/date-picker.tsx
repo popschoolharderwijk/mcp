@@ -17,36 +17,32 @@ import {
 } from '@/lib/date/datePickerHelpers';
 import { cn } from '@/lib/utils';
 
-type DatePickerVariant = 'button' | 'input';
-
 interface DatePickerProps {
 	/** Value in YYYY-MM-dd format */
 	value: string | null;
 	onChange: (value: string | null) => void;
-	/** `button` = outline trigger (default). `input` = typeable dd-mm-jjjj + calendar. */
-	variant?: DatePickerVariant;
 	/** Inclusive lower bound for selectable dates (input calendar + typed parse). */
 	minDate?: Date;
 	/** Inclusive upper bound for selectable dates (input calendar + typed parse). */
 	maxDate?: Date;
-	/** Called whenever the typed draft matches (or not) the committed value (input variant). */
+	/** Called whenever the typed draft matches (or not) the committed value. */
 	onDraftSyncedChange?: (synced: boolean) => void;
 	placeholder?: string;
 	disabled?: boolean;
 	id?: string;
 	className?: string;
-	/** Calendar button aria-label (input variant). */
+	/** Calendar button aria-label. */
 	calendarAriaLabel?: string;
 	autoComplete?: string;
-	/** Ref for the trigger (button variant, e.g. autofocus). */
-	triggerRef?: React.RefObject<HTMLButtonElement | null>;
-	/** Month/year dropdowns on the calendar (button variant). */
+	/** Ref for the text input (e.g. autofocus). */
+	triggerRef?: React.RefObject<HTMLInputElement | null>;
+	/** Month/year dropdowns on the calendar (custom-trigger path). */
 	captionLayout?: 'label' | 'dropdown';
-	/** First month in the year dropdown range (button variant + captionLayout dropdown). */
+	/** First month in the year dropdown range (custom-trigger path + captionLayout dropdown). */
 	startMonth?: Date;
-	/** Last month in the year dropdown range (button variant + captionLayout dropdown). */
+	/** Last month in the year dropdown range (custom-trigger path + captionLayout dropdown). */
 	endMonth?: Date;
-	/** Custom popover trigger (button variant). Replaces the default outline button. */
+	/** Custom popover trigger (agenda toolbar). Replaces the typeable input. */
 	trigger?: React.ReactElement;
 }
 
@@ -57,7 +53,6 @@ function ButtonDatePicker({
 	disabled = false,
 	id,
 	className,
-	triggerRef,
 	captionLayout = 'label',
 	startMonth,
 	endMonth,
@@ -81,7 +76,6 @@ function ButtonDatePicker({
 
 	const defaultTrigger = (
 		<Button
-			ref={triggerRef as React.Ref<HTMLButtonElement> | undefined}
 			id={id}
 			variant="outline"
 			disabled={disabled}
@@ -127,6 +121,7 @@ function InputDatePicker({
 	maxDate,
 	calendarAriaLabel = 'Kies datum',
 	autoComplete,
+	triggerRef,
 }: DatePickerProps) {
 	const today = useMemo(() => startOfDay(now()), []);
 	const range = useMemo(() => ({ minDate, maxDate }), [minDate, maxDate]);
@@ -199,6 +194,7 @@ function InputDatePicker({
 	return (
 		<div className={cn('relative', className)}>
 			<Input
+				ref={triggerRef as React.Ref<HTMLInputElement> | undefined}
 				id={id}
 				value={text}
 				disabled={disabled}
@@ -247,12 +243,13 @@ function buildInputCalendarDisabled(minDate?: Date, maxDate?: Date) {
 }
 
 /**
- * Date picker: button trigger (default) or typeable dd-mm-jjjj input + calendar.
+ * Date picker: typeable dd-mm-jjjj input + calendar.
+ * Pass `trigger` for a custom popover trigger (agenda toolbar).
  * Value is always YYYY-MM-dd; display uses Dutch dd-MM-yyyy (date-fns tokens).
  */
 export function DatePicker(props: DatePickerProps) {
-	if (props.variant === 'input') {
-		return <InputDatePicker {...props} />;
+	if (props.trigger) {
+		return <ButtonDatePicker {...props} />;
 	}
-	return <ButtonDatePicker {...props} />;
+	return <InputDatePicker {...props} />;
 }

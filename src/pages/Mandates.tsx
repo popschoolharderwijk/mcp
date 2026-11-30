@@ -3,8 +3,8 @@ import { Link, Navigate, useNavigate, useParams } from 'react-router-dom';
 import { toast } from 'sonner';
 import { StripeButton } from '@/components/stripe/StripeButton';
 import { isValidEmail } from '@/components/students/studentFormTypes';
+import { ActiveStatusIndicator } from '@/components/ui/active-status-indicator';
 import { Autocomplete } from '@/components/ui/autocomplete';
-import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { DataTable, type DataTableColumn } from '@/components/ui/data-table';
 import {
@@ -19,8 +19,9 @@ import { Label } from '@/components/ui/label';
 import { PageHeader } from '@/components/ui/page-header';
 import { PageSkeleton } from '@/components/ui/page-skeleton';
 import { PageTabs, PageTabsContent } from '@/components/ui/page-tabs';
+import { StatusIndicator } from '@/components/ui/status-indicator';
 import { SubmitButton } from '@/components/ui/submit-button';
-import { UserDisplay } from '@/components/ui/user-display';
+import { UserDisplay, UserDisplayStatic } from '@/components/ui/user-display';
 import { NAV_DESCRIPTIONS, NAV_LABELS } from '@/config/nav-items';
 import { useAuth } from '@/hooks/useAuth';
 import { type PaymentInviteBusyKind, useResendPaymentInvite } from '@/hooks/useResendPaymentInvite';
@@ -28,7 +29,6 @@ import { supabase } from '@/integrations/supabase/client';
 import { getInvokeErrorMessage } from '@/lib/auth/invokeError';
 import { formatDbDateToUi } from '@/lib/date/date-format';
 import { getDisplayName } from '@/lib/display-name';
-import { buildStudentDetailPath } from '@/lib/students/studentInfoTabsHelpers';
 import {
 	type AwaitingMandateRow,
 	awaitingSentLabel,
@@ -60,29 +60,7 @@ import {
 	resolveMandatesTabRedirect,
 	resolveMandatesTabRoute,
 } from '@/lib/subscriptions/mandatesTabsHelpers';
-import { resolveSubscriptionStatusBadge } from '@/lib/subscriptions/subscriptionCardHelpers';
-
-function ClickableStudentDisplay({
-	student,
-	className,
-}: {
-	student: AwaitingMandateRow['student'];
-	className?: string;
-}) {
-	const navigate = useNavigate();
-	return (
-		<button
-			type="button"
-			onClick={(e) => {
-				e.stopPropagation();
-				navigate(buildStudentDetailPath(student.user_id));
-			}}
-			className={className ?? 'block w-full min-w-0 text-left'}
-		>
-			<UserDisplay profile={student} showEmail />
-		</button>
-	);
-}
+import { resolveSubscriptionStatusIndicator } from '@/lib/subscriptions/subscriptionCardHelpers';
 
 type MandateTablePerson = {
 	student: AwaitingMandateRow['student'];
@@ -98,7 +76,7 @@ function buildSharedMandateColumns<T extends MandateTablePerson>(): DataTableCol
 			sortable: true,
 			sortValue: (r) => getDisplayName(r.student),
 			className: 'w-64 max-w-64 min-w-0',
-			render: (r) => <UserDisplay profile={r.student} showEmail />,
+			render: (r) => <UserDisplayStatic profile={r.student} showEmail />,
 		},
 		{ key: 'lesson_type_name', label: 'Lesvorm', sortable: true, sortValue: (r) => r.lesson_type_name },
 		{
@@ -133,14 +111,10 @@ function buildPendingColumns(): DataTableColumn<AwaitingMandateRow>[] {
 	];
 }
 
-function AgreementActiveBadge({ active }: { active: boolean }) {
-	return <Badge variant={active ? 'default' : 'outline'}>{active ? 'Actief' : 'Inactief'}</Badge>;
-}
-
-function SubscriptionStatusBadge({ status }: { status: string | null }) {
-	const badge = resolveSubscriptionStatusBadge(status);
-	if (!badge) return <span className="text-muted-foreground">Onbekend</span>;
-	return <Badge variant={badge.variant}>{badge.label}</Badge>;
+function SubscriptionStatusIndicator({ status }: { status: string | null }) {
+	const indicator = resolveSubscriptionStatusIndicator(status);
+	if (!indicator) return <span className="text-muted-foreground">Onbekend</span>;
+	return <StatusIndicator tone={indicator.tone} label={indicator.label} />;
 }
 
 function buildLifecycleColumns(): DataTableColumn<MandateStatusRow>[] {
@@ -151,14 +125,14 @@ function buildLifecycleColumns(): DataTableColumn<MandateStatusRow>[] {
 			label: 'Overeenkomst',
 			sortable: true,
 			sortValue: (r) => Number(r.agreement_active),
-			render: (r) => <AgreementActiveBadge active={r.agreement_active} />,
+			render: (r) => <ActiveStatusIndicator active={r.agreement_active} />,
 		},
 		{
 			key: 'subscription_status',
 			label: 'Abonnement',
 			sortable: true,
 			sortValue: (r) => r.subscription_status ?? '',
-			render: (r) => <SubscriptionStatusBadge status={r.subscription_status} />,
+			render: (r) => <SubscriptionStatusIndicator status={r.subscription_status} />,
 		},
 	];
 }
@@ -206,12 +180,12 @@ function MandateDialogModeRows(props: {
 		);
 	}
 	if (props.mode === 'reoffer') {
-		return <DetailRow label="Status" value={<Badge variant="destructive">Geannuleerd</Badge>} />;
+		return <DetailRow label="Status" value={<StatusIndicator tone="destructive" label="Geannuleerd" />} />;
 	}
 	return (
 		<>
-			<DetailRow label="Abonnement" value={<SubscriptionStatusBadge status={props.subscriptionStatus} />} />
-			<DetailRow label="Overeenkomst" value={<AgreementActiveBadge active={Boolean(props.agreementActive)} />} />
+			<DetailRow label="Abonnement" value={<SubscriptionStatusIndicator status={props.subscriptionStatus} />} />
+			<DetailRow label="Overeenkomst" value={<ActiveStatusIndicator active={Boolean(props.agreementActive)} />} />
 		</>
 	);
 }
@@ -224,7 +198,7 @@ function WaitingMandateDialogDetails(props: {
 }) {
 	return (
 		<div className="space-y-3 py-2">
-			<DetailRow label="Leerling" value={<ClickableStudentDisplay student={props.row.student} />} />
+			<DetailRow label="Leerling" value={<UserDisplay kind="student" profile={props.row.student} showEmail />} />
 			<DetailRow label="Lesvorm" value={props.row.lesson_type_name} />
 			<DetailRow label="Startdatum" value={formatDbDateToUi(props.row.start_date)} />
 			<MandateDialogModeRows

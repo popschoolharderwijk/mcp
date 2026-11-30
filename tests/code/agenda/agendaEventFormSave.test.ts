@@ -333,4 +333,116 @@ describe('saveAgendaEventForm', () => {
 			payload: { event_id: 'event-1', user_id: 'participant-3' },
 		});
 	});
+
+	it('saves a rescheduled trial lesson as a deviation and syncs trial_lessons', async () => {
+		tableResults['agenda_participants:select'] = {
+			data: [{ user_id: 'participant-1' }],
+			error: null,
+		};
+		await saveAgendaEventForm(
+			baseInput({
+				event: mockExistingEvent({
+					recurring: false,
+					recurring_frequency: null,
+					recurring_end_date: null,
+					source_type: 'trial_lesson',
+					source_id: 'trial-1',
+					title: 'Proefles',
+				}),
+				scope: 'all',
+				startDate: '2025-02-20',
+				startTime: '16:00',
+				endDate: '2025-02-20',
+				endTime: '16:30',
+				title: 'Proefles',
+				description: '',
+				color: '',
+			}),
+		);
+
+		expect(recordedCalls[0]).toEqual({
+			kind: 'update',
+			table: 'agenda_events',
+			payload: {
+				title: 'Proefles',
+				description: null,
+				color: null,
+				is_all_day: false,
+				start_date: '2025-02-17',
+				start_time: '14:00:00',
+				end_date: '2025-02-17',
+				end_time: '14:30:00',
+				recurring: false,
+				recurring_frequency: null,
+				recurring_end_date: null,
+			},
+			filters: { id: 'event-1' },
+		});
+		expect(recordedCalls[1]).toEqual({
+			kind: 'upsert',
+			table: 'agenda_event_deviations',
+			payload: {
+				event_id: 'event-1',
+				original_date: '2025-02-17',
+				original_start_time: '14:00:00',
+				actual_date: '2025-02-20',
+				actual_start_time: '16:00:00',
+				spans_future_occurrences: false,
+				is_cancelled: false,
+			},
+		});
+		expect(recordedCalls[2]).toEqual({
+			kind: 'update',
+			table: 'trial_lessons',
+			payload: {
+				scheduled_date: '2025-02-20',
+				scheduled_start_time: '16:00:00',
+				duration_minutes: 30,
+			},
+			filters: { id: 'trial-1' },
+		});
+	});
+
+	it('clears the trial deviation when the form restores the original slot', async () => {
+		tableResults['agenda_participants:select'] = {
+			data: [{ user_id: 'participant-1' }],
+			error: null,
+		};
+		await saveAgendaEventForm(
+			baseInput({
+				event: mockExistingEvent({
+					recurring: false,
+					recurring_frequency: null,
+					recurring_end_date: null,
+					source_type: 'trial_lesson',
+					source_id: 'trial-1',
+					title: 'Proefles',
+				}),
+				scope: 'all',
+				startDate: '2025-02-17',
+				startTime: '14:00',
+				endDate: '2025-02-17',
+				endTime: '15:00',
+				title: 'Proefles',
+				description: '',
+				color: '',
+			}),
+		);
+
+		expect(recordedCalls[1]).toEqual({
+			kind: 'delete',
+			table: 'agenda_event_deviations',
+			filters: { event_id: 'event-1', original_date: '2025-02-17' },
+		});
+		expect(recordedCalls[2]).toEqual({
+			kind: 'update',
+			table: 'trial_lessons',
+			payload: {
+				scheduled_date: '2025-02-17',
+				scheduled_start_time: '14:00:00',
+				duration_minutes: 60,
+			},
+			filters: { id: 'trial-1' },
+		});
+	});
 });

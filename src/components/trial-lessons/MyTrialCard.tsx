@@ -1,16 +1,15 @@
 import { LuCheck, LuX } from 'react-icons/lu';
-import { Badge } from '@/components/ui/badge';
+import { TrialStatusIndicator } from '@/components/trial-lessons/TrialStatusIndicator';
 import { Button } from '@/components/ui/button';
 import { UserDisplay } from '@/components/ui/user-display';
 import { formatDbDateLong } from '@/lib/date/date-format';
 import type { EnrichedTrialLessonStudent } from '@/lib/trial-lessons/enrichTrialLessons';
 import {
 	formatTrialScheduledTime,
-	shouldShowTrialConfirmedMessage,
+	shouldShowTrialAgreementRequestedMessage,
 	shouldShowTrialDecisionButtons,
 	type TrialDecision,
 } from '@/lib/trial-lessons/myTrialHelpers';
-import { getTrialStatusLabel } from '@/lib/trial-lessons/statusLabels';
 
 interface MyTrialCardProps {
 	trial: EnrichedTrialLessonStudent;
@@ -24,9 +23,9 @@ export function MyTrialCard({ trial, busyId, onDecide }: MyTrialCardProps) {
 			<div className="flex items-start justify-between gap-3">
 				<div className="space-y-2 min-w-0">
 					<div className="text-lg font-semibold">{trial.lesson_type_name ?? 'Proefles'}</div>
-					<UserDisplay profile={trial.teacher} />
+					<UserDisplay kind="teacher" profile={trial.teacher} />
 				</div>
-				<Badge variant="secondary">{getTrialStatusLabel(trial.status, 'student')}</Badge>
+				<TrialStatusIndicator status={trial.status} audience="student" />
 			</div>
 			<div className="text-sm">
 				<div>
@@ -56,7 +55,7 @@ export function MyTrialCard({ trial, busyId, onDecide }: MyTrialCardProps) {
 				</div>
 			)}
 
-			{shouldShowTrialConfirmedMessage(trial.status) && (
+			{shouldShowTrialAgreementRequestedMessage(trial.status) && (
 				<p className="text-sm text-muted-foreground">
 					Bedankt! De school maakt nu een overeenkomst voor je en stuurt je de betaaluitnodiging.
 				</p>

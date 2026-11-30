@@ -35,6 +35,7 @@ const selectedSlot: FreeSlotForTeacher = {
 	start_time: '09:00:00',
 	end_time: '09:30:00',
 	teacher_user_id: 'teacher-1',
+	room_name: 'Studio',
 };
 
 describe('createScheduleTrialLessonSubmitHandler', () => {
@@ -77,6 +78,51 @@ describe('createScheduleTrialLessonSubmitHandler', () => {
 		await handler({ preventDefault: () => {} } as FormEvent);
 		expect(toastMessages).toEqual([{ type: 'error', message: 'Selecteer een tijdslot' }]);
 		expect(submitting).toBe(false);
+		expect(onSuccessCalls).toBe(0);
+	});
+
+	it('shows error when student is missing without signup request', async () => {
+		const handler = createScheduleTrialLessonSubmitHandler(
+			() => ({
+				lessonTypeId: 'lt-1',
+				duration: 30,
+				notes: '',
+				studentEmail: '',
+				studentFirstName: '',
+				studentLastName: '',
+				hasSignupRequest: false,
+				onSuccess: () => {
+					onSuccessCalls += 1;
+				},
+			}),
+			() => selectedSlot,
+			() => {},
+		);
+
+		await handler({ preventDefault: () => {} } as FormEvent);
+		expect(toastMessages).toEqual([{ type: 'error', message: 'Selecteer een leerling' }]);
+		expect(onSuccessCalls).toBe(0);
+	});
+
+	it('shows error when lesson type is missing without signup request', async () => {
+		const handler = createScheduleTrialLessonSubmitHandler(
+			() => ({
+				duration: 30,
+				notes: '',
+				studentEmail: 'anna@example.com',
+				studentFirstName: 'Anna',
+				studentLastName: 'Bakker',
+				hasSignupRequest: false,
+				onSuccess: () => {
+					onSuccessCalls += 1;
+				},
+			}),
+			() => selectedSlot,
+			() => {},
+		);
+
+		await handler({ preventDefault: () => {} } as FormEvent);
+		expect(toastMessages).toEqual([{ type: 'error', message: 'Selecteer een lessoort' }]);
 		expect(onSuccessCalls).toBe(0);
 	});
 
@@ -143,6 +189,38 @@ describe('createScheduleTrialLessonSubmitHandler', () => {
 
 		await handler({ preventDefault: () => {} } as FormEvent);
 		expect(toastMessages).toEqual([{ type: 'error', message: 'Slot bezet' }]);
+		expect(onSuccessCalls).toBe(0);
+	});
+
+	it('reloads slots when the selected time is no longer available', async () => {
+		invokeResult = {
+			data: { error: 'Dit tijdslot is niet meer beschikbaar', code: 'slot_unavailable' },
+			error: null,
+		};
+		let reloadCalls = 0;
+		const handler = createScheduleTrialLessonSubmitHandler(
+			() => ({
+				lessonTypeId: 'lt-1',
+				duration: 30,
+				notes: '',
+				studentEmail: 'anna@example.com',
+				studentFirstName: 'Anna',
+				studentLastName: 'Bakker',
+				hasSignupRequest: false,
+				onSuccess: () => {
+					onSuccessCalls += 1;
+				},
+				onSlotUnavailable: () => {
+					reloadCalls += 1;
+				},
+			}),
+			() => selectedSlot,
+			() => {},
+		);
+
+		await handler({ preventDefault: () => {} } as FormEvent);
+		expect(toastMessages).toEqual([{ type: 'error', message: 'Dit tijdslot is niet meer beschikbaar' }]);
+		expect(reloadCalls).toBe(1);
 		expect(onSuccessCalls).toBe(0);
 	});
 

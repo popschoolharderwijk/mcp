@@ -4,7 +4,6 @@ import { AgendaRecurrenceDialogs } from '@/components/agenda/AgendaRecurrenceDia
 import type { AgendaViewDerivedState } from '@/components/agenda/agendaViewDerivedState';
 import type { RecurrenceScope } from '@/components/agenda/RecurrenceChoiceDialog';
 import type { CalendarEvent } from '@/components/agenda/types';
-import { StudentInfoModal } from '@/components/students/StudentInfoModal';
 import type { useAgendaUI } from '@/hooks/useAgendaUI';
 import type { CancellationType } from '@/types/agenda-events';
 
@@ -13,6 +12,7 @@ type AgendaUI = ReturnType<typeof useAgendaUI>;
 interface AgendaViewDialogsProps {
 	ui: AgendaUI;
 	derived: AgendaViewDerivedState;
+	agendaUserId: string | undefined;
 	canEdit: boolean;
 	canManageAgenda: boolean;
 	user: User | null;
@@ -30,7 +30,17 @@ interface AgendaViewDialogsProps {
 }
 
 export function AgendaViewDialogs(props: AgendaViewDialogsProps) {
-	const { ui, derived, canEdit, canManageAgenda, user, reloadAgenda, handleEventDrop, handleCancelLesson } = props;
+	const {
+		ui,
+		derived,
+		agendaUserId,
+		canEdit,
+		canManageAgenda,
+		user,
+		reloadAgenda,
+		handleEventDrop,
+		handleCancelLesson,
+	} = props;
 
 	return (
 		<>
@@ -40,15 +50,10 @@ export function AgendaViewDialogs(props: AgendaViewDialogsProps) {
 				handleCancelLesson={handleCancelLesson}
 			/>
 
-			<StudentInfoModal
-				open={ui.studentInfoModal.open}
-				onOpenChange={(open) => ui.setStudentInfoModal({ ...ui.studentInfoModal, open })}
-				student={ui.studentInfoModal.student}
-			/>
-
 			<AgendaEventFormDialogContainer
 				ui={ui}
 				derived={derived}
+				agendaUserId={agendaUserId}
 				canEdit={canEdit}
 				canManageAgenda={canManageAgenda}
 				user={user}

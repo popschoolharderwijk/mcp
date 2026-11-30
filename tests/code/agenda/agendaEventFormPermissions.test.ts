@@ -99,12 +99,12 @@ describe('getAgendaEventFormPermissions', () => {
 				isCancelled: true,
 			},
 			onDelete: noop,
-			onMarkTrialCompleted: noop,
+			onMarkTrialGiven: noop,
 		});
 		expect(result.isCancelledEvent).toBe(true);
 		expect(result.isTrialEvent).toBe(true);
 		expect(result.canDelete).toBe(false);
-		expect(result.canMarkTrialCompleted).toBe(false);
+		expect(result.canMarkTrialGiven).toBe(false);
 	});
 
 	it('allows trial completion for active trial lessons', () => {
@@ -112,9 +112,9 @@ describe('getAgendaEventFormPermissions', () => {
 			event: mockEvent({ source_type: 'trial_lesson' }),
 			selectedSourceType: 'trial_lesson',
 			effectiveSourceType: 'trial_lesson',
-			onMarkTrialCompleted: noop,
+			onMarkTrialGiven: noop,
 		});
-		expect(result.canMarkTrialCompleted).toBe(true);
+		expect(result.canMarkTrialGiven).toBe(true);
 	});
 
 	it('allows revert when deviation info and handler are present', () => {
@@ -142,6 +142,6 @@ describe('getAgendaEventFormPermissions', () => {
 		expect(result.canDelete).toBe(false);
 		expect(result.canRevert).toBe(false);
 		expect(result.canCancelLesson).toBe(false);
-		expect(result.canMarkTrialCompleted).toBe(false);
+		expect(result.canMarkTrialGiven).toBe(false);
 	});
 });

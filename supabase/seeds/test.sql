@@ -1531,16 +1531,19 @@ BEGIN
 END $$;
 
 -- -----------------------------------------------------------------------------
--- SIGNUP REQUESTS
+-- SIGNUP REQUESTS (~10 rows)
 -- -----------------------------------------------------------------------------
--- One pending row uses student-001@test.nl so that student's Aanmeldingen tab
--- has a row. The other emails match no profile: user-001 must see zero rows,
--- and student-009 / teacher-alice tests require every visible row to be their email.
+-- Every signup_request_status appears at least once; remaining rows are pending
+-- ("In afwachting"). Different students + staggered created_at for the overview.
+-- trial_scheduled (0002) stays on student-001 — trial 75000000-0001 links here.
+-- approved (0003) uses student-008. rejected (0004) uses a non-profile email
+-- (reject before user create). RLS email-match tests seed their own rows.
 -- -----------------------------------------------------------------------------
 INSERT INTO public.lesson_signup_requests (
   id, lesson_type_id, first_name, last_name, email, phone_number,
   date_of_birth, parent_name, parent_email, parent_phone_number,
-  notes, status, processed_by, processed_at, created_by
+  notes, status, confirmation_token_hash, confirmation_expires_at,
+  processed_by, processed_at, created_at, created_by
 )
 SELECT
   v.id,
@@ -1555,10 +1558,14 @@ SELECT
   v.parent_phone_number,
   v.notes,
   v.status::public.signup_request_status,
+  v.confirmation_token_hash,
+  v.confirmation_expires_at,
   v.processed_by,
   v.processed_at,
+  v.created_at,
   '10000000-0001-0000-0000-000000000000'
 FROM (VALUES
+  -- pending (In afwachting)
   (
     '74000000-0001-0000-0000-000000000000'::uuid,
     'Gitaarles',
@@ -1566,47 +1573,59 @@ FROM (VALUES
     'van der Berg',
     'student-001@test.nl',
     '0656789012',
-    '2009-01-15'::date,
+    '2016-03-12'::date,
     'Karin van der Berg',
     'karin.vandenberg@example.nl',
     '0612340001',
     'Wil graag op maandag.',
     'pending',
+    NULL::text,
+    NULL::timestamptz,
     NULL::uuid,
-    NULL::timestamptz
+    NULL::timestamptz,
+    now() - interval '2 hours'
   ),
+  -- trial_scheduled (linked to trial 75000000-0001)
   (
     '74000000-0002-0000-0000-000000000000'::uuid,
     'Bandcoaching',
-    'Noa',
-    'Jansen',
-    'noa.jansen@example.nl',
-    '0687650002',
-    '2011-04-12'::date,
-    'Ingrid Jansen',
-    'ingrid.jansen@example.nl',
-    '0687650003',
-    NULL,
+    'Lucas',
+    'van der Berg',
+    'student-001@test.nl',
+    '0656789012',
+    '2016-03-12'::date,
+    'Karin van der Berg',
+    'karin.vandenberg@example.nl',
+    '0612340001',
+    'Proefles Bandcoaching.',
     'trial_scheduled',
+    NULL::text,
+    NULL::timestamptz,
     NULL::uuid,
-    NULL::timestamptz
+    NULL::timestamptz,
+    now() - interval '5 days'
   ),
+  -- approved
   (
     '74000000-0003-0000-0000-000000000000'::uuid,
     'Zangles',
     'Milan',
-    'Bakker',
-    'milan.bakker@example.nl',
-    '0687650004',
-    '2004-09-01'::date,
+    'Mulder',
+    'student-008@test.nl',
+    '0656789017',
+    '1998-09-03'::date,
     NULL,
     NULL,
     NULL,
     'Akkoord, overeenkomst volgt.',
     'approved',
+    NULL::text,
+    NULL::timestamptz,
     '10000000-0001-0000-0000-000000000000'::uuid,
-    now() - interval '3 days'
+    now() - interval '3 days',
+    now() - interval '8 days'
   ),
+  -- rejected (no profile for this email)
   (
     '74000000-0004-0000-0000-000000000000'::uuid,
     'Drumles',
@@ -1620,21 +1639,141 @@ FROM (VALUES
     NULL,
     'Geen plek op het gewenste tijdstip.',
     'rejected',
+    NULL::text,
+    NULL::timestamptz,
     '20000000-0001-0000-0000-000000000000'::uuid,
-    now() - interval '10 days'
+    now() - interval '10 days',
+    now() - interval '12 days'
+  ),
+  -- awaiting_confirmation
+  (
+    '74000000-0005-0000-0000-000000000000'::uuid,
+    'Basles',
+    'Bram',
+    'van Dijk',
+    'student-010@test.nl',
+    '0656789019',
+    '2013-04-18'::date,
+    'Sandra van Dijk',
+    'sandra.vandijk@example.nl',
+    '0612340010',
+    'Bevestigingsmail nog open.',
+    'awaiting_confirmation',
+    'seed_awaiting_confirmation_token_0005',
+    now() + interval '2 days',
+    NULL::uuid,
+    NULL::timestamptz,
+    now() - interval '45 minutes'
+  ),
+  -- pending fill
+  (
+    '74000000-0006-0000-0000-000000000000'::uuid,
+    'Keyboardles',
+    'Noah',
+    'de Jong',
+    'student-002@test.nl',
+    NULL,
+    '2014-07-22'::date,
+    'Petra de Jong',
+    'petra.dejong@example.nl',
+    '0612340002',
+    'Liever ''s ochtends.',
+    'pending',
+    NULL::text,
+    NULL::timestamptz,
+    NULL::uuid,
+    NULL::timestamptz,
+    now() - interval '1 day' - interval '3 hours'
+  ),
+  (
+    '74000000-0007-0000-0000-000000000000'::uuid,
+    'Saxofoonles',
+    'Sem',
+    'Bakker',
+    'student-003@test.nl',
+    '0656789013',
+    '2012-11-05'::date,
+    'Mark Bakker',
+    'mark.bakker@example.nl',
+    '0612340003',
+    NULL,
+    'pending',
+    NULL::text,
+    NULL::timestamptz,
+    NULL::uuid,
+    NULL::timestamptz,
+    now() - interval '2 days' - interval '6 hours'
+  ),
+  (
+    '74000000-0008-0000-0000-000000000000'::uuid,
+    'DJ / Beats',
+    'Daan',
+    'Visser',
+    'student-004@test.nl',
+    NULL,
+    '2009-05-18'::date,
+    'Ingrid Visser',
+    'ingrid.visser@example.nl',
+    '0612340004',
+    'Heeft al wat Ableton-ervaring.',
+    'pending',
+    NULL::text,
+    NULL::timestamptz,
+    NULL::uuid,
+    NULL::timestamptz,
+    now() - interval '4 days' - interval '1 hour'
+  ),
+  (
+    '74000000-0009-0000-0000-000000000000'::uuid,
+    'Gitaarles',
+    'Finn',
+    'Smit',
+    'student-005@test.nl',
+    '0656789014',
+    '2007-02-09'::date,
+    NULL,
+    NULL,
+    NULL,
+    'Kan ook zaterdag.',
+    'pending',
+    NULL::text,
+    NULL::timestamptz,
+    NULL::uuid,
+    NULL::timestamptz,
+    now() - interval '6 days' - interval '9 hours'
+  ),
+  (
+    '74000000-0010-0000-0000-000000000000'::uuid,
+    'Zangles',
+    'Liam',
+    'Meijer',
+    'student-006@test.nl',
+    '0656789015',
+    '2006-08-30'::date,
+    NULL,
+    NULL,
+    NULL,
+    'Interesse in koor + solo.',
+    'pending',
+    NULL::text,
+    NULL::timestamptz,
+    NULL::uuid,
+    NULL::timestamptz,
+    now() - interval '9 days' - interval '14 hours'
   )
 ) AS v(
   id, lesson_type_name, first_name, last_name, email, phone_number,
   date_of_birth, parent_name, parent_email, parent_phone_number,
-  notes, status, processed_by, processed_at
+  notes, status, confirmation_token_hash, confirmation_expires_at,
+  processed_by, processed_at, created_at
 )
 JOIN public.lesson_types lt ON lt.name = v.lesson_type_name;
 
 -- -----------------------------------------------------------------------------
 -- TRIAL LESSONS
 -- -----------------------------------------------------------------------------
--- scheduled is student 001 with Eve, linked to the trial_scheduled signup,
--- so /my-trial has a row. No agenda event: the list reads trial_lessons.
+-- scheduled is student 001 with Eve, linked to trial_scheduled signup 0002
+-- (same email/user). /my-trial reads this row; no agenda event required.
 -- -----------------------------------------------------------------------------
 INSERT INTO public.trial_lessons (
   id, signup_request_id, student_user_id, teacher_user_id, lesson_type_id,
@@ -1674,7 +1813,7 @@ FROM (VALUES
     CURRENT_DATE - 14,
     '11:00'::time,
     30,
-    'completed',
+    'given',
     NULL
   ),
   (
@@ -1698,7 +1837,7 @@ FROM (VALUES
     CURRENT_DATE - 30,
     '18:00'::time,
     45,
-    'converted',
+    'agreement_created',
     NULL
   )
 ) AS v(

@@ -13,9 +13,9 @@ import {
 } from '@/lib/students/studentDetailPageLoadHelpers';
 import {
 	resolveStudentDetailRouteState,
-	resolveStudentInfoTabRoute,
-	type StudentInfoTabId,
-} from '@/lib/students/studentInfoTabsHelpers';
+	resolveStudentDetailTabRoute,
+	type StudentDetailTabId,
+} from '@/lib/students/studentDetailTabsHelpers';
 import type { LessonAgreementWithTeacher } from '@/types/lesson-agreements';
 import type { Student } from '@/types/students';
 
@@ -29,6 +29,50 @@ function useStudentDetailBreadcrumb(profile: StudentProfileData | null) {
 		setBreadcrumbSuffix([{ label: getDisplayName(profile) }]);
 		return () => setBreadcrumbSuffix([]);
 	}, [profile, setBreadcrumbSuffix]);
+}
+
+function useStudentDetailPageData(userId: string | null | undefined, canView: boolean, authLoading: boolean) {
+	const [loading, setLoading] = useState(true);
+	const [profile, setProfile] = useState<StudentProfileData | null>(null);
+	const [student, setStudent] = useState<Student | null>(null);
+	const [agreements, setAgreements] = useState<LessonAgreementWithTeacher[]>([]);
+	const [signupRequests, setSignupRequests] = useState<SignupRequestDetail[]>([]);
+	const hasLoadedContentRef = useRef(false);
+
+	useEffect(() => {
+		hasLoadedContentRef.current = false;
+		setProfile(null);
+		setStudent(null);
+		setAgreements([]);
+		setSignupRequests([]);
+		if (userId) setLoading(true);
+	}, [userId]);
+
+	const load = useCallback(async () => {
+		if (!userId) return;
+		if (!hasLoadedContentRef.current) setLoading(true);
+		const outcome = await executeStudentDetailHookLoad(() => runStudentDetailPageLoad(supabase, userId));
+		applyStudentDetailHookLoadOutcome(outcome, {
+			setLoading,
+			applySuccess: (result) => {
+				setProfile(result.profile);
+				setStudent(result.student);
+				setAgreements(result.agreements);
+				setSignupRequests(result.signupRequests);
+				hasLoadedContentRef.current = true;
+			},
+		});
+	}, [userId]);
+
+	useEffect(() => {
+		if (!authLoading && canView) void load();
+	}, [authLoading, canView, load]);
+
+	const onProfileUpdate = useCallback(() => {
+		void load();
+	}, [load]);
+
+	return { loading, profile, student, agreements, signupRequests, onProfileUpdate };
 }
 
 export function useStudentDetailPage() {
@@ -46,63 +90,24 @@ export function useStudentDetailPage() {
 	});
 
 	const onTabChange = useCallback(
-		(tab: StudentInfoTabId) => {
+		(tab: StudentDetailTabId) => {
 			if (!route.basePath) return;
-			navigate(resolveStudentInfoTabRoute(route.basePath, tab), { replace: true });
+			navigate(resolveStudentDetailTabRoute(route.basePath, tab));
 		},
 		[navigate, route.basePath],
 	);
 
-	const [loading, setLoading] = useState(true);
-	const [profile, setProfile] = useState<StudentProfileData | null>(null);
-	const [student, setStudent] = useState<Student | null>(null);
-	const [agreements, setAgreements] = useState<LessonAgreementWithTeacher[]>([]);
-	const [signupRequests, setSignupRequests] = useState<SignupRequestDetail[]>([]);
-	const hasLoadedContentRef = useRef(false);
-
-	useEffect(() => {
-		hasLoadedContentRef.current = false;
-		setProfile(null);
-		setStudent(null);
-		setAgreements([]);
-		setSignupRequests([]);
-		if (route.userId) setLoading(true);
-	}, [route.userId]);
-
-	const load = useCallback(async () => {
-		if (!route.userId) return;
-		if (!hasLoadedContentRef.current) setLoading(true);
-		const outcome = await executeStudentDetailHookLoad(() => runStudentDetailPageLoad(supabase, route.userId));
-		applyStudentDetailHookLoadOutcome(outcome, {
-			setLoading,
-			applySuccess: (result) => {
-				setProfile(result.profile);
-				setStudent(result.student);
-				setAgreements(result.agreements);
-				setSignupRequests(result.signupRequests);
-				hasLoadedContentRef.current = true;
-			},
-		});
-	}, [route.userId]);
-
-	useEffect(() => {
-		if (!authLoading && route.access.canView) void load();
-	}, [authLoading, route.access.canView, load]);
-
-	useStudentDetailBreadcrumb(profile);
-
-	const onProfileUpdate = useCallback(() => {
-		void load();
-	}, [load]);
+	const data = useStudentDetailPageData(route.userId, route.access.canView, authLoading);
+	useStudentDetailBreadcrumb(data.profile);
 
 	return {
 		authLoading,
 		userId: route.userId,
-		loading,
-		profile,
-		student,
-		agreements,
-		signupRequests,
+		loading: data.loading,
+		profile: data.profile,
+		student: data.student,
+		agreements: data.agreements,
+		signupRequests: data.signupRequests,
 		activeTab: route.activeTab,
 		tabRedirectTo: route.tabRedirectTo,
 		canView: route.access.canView,
@@ -112,6 +117,6 @@ export function useStudentDetailPage() {
 		includeAgenda: route.includeAgenda,
 		isPrivileged,
 		onTabChange,
-		onProfileUpdate,
+		onProfileUpdate: data.onProfileUpdate,
 	};
 }

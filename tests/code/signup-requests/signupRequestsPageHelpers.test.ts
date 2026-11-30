@@ -3,17 +3,9 @@ import {
 	buildAgreementWizardUrl,
 	mapSignupRequestBaseRow,
 	shouldSkipAgreementWizard,
-	statusBadgeVariant,
 } from '../../../src/lib/signup-requests/signupRequestsPageHelpers';
 
 describe('signupRequestsPageHelpers', () => {
-	it('maps status badge variants', () => {
-		expect(statusBadgeVariant('pending')).toBe('default');
-		expect(statusBadgeVariant('approved')).toBe('secondary');
-		expect(statusBadgeVariant('trial_scheduled')).toBe('secondary');
-		expect(statusBadgeVariant('rejected')).toBe('outline');
-	});
-
 	it('builds agreement wizard url with optional option id', () => {
 		expect(
 			buildAgreementWizardUrl({

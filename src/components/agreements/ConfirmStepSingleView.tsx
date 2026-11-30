@@ -36,15 +36,7 @@ export function ConfirmStepSingleView({
 		<div className="space-y-4 rounded-lg border p-4">
 			<ConfirmStepRow label="Leerling">
 				{hasConfirmStepSelectedUser(selectedUser) ? (
-					<UserDisplay
-						profile={{
-							first_name: selectedUser.first_name,
-							last_name: selectedUser.last_name,
-							email: selectedUser.email,
-							avatar_url: selectedUser.avatar_url,
-						}}
-						showEmail
-					/>
+					<UserDisplay kind="student" profile={selectedUser} showEmail />
 				) : (
 					<p className="font-medium">-</p>
 				)}

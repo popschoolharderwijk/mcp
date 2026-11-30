@@ -1,7 +1,7 @@
 import { StandaloneCenteredPage } from '@/components/auth/StandalonePageLayout';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { SubmitButton } from '@/components/ui/submit-button';
-import { UserDisplay } from '@/components/ui/user-display';
+import { UserDisplayStatic } from '@/components/ui/user-display';
 import {
 	buildCatchUpNoticeText,
 	formatCentsNl,
@@ -72,7 +72,7 @@ function PartyRow({ label, profile }: { label: string; profile: PaymentLinkParty
 	return (
 		<>
 			<dt className="text-muted-foreground self-center">{label}</dt>
-			<dd className="min-w-0">{profile ? <UserDisplay profile={profile} /> : <span>—</span>}</dd>
+			<dd className="min-w-0">{profile ? <UserDisplayStatic profile={profile} /> : <span>—</span>}</dd>
 		</>
 	);
 }

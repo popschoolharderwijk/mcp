@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import type { SignupRequestDetail } from '@/components/students/SignupRequestDialog';
 import type { PaginatedEntityPageControllerParams } from '@/hooks/paginatedEntityPageControllerTypes';
-import { buildStudentDetailPath } from '@/lib/students/studentInfoTabsHelpers';
+import { buildStudentDetailPath } from '@/lib/students/studentDetailTabsHelpers';
 import {
 	applyStudentsPageLoadOutcome,
 	executeStudentsPageLoad,

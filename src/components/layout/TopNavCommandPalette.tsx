@@ -8,7 +8,7 @@ import {
 	CommandItem,
 	CommandList,
 } from '@/components/ui/command';
-import { UserDisplay } from '@/components/ui/user-display';
+import { UserDisplayStatic } from '@/components/ui/user-display';
 import { useCommandPaletteSearch } from '@/hooks/useCommandPaletteSearch';
 import {
 	buildCommandPaletteEmptyMessage,
@@ -31,7 +31,7 @@ function CommandPaletteResultRow({ item, onSelect }: { item: CommandPaletteResul
 			onSelect={onSelect}
 			className="py-2"
 		>
-			<UserDisplay profile={item.person} showEmail className="flex-1" />
+			<UserDisplayStatic profile={item.person} showEmail className="flex-1" />
 			{item.otherRoleLabel ? (
 				<Badge variant="outline" className="ml-2 shrink-0">
 					{item.otherRoleLabel}

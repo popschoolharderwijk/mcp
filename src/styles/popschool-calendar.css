@@ -310,7 +310,7 @@
 		@apply relative;
 	}
 
-	& .rbc-addons-dnd .rbc-event {
+	&.popschool-calendar-editable .rbc-addons-dnd .rbc-event {
 		@apply cursor-move;
 	}
 

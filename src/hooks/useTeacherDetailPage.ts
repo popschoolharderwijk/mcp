@@ -11,16 +11,16 @@ import {
 } from '@/lib/profile/personDetailTabsHelpers';
 import { fetchTeacherProfile } from '@/lib/teachers/fetchTeacherProfile';
 import { countTeacherAvailabilityByTeacherUserId } from '@/lib/teachers/teacherAvailabilityApi';
-import { canAccessTeacherProfile, resolveTargetTeacherUserId } from '@/lib/teachers/teacherInfoHelpers';
-import { resolveTeacherInfoPageGate } from '@/lib/teachers/teacherInfoPageShellHelpers';
+import { canAccessTeacherProfile, resolveTargetTeacherUserId } from '@/lib/teachers/teacherDetailHelpers';
+import { resolveTeacherDetailPageGate } from '@/lib/teachers/teacherDetailPageShellHelpers';
 import {
-	resolveTeacherInfoBasePath,
-	resolveTeacherInfoIncludeAgenda,
-	resolveTeacherInfoTabRedirect,
-} from '@/lib/teachers/teacherInfoTabsHelpers';
+	resolveTeacherDetailBasePath,
+	resolveTeacherDetailIncludeAgenda,
+	resolveTeacherDetailTabRedirect,
+} from '@/lib/teachers/teacherDetailTabsHelpers';
 import type { Teacher } from '@/types/teachers';
 
-export function useTeacherInfoPage() {
+export function useTeacherDetailPage() {
 	const { id, tab: tabParam } = useParams<{ id?: string; tab?: string }>();
 	const navigate = useNavigate();
 	const { isTeacher, teacherUserId, isAdmin, isSiteAdmin, isLoading: authLoading } = useAuth();
@@ -30,10 +30,10 @@ export function useTeacherInfoPage() {
 	const [availabilityCount, setAvailabilityCount] = useState(0);
 	const [profileVersion, setProfileVersion] = useState(0);
 
-	const basePath = resolveTeacherInfoBasePath(id);
-	const includeAgenda = resolveTeacherInfoIncludeAgenda(basePath);
+	const basePath = resolveTeacherDetailBasePath(id);
+	const includeAgenda = resolveTeacherDetailIncludeAgenda(basePath);
 	const activeTab = parsePersonDetailTab(tabParam, { includeAgenda });
-	const tabRedirectTo = resolveTeacherInfoTabRedirect(basePath, tabParam);
+	const tabRedirectTo = resolveTeacherDetailTabRedirect(basePath, tabParam);
 
 	const targetTeacherUserId = resolveTargetTeacherUserId({
 		routeId: id,
@@ -77,7 +77,7 @@ export function useTeacherInfoPage() {
 		teacherUserId,
 	});
 
-	const pageGate = resolveTeacherInfoPageGate({
+	const pageGate = resolveTeacherDetailPageGate({
 		authLoading,
 		targetTeacherUserId,
 		canAccess,
@@ -86,7 +86,7 @@ export function useTeacherInfoPage() {
 	});
 
 	const onTabChange = (tab: PersonDetailTabId) => {
-		navigate(resolvePersonDetailTabRoute(basePath, tab), { replace: true });
+		navigate(resolvePersonDetailTabRoute(basePath, tab));
 	};
 
 	return {

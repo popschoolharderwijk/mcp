@@ -43,6 +43,11 @@ describe('needsRecurrenceChoice', () => {
 		expect(needsRecurrenceChoice(event)).toBe(false);
 	});
 
+	it('returns false for trial lessons (never a series)', () => {
+		const event = mockCalendarEvent({ sourceType: 'trial_lesson' });
+		expect(needsRecurrenceChoice(event)).toBe(false);
+	});
+
 	it('returns true for recurring manual events', () => {
 		const event = mockCalendarEvent({ sourceType: 'manual', isRecurring: true });
 		expect(needsRecurrenceChoice(event)).toBe(true);

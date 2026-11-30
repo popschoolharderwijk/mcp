@@ -4,7 +4,7 @@ import { TeacherFormDialog } from '@/components/teachers/TeacherFormDialog';
 import { Button } from '@/components/ui/button';
 import { ConfirmDeleteDialog } from '@/components/ui/confirm-delete-dialog';
 import { getDisplayName } from '@/lib/display-name';
-import { buildTeacherInfoPath } from '@/lib/teachers/teacherInfoTabsHelpers';
+import { buildTeacherDetailPath } from '@/lib/teachers/teacherDetailTabsHelpers';
 import { buildTeacherFormDialogOpenChangeHandler } from '@/lib/teachers/teachersPageShellHelpers';
 import type { TeacherWithLessonTypes } from '@/types/teachers';
 
@@ -35,7 +35,7 @@ export function TeachersPageDialogs({
 				onSuccess={(teacherUserId) => {
 					loadTeachers();
 					if (teacherUserId) {
-						navigate(buildTeacherInfoPath(teacherUserId));
+						navigate(buildTeacherDetailPath(teacherUserId));
 					}
 				}}
 				teacher={teacherFormDialog.teacher ?? undefined}

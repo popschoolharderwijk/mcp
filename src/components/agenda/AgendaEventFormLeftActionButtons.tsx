@@ -1,6 +1,8 @@
 import { LuBan, LuCalendarCheck, LuTrash2 } from 'react-icons/lu';
 import { Button } from '@/components/ui/button';
+import { STATUS_TONE_OUTLINE_CLASS } from '@/components/ui/status-indicator';
 import { getAsyncActionLabel } from '@/lib/agenda/agendaEventFormFooterHelpers';
+import { getTrialStatusTone } from '@/lib/trial-lessons/statusLabels';
 
 interface AgendaEventLeftActionButtonProps {
 	disabled: boolean;
@@ -12,7 +14,7 @@ export function AgendaEventDeleteAction({ disabled, onClick }: AgendaEventLeftAc
 		<Button
 			type="button"
 			variant="outline"
-			className="text-destructive hover:bg-destructive/10 hover:text-destructive"
+			className={STATUS_TONE_OUTLINE_CLASS.destructive}
 			onClick={onClick}
 			disabled={disabled}
 		>
@@ -31,7 +33,7 @@ export function AgendaEventCancelLessonAction({
 		<Button
 			type="button"
 			variant="outline"
-			className="text-destructive hover:bg-destructive/10 hover:text-destructive"
+			className={STATUS_TONE_OUTLINE_CLASS.destructive}
 			onClick={onClick}
 			disabled={disabled}
 		>
@@ -53,15 +55,21 @@ export function AgendaEventRestoreLessonAction({
 	);
 }
 
-export function AgendaEventMarkTrialCompletedAction({
+export function AgendaEventMarkTrialGivenAction({
 	disabled,
-	isMarkingTrialCompleted,
+	isMarkingTrialGiven,
 	onClick,
-}: AgendaEventLeftActionButtonProps & { isMarkingTrialCompleted: boolean }) {
+}: AgendaEventLeftActionButtonProps & { isMarkingTrialGiven: boolean }) {
 	return (
-		<Button type="button" variant="outline" onClick={onClick} disabled={disabled}>
+		<Button
+			type="button"
+			variant="outline"
+			className={STATUS_TONE_OUTLINE_CLASS[getTrialStatusTone('given')]}
+			onClick={onClick}
+			disabled={disabled}
+		>
 			<LuCalendarCheck className="h-4 w-4 mr-2" />
-			{getAsyncActionLabel(isMarkingTrialCompleted, 'Markeer als gegeven')}
+			{getAsyncActionLabel(isMarkingTrialGiven, 'Markeer als gegeven')}
 		</Button>
 	);
 }

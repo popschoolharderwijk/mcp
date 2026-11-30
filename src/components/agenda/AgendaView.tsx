@@ -8,16 +8,30 @@ import 'react-big-calendar/lib/addons/dragAndDrop/styles.css';
 export interface AgendaViewProps {
 	userId?: string;
 	canEdit?: boolean;
+	/** Parent must supply a bounded height (`h-full` fill chain). */
+	layout?: 'page' | 'embedded';
 }
 
 export function AgendaView(props: AgendaViewProps = {}) {
-	const { ui, derived, handlers, calendarProps, loading, canEdit, canManageAgenda, user, lessonTypeFilter } =
-		useAgendaViewController(props);
+	const {
+		ui,
+		derived,
+		handlers,
+		calendarProps,
+		loading,
+		agendaUserId,
+		canEdit,
+		canManageAgenda,
+		user,
+		lessonTypeFilter,
+	} = useAgendaViewController(props);
 
-	if (loading) return <PageSkeleton variant="agenda" />;
+	if (loading) {
+		return <PageSkeleton variant="agenda" className="h-full min-h-0" />;
+	}
 
 	return (
-		<div className="flex flex-col gap-4 h-[calc(100dvh-112px)] min-h-[640px]">
+		<div className="flex h-full min-h-0 flex-col gap-4">
 			<AgendaCalendarPanel
 				calendarProps={calendarProps}
 				currentView={ui.currentView}
@@ -25,10 +39,13 @@ export function AgendaView(props: AgendaViewProps = {}) {
 				isFullscreen={ui.isFullscreen}
 				onFullscreenChange={ui.setIsFullscreen}
 				lessonTypeFilter={lessonTypeFilter}
+				canEdit={canEdit}
+				onReload={handlers.reloadAgendaWithFeedback}
 			/>
 			<AgendaViewDialogs
 				ui={ui}
 				derived={derived}
+				agendaUserId={agendaUserId}
 				canEdit={canEdit}
 				canManageAgenda={canManageAgenda}
 				user={user}

@@ -169,7 +169,7 @@ async function handleNewAgreementSideEffects(params: {
 		await supabase
 			.from('trial_lessons')
 			.update({
-				status: 'converted',
+				status: 'agreement_created',
 				admin_processed_at: new Date().toISOString(),
 				created_agreement_id: agreementId,
 			})

@@ -3,15 +3,17 @@ import { LuCalendar, LuCalendarPlus, LuTrash2 } from 'react-icons/lu';
 import { Navigate, useNavigate } from 'react-router-dom';
 import { SignupRequestDialogBody } from '@/components/students/SignupRequestDialogBody';
 import { ScheduleTrialLessonDialog } from '@/components/trial-lessons/ScheduleTrialLessonDialog';
-import { Button } from '@/components/ui/button';
 import { ConfirmDeleteDialog } from '@/components/ui/confirm-delete-dialog';
 import { DataTable } from '@/components/ui/data-table';
-import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import { DialogActionFooter, type DialogActionFooterItem } from '@/components/ui/dialog-action-footer';
 import { NavPageShell } from '@/components/ui/nav-page-shell';
 import { useAuth } from '@/hooks/useAuth';
 import { useSignupRequestsPageController } from '@/hooks/useSignupRequestsPageController';
 import {
+	getSignupRequestStatusTone,
 	SIGNUP_REQUEST_STATUS_LABELS,
+	type SignupRequestStatus,
 	signupRequestMatchesStatusFilter,
 } from '@/lib/signup-requests/signupRequestStatuses';
 import type { SignupRequestRowBase } from '@/lib/signup-requests/signupRequestsPageHelpers';
@@ -23,7 +25,6 @@ import {
 import {
 	listSignupRequestDialogActions,
 	type SignupRequestDialogActionId,
-	type SignupRequestDialogActionItem,
 } from '@/lib/signup-requests/signupRequestsTableActionHelpers';
 
 function signupDeleteDescription(row: SignupRequestRowBase | null): string {
@@ -31,10 +32,16 @@ function signupDeleteDescription(row: SignupRequestRowBase | null): string {
 	return `Weet je zeker dat je de aanmelding van ${row.first_name} ${row.last_name} wilt verwijderen?`;
 }
 
+const SIGNUP_DIALOG_ACTION_STATUS = {
+	delete: 'rejected',
+	trial: 'trial_scheduled',
+	process: 'approved',
+} as const satisfies Record<SignupRequestDialogActionId, SignupRequestStatus>;
+
 const SIGNUP_DIALOG_ACTION_COPY = {
-	delete: { label: 'Verwijderen', variant: 'outline' as const, Icon: LuTrash2 },
-	trial: { label: 'Proefles inplannen', variant: 'outline' as const, Icon: LuCalendarPlus },
-	process: { label: 'Verwerken', variant: 'default' as const, Icon: LuCalendar },
+	delete: { label: 'Verwijderen', variant: 'outline' as const, icon: LuTrash2 },
+	trial: { label: 'Proefles inplannen', variant: 'outline' as const, icon: LuCalendarPlus },
+	process: { label: 'Verwerken', variant: 'default' as const, icon: LuCalendar },
 };
 
 function clickSignupRequestDialogAction(
@@ -57,20 +64,30 @@ function clickSignupRequestDialogAction(
 	run[id]();
 }
 
-function SignupRequestDialogActionButton({
-	action,
-	onClick,
-}: {
-	action: SignupRequestDialogActionItem;
-	onClick: () => void;
-}) {
-	const copy = SIGNUP_DIALOG_ACTION_COPY[action.id];
-	const Icon = copy.Icon;
-	return (
-		<Button variant={copy.variant} onClick={onClick} disabled={action.disabled}>
-			<Icon className="h-4 w-4" /> {copy.label}
-		</Button>
-	);
+function buildSignupRequestDialogFooterActions(
+	row: SignupRequestRowBase | null,
+	busyId: string | null,
+	handlers: {
+		onDelete: () => void;
+		onScheduleTrial: (row: SignupRequestRowBase) => void;
+		onProcess: () => void;
+	},
+): DialogActionFooterItem[] {
+	return listSignupRequestDialogActions(row, busyId).map((action) => {
+		const copy = SIGNUP_DIALOG_ACTION_COPY[action.id];
+		return {
+			id: action.id,
+			label: copy.label,
+			icon: copy.icon,
+			variant: copy.variant,
+			tone:
+				copy.variant === 'outline'
+					? getSignupRequestStatusTone(SIGNUP_DIALOG_ACTION_STATUS[action.id])
+					: undefined,
+			disabled: action.disabled,
+			onClick: () => clickSignupRequestDialogAction(action.id, row, handlers),
+		};
+	});
 }
 
 function SignupRequestActionsDialog({
@@ -88,25 +105,21 @@ function SignupRequestActionsDialog({
 	onScheduleTrial: (row: SignupRequestRowBase) => void;
 	onProcess: () => void;
 }) {
-	const actions = listSignupRequestDialogActions(row, busyId);
 	return (
 		<Dialog open={row !== null} onOpenChange={onOpenChange}>
-			<DialogContent className="max-w-xl">
+			<DialogContent className="max-w-2xl">
 				<DialogHeader>
 					<DialogTitle>Aanmelding</DialogTitle>
 				</DialogHeader>
 				{row ? <SignupRequestDialogBody request={row} /> : null}
-				<DialogFooter className="flex-wrap gap-2 sm:space-x-0">
-					{actions.map((action) => (
-						<SignupRequestDialogActionButton
-							key={action.id}
-							action={action}
-							onClick={() =>
-								clickSignupRequestDialogAction(action.id, row, { onDelete, onScheduleTrial, onProcess })
-							}
-						/>
-					))}
-				</DialogFooter>
+				<DialogActionFooter
+					actions={buildSignupRequestDialogFooterActions(row, busyId, {
+						onDelete,
+						onScheduleTrial,
+						onProcess,
+					})}
+					onClose={() => onOpenChange(false)}
+				/>
 			</DialogContent>
 		</Dialog>
 	);

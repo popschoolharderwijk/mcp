@@ -202,7 +202,7 @@ const EXPECTED_FUNCTIONS = [
 	'is_staff',
 	'is_valid_country_code',
 	'is_valid_phone_number',
-	'mark_trial_lesson_completed',
+	'mark_trial_lesson_given',
 	'normalize_compact_text',
 	'normalize_trim_text',
 	'policy_exists',

@@ -1,4 +1,10 @@
-import type { AvailabilitySlot, ExistingAgreementForSlot, ExistingTrialLessonForSlot } from '@/lib/agreementSlots';
+import type {
+	AvailabilitySlot,
+	ExistingAgendaEventForSlot,
+	ExistingAgreementForSlot,
+	ExistingTrialLessonForSlot,
+} from '@/lib/agreementSlots';
+import { agreementRoomNameFromJoin } from '@/lib/email/sendAgreementCreatedMailsHelpers';
 import type { TrialLessonSchedulingTeacher } from '@/lib/trial-lessons/loadTrialLessonSchedulingData';
 import { mapTeacherInfoFromProfile } from '@/lib/trial-lessons/scheduleTrialLessonSlotHelpers';
 import type { LessonFrequency } from '@/types/lesson-agreements';
@@ -23,6 +29,7 @@ export interface AvailabilityRow {
 	day_of_week: number;
 	start_time: string;
 	end_time: string;
+	rooms?: { name: string } | { name: string }[] | null;
 }
 
 export interface AgreementRow {
@@ -63,7 +70,12 @@ export function groupAvailabilityByTeacher(slots: AvailabilityRow[]): Map<string
 	const availabilityByTeacher = new Map<string, AvailabilitySlot[]>();
 	for (const slot of slots) {
 		const arr = availabilityByTeacher.get(slot.teacher_user_id) ?? [];
-		arr.push({ day_of_week: slot.day_of_week, start_time: slot.start_time, end_time: slot.end_time });
+		arr.push({
+			day_of_week: slot.day_of_week,
+			start_time: slot.start_time,
+			end_time: slot.end_time,
+			room_name: agreementRoomNameFromJoin(slot.rooms ?? null),
+		});
 		availabilityByTeacher.set(slot.teacher_user_id, arr);
 	}
 	return availabilityByTeacher;
@@ -104,4 +116,56 @@ export function groupTrialsByTeacher(trials: TrialRow[]): Map<string, ExistingTr
 		trialsByTeacher.set(trial.teacher_user_id, arr);
 	}
 	return trialsByTeacher;
+}
+
+export interface AgendaParticipantForScheduling {
+	event_id: string;
+	user_id: string;
+}
+
+export interface AgendaEventForScheduling {
+	id: string;
+	start_date: string;
+	end_date: string | null;
+	start_time: string;
+	end_time: string | null;
+	is_all_day: boolean;
+	recurring: boolean;
+	recurring_frequency: string | null;
+	recurring_end_date: string | null;
+	source_type: string;
+}
+
+const SCHEDULING_AGENDA_SOURCE_TYPES = new Set(['manual', 'project']);
+
+function toExistingAgendaEventForSlot(event: AgendaEventForScheduling): ExistingAgendaEventForSlot {
+	return {
+		start_date: event.start_date,
+		end_date: event.end_date,
+		start_time: event.start_time,
+		end_time: event.end_time,
+		is_all_day: event.is_all_day,
+		recurring: event.recurring,
+		recurring_frequency: (event.recurring_frequency as LessonFrequency | null) ?? null,
+		recurring_end_date: event.recurring_end_date,
+	};
+}
+
+/** Manual/project agenda blocks keyed by teacher participant. */
+export function groupAgendaEventsByTeacher(
+	participants: AgendaParticipantForScheduling[],
+	events: AgendaEventForScheduling[],
+): Map<string, ExistingAgendaEventForSlot[]> {
+	const eventsById = new Map(events.map((event) => [event.id, event]));
+	const agendaEventsByTeacher = new Map<string, ExistingAgendaEventForSlot[]>();
+
+	for (const participant of participants) {
+		const event = eventsById.get(participant.event_id);
+		if (!event || !SCHEDULING_AGENDA_SOURCE_TYPES.has(event.source_type)) continue;
+		const arr = agendaEventsByTeacher.get(participant.user_id) ?? [];
+		arr.push(toExistingAgendaEventForSlot(event));
+		agendaEventsByTeacher.set(participant.user_id, arr);
+	}
+
+	return agendaEventsByTeacher;
 }

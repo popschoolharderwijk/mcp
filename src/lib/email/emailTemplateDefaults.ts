@@ -36,7 +36,13 @@ Popschool Harderwijk`,
 		subject: 'Je proefles bij Popschool Harderwijk is ingepland',
 		body_markdown: `Hoi {{leerling_naam}},
 
-Je proefles voor **{{les_type}}** is ingepland op **{{datum}}** om **{{tijd}}** ({{duur}} minuten).
+Je proefles is ingepland met de volgende gegevens:
+
+- **Docent:** {{docent_naam}}
+- **Lessoort:** {{les_type}}
+- **Datum:** {{datum}}
+- **Tijd:** {{tijd}} ({{duur}} minuten)
+- **Lokaal:** {{lokaal}}
 
 Na de proefles kun je in de portal aangeven of je verder wilt met lessen. Pas dan stellen we een definitieve overeenkomst op.
 
@@ -53,6 +59,7 @@ Er is een proefles voor je ingepland.
 - **Lessoort:** {{les_type}}
 - **Datum:** {{datum}}
 - **Tijd:** {{tijd}} ({{duur}} minuten)
+- **Lokaal:** {{lokaal}}
 
 De afspraak staat in je agenda.
 

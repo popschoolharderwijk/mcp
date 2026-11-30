@@ -91,7 +91,7 @@ describe('loadTrialLessonSchedulingData', () => {
 			avatar_url: null,
 		});
 		expect(result.availabilityByTeacher.get('t-1')).toEqual([
-			{ day_of_week: 1, start_time: '09:00', end_time: '12:00' },
+			{ day_of_week: 1, start_time: '09:00', end_time: '12:00', room_name: null },
 		]);
 		expect(result.agreementsByTeacher.get('t-1')).toEqual([
 			{
@@ -111,6 +111,7 @@ describe('loadTrialLessonSchedulingData', () => {
 				duration_minutes: 30,
 			},
 		]);
+		expect(result.agendaEventsByTeacher.size).toBe(0);
 	});
 
 	it('loads active teachers when no lesson type is selected', async () => {

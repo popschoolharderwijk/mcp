@@ -1,7 +1,7 @@
 import { LuX } from 'react-icons/lu';
 import { Link } from 'react-router-dom';
 import type { ParticipantBadgeState } from '@/lib/agenda/agendaEventFormParticipantsHelpers';
-import { buildStudentDetailPath } from '@/lib/students/studentInfoTabsHelpers';
+import { buildStudentDetailPath } from '@/lib/students/studentDetailTabsHelpers';
 
 export function ParticipantBadgeLabel({
 	badgeState,

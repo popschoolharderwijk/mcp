@@ -6,8 +6,9 @@ import {
 	isEmailTemplateEditorDirty,
 } from '@/lib/email/emailTemplateDefaults';
 import { saveEmailTemplateForEvent, sendTestEmailForTemplate } from '@/lib/email/emailTemplateEditorHelpers';
-import { type EmailTemplateRow, renderEmailTemplatePreview } from '@/lib/email/emailTemplateManagerHelpers';
+import type { EmailTemplateRow } from '@/lib/email/emailTemplateManagerHelpers';
 import type { EmailEventDefinition } from '@/lib/email/events';
+import { renderTemplate } from '../../../supabase/functions/_shared/send-template-email-helpers.ts';
 
 interface UseTemplateEditorParams {
 	event: EmailEventDefinition;
@@ -33,8 +34,8 @@ export function useTemplateEditor({ event, row, onSaved, onCancel, canEdit }: Us
 	const editorState = { subject, body_markdown: bodyMarkdown };
 	const isDirty = isEmailTemplateEditorDirty(editorState, row);
 	const isAtBootstrap = isEmailTemplateEditorAtBootstrap(editorState, event.key);
-	const previewSubject = renderEmailTemplatePreview(subject, event.previewData);
-	const previewBody = renderEmailTemplatePreview(bodyMarkdown, event.previewData);
+	const previewSubject = renderTemplate(subject, event.previewData);
+	const previewBody = renderTemplate(bodyMarkdown, event.previewData);
 
 	const handleSave = async () => {
 		if (!canEdit || !isDirty) return;

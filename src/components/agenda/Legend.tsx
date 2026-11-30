@@ -8,7 +8,7 @@ export function Legend({ show }: LegendProps) {
 	if (!show) return null;
 
 	return (
-		<div className="flex flex-wrap items-center gap-4 text-sm text-muted-foreground">
+		<div className="flex shrink-0 flex-wrap items-center gap-4 text-sm text-muted-foreground">
 			<div className="flex items-center gap-2">
 				<LuMusic className="h-4 w-4 shrink-0" />
 				<span>Les</span>

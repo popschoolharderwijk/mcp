@@ -1,6 +1,6 @@
 import { UserPageHeader } from '@/components/ui/user-page-header';
 import { UserDetailTabs } from '@/components/users/UserDetailTabs';
-import type { PersonDetailTabId } from '@/lib/profile/personDetailTabsHelpers';
+import { type PersonDetailTabId, resolvePersonDetailPageShellClass } from '@/lib/profile/personDetailTabsHelpers';
 import type { UserDetailUser } from '@/lib/users/userDetailPageHelpers';
 
 interface UserDetailContentProps {
@@ -13,7 +13,7 @@ interface UserDetailContentProps {
 
 export function UserDetailContent({ user, includeAgenda, activeTab, onTabChange, onUpdate }: UserDetailContentProps) {
 	return (
-		<div className="space-y-6">
+		<div className={resolvePersonDetailPageShellClass(activeTab)}>
 			<UserPageHeader profile={user} />
 			<UserDetailTabs
 				user={user}

@@ -1,7 +1,7 @@
 import {
 	AgendaEventCancelLessonAction,
 	AgendaEventDeleteAction,
-	AgendaEventMarkTrialCompletedAction,
+	AgendaEventMarkTrialGivenAction,
 	AgendaEventRestoreLessonAction,
 } from '@/components/agenda/AgendaEventFormLeftActionButtons';
 import type { AgendaEventFormPermissions } from '@/components/agenda/agenda-event-form-types';
@@ -15,7 +15,7 @@ interface AgendaEventFormLeftActionSlotsProps {
 	onDeleteClick: () => void;
 	onOpenCancelConfirm?: () => void;
 	onCancelLesson?: () => void;
-	onMarkTrialCompleted?: () => void | Promise<void>;
+	onMarkTrialGiven?: () => void | Promise<void>;
 }
 
 export function AgendaEventDeleteActionSlot({
@@ -67,24 +67,24 @@ export function AgendaEventRestoreLessonActionSlot({
 	);
 }
 
-export function AgendaEventMarkTrialCompletedActionSlot({
+export function AgendaEventMarkTrialGivenActionSlot({
 	permissions,
 	state,
 	isBusy,
-	onMarkTrialCompleted,
-}: Pick<AgendaEventFormLeftActionSlotsProps, 'permissions' | 'state' | 'isBusy' | 'onMarkTrialCompleted'>) {
+	onMarkTrialGiven,
+}: Pick<AgendaEventFormLeftActionSlotsProps, 'permissions' | 'state' | 'isBusy' | 'onMarkTrialGiven'>) {
 	const visibility = resolveAgendaEventFormLeftActionVisibility(
 		permissions,
 		false,
 		false,
-		onMarkTrialCompleted !== undefined,
+		onMarkTrialGiven !== undefined,
 	);
-	if (!visibility.showMarkTrialCompleted || !onMarkTrialCompleted) return null;
+	if (!visibility.showMarkTrialGiven || !onMarkTrialGiven) return null;
 	return (
-		<AgendaEventMarkTrialCompletedAction
-			disabled={isBusy || state.isMarkingTrialCompleted}
-			isMarkingTrialCompleted={state.isMarkingTrialCompleted}
-			onClick={() => void onMarkTrialCompleted()}
+		<AgendaEventMarkTrialGivenAction
+			disabled={isBusy || state.isMarkingTrialGiven}
+			isMarkingTrialGiven={state.isMarkingTrialGiven}
+			onClick={() => void onMarkTrialGiven()}
 		/>
 	);
 }

@@ -1,8 +1,8 @@
-export const AGREEMENT_MAIL_UNKNOWN_ROOM = 'onbekend';
+export const UNKNOWN_ROOM_LABEL = 'Lokaal onbekend';
 
 export function agreementRoomDisplayLabel(roomName: string | null | undefined): string {
 	const name = roomName?.trim() ?? '';
-	if (!name) return AGREEMENT_MAIL_UNKNOWN_ROOM;
+	if (!name) return UNKNOWN_ROOM_LABEL;
 	return name;
 }
 
@@ -31,7 +31,7 @@ export function resolveAgreementRoomLabel(
 	lessonStart: string,
 ): string {
 	const start = clockToMinutes(lessonStart);
-	if (start === null) return AGREEMENT_MAIL_UNKNOWN_ROOM;
+	if (start === null) return UNKNOWN_ROOM_LABEL;
 
 	let chosenName: string | null = null;
 	let chosenStart = -1;

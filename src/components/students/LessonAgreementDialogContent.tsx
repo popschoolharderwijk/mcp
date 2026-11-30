@@ -1,6 +1,6 @@
 import { LessonAgreementPreviewBlock } from '@/components/students/LessonAgreementPreviewBlock';
+import { ActiveStatusIndicator } from '@/components/ui/active-status-indicator';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
-import { Badge } from '@/components/ui/badge';
 import { LessonTypeBadge } from '@/components/ui/lesson-type-badge';
 import type { AgreementBillingPreview } from '@/hooks/useAgreementBillingPreview';
 import { frequencyLabels } from '@/lib/frequencies';
@@ -8,8 +8,6 @@ import {
 	formatAgreementDate,
 	resolveAgreementDayLabel,
 	resolveAgreementEndDateLabel,
-	resolveAgreementStatusLabel,
-	resolveAgreementStatusVariant,
 } from '@/lib/students/lessonAgreementDialogHelpers';
 import { formatTime } from '@/lib/time/time-format';
 import type { LessonAgreementWithTeacher } from '@/types/lesson-agreements';
@@ -35,8 +33,6 @@ export function LessonAgreementDialogContent({
 	previewError,
 	preview,
 }: LessonAgreementDialogContentProps) {
-	const statusVariant = resolveAgreementStatusVariant(agreement.is_active);
-	const statusLabel = resolveAgreementStatusLabel(agreement.is_active);
 	const dayLabel = resolveAgreementDayLabel(agreement.day_of_week, dayNames);
 	const endDateLabel = resolveAgreementEndDateLabel(agreement.end_date);
 
@@ -46,9 +42,7 @@ export function LessonAgreementDialogContent({
 				<LessonTypeBadge lessonType={agreement.lesson_type} size="lg" showName={false} />
 				<div>
 					<h3 className="font-semibold text-lg">{agreement.lesson_type.name}</h3>
-					<Badge variant={statusVariant} className="mt-1">
-						{statusLabel}
-					</Badge>
+					<ActiveStatusIndicator active={agreement.is_active} className="mt-1" />
 				</div>
 			</div>
 
@@ -96,7 +90,7 @@ export function LessonAgreementDialogContent({
 
 			{agreement.notes && (
 				<div>
-					<p className="text-sm font-medium text-muted-foreground mb-2">Notities</p>
+					<p className="text-sm font-medium text-muted-foreground mb-2">Opmerkingen</p>
 					<div className="rounded-md border bg-muted/50 p-3">
 						<p className="text-sm whitespace-pre-wrap">{agreement.notes}</p>
 					</div>

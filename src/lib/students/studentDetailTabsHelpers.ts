@@ -1,8 +1,8 @@
 import { isOwnProfileBasePath, OWN_PROFILE_BASE_PATH } from '@/lib/profile/personDetailTabsHelpers';
 
-export type StudentInfoTabId = 'profile' | 'address' | 'parent' | 'agreements' | 'signups' | 'agenda';
+export type StudentDetailTabId = 'profile' | 'address' | 'parent' | 'agreements' | 'signups' | 'agenda';
 
-const STUDENT_INFO_TABS = new Set<StudentInfoTabId>([
+const STUDENT_DETAIL_TABS = new Set<StudentDetailTabId>([
 	'profile',
 	'address',
 	'parent',
@@ -11,38 +11,38 @@ const STUDENT_INFO_TABS = new Set<StudentInfoTabId>([
 	'agenda',
 ]);
 
-const PERSONAL_DATA_STUDENT_TABS = new Set<StudentInfoTabId>(['profile', 'address', 'parent']);
+const PERSONAL_DATA_STUDENT_TABS = new Set<StudentDetailTabId>(['profile', 'address', 'parent']);
 
-export function isStudentInfoTabId(value: string): value is StudentInfoTabId {
-	return STUDENT_INFO_TABS.has(value as StudentInfoTabId);
+export function isStudentDetailTabId(value: string): value is StudentDetailTabId {
+	return STUDENT_DETAIL_TABS.has(value as StudentDetailTabId);
 }
 
-function resolveStudentInfoTabsDefaultValue(canViewPersonalData: boolean): StudentInfoTabId {
+function resolveStudentDetailTabsDefaultValue(canViewPersonalData: boolean): StudentDetailTabId {
 	return canViewPersonalData ? 'profile' : 'agreements';
 }
 
-export function parseStudentInfoTab(
+export function parseStudentDetailTab(
 	tab: string | undefined,
 	canViewPersonalData: boolean,
 	options?: { includeAgenda?: boolean },
-): StudentInfoTabId {
+): StudentDetailTabId {
 	const includeAgenda = options?.includeAgenda ?? true;
-	const defaultTab = resolveStudentInfoTabsDefaultValue(canViewPersonalData);
-	if (!tab || !isStudentInfoTabId(tab)) return defaultTab;
+	const defaultTab = resolveStudentDetailTabsDefaultValue(canViewPersonalData);
+	if (!tab || !isStudentDetailTabId(tab)) return defaultTab;
 	if (!canViewPersonalData && PERSONAL_DATA_STUDENT_TABS.has(tab)) return defaultTab;
 	if (!includeAgenda && tab === 'agenda') return defaultTab;
 	return tab;
 }
 
-export function resolveStudentInfoBasePath(userId: string, selfProfile: boolean): string {
+export function resolveStudentDetailBasePath(userId: string, selfProfile: boolean): string {
 	return selfProfile ? OWN_PROFILE_BASE_PATH : `/students/${userId}`;
 }
 
-function resolveStudentInfoIncludeAgenda(basePath: string): boolean {
+function resolveStudentDetailIncludeAgenda(basePath: string): boolean {
 	return !isOwnProfileBasePath(basePath);
 }
 
-export function resolveStudentInfoTabRoute(basePath: string, tab: StudentInfoTabId): string {
+export function resolveStudentDetailTabRoute(basePath: string, tab: StudentDetailTabId): string {
 	if (isOwnProfileBasePath(basePath) && tab === 'profile') {
 		return OWN_PROFILE_BASE_PATH;
 	}
@@ -50,21 +50,21 @@ export function resolveStudentInfoTabRoute(basePath: string, tab: StudentInfoTab
 }
 
 /** When the URL tab is missing, invalid, or not allowed, return the canonical path to redirect to. */
-export function resolveStudentInfoTabRedirect(
+export function resolveStudentDetailTabRedirect(
 	basePath: string,
 	tabParam: string | undefined,
 	canViewPersonalData: boolean,
 ): string | null {
-	const includeAgenda = resolveStudentInfoIncludeAgenda(basePath);
-	const resolved = parseStudentInfoTab(tabParam, canViewPersonalData, { includeAgenda });
-	const canonical = resolveStudentInfoTabRoute(basePath, resolved);
+	const includeAgenda = resolveStudentDetailIncludeAgenda(basePath);
+	const resolved = parseStudentDetailTab(tabParam, canViewPersonalData, { includeAgenda });
+	const canonical = resolveStudentDetailTabRoute(basePath, resolved);
 	const current = tabParam === undefined ? basePath : `${basePath}/${tabParam}`;
 	if (current === canonical) return null;
 	return canonical;
 }
 
-export function buildStudentDetailPath(userId: string, tab: StudentInfoTabId = 'profile'): string {
-	return resolveStudentInfoTabRoute(`/students/${userId}`, tab);
+export function buildStudentDetailPath(userId: string, tab: StudentDetailTabId = 'profile'): string {
+	return resolveStudentDetailTabRoute(`/students/${userId}`, tab);
 }
 
 /** Resolve URL tab state after auth is ready; nulls while auth is still loading. */
@@ -74,14 +74,14 @@ export function resolveStudentDetailTabState(args: {
 	tabParam: string | undefined;
 	authLoading: boolean;
 	canViewPersonalData: boolean;
-}): { activeTab: StudentInfoTabId | null; tabRedirectTo: string | null } {
+}): { activeTab: StudentDetailTabId | null; tabRedirectTo: string | null } {
 	if (!args.userId || !args.basePath || args.authLoading) {
 		return { activeTab: null, tabRedirectTo: null };
 	}
-	const includeAgenda = resolveStudentInfoIncludeAgenda(args.basePath);
+	const includeAgenda = resolveStudentDetailIncludeAgenda(args.basePath);
 	return {
-		activeTab: parseStudentInfoTab(args.tabParam, args.canViewPersonalData, { includeAgenda }),
-		tabRedirectTo: resolveStudentInfoTabRedirect(args.basePath, args.tabParam, args.canViewPersonalData),
+		activeTab: parseStudentDetailTab(args.tabParam, args.canViewPersonalData, { includeAgenda }),
+		tabRedirectTo: resolveStudentDetailTabRedirect(args.basePath, args.tabParam, args.canViewPersonalData),
 	};
 }
 
@@ -120,13 +120,13 @@ export function resolveStudentDetailRouteState(params: {
 	basePath: string | undefined;
 	includeAgenda: boolean;
 	access: ReturnType<typeof resolveStudentDetailAccess>;
-	activeTab: StudentInfoTabId | null;
+	activeTab: StudentDetailTabId | null;
 	tabRedirectTo: string | null;
 } {
 	const selfProfile = !params.routeUserId;
 	const userId = params.routeUserId ?? params.viewerUserId;
-	const basePath = userId ? resolveStudentInfoBasePath(userId, selfProfile) : undefined;
-	const includeAgenda = basePath ? resolveStudentInfoIncludeAgenda(basePath) : true;
+	const basePath = userId ? resolveStudentDetailBasePath(userId, selfProfile) : undefined;
+	const includeAgenda = basePath ? resolveStudentDetailIncludeAgenda(basePath) : true;
 	const access = resolveStudentDetailAccess({
 		isPrivileged: params.isPrivileged,
 		isTeacher: params.isTeacher,

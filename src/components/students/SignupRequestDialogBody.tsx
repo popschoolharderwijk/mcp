@@ -1,71 +1,64 @@
 import type { SignupRequestDetail } from '@/components/students/SignupRequestDialog';
-import { Badge } from '@/components/ui/badge';
+import { DetailField, DetailFields } from '@/components/ui/detail-field';
+import { StatusIndicator } from '@/components/ui/status-indicator';
 import { UserDisplay } from '@/components/ui/user-display';
 import { formatDbDateLong } from '@/lib/date/date-format';
 import {
 	type SignupApplicantProfile,
 	signupApplicantDisplayProfile,
 } from '@/lib/signup-requests/signupRequestEnrichmentHelpers';
-import { SIGNUP_REQUEST_STATUS_LABELS } from '@/lib/signup-requests/signupRequestStatuses';
-import {
-	hasSignupRequestParentInfo,
-	resolveSignupRequestStatusVariant,
-} from '@/lib/students/signupRequestDialogHelpers';
-
-function SignupRequestField({ label, value }: { label: string; value: React.ReactNode }) {
-	return (
-		<div>
-			<p className="text-xs font-medium text-muted-foreground">{label}</p>
-			<p className="text-sm">{value || '-'}</p>
-		</div>
-	);
-}
-
-function SignupRequestStatusHeader({ request }: { request: SignupRequestDetail }) {
-	const statusVariant = resolveSignupRequestStatusVariant(request.status);
-	return (
-		<div className="flex items-center gap-2">
-			<Badge variant={statusVariant}>{SIGNUP_REQUEST_STATUS_LABELS[request.status]}</Badge>
-			{request.processed_at && (
-				<span className="text-xs text-muted-foreground">
-					Verwerkt op {formatDbDateLong(request.processed_at)}
-				</span>
-			)}
-		</div>
-	);
-}
+import { getSignupRequestStatusTone, SIGNUP_REQUEST_STATUS_LABELS } from '@/lib/signup-requests/signupRequestStatuses';
+import { hasSignupRequestParentInfo } from '@/lib/students/signupRequestDialogHelpers';
 
 type SignupRequestDialogRequest = SignupRequestDetail & {
 	applicant?: SignupApplicantProfile | null;
 };
 
+function SignupRequestStatusField({ request }: { request: SignupRequestDetail }) {
+	return (
+		<DetailField className="col-span-2" label="Status">
+			<div className="flex flex-wrap items-center gap-2">
+				<StatusIndicator
+					tone={getSignupRequestStatusTone(request.status)}
+					label={SIGNUP_REQUEST_STATUS_LABELS[request.status]}
+				/>
+				{request.processed_at ? (
+					<span className="text-xs text-muted-foreground">
+						Verwerkt op {formatDbDateLong(request.processed_at)}
+					</span>
+				) : null}
+			</div>
+		</DetailField>
+	);
+}
+
 function SignupRequestMainFields({ request }: { request: SignupRequestDialogRequest }) {
 	return (
-		<div className="grid grid-cols-2 gap-3">
-			<div className="col-span-2">
-				<UserDisplay profile={signupApplicantDisplayProfile(request)} showEmail />
-			</div>
-			<SignupRequestField label="Lessoort" value={request.lesson_type_name} />
-			<SignupRequestField label="Groep" value={request.lesson_group_name} />
-			<SignupRequestField label="Telefoon" value={request.phone_number} />
-			<SignupRequestField
-				label="Geboortedatum"
-				value={request.date_of_birth ? formatDbDateLong(request.date_of_birth) : null}
-			/>
-		</div>
+		<DetailFields>
+			<SignupRequestStatusField request={request} />
+			<DetailField className="col-span-2" label="Leerling">
+				<UserDisplay kind="student" profile={signupApplicantDisplayProfile(request)} showEmail />
+			</DetailField>
+			<DetailField label="Lessoort">{request.lesson_type_name}</DetailField>
+			<DetailField label="Groep">{request.lesson_group_name}</DetailField>
+			<DetailField label="Telefoon">{request.phone_number}</DetailField>
+			<DetailField label="Geboortedatum">
+				{request.date_of_birth ? formatDbDateLong(request.date_of_birth) : null}
+			</DetailField>
+		</DetailFields>
 	);
 }
 
 function SignupRequestParentSection({ request }: { request: SignupRequestDetail }) {
 	if (!hasSignupRequestParentInfo(request)) return null;
 	return (
-		<div className="border-t pt-3">
-			<p className="text-sm font-medium mb-2">Ouder/voogd</p>
-			<div className="grid grid-cols-2 gap-3">
-				<SignupRequestField label="Naam" value={request.parent_name} />
-				<SignupRequestField label="Email" value={request.parent_email} />
-				<SignupRequestField label="Telefoon" value={request.parent_phone_number} />
-			</div>
+		<div className="border-t pt-4 space-y-4">
+			<p className="text-sm font-medium">Ouder/voogd</p>
+			<DetailFields>
+				<DetailField label="Naam">{request.parent_name}</DetailField>
+				<DetailField label="Email">{request.parent_email}</DetailField>
+				<DetailField label="Telefoon">{request.parent_phone_number}</DetailField>
+			</DetailFields>
 		</div>
 	);
 }
@@ -73,9 +66,10 @@ function SignupRequestParentSection({ request }: { request: SignupRequestDetail 
 function SignupRequestNotesSection({ request }: { request: SignupRequestDetail }) {
 	if (!request.notes) return null;
 	return (
-		<div className="border-t pt-3">
-			<p className="text-xs font-medium text-muted-foreground">Opmerkingen</p>
-			<p className="text-sm whitespace-pre-line">{request.notes}</p>
+		<div className="border-t pt-4">
+			<DetailField label="Opmerkingen">
+				<span className="whitespace-pre-line">{request.notes}</span>
+			</DetailField>
 		</div>
 	);
 }
@@ -83,7 +77,6 @@ function SignupRequestNotesSection({ request }: { request: SignupRequestDetail }
 export function SignupRequestDialogBody({ request }: { request: SignupRequestDialogRequest }) {
 	return (
 		<div className="space-y-4 py-2">
-			<SignupRequestStatusHeader request={request} />
 			<SignupRequestMainFields request={request} />
 			<SignupRequestParentSection request={request} />
 			<SignupRequestNotesSection request={request} />

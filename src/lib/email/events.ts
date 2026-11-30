@@ -43,20 +43,22 @@ const EMAIL_EVENTS = {
 		key: 'trial_scheduled',
 		label: 'Proefles ingepland (leerling)',
 		description: 'Verstuurd naar de leerling (of ouder) wanneer een proefles is ingepland.',
-		variables: ['leerling_naam', 'les_type', 'datum', 'tijd', 'duur'],
+		variables: ['leerling_naam', 'docent_naam', 'les_type', 'datum', 'tijd', 'duur', 'lokaal'],
 		previewData: {
 			leerling_naam: 'Sanne de Vries',
+			docent_naam: 'Jan Jansen',
 			les_type: 'Pianoles',
 			datum: '2026-06-03',
 			tijd: '15:30',
 			duur: '30',
+			lokaal: 'Studio',
 		},
 	},
 	trial_scheduled_teacher: {
 		key: 'trial_scheduled_teacher',
 		label: 'Proefles ingepland (docent)',
 		description: 'Verstuurd naar de docent wanneer er een proefles voor hem/haar is ingepland.',
-		variables: ['docent_naam', 'leerling_naam', 'les_type', 'datum', 'tijd', 'duur'],
+		variables: ['docent_naam', 'leerling_naam', 'les_type', 'datum', 'tijd', 'duur', 'lokaal'],
 		previewData: {
 			docent_naam: 'Jan Jansen',
 			leerling_naam: 'Sanne de Vries',
@@ -64,6 +66,7 @@ const EMAIL_EVENTS = {
 			datum: '2026-06-03',
 			tijd: '15:30',
 			duur: '30',
+			lokaal: 'Studio',
 		},
 	},
 	agreement_created: {

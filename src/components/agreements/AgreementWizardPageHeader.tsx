@@ -4,7 +4,7 @@ import {
 	buildAgreementWizardStudentDisplay,
 	shouldShowAgreementWizardEditHeader,
 } from '@/lib/agreements/agreementWizardPageHeaderHelpers';
-import { buildStudentDetailPath } from '@/lib/students/studentInfoTabsHelpers';
+import { buildStudentDetailPath } from '@/lib/students/studentDetailTabsHelpers';
 import type { AgreementTableRow } from '@/types/lesson-agreements';
 
 interface AgreementWizardPageHeaderProps {

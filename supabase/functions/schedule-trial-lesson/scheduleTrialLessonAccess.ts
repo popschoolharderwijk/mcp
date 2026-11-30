@@ -5,14 +5,14 @@ import { requireAuthenticatedClients, requireUserRole } from '../_shared/supabas
 
 export async function requireScheduleTrialLessonAccess(
 	authHeader: string,
-): Promise<{ ok: true; admin: SupabaseClient } | { ok: false; response: Response }> {
+): Promise<{ ok: true; admin: SupabaseClient; callerUserId: string } | { ok: false; response: Response }> {
 	const auth = await requireAuthenticatedClients(authHeader);
 	if (!auth.ok) return auth;
 
 	const denied = await requireUserRole(auth.userClient, auth.user.id, ['admin', 'site_admin', 'staff']);
 	if (denied) return { ok: false, response: denied };
 
-	return { ok: true, admin: auth.admin };
+	return { ok: true, admin: auth.admin, callerUserId: auth.user.id };
 }
 
 export async function runScheduleTrialLessonSafely(run: () => Promise<Response>): Promise<Response> {

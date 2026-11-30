@@ -1,6 +1,6 @@
 import type { DataTableColumn } from '@/components/ui/data-table';
 import { LessonTypeBadge } from '@/components/ui/lesson-type-badge';
-import { UserDisplay } from '@/components/ui/user-display';
+import { UserDisplayStatic } from '@/components/ui/user-display';
 import { formatDateTimeShort, formatDbDateToUi } from '@/lib/date/date-format';
 import { DAY_NAMES } from '@/lib/date/day-index';
 import { frequencyLabels } from '@/lib/frequencies';
@@ -30,14 +30,14 @@ export const AGREEMENT_COLUMNS: DataTableColumn<AgreementTableRow>[] = [
 		label: 'Leerling',
 		sortable: true,
 		className: 'w-[18%] min-w-48',
-		render: (row) => <UserDisplay profile={row.student} showEmail />,
+		render: (row) => <UserDisplayStatic profile={row.student} showEmail />,
 	},
 	{
 		key: 'teacher',
 		label: 'Docent',
 		sortable: true,
 		className: 'w-[14%] min-w-40',
-		render: (row) => <UserDisplay profile={row.teacher} />,
+		render: (row) => <UserDisplayStatic profile={row.teacher} />,
 	},
 	{
 		key: 'lesson_type',

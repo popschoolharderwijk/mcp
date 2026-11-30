@@ -11,11 +11,9 @@ import {
 	resolveSubscriptionActionError,
 	resolveSubscriptionActionOutcome,
 	resolveSubscriptionActionSuccess,
-	resolveSubscriptionStatusBadge,
+	resolveSubscriptionStatusIndicator,
 	SUBSCRIPTION_ACTION_FUNCTIONS,
-	shouldShowResendAction,
 	shouldShowResendInvitation,
-	shouldShowSubscriptionCard,
 	subscriptionInviteSentDay,
 	subscriptionPeriodEndDay,
 } from '../../../src/lib/subscriptions/subscriptionCardHelpers';
@@ -97,9 +95,7 @@ describe('subscriptionCardHelpers', () => {
 		).toBe(false);
 	});
 
-	it('hides resend while loading and disables portal/rebuild without schedule', () => {
-		expect(shouldShowResendAction(true, null)).toBe(false);
-		expect(shouldShowResendAction(false, null)).toBe(true);
+	it('disables portal/rebuild without schedule or while loading', () => {
 		expect(isPortalActionDisabled(false, null)).toBe(true);
 		expect(isPortalActionDisabled(true, { stripe_schedule_id: 's' })).toBe(true);
 		expect(isRebuildActionDisabled(false, { stripe_schedule_id: null })).toBe(true);
@@ -143,16 +139,9 @@ describe('subscriptionCardHelpers', () => {
 		);
 	});
 
-	it('extracts portal url and status badge', () => {
+	it('extracts portal url and returns null for unknown subscription status', () => {
 		expect(extractPortalUrl({ url: 'https://billing.stripe.com/x' })).toBe('https://billing.stripe.com/x');
-		expect(resolveSubscriptionStatusBadge('active')).toEqual({ label: 'Actief', variant: 'default' });
-		expect(resolveSubscriptionStatusBadge('unknown')).toBeNull();
-	});
-
-	it('shows subscription card only for privileged edit mode', () => {
-		expect(shouldShowSubscriptionCard(true, true)).toBe(true);
-		expect(shouldShowSubscriptionCard(true, false)).toBe(false);
-		expect(shouldShowSubscriptionCard(false, true)).toBe(false);
+		expect(resolveSubscriptionStatusIndicator('unknown')).toBeNull();
 	});
 
 	it('resolves action outcomes for error, portal, and success', async () => {

@@ -2,9 +2,9 @@ import { useState } from 'react';
 import { LuCreditCard, LuMail, LuTags } from 'react-icons/lu';
 import { toast } from 'sonner';
 import { StripeButton } from '@/components/stripe/StripeButton';
-import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { StatusIndicator } from '@/components/ui/status-indicator';
 import { useSubscription } from '@/hooks/useSubscription';
 import { supabase } from '@/integrations/supabase/client';
 import { formatDbDateToUi } from '@/lib/date/date-format';
@@ -14,7 +14,7 @@ import {
 	isPortalActionDisabled,
 	isRebuildActionDisabled,
 	resolveSubscriptionActionOutcome,
-	resolveSubscriptionStatusBadge,
+	resolveSubscriptionStatusIndicator,
 	SUBSCRIPTION_ACTION_FUNCTIONS,
 	type SubscriptionAction,
 	shouldShowResendAction,
@@ -37,16 +37,20 @@ function StatusLine(props: {
 		return (
 			<div className="flex items-center gap-2">
 				<span className="text-muted-foreground">Status:</span>
-				<Badge variant="secondary">Wacht op machtiging</Badge>
+				<StatusIndicator tone="warning" label="Wacht op machtiging" />
 				<span className="text-muted-foreground">{awaitingSentLabel(props.lastInviteAt)}</span>
 			</div>
 		);
 	}
-	const badge = resolveSubscriptionStatusBadge(props.status);
+	const indicator = resolveSubscriptionStatusIndicator(props.status);
 	return (
 		<div className="flex items-center gap-2">
 			<span className="text-muted-foreground">Status:</span>
-			{badge ? <Badge variant={badge.variant}>{badge.label}</Badge> : <span>Nog geen abonnement</span>}
+			{indicator ? (
+				<StatusIndicator tone={indicator.tone} label={indicator.label} />
+			) : (
+				<span>Nog geen abonnement</span>
+			)}
 		</div>
 	);
 }

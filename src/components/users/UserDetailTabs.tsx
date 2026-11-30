@@ -6,6 +6,8 @@ import {
 	buildPersonDetailTabItems,
 	isPersonDetailTabId,
 	type PersonDetailTabId,
+	type PersonDetailTabsVariant,
+	resolvePersonDetailTabsLayout,
 } from '@/lib/profile/personDetailTabsHelpers';
 import { profileAddressFieldsFromRow } from '@/lib/profile/profileAddressSectionHelpers';
 import type { UserDetailUser } from '@/lib/users/userDetailPageHelpers';
@@ -16,24 +18,39 @@ interface UserDetailTabsProps {
 	activeTab: PersonDetailTabId;
 	onTabChange: (tab: PersonDetailTabId) => void;
 	onUpdate: () => void;
+	canEdit?: boolean;
+	/** Full page vs peek dialog shell. */
+	variant?: PersonDetailTabsVariant;
 }
 
-export function UserDetailTabs({ user, includeAgenda, activeTab, onTabChange, onUpdate }: UserDetailTabsProps) {
+export function UserDetailTabs({
+	user,
+	includeAgenda,
+	activeTab,
+	onTabChange,
+	onUpdate,
+	canEdit = true,
+	variant = 'full',
+}: UserDetailTabsProps) {
+	const layout = resolvePersonDetailTabsLayout(variant);
+
 	return (
 		<PageTabs
 			value={activeTab}
 			onValueChange={onTabChange}
 			isTabId={isPersonDetailTabId}
 			items={buildPersonDetailTabItems({ includeAgenda })}
+			className={layout.tabsClassName}
+			keepAlive
 		>
-			<PageTabsContent value="profile" panelWidth="1/2">
-				<UserProfileSection user={user} onUpdate={onUpdate} />
+			<PageTabsContent value="profile" panelWidth={layout.panelWidth} className={layout.formPanelClassName}>
+				<UserProfileSection user={user} onUpdate={onUpdate} canEdit={canEdit} />
 			</PageTabsContent>
 
-			<PageTabsContent value="address" panelWidth="1/2">
+			<PageTabsContent value="address" panelWidth={layout.panelWidth} className={layout.formPanelClassName}>
 				<ProfileAddressSection
 					userId={user.user_id}
-					canEdit
+					canEdit={canEdit}
 					initialAddress={profileAddressFieldsFromRow(user)}
 					onUpdate={onUpdate}
 					idPrefix="user-address"
@@ -41,8 +58,8 @@ export function UserDetailTabs({ user, includeAgenda, activeTab, onTabChange, on
 			</PageTabsContent>
 
 			{includeAgenda ? (
-				<PageTabsContent value="agenda">
-					<AgendaView userId={user.user_id} canEdit />
+				<PageTabsContent value="agenda" className={layout.agendaPanelClassName}>
+					<AgendaView userId={user.user_id} canEdit={canEdit} layout={layout.agendaLayout} />
 				</PageTabsContent>
 			) : null}
 		</PageTabs>

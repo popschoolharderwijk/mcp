@@ -1,5 +1,5 @@
 import type { SignupRequestDetail } from '@/components/students/SignupRequestDialog';
-import type { StudentInfoTabId } from '@/lib/students/studentInfoTabsHelpers';
+import type { StudentDetailTabId } from '@/lib/students/studentDetailTabsHelpers';
 import { getUserInitials } from '@/lib/user-initials';
 import type { LessonAgreementWithTeacher } from '@/types/lesson-agreements';
 import type { ProfileAddressFields } from '@/types/profile-address';
@@ -109,7 +109,7 @@ export type StudentDetailScreen =
 	| { kind: 'loading' }
 	| {
 			kind: 'body';
-			activeTab: StudentInfoTabId;
+			activeTab: StudentDetailTabId;
 			profile: StudentProfileData;
 			student: Student;
 			userId: string;
@@ -120,7 +120,7 @@ export type StudentDetailScreen =
 /** Merge tab-route state with page content into a single render decision. */
 export function resolveStudentDetailScreen(args: {
 	tabRedirectTo: string | null;
-	activeTab: StudentInfoTabId | null;
+	activeTab: StudentDetailTabId | null;
 	content: StudentDetailPageContent;
 }): StudentDetailScreen {
 	if (args.tabRedirectTo) return { kind: 'navigate', to: args.tabRedirectTo };

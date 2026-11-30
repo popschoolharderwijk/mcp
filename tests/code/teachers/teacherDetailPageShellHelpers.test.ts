@@ -1,16 +1,16 @@
 import { describe, expect, it } from 'bun:test';
 import {
-	resolveTeacherInfoPageGate,
-	resolveTeacherInfoScreen,
-} from '../../../src/lib/teachers/teacherInfoPageShellHelpers';
+	resolveTeacherDetailPageGate,
+	resolveTeacherDetailScreen,
+} from '../../../src/lib/teachers/teacherDetailPageShellHelpers';
 import type { Teacher } from '../../../src/types/teachers';
 
 const teacher = { user_id: 'teacher-1' } as Teacher;
 
-describe('resolveTeacherInfoPageGate', () => {
+describe('resolveTeacherDetailPageGate', () => {
 	it('returns loading while auth is loading', () => {
 		expect(
-			resolveTeacherInfoPageGate({
+			resolveTeacherDetailPageGate({
 				authLoading: true,
 				targetTeacherUserId: 'teacher-1',
 				canAccess: true,
@@ -22,7 +22,7 @@ describe('resolveTeacherInfoPageGate', () => {
 
 	it('returns denied when user lacks access', () => {
 		expect(
-			resolveTeacherInfoPageGate({
+			resolveTeacherDetailPageGate({
 				authLoading: false,
 				targetTeacherUserId: 'teacher-1',
 				canAccess: false,
@@ -34,7 +34,7 @@ describe('resolveTeacherInfoPageGate', () => {
 
 	it('returns profile-loading while profile loads', () => {
 		expect(
-			resolveTeacherInfoPageGate({
+			resolveTeacherDetailPageGate({
 				authLoading: false,
 				targetTeacherUserId: 'teacher-1',
 				canAccess: true,
@@ -46,7 +46,7 @@ describe('resolveTeacherInfoPageGate', () => {
 
 	it('returns ready when profile is available', () => {
 		expect(
-			resolveTeacherInfoPageGate({
+			resolveTeacherDetailPageGate({
 				authLoading: false,
 				targetTeacherUserId: 'teacher-1',
 				canAccess: true,
@@ -57,10 +57,10 @@ describe('resolveTeacherInfoPageGate', () => {
 	});
 });
 
-describe('resolveTeacherInfoScreen', () => {
+describe('resolveTeacherDetailScreen', () => {
 	it('navigates when the tab needs a redirect', () => {
 		expect(
-			resolveTeacherInfoScreen({
+			resolveTeacherDetailScreen({
 				tabRedirectTo: '/teachers/teacher-1/profile',
 				pageGate: 'ready',
 				targetTeacherUserId: 'teacher-1',
@@ -71,7 +71,7 @@ describe('resolveTeacherInfoScreen', () => {
 
 	it('navigates home when access is denied', () => {
 		expect(
-			resolveTeacherInfoScreen({
+			resolveTeacherDetailScreen({
 				tabRedirectTo: null,
 				pageGate: 'denied',
 				targetTeacherUserId: 'teacher-1',
@@ -82,7 +82,7 @@ describe('resolveTeacherInfoScreen', () => {
 
 	it('shows loading while gate or profile is incomplete', () => {
 		expect(
-			resolveTeacherInfoScreen({
+			resolveTeacherDetailScreen({
 				tabRedirectTo: null,
 				pageGate: 'loading',
 				targetTeacherUserId: null,
@@ -90,7 +90,7 @@ describe('resolveTeacherInfoScreen', () => {
 			}),
 		).toEqual({ kind: 'loading' });
 		expect(
-			resolveTeacherInfoScreen({
+			resolveTeacherDetailScreen({
 				tabRedirectTo: null,
 				pageGate: 'ready',
 				targetTeacherUserId: 'teacher-1',
@@ -101,7 +101,7 @@ describe('resolveTeacherInfoScreen', () => {
 
 	it('returns ready with teacher data', () => {
 		expect(
-			resolveTeacherInfoScreen({
+			resolveTeacherDetailScreen({
 				tabRedirectTo: null,
 				pageGate: 'ready',
 				targetTeacherUserId: 'teacher-1',

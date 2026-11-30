@@ -59,28 +59,42 @@ export function mergeStudentDetailRecord(profile: StudentProfileData, studentRow
 	};
 }
 
-export async function runStudentDetailPageLoad(
+export interface StudentProfileDetailLoadResult {
+	profile: StudentProfileData;
+	student: Student;
+}
+
+/** Profile + student row only (no agreements/signups). Toast-free for page and peek. */
+export async function loadStudentProfileDetail(
 	supabase: SupabaseClient,
 	userId: string,
-): Promise<StudentDetailPageLoadResult | null> {
+): Promise<StudentProfileDetailLoadResult | null> {
 	const [profileData, studentRow] = await Promise.all([
 		loadStudentProfileForDetailPage(supabase, userId),
 		loadStudentRowForDetailPage(supabase, userId),
 	]);
-
-	if (!profileData || !studentRow) {
-		toast.error('Leerling niet gevonden');
-		return null;
-	}
-
-	const [agreementsData, signupData] = await Promise.all([
-		fetchStudentAgreementsWithRelations(userId),
-		profileData.email ? fetchSignupRequestsByEmail(profileData.email) : Promise.resolve([]),
-	]);
-
+	if (!profileData || !studentRow) return null;
 	return {
 		profile: profileData,
 		student: mergeStudentDetailRecord(profileData, studentRow),
+	};
+}
+
+export async function runStudentDetailPageLoad(
+	supabase: SupabaseClient,
+	userId: string,
+): Promise<StudentDetailPageLoadResult | null> {
+	const profileDetail = await loadStudentProfileDetail(supabase, userId);
+	if (!profileDetail) return null;
+
+	const [agreementsData, signupData] = await Promise.all([
+		fetchStudentAgreementsWithRelations(userId),
+		profileDetail.profile.email ? fetchSignupRequestsByEmail(profileDetail.profile.email) : Promise.resolve([]),
+	]);
+
+	return {
+		profile: profileDetail.profile,
+		student: profileDetail.student,
 		agreements: agreementsData,
 		signupRequests: signupData,
 	};
@@ -117,6 +131,7 @@ export function applyStudentDetailHookLoadOutcome(
 		return;
 	}
 	if (outcome.kind === 'empty') {
+		toast.error('Leerling niet gevonden');
 		handlers.setLoading(false);
 		return;
 	}

@@ -5,8 +5,6 @@ import {
 	formatAgreementDate,
 	resolveAgreementDayLabel,
 	resolveAgreementEndDateLabel,
-	resolveAgreementStatusLabel,
-	resolveAgreementStatusVariant,
 	shouldShowAgreementPreviewBlock,
 } from '../../../src/lib/students/lessonAgreementDialogHelpers';
 import type { LessonAgreementWithTeacher } from '../../../src/types/lesson-agreements';
@@ -57,23 +55,6 @@ describe('formatAgreementDate', () => {
 describe('formatAgreementCents', () => {
 	it('formats cents as Dutch euros', () => {
 		expect(formatAgreementCents(1950)).toBe('€\u00a019,50');
-	});
-});
-
-describe('resolveAgreementStatusVariant', () => {
-	it('returns default for active agreements', () => {
-		expect(resolveAgreementStatusVariant(true)).toBe('default');
-	});
-
-	it('returns secondary for inactive agreements', () => {
-		expect(resolveAgreementStatusVariant(false)).toBe('secondary');
-	});
-});
-
-describe('resolveAgreementStatusLabel', () => {
-	it('returns Dutch status labels', () => {
-		expect(resolveAgreementStatusLabel(true)).toBe('Actief');
-		expect(resolveAgreementStatusLabel(false)).toBe('Inactief');
 	});
 });
 

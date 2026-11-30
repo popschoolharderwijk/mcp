@@ -3,6 +3,7 @@
  * Only the SHA-256 hash of the token is stored. No Deno/DB IO (Bun-testable).
  */
 
+import { getDayNameFromDbIndex } from '../../../src/lib/date/day-index.ts';
 import { type FrequencyKey, getFrequencyLabel } from '../../../src/lib/frequenciesHelpers.ts';
 import { generateUrlToken, hashUrlToken, isPlausibleUrlToken, urlTokenMatches } from './tokenCryptoHelpers.ts';
 
@@ -141,8 +142,6 @@ export function buildPaymentLinkEmailHtml(paymentUrl: string): string {
 Of open deze link: [${paymentUrl}](${paymentUrl})`;
 }
 
-const DAY_NAMES_NL = ['zondag', 'maandag', 'dinsdag', 'woensdag', 'donderdag', 'vrijdag', 'zaterdag'];
-
 const STRIPE_PAYMENT_METHOD_LABEL = 'Stripe';
 
 export type AgreementPaymentMailAgreement = {
@@ -165,13 +164,6 @@ function formatAgreementPaymentMailPrice(value: number | null | undefined): stri
 		currency: 'EUR',
 		minimumFractionDigits: 2,
 	}).format(value);
-}
-
-function formatAgreementPaymentMailDate(iso: string | null | undefined): string {
-	if (!iso) return '';
-	const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso);
-	if (!match) return iso;
-	return `${match[3]}-${match[2]}-${match[1]}`;
 }
 
 function formatAgreementPaymentMailTime(time: string | null | undefined): string {
@@ -218,10 +210,10 @@ export function buildAgreementCreatedPaymentMailVars(input: {
 		les_type: input.lessonTypeName,
 		frequentie: agreement.frequency ? getFrequencyLabel(agreement.frequency) : '',
 		prijs_per_les: formatAgreementPaymentMailPrice(agreement.price_per_lesson),
-		dag: DAY_NAMES_NL[agreement.day_of_week] ?? '',
+		dag: getDayNameFromDbIndex(agreement.day_of_week).toLowerCase(),
 		tijd: formatAgreementPaymentMailTime(agreement.start_time),
 		lokaal: input.roomLabel,
-		startdatum: formatAgreementPaymentMailDate(agreement.start_date),
+		startdatum: agreement.start_date,
 		betaalmethode: STRIPE_PAYMENT_METHOD_LABEL,
 		betaalblok: input.paymentCtaMarkdown,
 	};

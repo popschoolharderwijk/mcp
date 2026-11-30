@@ -17,7 +17,7 @@ describe('resolveAgendaEventFormDialogDefaults', () => {
 			readonlyParticipantIds: [],
 			canAddParticipants: true,
 			isCancelling: false,
-			isMarkingTrialCompleted: false,
+			isMarkingTrialGiven: false,
 		});
 	});
 
@@ -29,13 +29,13 @@ describe('resolveAgendaEventFormDialogDefaults', () => {
 				readonlyParticipantIds: ['a'],
 				canAddParticipants: false,
 				isCancelling: true,
-				isMarkingTrialCompleted: true,
+				isMarkingTrialGiven: true,
 			}),
 		).toEqual({
 			readonlyParticipantIds: ['a'],
 			canAddParticipants: false,
 			isCancelling: true,
-			isMarkingTrialCompleted: true,
+			isMarkingTrialGiven: true,
 		});
 	});
 });
@@ -73,6 +73,7 @@ describe('buildAgendaEventFormParams', () => {
 					open: true,
 					onOpenChange: () => undefined,
 					onSuccess: () => undefined,
+					agendaUserId: 'teacher-1',
 				},
 				defaults,
 				'user-1',
@@ -86,6 +87,7 @@ describe('buildAgendaEventFormParams', () => {
 			event: undefined,
 			initialSlot: undefined,
 			userId: 'user-1',
+			agendaUserId: 'teacher-1',
 			occurrenceDate: undefined,
 			occurrenceStartTime: undefined,
 			occurrenceEndTime: undefined,

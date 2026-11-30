@@ -58,7 +58,12 @@ function mockGroup(overrides: {
 }
 
 function mockEvent(
-	overrides: { lessonTypeId?: string | null; isLesson?: boolean; title?: string } = {},
+	overrides: {
+		lessonTypeId?: string | null;
+		isLesson?: boolean;
+		title?: string;
+		sourceType?: CalendarEvent['resource']['sourceType'];
+	} = {},
 ): CalendarEvent {
 	return {
 		title: overrides.title ?? 'Afspraak',
@@ -77,6 +82,7 @@ function mockEvent(
 			isCancelled: false,
 			isGroupLesson: false,
 			isLesson: overrides.isLesson ?? false,
+			sourceType: overrides.sourceType,
 		},
 	};
 }
@@ -138,6 +144,19 @@ describe('filterAgendaEventsByLessonTypeSelection', () => {
 		expect(result).toEqual([meeting, project]);
 	});
 
+	it('keeps only trial lesson events when selection is trials', () => {
+		const trial = mockEvent({
+			title: 'Proefles Anna',
+			isLesson: true,
+			sourceType: 'trial_lesson',
+			lessonTypeId: 'lt-guitar',
+		});
+		const lesson = mockEvent({ lessonTypeId: 'lt-guitar', isLesson: true, sourceType: 'lesson_agreement' });
+		const meeting = mockEvent({ title: 'Meeting', sourceType: 'manual' });
+		const result = filterAgendaEventsByLessonTypeSelection([trial, lesson, meeting], { kind: 'trials' });
+		expect(result).toEqual([trial]);
+	});
+
 	it('keeps only events of the selected lesson type', () => {
 		const drums = mockEvent({ lessonTypeId: 'lt-drums', isLesson: true, title: 'Drum' });
 		const guitar = mockEvent({ lessonTypeId: 'lt-guitar', isLesson: true, title: 'Gitaar' });
@@ -156,5 +175,9 @@ describe('resolveAgendaLessonTypeFilterSelection', () => {
 			{ id: 'lt-drums', name: 'Drumles', icon: null, color: null },
 		]);
 		expect(selection).toEqual({ kind: 'all' });
+	});
+
+	it('falls back to all when trials are selected but none remain', () => {
+		expect(resolveAgendaLessonTypeFilterSelection({ kind: 'trials' }, [], false)).toEqual({ kind: 'all' });
 	});
 });

@@ -100,14 +100,14 @@ export function buildMarkRescheduledHandler(ctx: ActionContext) {
 	};
 }
 
-export function buildMarkTrialCompletedHandler(ctx: ActionContext) {
+export function buildMarkTrialGivenHandler(ctx: ActionContext) {
 	const { ui, canEdit, user, reloadAgenda } = ctx;
 	if (ui.editingEvent?.source_type !== 'trial_lesson' || !ui.editingEvent.source_id || !canEdit || !user) {
 		return undefined;
 	}
 	const trialId = ui.editingEvent.source_id;
 	return async () => {
-		const { error } = await supabase.rpc('mark_trial_lesson_completed', { _trial_id: trialId });
+		const { error } = await supabase.rpc('mark_trial_lesson_given', { _trial_id: trialId });
 		if (error) {
 			toast.error(
 				error.message === 'invalid_status_transition'

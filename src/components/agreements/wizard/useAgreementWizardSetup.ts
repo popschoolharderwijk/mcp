@@ -31,7 +31,7 @@ export function useAgreementWizardSetup(navigate: NavigateFunction, urlParams: A
 	const [highestStep, setHighestStep] = useState(0);
 	const [partialConfirmOpen, setPartialConfirmOpen] = useState(false);
 	const [saving, setSaving] = useState(false);
-	const startDatePickerRef = useAutofocus<HTMLButtonElement>(step === WizardStep.Period);
+	const startDatePickerRef = useAutofocus<HTMLInputElement>(step === WizardStep.Period);
 
 	const { teachers, lessonTypeOptions } = useAgreementWizardPrefill({
 		isEditMode,

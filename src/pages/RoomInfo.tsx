@@ -405,7 +405,7 @@ function RoomEditor(props: {
 						</div>
 
 						<div className="space-y-2">
-							<Label htmlFor="room-notes">Notities</Label>
+							<Label htmlFor="room-notes">Opmerkingen</Label>
 							<Textarea
 								id="room-notes"
 								rows={2}

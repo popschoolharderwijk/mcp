@@ -8,6 +8,8 @@ Do not change HSL values in the Tailwind config or inline in components for them
 
 Hover/selection (`--accent`, including sidebar `hover:bg-accent`) is a `color-mix` of `--primary` with `--background` (not HSL channels). Tailwind uses `var(--accent)`, not `hsl(var(--accent))`. Change primary and hover follows.
 
+Soft status fills/hovers use `--*-muted` (`color-mix` into `--background`; stronger mix under `.dark`) for `destructive`, `success`, `warning`, `info`, and `primary`. Prefer `bg-success-muted` / `hover:bg-destructive-muted` etc. over `*/10`.
+
 ## Brand colour outside the browser
 
 Some channels cannot use `hsl(var(--primary))` (mail HTML, PDF). For those:

@@ -1,6 +1,7 @@
 import type { OptionSnapshot } from '@/components/lesson-type-options/LessonTypeOptionSelect';
 import { isValidPhone } from '@/components/students/studentFormTypes';
 import { formatDbDateToUi } from '@/lib/date/date-format';
+import { getDayNameFromDbIndex } from '@/lib/date/day-index';
 import { getFrequencyLabel } from '@/lib/frequencies';
 import type { LessonFrequency } from '@/types/lesson-agreements';
 
@@ -216,8 +217,6 @@ export interface SignupOverviewRow {
 	value: string;
 }
 
-const DAY_LABELS = ['Zondag', 'Maandag', 'Dinsdag', 'Woensdag', 'Donderdag', 'Vrijdag', 'Zaterdag'] as const;
-
 function pushIfPresent(rows: SignupOverviewRow[], label: string, value: string | null | undefined): void {
 	const trimmed = value?.trim();
 	if (!trimmed) return;
@@ -238,7 +237,7 @@ function formatSignupGroupLine(group: {
 	price_per_lesson: number;
 	teacher_name: string | null;
 }): string {
-	const day = DAY_LABELS[group.day_of_week] ?? '';
+	const day = getDayNameFromDbIndex(group.day_of_week);
 	const freq = getFrequencyLabel(group.frequency);
 	const teacher = group.teacher_name ? ` · Docent: ${group.teacher_name}` : '';
 	return `${group.name} — ${day} ${group.start_time.slice(0, 5)} · ${group.duration_minutes} min · ${freq} · €${Number(group.price_per_lesson).toFixed(2)}${teacher}`;

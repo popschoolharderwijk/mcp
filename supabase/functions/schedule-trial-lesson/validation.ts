@@ -28,17 +28,9 @@ export function validateScheduleBody(body: Body): Response | null {
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
-export function validateStudentData(
-	studentEmail: string | null,
-	studentFirstName: string | null,
-	studentLastName: string | null,
-	lessonTypeId: string | null,
-): Response | null {
+export function validateStudentData(studentEmail: string | null, lessonTypeId: string | null): Response | null {
 	if (!studentEmail || !EMAIL_RE.test(studentEmail)) {
 		return jsonResponse(400, { error: 'Ongeldig e-mailadres' });
-	}
-	if (!studentFirstName || !studentLastName) {
-		return jsonResponse(400, { error: 'Naam is verplicht' });
 	}
 	if (!lessonTypeId) {
 		return jsonResponse(400, { error: 'Lessoort is verplicht' });

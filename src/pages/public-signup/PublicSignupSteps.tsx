@@ -6,6 +6,7 @@ import { DateOfBirthField } from '@/components/ui/date-of-birth-field';
 import { Label } from '@/components/ui/label';
 import { PhoneInput } from '@/components/ui/phone-input';
 import { getTurnstileSiteKey, TurnstileWidget, type TurnstileWidgetHandle } from '@/components/ui/turnstile-widget';
+import { DAY_NAMES } from '@/lib/date/day-index';
 import { getFrequencyLabel } from '@/lib/frequencies';
 import {
 	buildSignupOverviewRows,
@@ -16,7 +17,7 @@ import {
 import type { LessonTypeOptionRow } from '@/types/lesson-agreements';
 import { resolvePublicSignupRenderStep } from './publicSignupStepSwitchHelpers';
 import { SignupFormField } from './SignupFormField';
-import { DAY_LABELS, type GroupOption, type LessonType, type PublicSignupFlowProps } from './types';
+import type { GroupOption, LessonType, PublicSignupFlowProps } from './types';
 
 function SignupStepNav(props: {
 	onPrevious: () => void;
@@ -96,7 +97,7 @@ function GroupLessonSelection(props: {
 				>
 					<div className="font-medium">{group.name}</div>
 					<div className="mt-1 text-sm text-muted-foreground">
-						{DAY_LABELS[group.day_of_week]} {group.start_time.slice(0, 5)} · {group.duration_minutes} min ·{' '}
+						{DAY_NAMES[group.day_of_week]} {group.start_time.slice(0, 5)} · {group.duration_minutes} min ·{' '}
 						{getFrequencyLabel(group.frequency)}
 					</div>
 					<div className="text-sm text-muted-foreground">

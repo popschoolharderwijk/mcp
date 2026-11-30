@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'bun:test';
 import {
+	formatMailDate,
 	isDefinedTemplateVar,
 	isValidTemplateRecipient,
 	normalizeTemplateVars,
@@ -96,6 +97,16 @@ describe('validateSendTemplateEmailBodyInput', () => {
 	});
 });
 
+describe('formatMailDate', () => {
+	it('formats YYYY-MM-dd as a Dutch long date', () => {
+		expect(formatMailDate('2026-12-03')).toBe('donderdag 3 december 2026');
+	});
+
+	it('leaves non-ISO values unchanged', () => {
+		expect(formatMailDate('al geformatteerd')).toBe('al geformatteerd');
+	});
+});
+
 describe('renderTemplate', () => {
 	it('replaces known placeholders', () => {
 		expect(renderTemplate('Hallo {{ name }}', { name: 'Jan' })).toBe('Hallo Jan');
@@ -103,5 +114,12 @@ describe('renderTemplate', () => {
 
 	it('keeps unknown placeholders unchanged', () => {
 		expect(renderTemplate('Hallo {{ name }}', {})).toBe('Hallo {{ name }}');
+	});
+
+	it('formats {{datum}} and {{startdatum}} as Dutch long dates', () => {
+		expect(renderTemplate('Op {{datum}}', { datum: '2026-06-03' })).toBe('Op woensdag 3 juni 2026');
+		expect(renderTemplate('Vanaf {{startdatum}}', { startdatum: '2026-11-10' })).toBe(
+			'Vanaf dinsdag 10 november 2026',
+		);
 	});
 });

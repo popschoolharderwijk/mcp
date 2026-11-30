@@ -2,6 +2,7 @@ import { TeacherAvailabilityDayColumn } from '@/components/teachers/TeacherAvail
 import type { TeacherAvailabilitySectionViewModel } from '@/components/teachers/useTeacherAvailabilitySection';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { DAY_NAMES_DISPLAY } from '@/lib/date/day-index';
+import { UNKNOWN_ROOM_LABEL } from '@/lib/email/sendAgreementCreatedMailsHelpers';
 import {
 	type AvailabilityBlock,
 	type AvailabilityTimeForm,
@@ -104,7 +105,7 @@ export function TeacherAvailabilityGrid({
 						{showUnassignedRoom && (
 							<div className="flex items-center gap-1.5">
 								<div className={availabilityUnassignedRoomLegendSwatchClass()} />
-								<span>Geen lokaal</span>
+								<span>{UNKNOWN_ROOM_LABEL}</span>
 							</div>
 						)}
 					</div>

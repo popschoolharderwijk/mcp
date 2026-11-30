@@ -170,6 +170,21 @@ describe('loadAgendaData pure helpers', () => {
 			lessonAgreementIds: ['agr-1'],
 			projectIds: ['proj-1'],
 			lessonGroupIds: ['grp-1'],
+			trialLessonIds: [],
+		});
+	});
+
+	it('extracts trial lesson source ids', () => {
+		const events = [
+			mockEvent({ id: 'event-1', source_type: 'trial_lesson', source_id: 'trial-1' }),
+			mockEvent({ id: 'event-2', source_type: 'trial_lesson', source_id: 'trial-1' }),
+			mockEvent({ id: 'event-3', source_type: 'trial_lesson', source_id: 'trial-2' }),
+		];
+		expect(loadAgendaData.extractAgendaEventSourceIds(events)).toEqual({
+			lessonAgreementIds: [],
+			projectIds: [],
+			lessonGroupIds: [],
+			trialLessonIds: ['trial-1', 'trial-2'],
 		});
 	});
 
@@ -198,8 +213,34 @@ describe('loadAgendaData pure helpers', () => {
 			agreements: [mockAgreement()],
 			agreementsError: null,
 			lessonGroupsMap,
+			trialsMap: new Map(),
 		});
 		expect([...userIds].sort()).toEqual(['stu-1', 'stu-2', 'stu-3', 'stu-4', 'tea-1']);
+	});
+
+	it('collects profile user ids from trial lessons', () => {
+		const userIds = loadAgendaData.collectAgendaProfileUserIds({
+			participants: [],
+			deviations: [],
+			agreements: [],
+			agreementsError: null,
+			lessonGroupsMap: new Map(),
+			trialsMap: new Map([
+				[
+					'trial-1',
+					{
+						id: 'trial-1',
+						studentUserId: 'stu-9',
+						teacherUserId: 'tea-9',
+						lessonTypeId: 'lt-1',
+						lessonTypeName: 'Gitaarles',
+						lessonTypeIcon: null,
+						lessonTypeColor: null,
+					},
+				],
+			]),
+		});
+		expect([...userIds].sort()).toEqual(['stu-9', 'tea-9']);
 	});
 
 	it('returns an empty profile id list when agreements failed to load', () => {
@@ -209,6 +250,7 @@ describe('loadAgendaData pure helpers', () => {
 			agreements: [mockAgreement()],
 			agreementsError: mockPostgrestError('db error'),
 			lessonGroupsMap: new Map(),
+			trialsMap: new Map(),
 		});
 		expect(userIds).toEqual(['stu-1']);
 	});
@@ -379,12 +421,13 @@ describe('loadAgendaData fetch helpers', () => {
 			lessonAgreementIds: ['agr-1'],
 			projectIds: [],
 			lessonGroupIds: [],
+			trialLessonIds: [],
 		});
 		expect(result.agreements).toEqual([]);
 		expect(result.agreementsError?.message).toBe('agr error');
 	});
 
-	it('loads related agreements, projects, and lesson groups', async () => {
+	it('loads related agreements, projects, lesson groups, and trials', async () => {
 		tableResults.lesson_agreements = { data: [mockAgreement()], error: null };
 		tableResults.projects = { data: [{ id: 'proj-1', name: 'Project A' }], error: null };
 		tableResults.lesson_groups = {
@@ -401,10 +444,23 @@ describe('loadAgendaData fetch helpers', () => {
 			],
 			error: null,
 		};
+		tableResults.trial_lessons = {
+			data: [
+				{
+					id: 'trial-1',
+					student_user_id: 'stu-1',
+					teacher_user_id: 'tea-1',
+					lesson_type_id: 'lt-gitaar',
+					lesson_types: { id: 'lt-gitaar', name: 'Gitaarles', icon: 'guitar', color: '#336699' },
+				},
+			],
+			error: null,
+		};
 		const result = await loadAgendaData.fetchAgendaRelatedData({
 			lessonAgreementIds: ['agr-1'],
 			projectIds: ['proj-1'],
 			lessonGroupIds: ['grp-1'],
+			trialLessonIds: ['trial-1'],
 		});
 		expect(result.agreements).toHaveLength(1);
 		expect(result.agreementsError).toBeNull();
@@ -418,6 +474,61 @@ describe('loadAgendaData fetch helpers', () => {
 			lessonTypeColor: '#000000',
 			memberUserIds: ['stu-1'],
 			notes: null,
+		});
+		expect(result.trialsMap.get('trial-1')).toEqual({
+			id: 'trial-1',
+			studentUserId: 'stu-1',
+			teacherUserId: 'tea-1',
+			lessonTypeId: 'lt-gitaar',
+			lessonTypeName: 'Gitaarles',
+			lessonTypeIcon: 'guitar',
+			lessonTypeColor: '#336699',
+		});
+	});
+
+	it('maps trial lesson types from array joins and missing lesson type rows', async () => {
+		tableResults.trial_lessons = {
+			data: [
+				{
+					id: 'trial-array',
+					student_user_id: 'stu-1',
+					teacher_user_id: 'tea-1',
+					lesson_type_id: 'lt-piano',
+					lesson_types: [{ id: 'lt-piano', name: 'Piano', icon: 'piano', color: '#00ff00' }],
+				},
+				{
+					id: 'trial-missing',
+					student_user_id: 'stu-2',
+					teacher_user_id: 'tea-1',
+					lesson_type_id: 'lt-gone',
+					lesson_types: null,
+				},
+			],
+			error: null,
+		};
+		const result = await loadAgendaData.fetchAgendaRelatedData({
+			lessonAgreementIds: [],
+			projectIds: [],
+			lessonGroupIds: [],
+			trialLessonIds: ['trial-array', 'trial-missing'],
+		});
+		expect(result.trialsMap.get('trial-array')).toEqual({
+			id: 'trial-array',
+			studentUserId: 'stu-1',
+			teacherUserId: 'tea-1',
+			lessonTypeId: 'lt-piano',
+			lessonTypeName: 'Piano',
+			lessonTypeIcon: 'piano',
+			lessonTypeColor: '#00ff00',
+		});
+		expect(result.trialsMap.get('trial-missing')).toEqual({
+			id: 'trial-missing',
+			studentUserId: 'stu-2',
+			teacherUserId: 'tea-1',
+			lessonTypeId: 'lt-gone',
+			lessonTypeName: 'Onbekend',
+			lessonTypeIcon: null,
+			lessonTypeColor: null,
 		});
 	});
 
@@ -438,11 +549,13 @@ describe('loadAgendaData fetch helpers', () => {
 			lessonAgreementIds: [],
 			projectIds: [],
 			lessonGroupIds: [],
+			trialLessonIds: [],
 		});
 		expect(result.agreements).toEqual([]);
 		expect(result.agreementsError).toBeNull();
 		expect(result.projectsMap.size).toBe(0);
 		expect(result.lessonGroupsMap.size).toBe(0);
+		expect(result.trialsMap.size).toBe(0);
 	});
 
 	it('normalizes array lesson type rows in lesson groups', async () => {
@@ -461,6 +574,7 @@ describe('loadAgendaData fetch helpers', () => {
 			lessonAgreementIds: [],
 			projectIds: [],
 			lessonGroupIds: ['grp-2'],
+			trialLessonIds: [],
 		});
 		expect(result.lessonGroupsMap.get('grp-2')).toEqual({
 			id: 'grp-2',
@@ -499,6 +613,7 @@ describe('loadAgendaData fetch helpers', () => {
 			lessonAgreementIds: [],
 			projectIds: [],
 			lessonGroupIds: ['grp-3'],
+			trialLessonIds: [],
 		});
 		expect(result.lessonGroupsMap.get('grp-3')).toEqual({
 			id: 'grp-3',
