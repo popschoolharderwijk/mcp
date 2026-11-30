@@ -67,14 +67,17 @@ CREATE POLICY trial_lessons_update ON public.trial_lessons
   );
 
 -- Status rules: given ← scheduled (teacher) or any prior status (privileged; off-system lessons);
--- cancelled ← any prior status (privileged only, hard-deletes linked agenda_events; cleanup for bad rows);
+-- cancelled ← any prior status (privileged only; clears agenda_event_id here, hard-delete in AFTER trigger);
 -- student decision statuses via submit_trial_decision. Assigned teacher otherwise limited to schedule columns.
+-- No JWT (service_role / seeds) counts as privileged so edge can link agenda_event_id.
 CREATE OR REPLACE FUNCTION public.enforce_trial_lesson_nonprivileged_update()
 RETURNS trigger
 LANGUAGE plpgsql
 SECURITY DEFINER
 SET search_path = public
 AS $$
+DECLARE
+  v_privileged boolean := public.is_privileged() OR auth.uid() IS NULL;
 BEGIN
   IF NEW.status IS DISTINCT FROM OLD.status
      AND NEW.status IN ('agreement_requested', 'agreement_declined')
@@ -101,31 +104,25 @@ BEGIN
 
   IF NEW.status IS DISTINCT FROM OLD.status THEN
     IF NEW.status = 'given' THEN
-      IF OLD.status IS DISTINCT FROM 'scheduled' AND NOT public.is_privileged() THEN
+      IF OLD.status IS DISTINCT FROM 'scheduled' AND NOT v_privileged THEN
         RAISE EXCEPTION 'invalid_status_transition' USING DETAIL = OLD.status::text;
       END IF;
       NEW.admin_processed_at := now();
       NEW.admin_processed_by := auth.uid();
     ELSIF NEW.status = 'cancelled' THEN
-      IF NOT public.is_privileged() THEN
+      IF NOT v_privileged THEN
         RAISE EXCEPTION 'not_authorized' USING ERRCODE = '42501';
       END IF;
       NEW.admin_processed_at := now();
       NEW.admin_processed_by := auth.uid();
-      IF OLD.agenda_event_id IS NOT NULL THEN
-        DELETE FROM public.agenda_events WHERE id = OLD.agenda_event_id;
-      ELSE
-        DELETE FROM public.agenda_events
-         WHERE source_type = 'trial_lesson'::public.agenda_event_source_type
-           AND source_id = OLD.id;
-      END IF;
+      -- Clear FK before AFTER trigger deletes the event (avoids ON DELETE SET NULL re-updating this row).
       NEW.agenda_event_id := NULL;
-    ELSIF NOT public.is_privileged() THEN
+    ELSIF NOT v_privileged THEN
       RAISE EXCEPTION 'invalid_status_transition' USING DETAIL = OLD.status::text;
     END IF;
   END IF;
 
-  IF public.is_privileged() THEN
+  IF v_privileged THEN
     RETURN NEW;
   END IF;
 
@@ -155,10 +152,44 @@ BEGIN
 END;
 $$;
 
+REVOKE ALL ON FUNCTION public.enforce_trial_lesson_nonprivileged_update() FROM PUBLIC;
+REVOKE ALL ON FUNCTION public.enforce_trial_lesson_nonprivileged_update() FROM anon;
+REVOKE EXECUTE ON FUNCTION public.enforce_trial_lesson_nonprivileged_update() FROM authenticated;
+
 CREATE TRIGGER trg_enforce_trial_lesson_nonprivileged_update
   BEFORE UPDATE ON public.trial_lessons
   FOR EACH ROW
   EXECUTE FUNCTION public.enforce_trial_lesson_nonprivileged_update();
+
+-- Hard-delete linked agenda events after cancel. Runs after agenda_event_id is already NULL so
+-- agenda_events ON DELETE SET NULL does not re-touch this trial_lessons row mid-UPDATE.
+CREATE OR REPLACE FUNCTION public.delete_agenda_events_for_cancelled_trial()
+RETURNS trigger
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public
+SET row_security = off
+AS $$
+BEGIN
+  IF OLD.agenda_event_id IS NOT NULL THEN
+    DELETE FROM public.agenda_events WHERE id = OLD.agenda_event_id;
+  END IF;
+  DELETE FROM public.agenda_events
+   WHERE source_type = 'trial_lesson'::public.agenda_event_source_type
+     AND source_id = NEW.id;
+  RETURN NEW;
+END;
+$$;
+
+REVOKE ALL ON FUNCTION public.delete_agenda_events_for_cancelled_trial() FROM PUBLIC;
+REVOKE ALL ON FUNCTION public.delete_agenda_events_for_cancelled_trial() FROM anon;
+REVOKE EXECUTE ON FUNCTION public.delete_agenda_events_for_cancelled_trial() FROM authenticated;
+
+CREATE TRIGGER trg_delete_agenda_events_for_cancelled_trial
+  AFTER UPDATE OF status ON public.trial_lessons
+  FOR EACH ROW
+  WHEN (NEW.status = 'cancelled' AND OLD.status IS DISTINCT FROM 'cancelled')
+  EXECUTE FUNCTION public.delete_agenda_events_for_cancelled_trial();
 
 CREATE POLICY trial_lessons_delete_staff ON public.trial_lessons
   FOR DELETE TO authenticated
