@@ -59,6 +59,17 @@ export function getScheduleTrialLessonErrorMessage(
 	return data?.error ?? errorMessage ?? 'Fout bij inplannen';
 }
 
+export function canSubmitScheduleTrialLesson(input: {
+	hasSignupRequest: boolean;
+	lessonTypeId: string | null | undefined;
+	selectedStudentUserId: string | null;
+	selected: FreeSlotForTeacher | null;
+}): boolean {
+	if (!input.selected) return false;
+	if (input.hasSignupRequest) return true;
+	return Boolean(input.lessonTypeId) && Boolean(input.selectedStudentUserId);
+}
+
 export interface ScheduleTrialLessonResetValues {
 	studentEmail: string;
 	studentFirstName: string;

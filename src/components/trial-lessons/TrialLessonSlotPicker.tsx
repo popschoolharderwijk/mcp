@@ -1,5 +1,6 @@
 import { UserDisplay } from '@/components/ui/user-display';
 import type { FreeSlotForTeacher } from '@/lib/agreementSlots';
+import { agreementRoomDisplayLabel } from '@/lib/email/sendAgreementCreatedMailsHelpers';
 import type { TrialLessonSchedulingTeacher } from '@/lib/trial-lessons/loadTrialLessonSchedulingData';
 import { formatTrialLessonDateHeader } from '@/lib/trial-lessons/scheduleTrialLessonHelpers';
 import { getTrialLessonSlotKey, isTrialLessonSlotSelected } from '@/lib/trial-lessons/scheduleTrialLessonSlotHelpers';
@@ -42,10 +43,17 @@ function TrialLessonSlotRow({
 				onClick={() => onSelect(slot)}
 				className={resolveTrialLessonSlotRowClassName(isSelected)}
 			>
-				<span className="w-24 shrink-0 font-mono tabular-nums">
-					{slot.start_time.slice(0, 5)}–{slot.end_time.slice(0, 5)}
+				<span className="min-w-28 shrink-0">
+					<span className="block font-mono tabular-nums">
+						{slot.start_time.slice(0, 5)}–{slot.end_time.slice(0, 5)}
+					</span>
+					<span className="block text-xs text-muted-foreground">
+						{agreementRoomDisplayLabel(slot.room_name)}
+					</span>
 				</span>
-				<UserDisplay profile={teacher ?? UNKNOWN_TEACHER_PROFILE} />
+				<div className="min-w-0 flex-1">
+					<UserDisplay profile={teacher ?? UNKNOWN_TEACHER_PROFILE} />
+				</div>
 			</button>
 		</li>
 	);

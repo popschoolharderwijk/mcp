@@ -167,6 +167,7 @@ export interface FreeSlotForTeacher {
 	start_time: string;
 	end_time: string;
 	teacher_user_id: string;
+	room_name: string | null;
 }
 
 function* iterateDates(periodStart: Date, periodEnd: Date): Generator<Date> {
@@ -234,6 +235,7 @@ function appendFreeSlotsForTeacherDay(
 				start_time: sub.start_time,
 				end_time: sub.end_time,
 				teacher_user_id: teacherId,
+				room_name: avail.room_name ?? null,
 			});
 		}
 	}

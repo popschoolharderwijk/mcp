@@ -91,7 +91,7 @@ describe('loadTrialLessonSchedulingData', () => {
 			avatar_url: null,
 		});
 		expect(result.availabilityByTeacher.get('t-1')).toEqual([
-			{ day_of_week: 1, start_time: '09:00', end_time: '12:00' },
+			{ day_of_week: 1, start_time: '09:00', end_time: '12:00', room_name: null },
 		]);
 		expect(result.agreementsByTeacher.get('t-1')).toEqual([
 			{

@@ -55,7 +55,7 @@ export async function loadTrialLessonSchedulingData(
 		supabase.from('profiles').select('user_id, first_name, last_name, avatar_url').in('user_id', teacherIds),
 		supabase
 			.from('teacher_availability')
-			.select('teacher_user_id, day_of_week, start_time, end_time')
+			.select('teacher_user_id, day_of_week, start_time, end_time, rooms(name)')
 			.in('teacher_user_id', teacherIds),
 		supabase
 			.from('lesson_agreements')

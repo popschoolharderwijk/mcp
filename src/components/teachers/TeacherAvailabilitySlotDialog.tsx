@@ -9,6 +9,7 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } f
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { DAY_NAMES_DISPLAY } from '@/lib/date/day-index';
+import { UNKNOWN_ROOM_LABEL } from '@/lib/email/sendAgreementCreatedMailsHelpers';
 import {
 	getAvailabilityDialogDescription,
 	getAvailabilityDialogTitle,
@@ -70,10 +71,10 @@ export function TeacherAvailabilitySlotDialog({ vm }: TeacherAvailabilitySlotDia
 							}
 						>
 							<SelectTrigger>
-								<SelectValue placeholder="Geen lokaal" />
+								<SelectValue placeholder={UNKNOWN_ROOM_LABEL} />
 							</SelectTrigger>
 							<SelectContent>
-								<SelectItem value={NO_ROOM_VALUE}>Geen lokaal</SelectItem>
+								<SelectItem value={NO_ROOM_VALUE}>{UNKNOWN_ROOM_LABEL}</SelectItem>
 								{rooms.map((room) => (
 									<SelectItem key={room.id} value={room.id}>
 										{room.name}

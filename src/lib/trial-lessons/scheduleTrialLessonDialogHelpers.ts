@@ -5,6 +5,14 @@ import type {
 import type { useTrialLessonSlotMaps } from '@/hooks/useTrialLessonSlotMaps';
 import { createScheduleTrialLessonSubmitHandler } from '@/lib/trial-lessons/submitScheduleTrialLesson';
 
+export function resolveTrialDialogLessonTypeId(
+	signupRequest: { lesson_type_id: string } | null | undefined,
+	formLessonTypeId: string | null,
+): string | null {
+	if (signupRequest) return signupRequest.lesson_type_id;
+	return formLessonTypeId;
+}
+
 interface BuildScheduleTrialLessonDialogViewParams {
 	open: boolean;
 	signupRequest?: ScheduleTrialLessonSignupRequestPrefill | null;

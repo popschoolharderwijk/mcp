@@ -5,7 +5,10 @@ import {
 	useScheduleTrialLessonFormState,
 } from '@/hooks/useScheduleTrialLessonFormState';
 import { createTrialLessonClearSelectedHandler, useTrialLessonSlotMaps } from '@/hooks/useTrialLessonSlotMaps';
-import { buildScheduleTrialLessonDialogView } from '@/lib/trial-lessons/scheduleTrialLessonDialogHelpers';
+import {
+	buildScheduleTrialLessonDialogView,
+	resolveTrialDialogLessonTypeId,
+} from '@/lib/trial-lessons/scheduleTrialLessonDialogHelpers';
 import { groupFreeSlotsByDate } from '@/lib/trial-lessons/scheduleTrialLessonHelpers';
 
 interface UseScheduleTrialLessonDialogParams {
@@ -19,11 +22,9 @@ export function useScheduleTrialLessonDialog(params: UseScheduleTrialLessonDialo
 	const form = useScheduleTrialLessonFormState(params.open, params.signupRequest);
 	const clearSelected = useCallback(createTrialLessonClearSelectedHandler(form.setSelected), []);
 	const { lessonTypes } = useActiveLessonTypes(params.open && !params.signupRequest);
-
-	const lessonTypeId = params.signupRequest?.lesson_type_id ?? form.lessonTypeId;
-
+	const lessonTypeId = resolveTrialDialogLessonTypeId(params.signupRequest, form.lessonTypeId);
 	const slotMaps = useTrialLessonSlotMaps(
-		params.open && Boolean(lessonTypeId),
+		params.open && lessonTypeId !== null,
 		lessonTypeId,
 		form.fromDate,
 		form.toDate,

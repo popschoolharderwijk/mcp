@@ -1,12 +1,23 @@
 import { describe, expect, it } from 'bun:test';
+import type { FreeSlotForTeacher } from '../../../src/lib/agreementSlots';
 import {
 	buildScheduleTrialLessonPayload,
+	canSubmitScheduleTrialLesson,
 	formatTrialLessonDateHeader,
 	getScheduleTrialLessonErrorMessage,
 	getScheduleTrialLessonResetValues,
 	groupFreeSlotsByDate,
 	todayPlus,
 } from '../../../src/lib/trial-lessons/scheduleTrialLessonHelpers';
+
+const selectedSlot: FreeSlotForTeacher = {
+	date: '2026-09-07',
+	day_of_week: 1,
+	start_time: '09:00:00',
+	end_time: '09:30:00',
+	teacher_user_id: 'teacher-1',
+	room_name: 'Studio',
+};
 
 describe('todayPlus', () => {
 	it('returns iso date string', () => {
@@ -56,6 +67,57 @@ describe('buildScheduleTrialLessonPayload', () => {
 describe('getScheduleTrialLessonErrorMessage', () => {
 	it('prefers response error over invoke error', () => {
 		expect(getScheduleTrialLessonErrorMessage({ error: 'Conflict' }, 'Network error')).toBe('Conflict');
+	});
+});
+
+describe('canSubmitScheduleTrialLesson', () => {
+	it('rejects when no slot is selected', () => {
+		expect(
+			canSubmitScheduleTrialLesson({
+				hasSignupRequest: true,
+				lessonTypeId: 'lt-1',
+				selectedStudentUserId: 'student-1',
+				selected: null,
+			}),
+		).toBe(false);
+	});
+
+	it('allows submit for a signup request once a slot is selected', () => {
+		expect(
+			canSubmitScheduleTrialLesson({
+				hasSignupRequest: true,
+				lessonTypeId: null,
+				selectedStudentUserId: null,
+				selected: selectedSlot,
+			}),
+		).toBe(true);
+	});
+
+	it('requires lesson type and student for standalone scheduling', () => {
+		expect(
+			canSubmitScheduleTrialLesson({
+				hasSignupRequest: false,
+				lessonTypeId: null,
+				selectedStudentUserId: 'student-1',
+				selected: selectedSlot,
+			}),
+		).toBe(false);
+		expect(
+			canSubmitScheduleTrialLesson({
+				hasSignupRequest: false,
+				lessonTypeId: 'lt-1',
+				selectedStudentUserId: null,
+				selected: selectedSlot,
+			}),
+		).toBe(false);
+		expect(
+			canSubmitScheduleTrialLesson({
+				hasSignupRequest: false,
+				lessonTypeId: 'lt-1',
+				selectedStudentUserId: 'student-1',
+				selected: selectedSlot,
+			}),
+		).toBe(true);
 	});
 });
 

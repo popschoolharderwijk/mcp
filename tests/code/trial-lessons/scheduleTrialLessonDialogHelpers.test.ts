@@ -1,5 +1,18 @@
 import { describe, expect, it } from 'bun:test';
-import { buildScheduleTrialLessonDialogView } from '../../../src/lib/trial-lessons/scheduleTrialLessonDialogHelpers';
+import {
+	buildScheduleTrialLessonDialogView,
+	resolveTrialDialogLessonTypeId,
+} from '../../../src/lib/trial-lessons/scheduleTrialLessonDialogHelpers';
+
+describe('resolveTrialDialogLessonTypeId', () => {
+	it('prefers the signup request lesson type over the form value', () => {
+		expect(resolveTrialDialogLessonTypeId({ lesson_type_id: 'lt-signup' }, 'lt-form')).toBe('lt-signup');
+	});
+
+	it('uses the form lesson type when there is no signup request', () => {
+		expect(resolveTrialDialogLessonTypeId(null, 'lt-form')).toBe('lt-form');
+	});
+});
 
 describe('buildScheduleTrialLessonDialogView', () => {
 	it('builds dialog view state from form and slot maps', () => {
@@ -30,6 +43,7 @@ describe('buildScheduleTrialLessonDialogView', () => {
 					start_time: '14:00:00',
 					end_time: '15:00:00',
 					teacher_user_id: 'teacher-1',
+					room_name: 'Studio',
 				},
 				setSubmitting,
 				submitting: false,

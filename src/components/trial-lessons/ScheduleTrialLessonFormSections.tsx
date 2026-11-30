@@ -9,6 +9,7 @@ import { type LessonTypeOption, LessonTypeSelect } from '@/components/ui/lesson-
 import { ScrollArea } from '@/components/ui/scroll-area';
 import type { FreeSlotForTeacher } from '@/lib/agreementSlots';
 import type { TrialLessonSchedulingTeacher } from '@/lib/trial-lessons/loadTrialLessonSchedulingData';
+import { canSubmitScheduleTrialLesson } from '@/lib/trial-lessons/scheduleTrialLessonHelpers';
 import type { User } from '@/types/users';
 
 interface ScheduleTrialLessonDateFieldsProps {
@@ -244,7 +245,6 @@ function ScheduleTrialLessonFormSecondaryFields({
 	| 'onCancel'
 >) {
 	const hasLessonType = hasSignupRequest || Boolean(lessonTypeId);
-	const canSubmit = Boolean(selected) && hasLessonType && (hasSignupRequest || Boolean(selectedStudentUserId));
 	return (
 		<>
 			<ScheduleTrialLessonSlotsPanel
@@ -259,7 +259,16 @@ function ScheduleTrialLessonFormSecondaryFields({
 				<Label>Notitie</Label>
 				<Input value={notes} onChange={(e) => onNotesChange(e.target.value)} />
 			</div>
-			<ScheduleTrialLessonFormActions submitting={submitting} canSubmit={canSubmit} onCancel={onCancel} />
+			<ScheduleTrialLessonFormActions
+				submitting={submitting}
+				canSubmit={canSubmitScheduleTrialLesson({
+					hasSignupRequest,
+					lessonTypeId,
+					selectedStudentUserId,
+					selected,
+				})}
+				onCancel={onCancel}
+			/>
 		</>
 	);
 }

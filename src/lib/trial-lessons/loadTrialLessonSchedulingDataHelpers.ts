@@ -1,4 +1,5 @@
 import type { AvailabilitySlot, ExistingAgreementForSlot, ExistingTrialLessonForSlot } from '@/lib/agreementSlots';
+import { agreementRoomNameFromJoin } from '@/lib/email/sendAgreementCreatedMailsHelpers';
 import type { TrialLessonSchedulingTeacher } from '@/lib/trial-lessons/loadTrialLessonSchedulingData';
 import { mapTeacherInfoFromProfile } from '@/lib/trial-lessons/scheduleTrialLessonSlotHelpers';
 import type { LessonFrequency } from '@/types/lesson-agreements';
@@ -23,6 +24,7 @@ export interface AvailabilityRow {
 	day_of_week: number;
 	start_time: string;
 	end_time: string;
+	rooms?: { name: string } | { name: string }[] | null;
 }
 
 export interface AgreementRow {
@@ -63,7 +65,12 @@ export function groupAvailabilityByTeacher(slots: AvailabilityRow[]): Map<string
 	const availabilityByTeacher = new Map<string, AvailabilitySlot[]>();
 	for (const slot of slots) {
 		const arr = availabilityByTeacher.get(slot.teacher_user_id) ?? [];
-		arr.push({ day_of_week: slot.day_of_week, start_time: slot.start_time, end_time: slot.end_time });
+		arr.push({
+			day_of_week: slot.day_of_week,
+			start_time: slot.start_time,
+			end_time: slot.end_time,
+			room_name: agreementRoomNameFromJoin(slot.rooms ?? null),
+		});
 		availabilityByTeacher.set(slot.teacher_user_id, arr);
 	}
 	return availabilityByTeacher;

@@ -36,11 +36,19 @@ describe('buildTeachersMap', () => {
 });
 
 describe('groupAvailabilityByTeacher', () => {
-	it('groups slots per teacher', () => {
+	it('groups slots per teacher including room name', () => {
 		const map = groupAvailabilityByTeacher([
-			{ teacher_user_id: 't-1', day_of_week: 1, start_time: '09:00', end_time: '12:00' },
+			{
+				teacher_user_id: 't-1',
+				day_of_week: 1,
+				start_time: '09:00',
+				end_time: '12:00',
+				rooms: { name: 'Studio' },
+			},
 		]);
-		expect(map.get('t-1')).toEqual([{ day_of_week: 1, start_time: '09:00', end_time: '12:00' }]);
+		expect(map.get('t-1')).toEqual([
+			{ day_of_week: 1, start_time: '09:00', end_time: '12:00', room_name: 'Studio' },
+		]);
 	});
 });
 
