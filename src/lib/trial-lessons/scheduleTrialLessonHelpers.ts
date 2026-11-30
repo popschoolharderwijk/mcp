@@ -59,17 +59,6 @@ export function getScheduleTrialLessonErrorMessage(
 	return data?.error ?? errorMessage ?? 'Fout bij inplannen';
 }
 
-export function getScheduleTrialLessonDescription(
-	hasSignupRequest: boolean,
-	firstName: string,
-	lastName: string,
-): string {
-	if (hasSignupRequest) {
-		return `Voor ${firstName} ${lastName} — kies een vrij tijdslot.`;
-	}
-	return 'Kies een vrij tijdslot binnen de periode.';
-}
-
 export interface ScheduleTrialLessonResetValues {
 	studentEmail: string;
 	studentFirstName: string;

@@ -3,7 +3,6 @@ import type {
 	useScheduleTrialLessonFormState,
 } from '@/hooks/useScheduleTrialLessonFormState';
 import type { useTrialLessonSlotMaps } from '@/hooks/useTrialLessonSlotMaps';
-import { getScheduleTrialLessonDescription } from '@/lib/trial-lessons/scheduleTrialLessonHelpers';
 import { createScheduleTrialLessonSubmitHandler } from '@/lib/trial-lessons/submitScheduleTrialLesson';
 
 interface BuildScheduleTrialLessonDialogViewParams {
@@ -22,7 +21,7 @@ export function buildScheduleTrialLessonDialogView(params: BuildScheduleTrialLes
 	const handleSubmit = createScheduleTrialLessonSubmitHandler(
 		() => ({
 			signupRequestId: params.signupRequest?.id,
-			lessonTypeId: params.signupRequest?.lesson_type_id,
+			lessonTypeId: params.signupRequest?.lesson_type_id ?? params.form.lessonTypeId ?? undefined,
 			lessonTypeOptionId: params.signupRequest?.lesson_type_option_id,
 			duration: params.form.duration,
 			notes: params.form.notes,
@@ -39,18 +38,11 @@ export function buildScheduleTrialLessonDialogView(params: BuildScheduleTrialLes
 		params.form.setSubmitting,
 	);
 
-	const dialogDescription = getScheduleTrialLessonDescription(
-		Boolean(params.signupRequest),
-		params.signupRequest?.first_name ?? '',
-		params.signupRequest?.last_name ?? '',
-	);
-
 	return {
 		...params.form,
 		teachers: params.slotMaps.teachers,
 		loading: params.slotMaps.loading,
 		slotsGroupedByDate: params.slotsGroupedByDate,
 		handleSubmit,
-		dialogDescription,
 	};
 }

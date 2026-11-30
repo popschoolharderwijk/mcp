@@ -22,6 +22,7 @@ function resetFormFields(
 		setStudentEmail: (value: string) => void;
 		setStudentFirstName: (value: string) => void;
 		setStudentLastName: (value: string) => void;
+		setLessonTypeId: (value: string | null) => void;
 		setNotes: (value: string) => void;
 		setSelected: (value: FreeSlotForTeacher | null) => void;
 		setFromDate: (value: string) => void;
@@ -34,6 +35,7 @@ function resetFormFields(
 	setters.setStudentEmail(values.studentEmail);
 	setters.setStudentFirstName(values.studentFirstName);
 	setters.setStudentLastName(values.studentLastName);
+	setters.setLessonTypeId(null);
 	setters.setNotes(values.notes);
 	setters.setSelected(null);
 	setters.setFromDate(values.fromDate);
@@ -55,6 +57,7 @@ export function useScheduleTrialLessonFormState(
 	const [studentEmail, setStudentEmail] = useState('');
 	const [studentFirstName, setStudentFirstName] = useState('');
 	const [studentLastName, setStudentLastName] = useState('');
+	const [lessonTypeId, setLessonTypeId] = useState<string | null>(null);
 	const [selected, setSelected] = useState<FreeSlotForTeacher | null>(null);
 	const [submitting, setSubmitting] = useState(false);
 
@@ -65,6 +68,7 @@ export function useScheduleTrialLessonFormState(
 			setStudentEmail,
 			setStudentFirstName,
 			setStudentLastName,
+			setLessonTypeId,
 			setNotes,
 			setSelected,
 			setFromDate,
@@ -96,6 +100,7 @@ export function useScheduleTrialLessonFormState(
 		studentEmail,
 		studentFirstName,
 		studentLastName,
+		lessonTypeId,
 		selected,
 		submitting,
 		setFromDate,
@@ -103,6 +108,7 @@ export function useScheduleTrialLessonFormState(
 		setDuration,
 		setNotes,
 		setSelectedStudent,
+		setLessonTypeId,
 		setSelected,
 		setSubmitting,
 	};

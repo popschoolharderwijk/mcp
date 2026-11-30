@@ -67,12 +67,7 @@ async function executeScheduleTrialLesson(authHeader: string, body: Body, req: R
 	const resolved = await resolveStudentData(access.admin, body);
 	if (!resolved.ok) return resolved.response;
 
-	const studentValidation = validateStudentData(
-		resolved.data.studentEmail,
-		resolved.data.studentFirstName,
-		resolved.data.studentLastName,
-		resolved.data.lessonTypeId,
-	);
+	const studentValidation = validateStudentData(resolved.data.studentEmail, resolved.data.lessonTypeId);
 	if (studentValidation) return studentValidation;
 
 	return runScheduleTrialLessonSafely(() => scheduleTrialLessonForStudent(access.admin, req, body, resolved.data));

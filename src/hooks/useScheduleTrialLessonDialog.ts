@@ -1,4 +1,5 @@
 import { useCallback, useMemo } from 'react';
+import { useActiveLessonTypes } from '@/hooks/useActiveLessonTypes';
 import {
 	type ScheduleTrialLessonSignupRequestPrefill,
 	useScheduleTrialLessonFormState,
@@ -17,10 +18,13 @@ interface UseScheduleTrialLessonDialogParams {
 export function useScheduleTrialLessonDialog(params: UseScheduleTrialLessonDialogParams) {
 	const form = useScheduleTrialLessonFormState(params.open, params.signupRequest);
 	const clearSelected = useCallback(createTrialLessonClearSelectedHandler(form.setSelected), []);
+	const { lessonTypes } = useActiveLessonTypes(params.open && !params.signupRequest);
+
+	const lessonTypeId = params.signupRequest?.lesson_type_id ?? form.lessonTypeId;
 
 	const slotMaps = useTrialLessonSlotMaps(
-		params.open,
-		params.signupRequest?.lesson_type_id,
+		params.open && Boolean(lessonTypeId),
+		lessonTypeId,
 		form.fromDate,
 		form.toDate,
 		clearSelected,
@@ -46,7 +50,7 @@ export function useScheduleTrialLessonDialog(params: UseScheduleTrialLessonDialo
 		],
 	);
 
-	return buildScheduleTrialLessonDialogView({
+	const view = buildScheduleTrialLessonDialogView({
 		open: params.open,
 		signupRequest: params.signupRequest,
 		onOpenChange: params.onOpenChange,
@@ -55,4 +59,9 @@ export function useScheduleTrialLessonDialog(params: UseScheduleTrialLessonDialo
 		slotMaps,
 		slotsGroupedByDate,
 	});
+
+	return {
+		...view,
+		lessonTypes,
+	};
 }

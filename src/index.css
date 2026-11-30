@@ -93,6 +93,88 @@ textarea::-moz-placeholder {
 	}
 }
 
+@property --tabs-fade-start {
+	syntax: "<length>";
+	inherits: false;
+	initial-value: 0px;
+}
+
+@property --tabs-fade-end {
+	syntax: "<length>";
+	inherits: false;
+	initial-value: 0px;
+}
+
+@keyframes tabs-reveal-fade-start {
+	to {
+		--tabs-fade-start: var(--tabs-fade-size);
+	}
+}
+
+@keyframes tabs-hide-fade-end {
+	from {
+		--tabs-fade-end: var(--tabs-fade-size);
+	}
+}
+
+@layer components {
+	.tabs-scroller {
+		--tabs-fade-size: 2rem;
+		--tabs-fade-dir: right;
+		--tabs-fade-start-pos: 0;
+		--tabs-fade-end-pos: 100%;
+		overflow-x: auto;
+		scrollbar-width: none;
+		scrollbar-gutter: auto;
+		scroll-snap-type: inline proximity;
+		scroll-padding-inline: var(--tabs-fade-size);
+		mask:
+			linear-gradient(black, black) no-clip subtract,
+			linear-gradient(to var(--tabs-fade-dir), black, transparent) var(--tabs-fade-start-pos) 0 /
+			var(--tabs-fade-start) 100% no-repeat no-clip,
+			linear-gradient(to var(--tabs-fade-dir), transparent, black) var(--tabs-fade-end-pos) 0 /
+			var(--tabs-fade-end) 100% no-repeat no-clip;
+	}
+
+	.tabs-scroller::-webkit-scrollbar {
+		display: none;
+	}
+
+	.tabs-scroller:dir(rtl) {
+		--tabs-fade-dir: left;
+		--tabs-fade-start-pos: 100%;
+		--tabs-fade-end-pos: 0;
+	}
+
+	@supports (animation-timeline: scroll()) {
+		.tabs-scroller {
+			animation:
+				tabs-reveal-fade-start linear both,
+				tabs-hide-fade-end linear both;
+			animation-timeline: scroll(self inline);
+			animation-range:
+				0 var(--tabs-fade-size),
+				calc(100% - var(--tabs-fade-size)) 100%;
+		}
+	}
+
+	@supports not (animation-timeline: scroll()) {
+		.tabs-scroller {
+			transition:
+				--tabs-fade-start 0.2s,
+				--tabs-fade-end 0.2s;
+		}
+
+		.tabs-scroller.more-start {
+			--tabs-fade-start: var(--tabs-fade-size);
+		}
+
+		.tabs-scroller.more-end {
+			--tabs-fade-end: var(--tabs-fade-size);
+		}
+	}
+}
+
 @keyframes animate-in {
 	from {
 		opacity: 0;

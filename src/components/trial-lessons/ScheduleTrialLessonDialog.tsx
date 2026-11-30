@@ -1,6 +1,6 @@
 import type { FormEvent } from 'react';
 import { ScheduleTrialLessonFormFields } from '@/components/trial-lessons/ScheduleTrialLessonFormFields';
-import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { useScheduleTrialLessonDialog } from '@/hooks/useScheduleTrialLessonDialog';
 
 interface Props {
@@ -18,12 +18,13 @@ export function ScheduleTrialLessonDialog({ open, onOpenChange, signupRequest, o
 			<DialogContent className="max-w-2xl">
 				<DialogHeader>
 					<DialogTitle>Proefles inplannen</DialogTitle>
-					<DialogDescription>{dialog.dialogDescription}</DialogDescription>
 				</DialogHeader>
 				<form onSubmit={(e: FormEvent) => void dialog.handleSubmit(e)} className="space-y-3">
 					<ScheduleTrialLessonFormFields
 						hasSignupRequest={!!signupRequest}
 						selectedStudentUserId={dialog.selectedStudentUserId}
+						lessonTypeId={dialog.lessonTypeId}
+						lessonTypes={dialog.lessonTypes}
 						fromDate={dialog.fromDate}
 						toDate={dialog.toDate}
 						duration={dialog.duration}
@@ -34,6 +35,7 @@ export function ScheduleTrialLessonDialog({ open, onOpenChange, signupRequest, o
 						slotsGroupedByDate={dialog.slotsGroupedByDate}
 						teachers={dialog.teachers}
 						onSelectedStudentChange={dialog.setSelectedStudent}
+						onLessonTypeChange={dialog.setLessonTypeId}
 						onFromDateChange={dialog.setFromDate}
 						onToDateChange={dialog.setToDate}
 						onDurationChange={dialog.setDuration}

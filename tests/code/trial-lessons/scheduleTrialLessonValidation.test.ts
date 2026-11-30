@@ -67,17 +67,12 @@ describe('validateScheduleBody', () => {
 
 describe('validateStudentData', () => {
 	it('returns null for valid student data', () => {
-		expect(validateStudentData('anna@example.com', 'Anna', 'Bakker', LESSON_TYPE_ID)).toBeNull();
+		expect(validateStudentData('anna@example.com', LESSON_TYPE_ID)).toBeNull();
 	});
 
-	it('rejects invalid email, missing name, and missing lesson type', async () => {
-		expect(await readError(validateStudentData('bad', 'Anna', 'Bakker', LESSON_TYPE_ID) as Response)).toBe(
-			'Ongeldig e-mailadres',
-		);
-		expect(await readError(validateStudentData('anna@example.com', '', 'Bakker', LESSON_TYPE_ID) as Response)).toBe(
-			'Naam is verplicht',
-		);
-		expect(await readError(validateStudentData('anna@example.com', 'Anna', 'Bakker', null) as Response)).toBe(
+	it('rejects invalid email and missing lesson type', async () => {
+		expect(await readError(validateStudentData('bad', LESSON_TYPE_ID) as Response)).toBe('Ongeldig e-mailadres');
+		expect(await readError(validateStudentData('anna@example.com', null) as Response)).toBe(
 			'Lessoort is verplicht',
 		);
 	});

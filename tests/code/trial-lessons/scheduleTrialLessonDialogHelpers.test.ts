@@ -45,7 +45,6 @@ describe('buildScheduleTrialLessonDialogView', () => {
 
 		expect(view.teachers.size).toBe(1);
 		expect(view.loading).toBe(false);
-		expect(view.dialogDescription).toContain('Anna Leerling');
 		expect(typeof view.handleSubmit).toBe('function');
 	});
 });

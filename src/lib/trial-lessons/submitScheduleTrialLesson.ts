@@ -58,6 +58,10 @@ export function createScheduleTrialLessonSubmitHandler(
 			toast.error('Selecteer een leerling');
 			return;
 		}
+		if (!input.hasSignupRequest && !input.lessonTypeId) {
+			toast.error('Selecteer een lessoort');
+			return;
+		}
 		const selected = getSelected();
 		if (!selected) {
 			toast.error('Selecteer een tijdslot');

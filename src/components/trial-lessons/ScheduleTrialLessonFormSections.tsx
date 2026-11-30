@@ -5,6 +5,7 @@ import { DatePicker } from '@/components/ui/date-picker';
 import { ExistingOrNewUserSelect } from '@/components/ui/existing-or-new-user-select';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { type LessonTypeOption, LessonTypeSelect } from '@/components/ui/lesson-type-select';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import type { FreeSlotForTeacher } from '@/lib/agreementSlots';
 import type { TrialLessonSchedulingTeacher } from '@/lib/trial-lessons/loadTrialLessonSchedulingData';
@@ -53,6 +54,7 @@ function ScheduleTrialLessonDateFields({
 }
 
 interface ScheduleTrialLessonSlotsPanelProps {
+	hasLessonType: boolean;
 	loading: boolean;
 	slotsGroupedByDate: Map<string, FreeSlotForTeacher[]>;
 	teachers: Map<string, TrialLessonSchedulingTeacher>;
@@ -61,6 +63,7 @@ interface ScheduleTrialLessonSlotsPanelProps {
 }
 
 function ScheduleTrialLessonSlotsPanel({
+	hasLessonType,
 	loading,
 	slotsGroupedByDate,
 	teachers,
@@ -72,7 +75,9 @@ function ScheduleTrialLessonSlotsPanel({
 			<Label>Beschikbare tijdsloten</Label>
 			<div className="rounded-md border">
 				<ScrollArea className="h-72">
-					{loading ? (
+					{!hasLessonType ? (
+						<div className="p-6 text-center text-sm text-muted-foreground">Kies eerst een lessoort.</div>
+					) : loading ? (
 						<div className="flex items-center justify-center gap-2 p-6 text-sm text-muted-foreground">
 							<LuLoader className="h-4 w-4 animate-spin" />
 							Slots laden…
@@ -117,6 +122,8 @@ function ScheduleTrialLessonFormActions({ submitting, canSubmit, onCancel }: Sch
 export interface ScheduleTrialLessonFormBodyProps {
 	hasSignupRequest: boolean;
 	selectedStudentUserId: string | null;
+	lessonTypeId: string | null;
+	lessonTypes: LessonTypeOption[];
 	fromDate: string;
 	toDate: string;
 	duration: number;
@@ -127,6 +134,7 @@ export interface ScheduleTrialLessonFormBodyProps {
 	slotsGroupedByDate: Map<string, FreeSlotForTeacher[]>;
 	teachers: Map<string, TrialLessonSchedulingTeacher>;
 	onSelectedStudentChange: (user: User | null) => void;
+	onLessonTypeChange: (value: string | null) => void;
 	onFromDateChange: (value: string) => void;
 	onToDateChange: (value: string) => void;
 	onDurationChange: (value: number) => void;
@@ -138,10 +146,13 @@ export interface ScheduleTrialLessonFormBodyProps {
 function ScheduleTrialLessonFormPrimaryFields({
 	hasSignupRequest,
 	selectedStudentUserId,
+	lessonTypeId,
+	lessonTypes,
 	fromDate,
 	toDate,
 	duration,
 	onSelectedStudentChange,
+	onLessonTypeChange,
 	onFromDateChange,
 	onToDateChange,
 	onDurationChange,
@@ -149,10 +160,13 @@ function ScheduleTrialLessonFormPrimaryFields({
 	ScheduleTrialLessonFormBodyProps,
 	| 'hasSignupRequest'
 	| 'selectedStudentUserId'
+	| 'lessonTypeId'
+	| 'lessonTypes'
 	| 'fromDate'
 	| 'toDate'
 	| 'duration'
 	| 'onSelectedStudentChange'
+	| 'onLessonTypeChange'
 	| 'onFromDateChange'
 	| 'onToDateChange'
 	| 'onDurationChange'
@@ -160,14 +174,25 @@ function ScheduleTrialLessonFormPrimaryFields({
 	return (
 		<>
 			{!hasSignupRequest && (
-				<ExistingOrNewUserSelect
-					value={selectedStudentUserId}
-					onChange={onSelectedStudentChange}
-					filter="all"
-					placeholder="Selecteer bestaande gebruiker..."
-					label="Leerling"
-					required
-				/>
+				<>
+					<ExistingOrNewUserSelect
+						value={selectedStudentUserId}
+						onChange={onSelectedStudentChange}
+						filter="all"
+						placeholder="Selecteer bestaande gebruiker..."
+						label="Leerling"
+						required
+					/>
+					<div>
+						<Label>Lessoort</Label>
+						<LessonTypeSelect
+							options={lessonTypes}
+							value={lessonTypeId}
+							onChange={onLessonTypeChange}
+							placeholder="Selecteer lessoort..."
+						/>
+					</div>
+				</>
 			)}
 			<ScheduleTrialLessonDateFields
 				fromDate={fromDate}
@@ -193,6 +218,7 @@ export function ScheduleTrialLessonFormBody(props: ScheduleTrialLessonFormBodyPr
 function ScheduleTrialLessonFormSecondaryFields({
 	hasSignupRequest,
 	selectedStudentUserId,
+	lessonTypeId,
 	loading,
 	submitting,
 	selected,
@@ -206,6 +232,7 @@ function ScheduleTrialLessonFormSecondaryFields({
 	ScheduleTrialLessonFormBodyProps,
 	| 'hasSignupRequest'
 	| 'selectedStudentUserId'
+	| 'lessonTypeId'
 	| 'loading'
 	| 'submitting'
 	| 'selected'
@@ -216,10 +243,12 @@ function ScheduleTrialLessonFormSecondaryFields({
 	| 'onSelectSlot'
 	| 'onCancel'
 >) {
-	const canSubmit = Boolean(selected) && (hasSignupRequest || Boolean(selectedStudentUserId));
+	const hasLessonType = hasSignupRequest || Boolean(lessonTypeId);
+	const canSubmit = Boolean(selected) && hasLessonType && (hasSignupRequest || Boolean(selectedStudentUserId));
 	return (
 		<>
 			<ScheduleTrialLessonSlotsPanel
+				hasLessonType={hasLessonType}
 				loading={loading}
 				slotsGroupedByDate={slotsGroupedByDate}
 				teachers={teachers}

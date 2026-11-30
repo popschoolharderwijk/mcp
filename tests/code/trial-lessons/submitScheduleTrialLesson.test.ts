@@ -103,6 +103,28 @@ describe('createScheduleTrialLessonSubmitHandler', () => {
 		expect(onSuccessCalls).toBe(0);
 	});
 
+	it('shows error when lesson type is missing without signup request', async () => {
+		const handler = createScheduleTrialLessonSubmitHandler(
+			() => ({
+				duration: 30,
+				notes: '',
+				studentEmail: 'anna@example.com',
+				studentFirstName: 'Anna',
+				studentLastName: 'Bakker',
+				hasSignupRequest: false,
+				onSuccess: () => {
+					onSuccessCalls += 1;
+				},
+			}),
+			() => selectedSlot,
+			() => {},
+		);
+
+		await handler({ preventDefault: () => {} } as FormEvent);
+		expect(toastMessages).toEqual([{ type: 'error', message: 'Selecteer een lessoort' }]);
+		expect(onSuccessCalls).toBe(0);
+	});
+
 	it('invokes schedule-trial-lesson and calls onSuccess', async () => {
 		let submitting = false;
 		const handler = createScheduleTrialLessonSubmitHandler(

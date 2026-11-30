@@ -2,7 +2,6 @@ import { describe, expect, it } from 'bun:test';
 import {
 	buildScheduleTrialLessonPayload,
 	formatTrialLessonDateHeader,
-	getScheduleTrialLessonDescription,
 	getScheduleTrialLessonErrorMessage,
 	getScheduleTrialLessonResetValues,
 	groupFreeSlotsByDate,
@@ -57,14 +56,6 @@ describe('buildScheduleTrialLessonPayload', () => {
 describe('getScheduleTrialLessonErrorMessage', () => {
 	it('prefers response error over invoke error', () => {
 		expect(getScheduleTrialLessonErrorMessage({ error: 'Conflict' }, 'Network error')).toBe('Conflict');
-	});
-});
-
-describe('getScheduleTrialLessonDescription', () => {
-	it('includes student name for signup requests', () => {
-		expect(getScheduleTrialLessonDescription(true, 'Anna', 'Bakker')).toBe(
-			'Voor Anna Bakker — kies een vrij tijdslot.',
-		);
 	});
 });
 
