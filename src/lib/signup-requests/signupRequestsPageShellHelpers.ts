@@ -43,8 +43,6 @@ export function buildSignupRequestStatusQuickFilter(
 	};
 }
 
-export type ScheduleTrialSignupRequestPayload = ScheduleTrialLessonSignupRequestPrefill;
-
 export function buildScheduleTrialSignupRequestPayload(
 	trialFor: SignupRequestRowBase | null,
 ): ScheduleTrialLessonSignupRequestPrefill | null {

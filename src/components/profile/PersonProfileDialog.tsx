@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
+import type { PersonProfileKind } from '@/components/profile/personProfileContext';
 import { Button } from '@/components/ui/button';
 import {
 	Dialog,
@@ -29,8 +30,6 @@ import type { UserOptional } from '@/types/users';
 
 /** Stable shell so tab switches do not resize the dialog. */
 const PERSON_PROFILE_DIALOG_SHELL_CLASS = 'flex h-[min(90dvh,44rem)] w-full max-w-4xl flex-col gap-4 overflow-hidden';
-
-export type PersonProfileKind = 'student' | 'teacher' | 'user';
 
 interface PersonProfileDialogProps {
 	open: boolean;

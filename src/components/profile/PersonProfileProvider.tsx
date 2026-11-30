@@ -1,25 +1,6 @@
-import { createContext, type ReactNode, useCallback, useContext, useMemo, useState } from 'react';
-import { PersonProfileDialog, type PersonProfileKind } from '@/components/profile/PersonProfileDialog';
-import type { UserOptional } from '@/types/users';
-
-export interface OpenPersonProfileParams {
-	kind: PersonProfileKind;
-	userId: string;
-	initialUser?: UserOptional;
-}
-
-interface PersonProfileContextValue {
-	openPersonProfile: (params: OpenPersonProfileParams) => void;
-	closePersonProfile: () => void;
-}
-
-const PersonProfileContext = createContext<PersonProfileContextValue | null>(null);
-
-export function usePersonProfile(): PersonProfileContextValue {
-	const ctx = useContext(PersonProfileContext);
-	if (!ctx) throw new Error('usePersonProfile must be used within PersonProfileProvider');
-	return ctx;
-}
+import { type ReactNode, useCallback, useMemo, useState } from 'react';
+import { PersonProfileDialog } from '@/components/profile/PersonProfileDialog';
+import { type OpenPersonProfileParams, PersonProfileContext } from '@/components/profile/personProfileContext';
 
 export function PersonProfileProvider({ children }: { children: ReactNode }) {
 	const [target, setTarget] = useState<OpenPersonProfileParams | null>(null);

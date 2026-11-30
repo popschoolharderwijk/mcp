@@ -1,4 +1,5 @@
 import type { DataTableColumn } from '@/components/ui/data-table';
+import { NotesClampCell } from '@/components/ui/notes-clamp-cell';
 import { formatDateTimeShort, formatDbDateLong } from '@/lib/date/date-format';
 import type { SignupRequestRowBase } from '@/lib/signup-requests/signupRequestsPageHelpers';
 import {
@@ -31,12 +32,7 @@ export function buildSignupRequestColumns(): DataTableColumn<SignupRequestRowBas
 		{
 			key: 'notes',
 			label: 'Opmerkingen',
-			render: (row) =>
-				row.notes ? (
-					<span className="text-sm line-clamp-2 max-w-xs whitespace-pre-wrap">{row.notes}</span>
-				) : (
-					<span className="text-sm text-muted-foreground">—</span>
-				),
+			render: (row) => <NotesClampCell notes={row.notes} />,
 		},
 		{
 			key: 'status',

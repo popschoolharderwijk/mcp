@@ -1,6 +1,9 @@
 import type { useScheduleTrialLessonFormState } from '@/hooks/useScheduleTrialLessonFormState';
 import type { useTrialLessonSlotMaps } from '@/hooks/useTrialLessonSlotMaps';
-import type { ScheduleTrialLessonSignupRequestPrefill } from '@/lib/trial-lessons/scheduleTrialLessonHelpers';
+import {
+	groupFreeSlotsByDate,
+	type ScheduleTrialLessonSignupRequestPrefill,
+} from '@/lib/trial-lessons/scheduleTrialLessonHelpers';
 import { createScheduleTrialLessonSubmitHandler } from '@/lib/trial-lessons/submitScheduleTrialLesson';
 
 /** Keep signup option id only while the planner still has that lesson type selected. */
@@ -13,19 +16,32 @@ export function resolveTrialDialogLessonTypeOptionId(
 	return signupRequest.lesson_type_option_id;
 }
 
+export function resolveScheduleTrialDialogLessonTypeId(
+	formLessonTypeId: string | null,
+	signupRequest?: { lesson_type_id: string } | null,
+): string | null {
+	return formLessonTypeId ?? signupRequest?.lesson_type_id ?? null;
+}
+
 interface BuildScheduleTrialLessonDialogViewParams {
-	open: boolean;
 	signupRequest?: ScheduleTrialLessonSignupRequestPrefill | null;
 	onOpenChange: (open: boolean) => void;
 	onScheduled?: () => void;
 	form: ReturnType<typeof useScheduleTrialLessonFormState>;
 	slotMaps: ReturnType<typeof useTrialLessonSlotMaps>;
-	slotsGroupedByDate: ReturnType<
-		typeof import('@/lib/trial-lessons/scheduleTrialLessonHelpers').groupFreeSlotsByDate
-	>;
 }
 
 export function buildScheduleTrialLessonDialogView(params: BuildScheduleTrialLessonDialogViewParams) {
+	const slotsGroupedByDate = groupFreeSlotsByDate(
+		params.form.fromDate,
+		params.form.toDate,
+		params.form.duration,
+		params.slotMaps.availabilityByTeacher,
+		params.slotMaps.agreementsByTeacher,
+		params.slotMaps.trialsByTeacher,
+		params.slotMaps.agendaEventsByTeacher,
+	);
+
 	const handleSubmit = createScheduleTrialLessonSubmitHandler(
 		() => {
 			const lessonTypeId = params.form.lessonTypeId ?? params.signupRequest?.lesson_type_id ?? null;
@@ -54,7 +70,7 @@ export function buildScheduleTrialLessonDialogView(params: BuildScheduleTrialLes
 		...params.form,
 		teachers: params.slotMaps.teachers,
 		loading: params.slotMaps.loading,
-		slotsGroupedByDate: params.slotsGroupedByDate,
+		slotsGroupedByDate,
 		handleSubmit,
 	};
 }

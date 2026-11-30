@@ -64,15 +64,15 @@ export function buildTrialLessonConvertSearchParams(params: TrialLessonConvertPa
 	return searchParams;
 }
 
-export function showTrialGivenButton(status: TrialLessonStaffStatus): boolean {
+function showTrialGivenButton(status: TrialLessonStaffStatus): boolean {
 	return status === 'scheduled';
 }
 
-export function showTrialAgreementButton(status: TrialLessonStaffStatus): boolean {
+function showTrialAgreementButton(status: TrialLessonStaffStatus): boolean {
 	return status === 'agreement_requested';
 }
 
-export function showTrialCancelButton(status: TrialLessonStaffStatus): boolean {
+function showTrialCancelButton(status: TrialLessonStaffStatus): boolean {
 	return status === 'scheduled' || status === 'given';
 }
 

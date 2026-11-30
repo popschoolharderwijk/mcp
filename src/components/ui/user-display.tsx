@@ -1,6 +1,5 @@
 import { Link } from 'react-router-dom';
-import type { PersonProfileKind } from '@/components/profile/PersonProfileDialog';
-import { usePersonProfile } from '@/components/profile/PersonProfileProvider';
+import { type PersonProfileKind, usePersonProfile } from '@/components/profile/personProfileContext';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { getDisplayName } from '@/lib/display-name';
 import { getUserInitials } from '@/lib/user-initials';
