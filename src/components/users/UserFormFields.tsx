@@ -15,6 +15,8 @@ interface UserFormFieldsProps {
 	isEditMode: boolean;
 	roleLocked: boolean;
 	roles: AppRole[];
+	/** When true, the role select is not shown (create flows that assign roles elsewhere). */
+	hideRole?: boolean;
 	avatar?: ReactNode;
 	onFieldChange: (form: UserFormState) => void;
 	onDateOfBirthDraftSyncedChange?: (synced: boolean) => void;
@@ -138,6 +140,7 @@ export function UserFormFields({
 	isEditMode,
 	roleLocked,
 	roles,
+	hideRole = false,
 	avatar,
 	onFieldChange,
 	onDateOfBirthDraftSyncedChange,
@@ -165,7 +168,9 @@ export function UserFormFields({
 			) : (
 				nameAndContactFields
 			)}
-			<UserRoleField form={form} roleLocked={roleLocked} roles={roles} updateField={updateField} />
+			{!hideRole && (
+				<UserRoleField form={form} roleLocked={roleLocked} roles={roles} updateField={updateField} />
+			)}
 		</div>
 	);
 }
