@@ -8,14 +8,14 @@ import {
 import { cancelLinkedTrialLesson } from '@/lib/agenda/syncTrialLessonScheduleHelpers';
 import type { DeleteScope } from '@/types/agenda-events';
 
-export interface DeleteAgendaEventParams {
+interface DeleteAgendaEventParams {
 	eventId: string;
 	scope: DeleteScope;
 	occurrenceDate?: string;
 	userId: string;
 }
 
-export type DeleteAgendaEventResult = { ok: true; message: string } | { ok: false; message: string };
+type DeleteAgendaEventResult = { ok: true; message: string } | { ok: false; message: string };
 
 async function cancelTrialLinkedToEvent(eventId: string): Promise<DeleteAgendaEventResult | null> {
 	const { data, error } = await supabase

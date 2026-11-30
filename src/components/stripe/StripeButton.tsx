@@ -3,7 +3,7 @@ import { BsStripe } from 'react-icons/bs';
 import { LuExternalLink } from 'react-icons/lu';
 import { Button, type ButtonProps } from '@/components/ui/button';
 
-export type StripeButtonProps = {
+type StripeButtonProps = {
 	children: React.ReactNode;
 	/** Known Stripe URL opened in a new tab (shows external-link icon). */
 	href?: string;

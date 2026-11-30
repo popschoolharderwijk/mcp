@@ -19,7 +19,7 @@ export function createImportEmailDedupState(): ImportEmailDedupState {
 	return new Map();
 }
 
-export type AllocatedImportEmail = {
+type AllocatedImportEmail = {
 	email: string;
 	/** Missing/duplicate rewrite warning; includes the concrete replacement address. */
 	warning: string | null;

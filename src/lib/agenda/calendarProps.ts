@@ -9,7 +9,7 @@ import { findNoLessonPeriod, type NoLessonPeriod } from '@/lib/agenda/noLessonPe
 import { buildTooltipText } from '@/lib/agenda/tooltip';
 import { calendarLocalizer } from '@/lib/calendar';
 
-export interface GetCalendarPropsParams {
+interface GetCalendarPropsParams {
 	events: CalendarEvent[];
 	currentView: View;
 	currentDate: Date;

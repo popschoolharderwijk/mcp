@@ -12,13 +12,13 @@ const OPEN_SUBSCRIPTION_STATUSES = new Set([
 	'paused',
 ]);
 
-export interface AwaitingMandateSubscriptionRef {
+interface AwaitingMandateSubscriptionRef {
 	status: string | null;
 	stripe_schedule_id: string | null;
 	stripe_subscription_id: string | null;
 }
 
-export interface AwaitingMandateInput {
+interface AwaitingMandateInput {
 	isActive: boolean;
 	endDate: string | null | undefined;
 	stripeScheduleId: string | null | undefined;
@@ -204,7 +204,7 @@ export function awaitingSentLabel(lastSentAt: string | null | undefined): string
 	return lastSentAt ? `verstuurd op ${formatDbDateToUi(lastSentAt.slice(0, 10))}` : 'nog niet verstuurd';
 }
 
-export interface AwaitingMandateStudent extends UserOptional {
+interface AwaitingMandateStudent extends UserOptional {
 	user_id: string;
 }
 
@@ -221,7 +221,7 @@ export interface AwaitingMandateRow {
 	days_waiting: number;
 }
 
-export type MandateRecipientSuggestion = {
+type MandateRecipientSuggestion = {
 	value: string;
 	label: string;
 	description?: string;

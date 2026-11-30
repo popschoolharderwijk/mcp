@@ -1,7 +1,7 @@
 import type { ProjectAction } from '@/lib/projects/projectsPageHelpers';
 import type { ProjectRow } from '@/types/projects';
 
-export interface ProjectsPagePermissions {
+interface ProjectsPagePermissions {
 	canView: boolean;
 	canEdit: boolean;
 	canSchedule: boolean;
@@ -20,7 +20,7 @@ export function resolveProjectsPagePermissions(
 	};
 }
 
-export interface ProjectsRowActions {
+interface ProjectsRowActions {
 	onEdit?: (project: ProjectRow) => void;
 	onDelete?: (project: ProjectRow) => void;
 }

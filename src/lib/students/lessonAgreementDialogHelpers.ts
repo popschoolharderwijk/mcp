@@ -1,6 +1,6 @@
 import type { LessonAgreementWithTeacher } from '@/types/lesson-agreements';
 
-export interface AgreementBillingPreviewInput {
+interface AgreementBillingPreviewInput {
 	id: string;
 	student_user_id: string;
 	lesson_type_id: string;

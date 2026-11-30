@@ -150,7 +150,7 @@ function ScheduleTrialLessonSignupStudent({
 	);
 }
 
-export interface ScheduleTrialLessonFormBodyProps {
+interface ScheduleTrialLessonFormBodyProps {
 	signupRequest?: ScheduleTrialLessonSignupRequestPrefill | null;
 	selectedStudentUserId: string | null;
 	lessonTypeId: string | null;

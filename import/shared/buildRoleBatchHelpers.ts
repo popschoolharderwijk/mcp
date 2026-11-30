@@ -4,11 +4,11 @@ import { getMappedId, type MongoIdMap } from './idMapHelpers';
 import { assignSortedReportKeys, recordKeys } from './importKeySetHelpers';
 import { createEmptyReport } from './reportHelpers';
 
-export type RoleMapOk<TRow extends { mongoOid: string }> = { ok: true; row: TRow };
-export type RoleMapFail = { ok: false; oid: string | null; reason: string };
-export type RoleMapResult<TRow extends { mongoOid: string }> = RoleMapOk<TRow> | RoleMapFail;
+type RoleMapOk<TRow extends { mongoOid: string }> = { ok: true; row: TRow };
+type RoleMapFail = { ok: false; oid: string | null; reason: string };
+type RoleMapResult<TRow extends { mongoOid: string }> = RoleMapOk<TRow> | RoleMapFail;
 
-export type BuildRoleBatchParams<TRow extends { mongoOid: string }, TSqlRow> = {
+type BuildRoleBatchParams<TRow extends { mongoOid: string }, TSqlRow> = {
 	docs: unknown[];
 	initialIdMap: MongoIdMap;
 	entityType: 'student' | 'teacher';

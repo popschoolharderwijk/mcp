@@ -19,7 +19,7 @@ export interface AgreementBillingPreviewInput {
 	end_date: string | null;
 }
 
-export interface LessonTypeOptionPrices {
+interface LessonTypeOptionPrices {
 	price_per_lesson_youth_cents: number | null;
 	price_per_lesson_adult_cents: number | null;
 }
@@ -33,7 +33,7 @@ export interface AgreementBillingPreview extends CalculateYearlyAmountResult {
 	periodEnd: string;
 }
 
-export type AgreementBillingPreviewResult =
+type AgreementBillingPreviewResult =
 	| { ok: true; preview: AgreementBillingPreview }
 	| { ok: false; error: string; preview: null }
 	| { ok: false; error: null; preview: null };

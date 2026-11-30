@@ -5,7 +5,7 @@ import { supabase } from '@/integrations/supabase/client';
  * Used from StripeCheckoutStart and any other magic-link landing pages.
  */
 
-export type MagicLinkResult = { ok: true } | { ok: false; error: string };
+type MagicLinkResult = { ok: true } | { ok: false; error: string };
 
 function getHashParams(): URLSearchParams {
 	return new URLSearchParams(window.location.hash.slice(1));

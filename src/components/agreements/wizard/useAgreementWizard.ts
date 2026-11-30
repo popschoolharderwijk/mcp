@@ -65,7 +65,7 @@ export function useAgreementWizard() {
 
 export type AgreementWizardState = ReturnType<typeof useAgreementWizard>;
 
-export type WizardFormUpdaters = {
+type WizardFormUpdaters = {
 	onStudentUserIdChange: (value: string | null) => void;
 	onUserChange: (value: User | null) => void;
 	onLessonTypeChange: (value: string | null) => void;

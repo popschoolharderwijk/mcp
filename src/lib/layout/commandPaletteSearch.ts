@@ -15,8 +15,6 @@ import { parsePaginatedUsersResponse } from '@/lib/users/usersPageHelpers';
 import { flattenStudentWithAgreements, type PaginatedStudentsResponseRaw } from '@/types/students';
 import { flattenTeacherWithLessonTypes, type PaginatedTeachersResponseRaw } from '@/types/teachers';
 
-export type { CommandPaletteSearchResults };
-
 type RpcResult = { data: unknown; error: { message: string } | null };
 
 function toastSearchError(label: string, error: { message: string } | null): void {

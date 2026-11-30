@@ -1,8 +1,8 @@
 import type { Teacher } from '@/types/teachers';
 
-export type TeacherDetailPageGate = 'loading' | 'denied' | 'profile-loading' | 'ready';
+type TeacherDetailPageGate = 'loading' | 'denied' | 'profile-loading' | 'ready';
 
-export type TeacherDetailScreen =
+type TeacherDetailScreen =
 	| { kind: 'navigate'; to: string }
 	| { kind: 'loading' }
 	| { kind: 'ready'; targetTeacherUserId: string; teacherProfile: Teacher };

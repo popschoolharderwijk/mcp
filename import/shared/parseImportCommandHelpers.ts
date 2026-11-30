@@ -2,7 +2,7 @@ export function importUsage(): string {
 	return 'Usage: bun import <source> <out> [--clean] [--upload]';
 }
 
-export type ParseImportCommandResult =
+type ParseImportCommandResult =
 	| { ok: true; source: string; out: string; clean: boolean; upload: boolean }
 	| { ok: false; error: string };
 

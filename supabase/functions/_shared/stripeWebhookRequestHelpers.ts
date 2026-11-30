@@ -1,4 +1,4 @@
-export interface StripeWebhookEnvConfig {
+interface StripeWebhookEnvConfig {
 	supabaseUrl: string;
 	serviceKey: string;
 	webhookSecret: string;

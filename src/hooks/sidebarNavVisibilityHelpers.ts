@@ -1,4 +1,4 @@
-export interface SidebarNavVisibilityInput {
+interface SidebarNavVisibilityInput {
 	isAdmin: boolean;
 	isSiteAdmin: boolean;
 	isPrivileged: boolean;
@@ -7,7 +7,7 @@ export interface SidebarNavVisibilityInput {
 	ownedProjectsLoading: boolean;
 }
 
-export interface SidebarNavVisibilityState {
+interface SidebarNavVisibilityState {
 	isStudent: boolean;
 	isTeacher: boolean;
 	showAdminNav: boolean;

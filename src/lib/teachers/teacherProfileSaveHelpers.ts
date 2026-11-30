@@ -7,7 +7,7 @@ import {
 
 export type TeacherProfileSaveError = 'bio' | 'profile';
 
-export type TeacherProfileSaveResult = { ok: true } | { ok: false; error: TeacherProfileSaveError; message: string };
+type TeacherProfileSaveResult = { ok: true } | { ok: false; error: TeacherProfileSaveError; message: string };
 
 export async function saveTeacherProfileUpdates(
 	supabase: SupabaseClient,

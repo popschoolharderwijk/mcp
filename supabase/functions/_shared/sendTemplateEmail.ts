@@ -9,7 +9,7 @@ import {
 
 export type { SendTemplateEmailResult } from './sendTemplateEmailHelpers.ts';
 
-export interface SendTemplateEmailOptions {
+interface SendTemplateEmailOptions {
 	event_key: string;
 	to: string;
 	vars?: Record<string, string | number | null | undefined>;

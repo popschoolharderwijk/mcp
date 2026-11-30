@@ -19,7 +19,7 @@ export interface NoLessonPeriod {
 	end_date: string;
 }
 
-export interface CalculateYearlyAmountInput {
+interface CalculateYearlyAmountInput {
 	/** YYYY-MM-DD: start of the window (e.g. 1 September or agreement start_date). */
 	periodStart: string;
 	/** YYYY-MM-DD: end of the window (e.g. 31 July or agreement end_date). */

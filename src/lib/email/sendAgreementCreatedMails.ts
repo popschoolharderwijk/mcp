@@ -4,7 +4,7 @@
 import { supabase } from '@/integrations/supabase/client';
 import { buildIssuePaymentLinkBody } from '@/lib/subscriptions/subscriptionCardHelpers';
 
-export interface SendAgreementCreatedMailsResult {
+interface SendAgreementCreatedMailsResult {
 	studentSent: boolean;
 	teacherSent: boolean;
 }

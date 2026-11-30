@@ -1,6 +1,6 @@
 import type { AgendaEventFormPermissions } from '@/components/agenda/agenda-event-form-types';
 
-export interface AgendaEventFormLeftActionVisibility {
+interface AgendaEventFormLeftActionVisibility {
 	showDelete: boolean;
 	showCancelLesson: boolean;
 	showRestoreLesson: boolean;

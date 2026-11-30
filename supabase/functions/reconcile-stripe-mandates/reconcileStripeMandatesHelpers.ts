@@ -12,7 +12,7 @@ export type ReconcileItemOutcome =
 	| { kind: 'skipped'; lessonAgreementId: string; reason: string }
 	| { kind: 'failed'; lessonAgreementId: string; error: string };
 
-export type ReconcileSummary = {
+type ReconcileSummary = {
 	checked: number;
 	synced: number;
 	canceled: number;
@@ -21,7 +21,7 @@ export type ReconcileSummary = {
 	results: ReconcileItemOutcome[];
 };
 
-export type ScheduleReconcileAction =
+type ScheduleReconcileAction =
 	| { kind: 'sync_subscription'; stripeSubscriptionId: string }
 	| { kind: 'mark_canceled' }
 	| { kind: 'pending'; status: string };

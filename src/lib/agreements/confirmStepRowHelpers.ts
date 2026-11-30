@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 
-export interface ConfirmStepRowDisplayInput {
+interface ConfirmStepRowDisplayInput {
 	alwaysSame?: boolean;
 	changed?: boolean;
 	hideIcon?: boolean;
@@ -9,7 +9,7 @@ export interface ConfirmStepRowDisplayInput {
 	children?: ReactNode;
 }
 
-export interface ConfirmStepRowDisplay {
+interface ConfirmStepRowDisplay {
 	value: ReactNode;
 	isMuted: boolean;
 	showChangedIcon: boolean;

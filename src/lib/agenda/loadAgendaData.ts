@@ -38,30 +38,30 @@ type TrialLessonQueryRow = {
 	lesson_types: LessonTypeQueryRow | LessonTypeQueryRow[] | null;
 };
 
-export interface AgendaCoreData {
+interface AgendaCoreData {
 	events: AgendaEventRow[];
 	deviations: AgendaEventDeviationRow[];
 	participants: AgendaParticipantRow[];
 }
 
-export interface EventParticipantMaps {
+interface EventParticipantMaps {
 	countByEventId: Map<string, number>;
 	userIdsByEventId: Map<string, string[]>;
 }
 
-export interface DeviationParticipantMaps {
+interface DeviationParticipantMaps {
 	countByDeviationId: Map<string, number>;
 	namesByDeviationId: Map<string, string[]>;
 }
 
-export interface AgendaEventSourceIds {
+interface AgendaEventSourceIds {
 	lessonAgreementIds: string[];
 	projectIds: string[];
 	lessonGroupIds: string[];
 	trialLessonIds: string[];
 }
 
-export interface AgendaRelatedData {
+interface AgendaRelatedData {
 	agreements: LessonAgreementQuery[];
 	agreementsError: PostgrestError | null;
 	projectsMap: Map<string, ProjectInfo>;
@@ -69,12 +69,9 @@ export interface AgendaRelatedData {
 	trialsMap: Map<string, TrialLessonInfo>;
 }
 
-export type UserParticipantEventIdsResult =
-	| { status: 'ok'; eventIds: string[] }
-	| { status: 'empty' }
-	| { status: 'error' };
+type UserParticipantEventIdsResult = { status: 'ok'; eventIds: string[] } | { status: 'empty' } | { status: 'error' };
 
-export type AgendaCoreDataResult =
+type AgendaCoreDataResult =
 	| { status: 'ok'; data: AgendaCoreData }
 	| { status: 'events_error' }
 	| { status: 'deviations_error' };

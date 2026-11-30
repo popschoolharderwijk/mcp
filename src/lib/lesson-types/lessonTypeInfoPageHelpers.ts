@@ -21,7 +21,7 @@ export function resolveLessonTypeTitle(
 	return 'Nieuwe lessoort';
 }
 
-export type LessonTypeInfoViewState = 'redirect' | 'loading' | 'content';
+type LessonTypeInfoViewState = 'redirect' | 'loading' | 'content';
 
 export function resolveLessonTypeInfoViewState(args: {
 	authLoading: boolean;

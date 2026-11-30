@@ -1,4 +1,4 @@
-export type LessonGroupWizardPageGate = 'loading' | 'denied' | 'ready';
+type LessonGroupWizardPageGate = 'loading' | 'denied' | 'ready';
 
 export function shouldShowLessonGroupWizardLoading(pageGate: LessonGroupWizardPageGate): boolean {
 	return pageGate === 'loading';

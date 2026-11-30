@@ -4,7 +4,7 @@ import {
 	isSignupRequestActionable,
 } from '@/lib/signup-requests/signupRequestsTableFormatters';
 
-export interface SignupRequestRowActionState {
+interface SignupRequestRowActionState {
 	showActions: boolean;
 	showTrialButton: boolean;
 	isBusy: boolean;
@@ -12,7 +12,7 @@ export interface SignupRequestRowActionState {
 
 export type SignupRequestDialogActionId = 'delete' | 'trial' | 'process';
 
-export interface SignupRequestDialogActionItem {
+interface SignupRequestDialogActionItem {
 	id: SignupRequestDialogActionId;
 	disabled: boolean;
 }

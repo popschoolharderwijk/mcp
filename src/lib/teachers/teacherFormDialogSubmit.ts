@@ -69,7 +69,7 @@ function validateTeacherFormSubmit(isEditMode: boolean, selectedUserId: string |
 	return false;
 }
 
-export type TeacherFormDialogSubmitOutcome =
+type TeacherFormDialogSubmitOutcome =
 	| { kind: 'edit-success' }
 	| { kind: 'create-success'; userId: string }
 	| { kind: 'validation-failed' }

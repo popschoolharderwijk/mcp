@@ -22,7 +22,7 @@ export function mapAgreementSortColumn(sortColumn: string | null): string {
 	return sortColumn;
 }
 
-export type AgreementPersonColumnKey = 'student' | 'teacher';
+type AgreementPersonColumnKey = 'student' | 'teacher';
 
 export const AGREEMENT_COLUMNS: DataTableColumn<AgreementTableRow>[] = [
 	{

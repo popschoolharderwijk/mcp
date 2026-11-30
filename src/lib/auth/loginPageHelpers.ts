@@ -15,7 +15,7 @@ export function resolveLoginViewMode(state: LoginState): 'magic-link' | 'otp' {
 	return state === 'idle' || state === 'sending' || state === 'passkey' ? 'magic-link' : 'otp';
 }
 
-export type LoginPageContent = 'redirect' | 'loading' | 'form';
+type LoginPageContent = 'redirect' | 'loading' | 'form';
 
 export function resolveLoginPageContent(shouldRedirect: boolean, showLoadingScreen: boolean): LoginPageContent {
 	if (shouldRedirect) return 'redirect';

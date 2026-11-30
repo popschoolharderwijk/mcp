@@ -9,7 +9,7 @@ import {
 /** Query key for the open trial-lesson detail dialog on `/trial-lessons`. */
 export const TRIAL_LESSON_DETAIL_PARAM = 'trial';
 
-export type TrialLessonStaffStatus = EnrichedTrialLessonStaff['status'];
+type TrialLessonStaffStatus = EnrichedTrialLessonStaff['status'];
 
 export function parseTrialLessonDetailId(params: URLSearchParams): string | null {
 	const value = params.get(TRIAL_LESSON_DETAIL_PARAM);
@@ -36,7 +36,7 @@ export function findTrialLessonById<T extends { id: string }>(rows: T[], trialId
 	return rows.find((row) => row.id === trialId) ?? null;
 }
 
-export interface TrialLessonConvertParams {
+interface TrialLessonConvertParams {
 	fromTrial: string;
 	studentUserId: string;
 	lessonTypeId: string;
@@ -84,7 +84,7 @@ function showTrialCancelButton(status: TrialLessonStaffStatus): boolean {
 
 export type TrialLessonDialogActionId = 'given' | 'agreement' | 'cancel';
 
-export interface TrialLessonDialogActionItem {
+interface TrialLessonDialogActionItem {
 	id: TrialLessonDialogActionId;
 }
 

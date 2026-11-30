@@ -1,4 +1,4 @@
-export interface StripeInvoiceLike {
+interface StripeInvoiceLike {
 	id: string;
 	amount_due: number;
 	amount_paid: number;
@@ -66,7 +66,7 @@ export function resolveScheduleSetupIds(input: {
 	return { lessonAgreementId, customerId, paymentMethodId, attemptId };
 }
 
-export type StripeWebhookAction =
+type StripeWebhookAction =
 	| 'upsert_subscription'
 	| 'checkout_session_completed'
 	| 'setup_intent_succeeded'
@@ -97,7 +97,7 @@ export function resolveStripeWebhookAction(eventType: string): StripeWebhookActi
 	return action ?? 'noop';
 }
 
-export interface SubscriptionScheduleCancelTarget {
+interface SubscriptionScheduleCancelTarget {
 	scheduleId: string;
 	lessonAgreementId: string | null;
 	canceledAtIso: string | null;

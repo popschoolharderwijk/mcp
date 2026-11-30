@@ -31,7 +31,7 @@ function resolveProjectDeleteToast(
 	};
 }
 
-export interface ProjectPageControllerSetters {
+interface ProjectPageControllerSetters {
 	setFormDialog: (value: { open: boolean; project: ProjectRow | null }) => void;
 	setDeleteDialog: (value: { open: boolean; project: ProjectRow } | null) => void;
 	setProjects: (updater: (prev: ProjectRow[]) => ProjectRow[]) => void;

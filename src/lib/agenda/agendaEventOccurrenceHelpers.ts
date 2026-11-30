@@ -1,6 +1,6 @@
 import type { LessonFrequency } from '@/types/lesson-agreements';
 
-export interface AgendaEventOccurrenceInput {
+interface AgendaEventOccurrenceInput {
 	start_date: string;
 	end_date: string | null;
 	recurring: boolean;

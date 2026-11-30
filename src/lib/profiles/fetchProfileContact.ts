@@ -1,7 +1,7 @@
 import { toast } from 'sonner';
 import { supabase } from '@/integrations/supabase/client';
 
-export type ProfileContactFields = {
+type ProfileContactFields = {
 	email: string;
 	first_name: string | null;
 	last_name: string | null;

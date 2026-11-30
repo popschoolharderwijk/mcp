@@ -8,7 +8,7 @@
 
 import { APP_SETTINGS_BOOTSTRAP } from '@/lib/settings/appSettingsDefaults';
 
-export type AgeTariff = 'youth' | 'adult';
+type AgeTariff = 'youth' | 'adult';
 
 /**
  * Pick which tariff applies for a student on a given date.

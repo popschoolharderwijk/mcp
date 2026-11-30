@@ -2,7 +2,7 @@ import { supabase } from '@/integrations/supabase/client';
 import { getDevLoginErrorMessage, resolveDevLoginEmail } from '@/lib/auth/devLoginHelpers';
 import { resolveDevLoginCredentials, shouldBlockDevLoginInProduction } from '@/lib/auth/devLoginHookHelpers';
 
-export type DevLoginAttemptResult = { ok: true } | { ok: false; error: string };
+type DevLoginAttemptResult = { ok: true } | { ok: false; error: string };
 
 export async function runDevLoginAttempt(
 	selectedValue: string,

@@ -18,7 +18,7 @@ export type UserDetailUser = UserWithRole & {
 	country_code: string | null;
 };
 
-export type UserDetailScreen =
+type UserDetailScreen =
 	| { kind: 'navigate'; to: string }
 	| { kind: 'loading' }
 	| { kind: 'ready'; user: UserDetailUser };
@@ -28,7 +28,7 @@ export type UserDetailLoadOutcome =
 	| { kind: 'not-found' }
 	| { kind: 'error' };
 
-export interface UserDetailProfileRow {
+interface UserDetailProfileRow {
 	user_id: string;
 	email: string;
 	first_name: string | null;
@@ -44,7 +44,7 @@ export interface UserDetailProfileRow {
 	country_code: string | null;
 }
 
-export interface UserDetailQueryResult<T> {
+interface UserDetailQueryResult<T> {
 	data: T | null;
 	error: { message: string } | null;
 }

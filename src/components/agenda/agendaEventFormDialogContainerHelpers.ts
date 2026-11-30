@@ -4,7 +4,7 @@ import { formatDateToDb } from '@/lib/date/date-format';
 
 type AgendaUI = ReturnType<typeof useAgendaUI>;
 
-export interface AgendaEventFormDialogContainerInput {
+interface AgendaEventFormDialogContainerInput {
 	ui: AgendaUI;
 	derived: AgendaViewDerivedState;
 	canEdit: boolean;
@@ -18,7 +18,7 @@ export function resolveAgendaEventOccurrenceDate(selectedEvent: AgendaUI['select
 	return formatDateToDb(selectedEvent.start);
 }
 
-export interface AgendaSelectedResource {
+interface AgendaSelectedResource {
 	isCancelled?: boolean;
 }
 

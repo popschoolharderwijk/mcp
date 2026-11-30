@@ -1,4 +1,4 @@
-export type ProfileNameFields = {
+type ProfileNameFields = {
 	first_name: string | null;
 	last_name: string | null;
 	email: string;

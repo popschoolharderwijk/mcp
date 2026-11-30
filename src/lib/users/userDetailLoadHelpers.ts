@@ -4,9 +4,7 @@ import { mapUserDetailQueriesToOutcome, type UserDetailLoadOutcome } from '@/lib
 const USER_DETAIL_PROFILE_COLUMNS =
 	'user_id, email, first_name, last_name, phone_number, avatar_url, date_of_birth, created_at, street_name, house_number, postal_code, city, country_code' as const;
 
-export type { UserDetailLoadOutcome };
-
-export interface LoadUserDetailResult {
+interface LoadUserDetailResult {
 	outcome: UserDetailLoadOutcome;
 	toastDescription: string | null;
 }

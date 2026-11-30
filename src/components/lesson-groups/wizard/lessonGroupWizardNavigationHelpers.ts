@@ -1,5 +1,5 @@
-export type WizardNavLeftAction = 'prev' | 'cancel';
-export type WizardNavRightAction = 'next' | 'submit';
+type WizardNavLeftAction = 'prev' | 'cancel';
+type WizardNavRightAction = 'next' | 'submit';
 
 export function resolveWizardNavLeftAction(isFirst: boolean): WizardNavLeftAction {
 	return isFirst ? 'cancel' : 'prev';

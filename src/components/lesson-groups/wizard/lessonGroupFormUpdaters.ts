@@ -2,7 +2,7 @@ import type { Dispatch, SetStateAction } from 'react';
 import type { LessonGroupFormState } from '@/components/lesson-groups/wizard/lessonGroupWizardTypes';
 import type { LessonFrequency } from '@/types/lesson-agreements';
 
-export type LessonGroupFormUpdaters = {
+type LessonGroupFormUpdaters = {
 	setName: (name: string) => void;
 	setLessonTypeId: (lessonTypeId: string | null) => void;
 	setDurationMinutes: (durationMinutes: number) => void;

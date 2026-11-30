@@ -1,6 +1,6 @@
 import { createContext, useContext } from 'react';
 
-export interface AgendaFullscreenContextValue {
+interface AgendaFullscreenContextValue {
 	isFullscreen: boolean;
 	toggleFullscreen: () => void;
 }

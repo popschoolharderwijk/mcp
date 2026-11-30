@@ -4,8 +4,6 @@ import { ensureMappedId, type MongoIdMap } from './idMapHelpers';
 import { assignSortedReportKeys, recordKeys } from './importKeySetHelpers';
 import { createEmptyReport } from './reportHelpers';
 
-export type { ImportBatch } from './converterTypes';
-
 /** Map docs into SQL rows + report; updates id-map in memory. */
 export function buildImportBatch<TRow extends MappedImportRow, TSqlRow>(
 	docs: unknown[],

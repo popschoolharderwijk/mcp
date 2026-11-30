@@ -26,7 +26,7 @@ export interface UserFormEditContext {
 	role: AppRole | null;
 }
 
-export type UserFormValidationResult = { ok: true } | { ok: false; message: string; description?: string };
+type UserFormValidationResult = { ok: true } | { ok: false; message: string; description?: string };
 
 export function trimUserFormState(form: UserFormState): UserFormState {
 	return {

@@ -4,7 +4,7 @@ import type { SignupRequestRowBase } from '@/lib/signup-requests/signupRequestsP
 import type { LessonFrequency } from '@/types/lesson-agreements';
 import type { User } from '@/types/users';
 
-export type SignupApplicantProfileRow = Pick<User, 'user_id' | 'first_name' | 'last_name' | 'email' | 'avatar_url'>;
+type SignupApplicantProfileRow = Pick<User, 'user_id' | 'first_name' | 'last_name' | 'email' | 'avatar_url'>;
 
 export type SignupApplicantProfile = SignupApplicantProfileRow & {
 	peekKind: PersonProfileKind;

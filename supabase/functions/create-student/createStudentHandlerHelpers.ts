@@ -22,7 +22,7 @@ export function resolveCreateStudentValidationFailure(
 	return { status: 400, error: validationError };
 }
 
-export type CreateStudentStepFailure = { status: number; error: string };
+type CreateStudentStepFailure = { status: number; error: string };
 
 export type CreateStudentRequestSteps = {
 	validationFailure: CreateStudentStepFailure | null;

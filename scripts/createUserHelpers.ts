@@ -3,7 +3,7 @@
  * DEV_LOGIN_EMAIL / FIRST_NAME / LAST_NAME / ROLE are comma-separated lists of equal length.
  */
 
-export type CreateUserSpec = {
+type CreateUserSpec = {
 	email: string;
 	firstName: string;
 	lastName: string;

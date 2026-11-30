@@ -75,7 +75,7 @@ function buildOptimisticMoveState(args: { event: CalendarEvent; start: Date; end
 type AgendaData = ReturnType<typeof useAgendaData>;
 type AgendaUI = ReturnType<typeof useAgendaUI>;
 
-export interface ExecuteEventDropParams {
+interface ExecuteEventDropParams {
 	args: { event: CalendarEvent; start: Date; end: Date };
 	scope: RecurrenceScope;
 	skipRecurrencePrompt: boolean;

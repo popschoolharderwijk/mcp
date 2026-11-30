@@ -10,18 +10,18 @@ export type TeacherAvailabilityOverviewTeacher = {
 	};
 };
 
-export type TeacherAvailabilityOverviewData = {
+type TeacherAvailabilityOverviewData = {
 	teachers: TeacherAvailabilityOverviewTeacher[];
 	availability: Tables<'teacher_availability'>[];
 };
 
-export type LoadTeacherAvailabilityOverviewResult =
+type LoadTeacherAvailabilityOverviewResult =
 	| { kind: 'success'; data: TeacherAvailabilityOverviewData }
 	| { kind: 'teachers-error' }
 	| { kind: 'profiles-error' }
 	| { kind: 'availability-error' };
 
-export type TeacherAvailabilityLoadUiOutcome =
+type TeacherAvailabilityLoadUiOutcome =
 	| { kind: 'done'; data: TeacherAvailabilityOverviewData }
 	| { kind: 'error'; message: string };
 

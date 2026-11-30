@@ -32,7 +32,7 @@ function isPreferableScheduleSlot(candidate: ScheduleSlotCandidate, current: Sch
 	return candidate.start.getTime() > current.start.getTime();
 }
 
-export type PickedScheduleSlot = {
+type PickedScheduleSlot = {
 	dayOfWeek: number;
 	startTime: string;
 	/** Europe/Amsterdam calendar date of the chosen schedule instant. */

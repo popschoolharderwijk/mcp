@@ -11,7 +11,7 @@ export interface SignupMailPersonFields {
 	parent_email?: string | null;
 }
 
-export interface SignupConfirmationOptionDetails {
+interface SignupConfirmationOptionDetails {
 	frequentie: string;
 	prijs: string;
 }

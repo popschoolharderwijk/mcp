@@ -9,7 +9,7 @@ type TrialLessonStatus = Enums<'trial_lesson_status'>;
 export const STUDENT_DASHBOARD_STAT_COUNT = 2;
 const DASHBOARD_LIST_LIMIT = 5;
 
-export interface StudentDashboardStats {
+interface StudentDashboardStats {
 	activeAgreements: number;
 	inactiveAgreements: number;
 	trialCount: number;

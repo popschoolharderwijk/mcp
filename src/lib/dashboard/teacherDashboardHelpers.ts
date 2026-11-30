@@ -10,7 +10,7 @@ import type { PaginatedStudentsResponseRaw } from '@/types/students';
 
 export const TEACHER_DASHBOARD_STAT_COUNT = 4;
 
-export interface TeacherDashboardStats extends TeacherStatistics {
+interface TeacherDashboardStats extends TeacherStatistics {
 	availableSlots: number;
 }
 

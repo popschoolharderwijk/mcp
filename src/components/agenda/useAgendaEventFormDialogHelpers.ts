@@ -27,7 +27,7 @@ export function buildAgendaEventFormPermissions(
 	});
 }
 
-export interface AgendaEventFormDialogDefaults {
+interface AgendaEventFormDialogDefaults {
 	readonlyParticipantIds: string[];
 	canAddParticipants: boolean;
 	isCancelling: boolean;

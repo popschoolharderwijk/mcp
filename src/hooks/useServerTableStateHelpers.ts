@@ -10,7 +10,7 @@ export interface UseServerTableStateOptions {
 	initialFilters?: Record<string, unknown>;
 }
 
-export interface ResolvedTableState {
+interface ResolvedTableState {
 	searchQuery: string;
 	currentPage: number;
 	rowsPerPage: number;

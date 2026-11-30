@@ -12,7 +12,7 @@ import { assertDashboardQueriesOk } from '@/lib/dashboard/dashboardLoadErrorHelp
 import { OPEN_SIGNUP_REQUEST_STATUSES } from '@/lib/signup-requests/signupRequestStatuses';
 import type { PaginatedStudentsResponseRaw } from '@/types/students';
 
-export interface DashboardCoreQueryResults {
+interface DashboardCoreQueryResults {
 	counts: DashboardCountResults;
 	recentStudentsData: PaginatedStudentsResponseRaw | null;
 	teacherUserIds: string[];

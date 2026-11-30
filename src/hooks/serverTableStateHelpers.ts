@@ -61,7 +61,7 @@ export type TableStateAction =
 	| { type: 'rowsPerPage'; rowsPerPage: number }
 	| { type: 'sort'; column: string | null; direction: SortDirection };
 
-export interface TableStateSetters {
+interface TableStateSetters {
 	setSearchQuery: (query: string) => void;
 	setCurrentPage: (page: number) => void;
 	setRowsPerPage: (rowsPerPage: number) => void;

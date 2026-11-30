@@ -5,7 +5,7 @@ import { useTipsReplay } from '@/components/tips/useTipsReplay';
 import { useTipsShellActions } from '@/components/tips/useTipsShellActions';
 import type { TipDefinition, TipProgressMap, TipStatus } from '@/types/tips';
 
-export interface TipsSession {
+interface TipsSession {
 	activeTip: TipDefinition | null;
 	activeTipImmediate: boolean;
 	browserOpen: boolean;

@@ -6,7 +6,7 @@ import { formatTimeFromDate } from '@/lib/time/time-format';
 
 export type AgendaEventIconType = 'trial' | 'project' | 'lesson_group' | 'duo' | 'lesson' | 'multi_participant' | null;
 
-export interface AgendaEventTypeFlags {
+interface AgendaEventTypeFlags {
 	isLessonGroupEvent: boolean;
 	isLessonEvent: boolean;
 	isProjectEvent: boolean;

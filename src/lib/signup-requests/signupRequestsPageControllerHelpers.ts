@@ -25,7 +25,7 @@ function resolveApproveSignupError(
 	return null;
 }
 
-export interface ProcessSignupRequestParams {
+interface ProcessSignupRequestParams {
 	row: SignupRequestRowBase;
 	navigate: NavigateFunction;
 	reload: () => void;

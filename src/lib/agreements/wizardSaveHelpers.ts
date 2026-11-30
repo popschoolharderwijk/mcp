@@ -194,7 +194,7 @@ function resolveWizardAgreementUpsertErrorMessage(message: string): string {
 	return message.includes('unique') ? 'Deze combinatie bestaat al' : 'Fout bij opslagen';
 }
 
-export type WizardAgreementSaveParams = {
+type WizardAgreementSaveParams = {
 	form: WizardSaveForm;
 	agreement: AgreementTableRow | null;
 	isDuoLesson: boolean;

@@ -14,7 +14,7 @@ import { APP_SETTINGS_BOOTSTRAP } from '@/lib/settings/appSettingsDefaults';
 
 export type BasePeriodPreset = 'this_month' | 'last_month' | 'this_quarter' | 'last_quarter' | 'this_year' | 'custom';
 
-export type ExtendedPeriodPreset = BasePeriodPreset | 'last_year' | 'this_school_year' | 'last_school_year';
+type ExtendedPeriodPreset = BasePeriodPreset | 'last_year' | 'this_school_year' | 'last_school_year';
 
 export const BASE_PRESET_LABELS: Record<BasePeriodPreset, string> = {
 	this_month: 'Deze maand',

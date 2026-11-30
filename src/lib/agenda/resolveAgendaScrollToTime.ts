@@ -19,13 +19,13 @@ function fallbackScrollMinutes(now: Date, minMinutes: number, maxMinutes: number
 	return clampMinutes(minutesSinceMidnight(now), minMinutes, maxMinutes);
 }
 
-export interface AgendaTimeGrid {
+interface AgendaTimeGrid {
 	min: Date;
 	max: Date;
 	scrollToTime: Date;
 }
 
-export type AgendaHourBounds = Pick<AgendaSetting, 'start_hour' | 'end_hour'>;
+type AgendaHourBounds = Pick<AgendaSetting, 'start_hour' | 'end_hour'>;
 
 /**
  * Time-grid window + scroll target for react-big-calendar.

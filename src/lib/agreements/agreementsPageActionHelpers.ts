@@ -9,7 +9,7 @@ export type AgreementAction =
 
 type AgreementRunActionKind = 'navigate-edit' | 'open-delete' | 'confirm-delete';
 
-export interface AgreementPageActionSetters {
+interface AgreementPageActionSetters {
 	navigate: (path: string) => void;
 	setDeleteDialog: (value: { open: boolean; agreement: AgreementTableRow } | null) => void;
 	reloadAgreements: () => void;

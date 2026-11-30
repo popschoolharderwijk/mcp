@@ -83,7 +83,7 @@ export function readSignupCaptchaToken(body: { captchaToken?: unknown }): string
 	return token.length > 0 ? token : null;
 }
 
-export interface SignupServiceEnvConfig {
+interface SignupServiceEnvConfig {
 	supabaseUrl: string;
 	serviceKey: string;
 	turnstileSecret: string;

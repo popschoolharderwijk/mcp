@@ -1,6 +1,6 @@
 import type { ProjectRow } from '@/types/projects';
 
-export type RawProject = {
+type RawProject = {
 	id: string;
 	name: string;
 	description: string | null;

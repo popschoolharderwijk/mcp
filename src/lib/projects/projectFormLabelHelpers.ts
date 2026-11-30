@@ -1,4 +1,4 @@
-export interface ProjectLabelRow {
+interface ProjectLabelRow {
 	id: string;
 	name: string;
 	domain_id: string;

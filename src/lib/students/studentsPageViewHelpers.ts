@@ -14,7 +14,7 @@ export function applyInitialStudentsSearchParam(
 	return nextParams;
 }
 
-export interface StudentsRowActions {
+interface StudentsRowActions {
 	onEdit?: (student: StudentWithAgreements) => void;
 	onDelete?: (student: StudentWithAgreements) => void;
 }

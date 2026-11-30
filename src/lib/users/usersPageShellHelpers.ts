@@ -45,7 +45,7 @@ export function createUsersPageRoleFilterSetter(
 	};
 }
 
-export interface UsersDeleteDialogState {
+interface UsersDeleteDialogState {
 	open: boolean;
 	user: UserWithRole;
 }

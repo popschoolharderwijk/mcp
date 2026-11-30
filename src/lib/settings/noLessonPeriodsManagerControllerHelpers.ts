@@ -27,14 +27,14 @@ function shouldBlockNoLessonPeriodSave(isFormValid: boolean): boolean {
 	return !isFormValid;
 }
 
-export interface ExecuteNoLessonPeriodSaveParams {
+interface ExecuteNoLessonPeriodSaveParams {
 	isFormValid: boolean;
 	form: NoLessonPeriodFormInput;
 	editing: NoLessonPeriodListItem | null;
 	supabase: SupabaseClient;
 }
 
-export type NoLessonPeriodSaveOutcome = 'blocked' | 'success' | 'error';
+type NoLessonPeriodSaveOutcome = 'blocked' | 'success' | 'error';
 
 export async function executeNoLessonPeriodSave(
 	params: ExecuteNoLessonPeriodSaveParams,
@@ -58,12 +58,12 @@ export async function executeNoLessonPeriodSave(
 	return 'success';
 }
 
-export interface ExecuteNoLessonPeriodDeleteParams {
+interface ExecuteNoLessonPeriodDeleteParams {
 	deleteTarget: NoLessonPeriodListItem;
 	supabase: SupabaseClient;
 }
 
-export type NoLessonPeriodDeleteOutcomeKind = 'success' | 'error';
+type NoLessonPeriodDeleteOutcomeKind = 'success' | 'error';
 
 export async function executeNoLessonPeriodDelete(
 	params: ExecuteNoLessonPeriodDeleteParams,
@@ -85,7 +85,7 @@ export async function executeNoLessonPeriodDelete(
 	return 'success';
 }
 
-export type NoLessonPeriodFetchOutcome = { kind: 'success'; periods: NoLessonPeriodListItem[] } | { kind: 'error' };
+type NoLessonPeriodFetchOutcome = { kind: 'success'; periods: NoLessonPeriodListItem[] } | { kind: 'error' };
 
 export async function executeNoLessonPeriodFetch(supabase: SupabaseClient): Promise<NoLessonPeriodFetchOutcome> {
 	const { data, error } = await supabase

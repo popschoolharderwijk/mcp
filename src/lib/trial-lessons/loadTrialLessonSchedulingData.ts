@@ -23,7 +23,7 @@ export interface TrialLessonSchedulingTeacher {
 	avatar_url: string | null;
 }
 
-export interface TrialLessonSchedulingData {
+interface TrialLessonSchedulingData {
 	teachers: Map<string, TrialLessonSchedulingTeacher>;
 	availabilityByTeacher: Map<string, AvailabilitySlot[]>;
 	agreementsByTeacher: Map<string, ExistingAgreementForSlot[]>;

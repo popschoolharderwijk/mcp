@@ -28,7 +28,7 @@ export interface CancelLessonParams {
 	cancelledParticipantIds?: string[] | null;
 }
 
-export type CancelLessonResult = { ok: true; message: string } | { ok: false; message: string };
+type CancelLessonResult = { ok: true; message: string } | { ok: false; message: string };
 
 async function tryCancelLinkedTrial(agendaEvent: AgendaEventRow): Promise<CancelLessonResult | null> {
 	const trialCancel = await cancelLinkedTrialLesson({

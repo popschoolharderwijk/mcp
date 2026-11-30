@@ -49,7 +49,7 @@ export type ImportConverterName = keyof typeof IMPORT_SOURCES;
 type TupleTail<T extends readonly unknown[]> = T extends readonly [unknown, ...infer Rest] ? Rest : [];
 
 /** Source filenames after the primary file for a converter. */
-export type ImportExtraSourceFiles<N extends ImportConverterName> = TupleTail<(typeof IMPORT_SOURCES)[N]>;
+type ImportExtraSourceFiles<N extends ImportConverterName> = TupleTail<(typeof IMPORT_SOURCES)[N]>;
 
 /** Parsed Mongo docs keyed by extra source filename from `IMPORT_SOURCES`. */
 export type ImportExtraDocs<N extends ImportConverterName> = {

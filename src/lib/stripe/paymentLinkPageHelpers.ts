@@ -54,7 +54,7 @@ export function formatTermText(minimumTermEnd: string | null | undefined): strin
 	return `Eerste periode tot en met ${formatDbDateToUi(minimumTermEnd)}; ${base}`;
 }
 
-export type PayPageView = 'loading' | 'completed' | 'arranged' | 'invalid' | 'details';
+type PayPageView = 'loading' | 'completed' | 'arranged' | 'invalid' | 'details';
 
 export function resolvePayPageView(input: {
 	loadingInfo: boolean;
@@ -99,7 +99,7 @@ export function shouldSkipMandateAwait(
 	return !sessionId || !agreementId || !token || completed;
 }
 
-export type MandateAwaitPollResult = 'completed' | 'continue' | 'timeout';
+type MandateAwaitPollResult = 'completed' | 'continue' | 'timeout';
 
 /** `attemptIndex` is 0-based after each poll response. */
 export function resolveMandateAwaitPollResult(input: {
@@ -116,7 +116,7 @@ export function resolveMandateAwaitTimeoutMessage(): string {
 	return 'Je betaling is ontvangen, maar de machtiging is nog niet zichtbaar. Vernieuw de pagina over een moment, of neem contact op met de school.';
 }
 
-export type MandateAwaitPollOutcome =
+type MandateAwaitPollOutcome =
 	| { status: 'completed'; info: PaymentLinkInfo }
 	| { status: 'timeout'; info: PaymentLinkInfo };
 

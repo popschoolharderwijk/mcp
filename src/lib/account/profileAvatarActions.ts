@@ -2,7 +2,7 @@ import type { ChangeEvent } from 'react';
 import { toast } from 'sonner';
 import { dispatchProfileUpdated, persistAvatarDelete, persistAvatarUpload } from '@/lib/account/persistence';
 
-export type ProfileAvatarUploadResult = { ok: true; avatarUrl: string | null } | { ok: false };
+type ProfileAvatarUploadResult = { ok: true; avatarUrl: string | null } | { ok: false };
 
 export function takeAvatarFileFromInput(event: ChangeEvent<HTMLInputElement>): File | null {
 	const file = event.target.files?.[0] ?? null;

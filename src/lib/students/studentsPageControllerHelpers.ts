@@ -13,7 +13,7 @@ import {
 
 type StudentRunActionKind = 'open-delete' | 'confirm-delete';
 
-export interface ExecuteStudentsPageLoadParams {
+interface ExecuteStudentsPageLoadParams {
 	authLoading: boolean;
 	hasAccess: boolean;
 	limit: number;
@@ -38,7 +38,7 @@ function buildStudentsPageLoadRpcParams(params: ExecuteStudentsPageLoadParams) {
 	};
 }
 
-export type StudentsPageLoadOutcome =
+type StudentsPageLoadOutcome =
 	| { kind: 'skipped' }
 	| {
 			kind: 'success';
@@ -132,7 +132,7 @@ async function executeStudentDelete(student: StudentWithAgreements, deleteUser: 
 	toast.success(getStudentDeleteSuccessMessage(false));
 }
 
-export interface StudentPageControllerSetters {
+interface StudentPageControllerSetters {
 	setDeleteDialog: (value: { open: boolean; student: StudentWithAgreements; deleteUser: boolean } | null) => void;
 	loadStudents: () => void;
 }

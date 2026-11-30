@@ -1,4 +1,4 @@
-export type CheckoutFlowMode = 'complete' | 'direct' | 'checkout';
+type CheckoutFlowMode = 'complete' | 'direct' | 'checkout';
 
 export function resolveCheckoutFlowMode(
 	mode: CheckoutFlowMode,

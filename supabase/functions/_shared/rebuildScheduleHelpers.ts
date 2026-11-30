@@ -1,10 +1,10 @@
 /** Minimal Stripe schedule shapes — avoids importing `stripe` in unit tests. */
-export interface SchedulePhaseItemLike {
+interface SchedulePhaseItemLike {
 	price: string | { id: string };
 	quantity?: number | null;
 }
 
-export interface SchedulePhaseLike {
+interface SchedulePhaseLike {
 	start_date?: number | null;
 	end_date?: number | null;
 	items: SchedulePhaseItemLike[];
@@ -12,7 +12,7 @@ export interface SchedulePhaseLike {
 	metadata?: Record<string, string> | null;
 }
 
-export interface KeptSchedulePhaseResult {
+interface KeptSchedulePhaseResult {
 	keptPayloads: Array<Record<string, unknown>>;
 	firstFutureIndex: number;
 }
@@ -69,7 +69,7 @@ export function inheritSchedulePaymentMethod(keptPayloads: Array<Record<string, 
 	return typeof paymentMethod === 'string' ? paymentMethod : undefined;
 }
 
-export interface FuturePhaseTiming {
+interface FuturePhaseTiming {
 	startUnix: number;
 	endUnix: number | null;
 }

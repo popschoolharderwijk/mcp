@@ -9,7 +9,7 @@ function shouldRunStatisticsQuery(isTeacher: boolean, teacherUserId: string | nu
 	return isTeacher && Boolean(teacherUserId);
 }
 
-export type MyStatisticsLoadOutcome = { kind: 'error' } | { kind: 'success'; stats: TeacherStatistics };
+type MyStatisticsLoadOutcome = { kind: 'error' } | { kind: 'success'; stats: TeacherStatistics };
 
 function resolveMyStatisticsLoadOutcome(
 	agreementsError: { message?: string } | null,
@@ -29,7 +29,7 @@ export function shouldShowMyStatisticsSkeleton(authLoading: boolean, loading: bo
 	return authLoading || loading;
 }
 
-export interface ExecuteLoadMyStatisticsParams {
+interface ExecuteLoadMyStatisticsParams {
 	isTeacher: boolean;
 	teacherUserId: string | null | undefined;
 	queryAgreements: (teacherUserId: string) => Promise<{

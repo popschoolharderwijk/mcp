@@ -1,4 +1,4 @@
-export type ReportSourceType = 'lesson' | 'project';
+type ReportSourceType = 'lesson' | 'project';
 
 export interface ReportRow {
 	source_type: ReportSourceType;

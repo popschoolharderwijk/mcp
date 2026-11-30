@@ -25,7 +25,7 @@ function shouldBlockAnnouncementSave(isFormValid: boolean, isSchemaMissing: bool
 	return !isFormValid || isSchemaMissing;
 }
 
-export interface AnnouncementSaveParams {
+interface AnnouncementSaveParams {
 	isFormValid: boolean;
 	isSchemaMissing: boolean;
 	form: { title: string; body: string; publish: boolean };

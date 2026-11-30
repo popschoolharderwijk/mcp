@@ -1,6 +1,6 @@
 import type { OptionModalFormState } from '@/pages/lesson-type-info/types';
 
-export interface ParsedOptionModalValues {
+interface ParsedOptionModalValues {
 	durationMinutes: number;
 	priceYouth: number;
 	priceAdult: number;

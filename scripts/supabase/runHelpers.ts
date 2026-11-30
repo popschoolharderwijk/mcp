@@ -53,7 +53,7 @@ export function fail(message: string): never {
 	process.exit(1);
 }
 
-export type ResolveTargetFromArgvOptions = {
+type ResolveTargetFromArgvOptions = {
 	/** Override `[local|…]` usage fragment (default: all deploy envs). */
 	usageEnvs?: string;
 	/** Fail before confirm when the resolved env is listed (e.g. production for stripe:reset:customers). */
@@ -242,7 +242,7 @@ export function remoteFlag(projectRef: string): string {
 	return `--remote=${projectRef}`;
 }
 
-export type RemoteDbAuth = {
+type RemoteDbAuth = {
 	args: string[];
 	/** Merged into spawn env. `password-env` sets SUPABASE_DB_PASSWORD for CLI pooler path. */
 	env: Record<string, string>;

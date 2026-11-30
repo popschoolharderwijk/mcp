@@ -23,8 +23,6 @@ interface DerivedStateInput {
 	isPrivileged: boolean;
 }
 
-export type { OccurrenceParticipantProfile };
-
 export interface AgendaViewDerivedState {
 	occurrenceParticipantIds: string[] | null;
 	occurrenceParticipantProfiles: Record<string, OccurrenceParticipantProfile> | null;

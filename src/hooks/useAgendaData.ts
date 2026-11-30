@@ -14,9 +14,7 @@ import type { AgendaEventDeviationRow, AgendaEventRow } from '@/types/agenda-eve
 import type { AgendaLessonAgreement } from '@/types/lesson-agreements';
 import type { ProjectInfo } from '@/types/projects';
 
-export type { LessonGroupInfo } from '@/lib/agenda/enrichAgendaEvent';
-
-export interface UseAgendaDataResult {
+interface UseAgendaDataResult {
 	agendaEvents: AgendaEventRow[];
 	deviations: AgendaEventDeviationRow[];
 	deviationsByEventId: Map<string, Map<string, AgendaEventDeviationRow>>;

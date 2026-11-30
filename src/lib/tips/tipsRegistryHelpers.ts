@@ -5,7 +5,7 @@ export function matchesRoute(tip: TipDefinition, pathname: string): boolean {
 	return tip.routes.some((route) => route === '*' || route === pathname);
 }
 
-export type TipTargetPresent = (target: string) => boolean;
+type TipTargetPresent = (target: string) => boolean;
 
 const alwaysPresent: TipTargetPresent = () => true;
 
@@ -66,14 +66,14 @@ export function tipTargetIsPresent(target: string): boolean {
 	return document.querySelector(tipTargetSelector(target)) !== null;
 }
 
-export interface SpotlightRect {
+interface SpotlightRect {
 	top: number;
 	left: number;
 	width: number;
 	height: number;
 }
 
-export interface SpotlightViewport {
+interface SpotlightViewport {
 	width: number;
 	height: number;
 }

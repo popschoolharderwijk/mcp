@@ -8,7 +8,7 @@ import {
 import type { OptionModalFormState, OptionRowWithKey } from '@/pages/lesson-type-info/types';
 import type { LessonTypeOptionRow, LessonTypeRow } from '@/types/lesson-agreements';
 
-export interface RunPersistExistingOptionFlowParams {
+interface RunPersistExistingOptionFlowParams {
 	editing: OptionRowWithKey;
 	modalForm: OptionModalFormState;
 	priceAdult: number;
@@ -45,7 +45,7 @@ export async function runPersistExistingOptionFlow(params: RunPersistExistingOpt
 	}
 }
 
-export interface RunPersistNewOptionFlowParams {
+interface RunPersistNewOptionFlowParams {
 	editing: OptionRowWithKey;
 	modalForm: OptionModalFormState;
 	priceAdult: number;

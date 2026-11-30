@@ -29,7 +29,7 @@ export function readGeneratedSepaDebitPaymentMethodId(latestAttempt: unknown): s
 	return readGeneratedSepaDebitFromDetails(details);
 }
 
-export type PaymentMethodFingerprintSource = {
+type PaymentMethodFingerprintSource = {
 	id: string;
 	type?: string | null;
 	sepa_debit?: { fingerprint?: string | null } | null;

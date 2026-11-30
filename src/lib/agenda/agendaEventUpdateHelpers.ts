@@ -1,6 +1,6 @@
 import type { AgendaEventInsert, AgendaEventRow } from '@/types/agenda-events';
 
-export interface AgendaEventUpdateFields {
+interface AgendaEventUpdateFields {
 	start_date: string;
 	start_time: string;
 	end_date: string;

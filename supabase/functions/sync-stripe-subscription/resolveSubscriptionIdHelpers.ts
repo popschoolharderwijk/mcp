@@ -2,19 +2,19 @@ import type { SupabaseClient } from '@supabase/supabase-js';
 import { jsonResponse } from '../_shared/http.ts';
 import type { SubscriptionRow } from './types.ts';
 
-export interface ResolvedSubscription {
+interface ResolvedSubscription {
 	stripeSubscriptionId: string;
 	scheduleIdFromDb: string | null;
 	lessonAgreementIdHint: string | null;
 }
 
-export interface StripeScheduleLike {
+interface StripeScheduleLike {
 	released_subscription?: unknown;
 	subscription?: string | null;
 	status: string;
 }
 
-export interface StripeScheduleClient {
+interface StripeScheduleClient {
 	subscriptionSchedules: {
 		retrieve(scheduleId: string): Promise<StripeScheduleLike>;
 	};

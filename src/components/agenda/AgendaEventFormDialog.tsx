@@ -5,7 +5,6 @@ import {
 } from '@/components/agenda/useAgendaEventFormDialog';
 
 export type { DeleteScope, DeviationInfo } from '@/types/agenda-events';
-export type { AgendaEventFormDialogProps };
 
 export function AgendaEventFormDialog(props: AgendaEventFormDialogProps) {
 	const ctx = useAgendaEventFormDialog(props);

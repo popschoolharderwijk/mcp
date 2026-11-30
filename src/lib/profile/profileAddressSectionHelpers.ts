@@ -7,7 +7,7 @@ import {
 } from '@/lib/profile/profileAddressHelpers';
 import type { ProfileAddressFields, ProfileAddressFormState } from '@/types/profile-address';
 
-export type ProfileAddressBootstrap = {
+type ProfileAddressBootstrap = {
 	hasInitial: boolean;
 	form: ProfileAddressFormState;
 	loading: boolean;
@@ -49,7 +49,7 @@ export function profileAddressFormFromValueKey(key: string): ProfileAddressFormS
 	});
 }
 
-export type ProfileAddressSaveBlock = { blocked: true; message: string } | { blocked: false };
+type ProfileAddressSaveBlock = { blocked: true; message: string } | { blocked: false };
 
 /** Toast when address save should be blocked; null when validation passes. */
 export function resolveProfileAddressSaveBlock(form: ProfileAddressFormState): ProfileAddressSaveBlock {

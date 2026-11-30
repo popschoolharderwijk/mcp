@@ -1,6 +1,6 @@
 import type { Body } from './types.ts';
 
-export interface DuoPairBasePayload {
+interface DuoPairBasePayload {
 	teacher_user_id: string;
 	lesson_type_id: string;
 	day_of_week: number;

@@ -1,6 +1,6 @@
 import type { TipProgressEntry, TipProgressMap, TipStatus } from '@/types/tips';
 
-export interface TipProgressRow {
+interface TipProgressRow {
 	tip_id: string;
 	status: string;
 	updated_at: string;

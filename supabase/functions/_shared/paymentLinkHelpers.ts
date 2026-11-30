@@ -144,7 +144,7 @@ Of open deze link: [${paymentUrl}](${paymentUrl})`;
 
 const STRIPE_PAYMENT_METHOD_LABEL = 'Stripe';
 
-export type AgreementPaymentMailAgreement = {
+type AgreementPaymentMailAgreement = {
 	day_of_week: number;
 	start_time: string;
 	start_date: string;
@@ -152,7 +152,7 @@ export type AgreementPaymentMailAgreement = {
 	price_per_lesson: number | null;
 };
 
-export type AgreementPaymentMailProfile = {
+type AgreementPaymentMailProfile = {
 	first_name?: string | null;
 	last_name?: string | null;
 };
@@ -235,13 +235,13 @@ export interface PaymentLinkInfoAgreement {
 	lesson_types: { name?: string } | null;
 }
 
-export interface PaymentLinkPartyProfile {
+interface PaymentLinkPartyProfile {
 	first_name: string | null;
 	last_name: string | null;
 	avatar_url: string | null;
 }
 
-export interface PaymentLinkParties {
+interface PaymentLinkParties {
 	student: PaymentLinkPartyProfile;
 	teacher: PaymentLinkPartyProfile;
 }
@@ -270,7 +270,7 @@ export function buildPaymentLinkParties(
 	};
 }
 
-export interface PaymentLinkPreviewAmounts {
+interface PaymentLinkPreviewAmounts {
 	monthlyCents: number;
 	yearlyCents: number;
 	catchUp: boolean;

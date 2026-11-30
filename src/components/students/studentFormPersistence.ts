@@ -13,8 +13,6 @@ import { supabase } from '@/integrations/supabase/client';
 import { getInvokeErrorMessage } from '@/lib/auth/invokeError';
 import type { Student } from '@/types/students';
 
-export type { StudentSubmitError, StudentSubmitResult } from '@/components/students/studentFormPersistenceHelpers';
-
 async function updateProfileForUser(
 	userId: string,
 	fields: NonNullable<ReturnType<typeof buildStudentProfileUpdateFields>>,

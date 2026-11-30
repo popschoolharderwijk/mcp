@@ -39,7 +39,7 @@ export function resolveMandatesTabRedirect(tabParam: string | undefined): string
 	return resolveMandatesTabRoute(resolved);
 }
 
-export type MandatesAccess =
+type MandatesAccess =
 	| { kind: 'auth-loading' }
 	| { kind: 'forbidden' }
 	| { kind: 'redirect'; to: string }
@@ -56,7 +56,7 @@ export function resolveMandatesAccess(
 	return { kind: 'ok' };
 }
 
-export type MandatesReconcileSummary = {
+type MandatesReconcileSummary = {
 	configured?: boolean;
 	checked: number;
 	synced: number;

@@ -1,7 +1,7 @@
 import { isAppSettingKey, parseAppSettingValue } from '@/lib/settings/appSettingsParseHelpers';
 import type { AppSettingsMap } from '@/lib/settings/appSettingsTypes';
 
-export type AppSettingsRow = { key: string; value: unknown };
+type AppSettingsRow = { key: string; value: unknown };
 
 /** Merge DB rows onto bootstrap defaults; skip unknown keys and invalid values. */
 export function mergeAppSettingsRows(bootstrap: AppSettingsMap, rows: AppSettingsRow[] | null): AppSettingsMap {

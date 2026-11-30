@@ -11,7 +11,7 @@ import type { Student } from '@/types/students';
 
 type StudentRow = Tables<'students'>;
 
-export interface StudentDetailPageLoadResult {
+interface StudentDetailPageLoadResult {
 	profile: StudentProfileData;
 	student: Student;
 	agreements: LessonAgreementWithTeacher[];
@@ -59,7 +59,7 @@ export function mergeStudentDetailRecord(profile: StudentProfileData, studentRow
 	};
 }
 
-export interface StudentProfileDetailLoadResult {
+interface StudentProfileDetailLoadResult {
 	profile: StudentProfileData;
 	student: Student;
 }
@@ -100,7 +100,7 @@ export async function runStudentDetailPageLoad(
 	};
 }
 
-export type StudentDetailHookLoadOutcome =
+type StudentDetailHookLoadOutcome =
 	| { kind: 'empty' }
 	| { kind: 'success'; result: StudentDetailPageLoadResult }
 	| { kind: 'error'; error: unknown };

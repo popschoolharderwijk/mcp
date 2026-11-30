@@ -1,7 +1,7 @@
 import { formatDbDateLong } from '@/lib/date/date-format';
 import { formatTime } from '@/lib/time/time-format';
 
-export interface DeviationBannerPresentation {
+interface DeviationBannerPresentation {
 	containerClassName: string;
 	title: string;
 	buttonClassName: string;

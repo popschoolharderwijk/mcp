@@ -1,6 +1,6 @@
 import type { CalendarEventResource } from '@/components/agenda/types';
 
-export type AgendaDefaultKind = 'lesson' | 'manual' | 'group';
+type AgendaDefaultKind = 'lesson' | 'manual' | 'group';
 
 export function resolveAgendaDefaultKind(resource: CalendarEventResource): AgendaDefaultKind | null {
 	const customColor = resource.color || resource.lessonTypeColor;

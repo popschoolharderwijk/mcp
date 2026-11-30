@@ -1,6 +1,6 @@
 import type { WizardInitialAgreement } from '@/types/lesson-agreements';
 
-export interface ConfirmStepPeriodBounds {
+interface ConfirmStepPeriodBounds {
 	periodStart: string;
 	periodEnd: string | null | undefined;
 }

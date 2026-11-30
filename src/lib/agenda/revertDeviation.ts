@@ -1,7 +1,7 @@
 import { supabase } from '@/integrations/supabase/client';
 import { syncTrialLessonScheduleFromSlot } from '@/lib/agenda/syncTrialLessonScheduleHelpers';
 
-export interface RevertDeviationParams {
+interface RevertDeviationParams {
 	eventId: string;
 	originalDate: string;
 }

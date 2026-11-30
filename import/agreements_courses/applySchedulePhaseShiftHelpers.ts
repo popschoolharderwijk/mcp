@@ -9,7 +9,7 @@ import {
 } from './detectSchedulePhaseShiftHelpers';
 import type { AgreementCourseSqlRow, SchedulePhaseShiftDeviationSql } from './types';
 
-export type ApplySchedulePhaseShiftContext = {
+type ApplySchedulePhaseShiftContext = {
 	eventDocs: unknown[];
 	teacherDocs: unknown[];
 	studentDocs: unknown[];

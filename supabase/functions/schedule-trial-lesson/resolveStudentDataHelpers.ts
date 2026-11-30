@@ -6,7 +6,7 @@ export function isSignupRequestEligibleForTrialScheduling(status: string): boole
 	return ELIGIBLE_SIGNUP_STATUSES.includes(status as (typeof ELIGIBLE_SIGNUP_STATUSES)[number]);
 }
 
-export type PartialResolvedStudentData = {
+type PartialResolvedStudentData = {
 	studentEmail: string | null;
 	studentFirstName: string | null;
 	studentLastName: string | null;

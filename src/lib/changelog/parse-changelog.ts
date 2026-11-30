@@ -1,4 +1,4 @@
-export interface ChangelogSection {
+interface ChangelogSection {
 	version: string;
 	date?: string;
 	items: string[];

@@ -17,7 +17,7 @@ export interface UserWithRole {
 	role: AppRole | null;
 }
 
-export interface PaginatedUsersResponse {
+interface PaginatedUsersResponse {
 	data: UserWithRole[];
 	total_count: number;
 	limit: number;

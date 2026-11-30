@@ -2,7 +2,7 @@ import type { OptionRowWithKey } from '@/pages/lesson-type-info/types';
 import { buildOptionDbPayloadFromForm } from '@/pages/lesson-type-info/utils';
 import type { LessonTypeFormState, LessonTypeOptionRow, LessonTypeRow } from '@/types/lesson-agreements';
 
-export type LessonTypeSaveMode = { kind: 'update'; lessonTypeId: string } | { kind: 'create' };
+type LessonTypeSaveMode = { kind: 'update'; lessonTypeId: string } | { kind: 'create' };
 
 export function resolveLessonTypeSaveMode(
 	isEditMode: boolean,

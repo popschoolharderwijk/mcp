@@ -1,6 +1,6 @@
 import type { AnnouncementAudience } from '@/hooks/useAnnouncements';
 
-export interface AnnouncementFormAudienceFlags {
+interface AnnouncementFormAudienceFlags {
 	audienceTeachers: boolean;
 	audienceStudents: boolean;
 }
@@ -19,7 +19,7 @@ export function audienceFromFormFlags(flags: AnnouncementFormAudienceFlags): Ann
 	];
 }
 
-export interface AnnouncementFormSaveInput {
+interface AnnouncementFormSaveInput {
 	title: string;
 	body: string;
 	audience: AnnouncementAudience[];

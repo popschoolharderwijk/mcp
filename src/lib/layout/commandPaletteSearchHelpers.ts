@@ -3,9 +3,9 @@ import type { User } from '@/types/users';
 
 export const COMMAND_PALETTE_RESULT_LIMIT = 5;
 
-export type CommandPaletteResultKind = 'student' | 'teacher' | 'user';
+type CommandPaletteResultKind = 'student' | 'teacher' | 'user';
 
-export interface CommandPalettePerson {
+interface CommandPalettePerson {
 	user_id: string;
 	first_name: string | null;
 	last_name: string | null;

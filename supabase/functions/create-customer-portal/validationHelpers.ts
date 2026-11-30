@@ -5,7 +5,7 @@ export interface CustomerPortalBody {
 	return_url?: string;
 }
 
-export type PortalReturnUrlResult = { ok: true; returnUrl: string } | { ok: false; error: string };
+type PortalReturnUrlResult = { ok: true; returnUrl: string } | { ok: false; error: string };
 
 export function parseCustomerPortalBody(raw: unknown): CustomerPortalBody {
 	if (!raw || typeof raw !== 'object') return {};
@@ -36,7 +36,7 @@ export function resolvePortalReturnUrl(origin: string, returnUrl: string | undef
 	return { ok: true, returnUrl: allowed };
 }
 
-export type CustomerPortalSessionSetup =
+type CustomerPortalSessionSetup =
 	| { ok: false; response: Response }
 	| { ok: true; stripeCustomerId: string; returnUrl: string };
 

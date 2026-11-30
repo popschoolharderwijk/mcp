@@ -1,4 +1,4 @@
-export interface AgendaViewAccess {
+interface AgendaViewAccess {
 	effectiveUserId: string | undefined;
 	canEdit: boolean;
 	canManageAgenda: boolean;

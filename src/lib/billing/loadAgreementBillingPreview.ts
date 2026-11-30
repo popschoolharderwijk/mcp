@@ -7,7 +7,7 @@ import {
 import { APP_SETTINGS_BOOTSTRAP } from '@/lib/settings/appSettingsDefaults';
 import { mergeAppSettingsRows } from '@/lib/settings/appSettingsMergeHelpers';
 
-export interface AgreementBillingPreviewLoadResult {
+interface AgreementBillingPreviewLoadResult {
 	preview: AgreementBillingPreview | null;
 	error: string | null;
 }

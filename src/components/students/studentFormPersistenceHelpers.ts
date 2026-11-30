@@ -11,7 +11,7 @@ import {
 } from '@/lib/text/normalizeText';
 
 export type StudentSubmitError = { ok: false; title: string; description?: string };
-export type StudentSubmitSuccess = { ok: true; userId?: string };
+type StudentSubmitSuccess = { ok: true; userId?: string };
 export type StudentSubmitResult = StudentSubmitError | StudentSubmitSuccess;
 
 /** Profiles columns to update for a scoped save; null when that scope does not touch profiles. */

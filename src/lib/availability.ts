@@ -2,7 +2,7 @@ import { APP_SETTINGS_BOOTSTRAP } from '@/lib/settings/appSettingsDefaults';
 import type { AgendaSetting } from '@/lib/settings/appSettingsTypes';
 import { hourToTimeString } from './time/time-format';
 
-export type AvailabilityHourConfig = {
+type AvailabilityHourConfig = {
 	START_HOUR: number;
 	END_HOUR: number;
 	SLOT_DURATION_MINUTES: number;

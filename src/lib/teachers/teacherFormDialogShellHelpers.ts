@@ -1,6 +1,6 @@
 import type { TeacherFormState } from '@/lib/teachers/teacherFormDialogHelpers';
 
-export interface TeacherFormDialogCopy {
+interface TeacherFormDialogCopy {
 	title: string;
 	description: string;
 }

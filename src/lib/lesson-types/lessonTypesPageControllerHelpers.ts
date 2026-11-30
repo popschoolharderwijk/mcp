@@ -6,7 +6,7 @@ function filterDeletedLessonType(lessonTypes: LessonTypeListItem[], deletedId: s
 	return lessonTypes.filter((lessonType) => lessonType.id !== deletedId);
 }
 
-export interface RunLessonTypeDeleteParams {
+interface RunLessonTypeDeleteParams {
 	lessonType: LessonTypeListItem;
 	supabase: SupabaseClient;
 	setLessonTypes: (updater: (prev: LessonTypeListItem[]) => LessonTypeListItem[]) => void;

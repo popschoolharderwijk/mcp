@@ -207,4 +207,4 @@ export function enrichAgendaEvent(ev: CalendarEvent, ctx: EnrichAgendaEventConte
 	);
 }
 
-export type { EnrichAgendaEventContext, LessonGroupInfo, TrialLessonInfo } from './enrichAgendaEventContext';
+export type { LessonGroupInfo, TrialLessonInfo } from './enrichAgendaEventContext';

@@ -9,22 +9,22 @@ import type { TrialLessonSchedulingTeacher } from '@/lib/trial-lessons/loadTrial
 import { mapTeacherInfoFromProfile } from '@/lib/trial-lessons/scheduleTrialLessonSlotHelpers';
 import type { LessonFrequency } from '@/types/lesson-agreements';
 
-export interface TeacherLessonTypeRow {
+interface TeacherLessonTypeRow {
 	teacher_user_id: string;
 }
 
-export interface TeacherRow {
+interface TeacherRow {
 	user_id: string;
 }
 
-export interface ProfileRow {
+interface ProfileRow {
 	user_id: string;
 	first_name: string | null;
 	last_name: string | null;
 	avatar_url: string | null;
 }
 
-export interface AvailabilityRow {
+interface AvailabilityRow {
 	teacher_user_id: string;
 	day_of_week: number;
 	start_time: string;
@@ -32,7 +32,7 @@ export interface AvailabilityRow {
 	rooms?: { name: string } | { name: string }[] | null;
 }
 
-export interface AgreementRow {
+interface AgreementRow {
 	teacher_user_id: string;
 	day_of_week: number;
 	start_time: string;
@@ -42,7 +42,7 @@ export interface AgreementRow {
 	frequency: string;
 }
 
-export interface TrialRow {
+interface TrialRow {
 	teacher_user_id: string;
 	scheduled_date: string;
 	scheduled_start_time: string;
@@ -118,12 +118,12 @@ export function groupTrialsByTeacher(trials: TrialRow[]): Map<string, ExistingTr
 	return trialsByTeacher;
 }
 
-export interface AgendaParticipantForScheduling {
+interface AgendaParticipantForScheduling {
 	event_id: string;
 	user_id: string;
 }
 
-export interface AgendaEventForScheduling {
+interface AgendaEventForScheduling {
 	id: string;
 	start_date: string;
 	end_date: string | null;

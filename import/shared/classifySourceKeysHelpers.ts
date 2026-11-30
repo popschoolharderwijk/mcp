@@ -1,4 +1,4 @@
-export type SourceKeyClassification = {
+type SourceKeyClassification = {
 	skippedKeys: string[];
 	ignoredKeys: string[];
 };

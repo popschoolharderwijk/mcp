@@ -7,7 +7,7 @@ import type { DeployEnv } from '../supabase/envHelpers.ts';
 
 export const STRIPE_RESET_ENV_CLI_USAGE = 'local|development|dev|test';
 
-export type StripeResetGuardError =
+type StripeResetGuardError =
 	| 'missing_stripe_secret'
 	| 'live_stripe_secret'
 	| 'non_test_stripe_secret'
@@ -16,7 +16,7 @@ export type StripeResetGuardError =
 	| 'missing_supabase_url'
 	| 'missing_service_role_key';
 
-export type StripeResetGuardResult = { ok: true } | { ok: false; error: StripeResetGuardError; message: string };
+type StripeResetGuardResult = { ok: true } | { ok: false; error: StripeResetGuardError; message: string };
 
 /** True when the URL points at the production Supabase project. */
 export function isProductionSupabaseUrl(supabaseUrl: string, productionProjectRef: string): boolean {
