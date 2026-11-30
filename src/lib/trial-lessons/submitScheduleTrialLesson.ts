@@ -53,13 +53,18 @@ export function createScheduleTrialLessonSubmitHandler(
 ) {
 	return async (e: FormEvent) => {
 		e.preventDefault();
+		const input = getInput();
+		if (!input.hasSignupRequest && !input.studentEmail) {
+			toast.error('Selecteer een leerling');
+			return;
+		}
 		const selected = getSelected();
 		if (!selected) {
 			toast.error('Selecteer een tijdslot');
 			return;
 		}
 		setSubmitting(true);
-		await submitScheduleTrialLesson({ ...getInput(), selected });
+		await submitScheduleTrialLesson({ ...input, selected });
 		setSubmitting(false);
 	};
 }

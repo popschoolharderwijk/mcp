@@ -168,9 +168,7 @@ export function UserFormFields({
 			) : (
 				nameAndContactFields
 			)}
-			{!hideRole && (
-				<UserRoleField form={form} roleLocked={roleLocked} roles={roles} updateField={updateField} />
-			)}
+			{!hideRole && <UserRoleField form={form} roleLocked={roleLocked} roles={roles} updateField={updateField} />}
 		</div>
 	);
 }

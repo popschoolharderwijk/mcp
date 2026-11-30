@@ -2,57 +2,13 @@ import { LuLoader } from 'react-icons/lu';
 import { TrialLessonSlotPicker } from '@/components/trial-lessons/TrialLessonSlotPicker';
 import { Button } from '@/components/ui/button';
 import { DatePicker } from '@/components/ui/date-picker';
+import { ExistingOrNewUserSelect } from '@/components/ui/existing-or-new-user-select';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import type { FreeSlotForTeacher } from '@/lib/agreementSlots';
 import type { TrialLessonSchedulingTeacher } from '@/lib/trial-lessons/loadTrialLessonSchedulingData';
-
-interface ScheduleTrialLessonStudentFieldsProps {
-	studentFirstName: string;
-	studentLastName: string;
-	studentEmail: string;
-	onStudentFirstNameChange: (value: string) => void;
-	onStudentLastNameChange: (value: string) => void;
-	onStudentEmailChange: (value: string) => void;
-}
-
-function ScheduleTrialLessonStudentFields({
-	studentFirstName,
-	studentLastName,
-	studentEmail,
-	onStudentFirstNameChange,
-	onStudentLastNameChange,
-	onStudentEmailChange,
-}: ScheduleTrialLessonStudentFieldsProps) {
-	return (
-		<>
-			<div className="grid grid-cols-2 gap-3">
-				<div>
-					<Label>Voornaam</Label>
-					<Input
-						value={studentFirstName}
-						onChange={(e) => onStudentFirstNameChange(e.target.value)}
-						required
-					/>
-				</div>
-				<div>
-					<Label>Achternaam</Label>
-					<Input value={studentLastName} onChange={(e) => onStudentLastNameChange(e.target.value)} required />
-				</div>
-			</div>
-			<div>
-				<Label>E-mail</Label>
-				<Input
-					type="email"
-					value={studentEmail}
-					onChange={(e) => onStudentEmailChange(e.target.value)}
-					required
-				/>
-			</div>
-		</>
-	);
-}
+import type { User } from '@/types/users';
 
 interface ScheduleTrialLessonDateFieldsProps {
 	fromDate: string;
@@ -141,21 +97,17 @@ function ScheduleTrialLessonSlotsPanel({
 
 interface ScheduleTrialLessonFormActionsProps {
 	submitting: boolean;
-	hasSelectedSlot: boolean;
+	canSubmit: boolean;
 	onCancel: () => void;
 }
 
-function ScheduleTrialLessonFormActions({
-	submitting,
-	hasSelectedSlot,
-	onCancel,
-}: ScheduleTrialLessonFormActionsProps) {
+function ScheduleTrialLessonFormActions({ submitting, canSubmit, onCancel }: ScheduleTrialLessonFormActionsProps) {
 	return (
 		<div className="flex justify-end gap-2">
 			<Button type="button" variant="outline" onClick={onCancel}>
 				Annuleren
 			</Button>
-			<Button type="submit" disabled={submitting || !hasSelectedSlot}>
+			<Button type="submit" disabled={submitting || !canSubmit}>
 				{submitting ? 'Inplannen…' : 'Proefles inplannen'}
 			</Button>
 		</div>
@@ -164,9 +116,7 @@ function ScheduleTrialLessonFormActions({
 
 export interface ScheduleTrialLessonFormBodyProps {
 	hasSignupRequest: boolean;
-	studentFirstName: string;
-	studentLastName: string;
-	studentEmail: string;
+	selectedStudentUserId: string | null;
 	fromDate: string;
 	toDate: string;
 	duration: number;
@@ -176,9 +126,7 @@ export interface ScheduleTrialLessonFormBodyProps {
 	selected: FreeSlotForTeacher | null;
 	slotsGroupedByDate: Map<string, FreeSlotForTeacher[]>;
 	teachers: Map<string, TrialLessonSchedulingTeacher>;
-	onStudentFirstNameChange: (value: string) => void;
-	onStudentLastNameChange: (value: string) => void;
-	onStudentEmailChange: (value: string) => void;
+	onSelectedStudentChange: (user: User | null) => void;
 	onFromDateChange: (value: string) => void;
 	onToDateChange: (value: string) => void;
 	onDurationChange: (value: number) => void;
@@ -189,30 +137,22 @@ export interface ScheduleTrialLessonFormBodyProps {
 
 function ScheduleTrialLessonFormPrimaryFields({
 	hasSignupRequest,
-	studentFirstName,
-	studentLastName,
-	studentEmail,
+	selectedStudentUserId,
 	fromDate,
 	toDate,
 	duration,
-	onStudentFirstNameChange,
-	onStudentLastNameChange,
-	onStudentEmailChange,
+	onSelectedStudentChange,
 	onFromDateChange,
 	onToDateChange,
 	onDurationChange,
 }: Pick<
 	ScheduleTrialLessonFormBodyProps,
 	| 'hasSignupRequest'
-	| 'studentFirstName'
-	| 'studentLastName'
-	| 'studentEmail'
+	| 'selectedStudentUserId'
 	| 'fromDate'
 	| 'toDate'
 	| 'duration'
-	| 'onStudentFirstNameChange'
-	| 'onStudentLastNameChange'
-	| 'onStudentEmailChange'
+	| 'onSelectedStudentChange'
 	| 'onFromDateChange'
 	| 'onToDateChange'
 	| 'onDurationChange'
@@ -220,13 +160,13 @@ function ScheduleTrialLessonFormPrimaryFields({
 	return (
 		<>
 			{!hasSignupRequest && (
-				<ScheduleTrialLessonStudentFields
-					studentFirstName={studentFirstName}
-					studentLastName={studentLastName}
-					studentEmail={studentEmail}
-					onStudentFirstNameChange={onStudentFirstNameChange}
-					onStudentLastNameChange={onStudentLastNameChange}
-					onStudentEmailChange={onStudentEmailChange}
+				<ExistingOrNewUserSelect
+					value={selectedStudentUserId}
+					onChange={onSelectedStudentChange}
+					filter="all"
+					placeholder="Selecteer bestaande gebruiker..."
+					label="Leerling"
+					required
 				/>
 			)}
 			<ScheduleTrialLessonDateFields
@@ -251,6 +191,8 @@ export function ScheduleTrialLessonFormBody(props: ScheduleTrialLessonFormBodyPr
 }
 
 function ScheduleTrialLessonFormSecondaryFields({
+	hasSignupRequest,
+	selectedStudentUserId,
 	loading,
 	submitting,
 	selected,
@@ -262,6 +204,8 @@ function ScheduleTrialLessonFormSecondaryFields({
 	onCancel,
 }: Pick<
 	ScheduleTrialLessonFormBodyProps,
+	| 'hasSignupRequest'
+	| 'selectedStudentUserId'
 	| 'loading'
 	| 'submitting'
 	| 'selected'
@@ -272,6 +216,7 @@ function ScheduleTrialLessonFormSecondaryFields({
 	| 'onSelectSlot'
 	| 'onCancel'
 >) {
+	const canSubmit = Boolean(selected) && (hasSignupRequest || Boolean(selectedStudentUserId));
 	return (
 		<>
 			<ScheduleTrialLessonSlotsPanel
@@ -285,7 +230,7 @@ function ScheduleTrialLessonFormSecondaryFields({
 				<Label>Notitie</Label>
 				<Input value={notes} onChange={(e) => onNotesChange(e.target.value)} />
 			</div>
-			<ScheduleTrialLessonFormActions submitting={submitting} hasSelectedSlot={!!selected} onCancel={onCancel} />
+			<ScheduleTrialLessonFormActions submitting={submitting} canSubmit={canSubmit} onCancel={onCancel} />
 		</>
 	);
 }
