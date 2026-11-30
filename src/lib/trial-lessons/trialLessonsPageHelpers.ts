@@ -1,18 +1,12 @@
+import type { QuickFilterGroup } from '@/components/ui/data-table';
 import type { EnrichedTrialLessonStaff } from '@/lib/trial-lessons/enrichTrialLessons';
+import {
+	getTrialStatusLabel,
+	TRIAL_LESSON_STATUS_FILTER_OPEN,
+	TRIAL_STATUS_FILTER_ORDER,
+} from '@/lib/trial-lessons/statusLabels';
 
 export type TrialLessonStaffStatus = EnrichedTrialLessonStaff['status'];
-
-export type TrialStatusBadgeVariant = 'default' | 'outline' | 'secondary';
-
-export function getTrialStatusBadgeVariant(status: TrialLessonStaffStatus): TrialStatusBadgeVariant {
-	if (status === 'agreement_requested') {
-		return 'default';
-	}
-	if (status === 'agreement_declined' || status === 'cancelled') {
-		return 'outline';
-	}
-	return 'secondary';
-}
 
 export interface TrialLessonConvertParams {
 	fromTrial: string;
@@ -52,4 +46,39 @@ export function showTrialAgreementButton(status: TrialLessonStaffStatus): boolea
 
 export function showTrialCancelButton(status: TrialLessonStaffStatus): boolean {
 	return status === 'scheduled' || status === 'given';
+}
+
+export type TrialLessonDialogActionId = 'given' | 'agreement' | 'cancel';
+
+export interface TrialLessonDialogActionItem {
+	id: TrialLessonDialogActionId;
+}
+
+export function listTrialLessonDialogActions(status: TrialLessonStaffStatus | null): TrialLessonDialogActionItem[] {
+	if (!status) return [];
+	const actions: TrialLessonDialogActionItem[] = [];
+	if (showTrialCancelButton(status)) actions.push({ id: 'cancel' });
+	if (showTrialGivenButton(status)) actions.push({ id: 'given' });
+	if (showTrialAgreementButton(status)) actions.push({ id: 'agreement' });
+	return actions;
+}
+
+export function buildTrialLessonStatusQuickFilter(
+	value: string | null,
+	onChange: (value: string | null) => void,
+): QuickFilterGroup {
+	return {
+		label: 'Status',
+		value,
+		showAllOption: true,
+		allOptionLabel: 'Alle',
+		options: [
+			{ id: TRIAL_LESSON_STATUS_FILTER_OPEN, label: 'Open' },
+			...TRIAL_STATUS_FILTER_ORDER.map((status) => ({
+				id: status,
+				label: getTrialStatusLabel(status, 'staff'),
+			})),
+		],
+		onChange,
+	};
 }

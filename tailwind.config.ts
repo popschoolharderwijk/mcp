@@ -22,6 +22,7 @@ export default {
 				primary: {
 					DEFAULT: 'hsl(var(--primary))',
 					foreground: 'hsl(var(--primary-foreground))',
+					'on-surface': 'hsl(var(--primary-on-surface))',
 				},
 				secondary: {
 					DEFAULT: 'hsl(var(--secondary))',
@@ -30,6 +31,7 @@ export default {
 				destructive: {
 					DEFAULT: 'hsl(var(--destructive))',
 					foreground: 'hsl(var(--destructive-foreground))',
+					'on-surface': 'hsl(var(--destructive-on-surface))',
 				},
 				muted: {
 					DEFAULT: 'hsl(var(--muted))',
@@ -61,14 +63,17 @@ export default {
 				success: {
 					DEFAULT: 'hsl(var(--success))',
 					foreground: 'hsl(var(--success-foreground))',
+					'on-surface': 'hsl(var(--success-on-surface))',
 				},
 				warning: {
 					DEFAULT: 'hsl(var(--warning))',
 					foreground: 'hsl(var(--warning-foreground))',
+					'on-surface': 'hsl(var(--warning-on-surface))',
 				},
 				info: {
 					DEFAULT: 'hsl(var(--info))',
 					foreground: 'hsl(var(--info-foreground))',
+					'on-surface': 'hsl(var(--info-on-surface))',
 				},
 				'agenda-lesson': {
 					foreground: 'hsl(var(--agenda-lesson-foreground))',

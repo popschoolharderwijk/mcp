@@ -1,3 +1,4 @@
+import { DetailField, DetailFields } from '@/components/ui/detail-field';
 import type { AgreementBillingPreview } from '@/hooks/useAgreementBillingPreview';
 import { formatAgreementCents } from '@/lib/students/lessonAgreementDialogHelpers';
 import {
@@ -15,30 +16,27 @@ function LessonAgreementPreviewContent({ preview }: { preview: AgreementBillingP
 	const tariffLabel = preview.tariff === 'youth' ? 'Jongeren tarief' : 'Volwassenen tarief';
 
 	return (
-		<div className="grid gap-3 sm:grid-cols-2">
-			<div>
-				<p className="text-xs font-medium text-muted-foreground">Schooljaar</p>
-				<p className="font-medium">{preview.schoolYearLabel}</p>
-			</div>
-			<div>
-				<p className="text-xs font-medium text-muted-foreground">Tarief</p>
-				<p className="font-medium">
-					{tariffLabel} — {formatAgreementCents(preview.pricePerLessonCents)} per les
-				</p>
-			</div>
-			<div>
-				<p className="text-xs font-medium text-muted-foreground">Lessen dit jaar</p>
-				<p className="font-medium">{preview.lessonsCount}</p>
-			</div>
-			<div>
-				<p className="text-xs font-medium text-muted-foreground">Jaarbedrag</p>
-				<p className="font-medium">{formatAgreementCents(preview.yearlyCents)}</p>
-			</div>
-			<div className="sm:col-span-2">
-				<p className="text-xs font-medium text-muted-foreground">{preview.monthlyBillingCaption}</p>
-				<p className="font-semibold text-base">{formatAgreementCents(preview.monthlyCents)}</p>
-			</div>
-		</div>
+		<DetailFields columns={1} className="sm:grid-cols-2">
+			<DetailField label="Schooljaar" valueClassName="font-medium">
+				{preview.schoolYearLabel}
+			</DetailField>
+			<DetailField label="Tarief" valueClassName="font-medium">
+				{tariffLabel} — {formatAgreementCents(preview.pricePerLessonCents)} per les
+			</DetailField>
+			<DetailField label="Lessen dit jaar" valueClassName="font-medium">
+				{preview.lessonsCount}
+			</DetailField>
+			<DetailField label="Jaarbedrag" valueClassName="font-medium">
+				{formatAgreementCents(preview.yearlyCents)}
+			</DetailField>
+			<DetailField
+				className="sm:col-span-2"
+				label={preview.monthlyBillingCaption}
+				valueClassName="font-semibold text-base"
+			>
+				{formatAgreementCents(preview.monthlyCents)}
+			</DetailField>
+		</DetailFields>
 	);
 }
 

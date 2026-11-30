@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import type { NavigateFunction } from 'react-router-dom';
 import { toast } from 'sonner';
 import { supabase } from '@/integrations/supabase/client';
@@ -20,6 +20,7 @@ export function useTrialLessonsPageController(params: UseTrialLessonsPageControl
 	const [rows, setRows] = useState<TrialLessonRow[]>([]);
 	const [loading, setLoading] = useState(true);
 	const [openSchedule, setOpenSchedule] = useState(false);
+	const [selected, setSelected] = useState<TrialLessonRow | null>(null);
 
 	const load = useCallback(async () => {
 		setLoading(true);
@@ -51,9 +52,10 @@ export function useTrialLessonsPageController(params: UseTrialLessonsPageControl
 				.eq('id', row.id);
 			if (error) {
 				toast.error('Kon status niet bijwerken');
-				return;
+				throw error;
 			}
 			toast.success('Status bijgewerkt');
+			setSelected(null);
 			void load();
 		},
 		[load],
@@ -67,16 +69,17 @@ export function useTrialLessonsPageController(params: UseTrialLessonsPageControl
 		[params.navigate],
 	);
 
-	const columns = useMemo(
-		() => buildTrialLessonsColumns({ onSetStatus: setStatus, onConvert: convert }),
-		[convert, setStatus],
-	);
+	const columns = buildTrialLessonsColumns();
 
 	return {
 		rows,
 		loading,
 		openSchedule,
 		setOpenSchedule,
+		selected,
+		setSelected,
+		setStatus,
+		convert,
 		load,
 		columns,
 	};

@@ -20,6 +20,9 @@ interface ConfirmDeleteDialogProps {
 	description: React.ReactNode;
 	onConfirm: () => Promise<void>;
 	extraContent?: React.ReactNode;
+	cancelLabel?: string;
+	confirmLabel?: string;
+	loadingLabel?: string;
 }
 
 export function ConfirmDeleteDialog({
@@ -29,6 +32,9 @@ export function ConfirmDeleteDialog({
 	description,
 	onConfirm,
 	extraContent,
+	cancelLabel = 'Annuleren',
+	confirmLabel = 'Verwijderen',
+	loadingLabel = 'Verwijderen...',
 }: ConfirmDeleteDialogProps) {
 	const [loading, setLoading] = useState(false);
 
@@ -60,16 +66,16 @@ export function ConfirmDeleteDialog({
 				<AlertDialogFooter>
 					<AlertDialogCancel asChild>
 						<Button variant="outline" disabled={loading}>
-							Annuleren
+							{cancelLabel}
 						</Button>
 					</AlertDialogCancel>
 					<SubmitButton
 						variant="destructive"
 						loading={loading}
-						loadingLabel="Verwijderen..."
+						loadingLabel={loadingLabel}
 						onClick={handleConfirm}
 					>
-						Verwijderen
+						{confirmLabel}
 					</SubmitButton>
 				</AlertDialogFooter>
 			</AlertDialogContent>

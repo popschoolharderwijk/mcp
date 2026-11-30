@@ -1,5 +1,5 @@
 import { LuCheck, LuX } from 'react-icons/lu';
-import { Badge } from '@/components/ui/badge';
+import { TrialStatusIndicator } from '@/components/trial-lessons/TrialStatusIndicator';
 import { Button } from '@/components/ui/button';
 import { UserDisplay } from '@/components/ui/user-display';
 import { formatDbDateLong } from '@/lib/date/date-format';
@@ -10,7 +10,6 @@ import {
 	shouldShowTrialDecisionButtons,
 	type TrialDecision,
 } from '@/lib/trial-lessons/myTrialHelpers';
-import { getTrialStatusLabel } from '@/lib/trial-lessons/statusLabels';
 
 interface MyTrialCardProps {
 	trial: EnrichedTrialLessonStudent;
@@ -26,7 +25,7 @@ export function MyTrialCard({ trial, busyId, onDecide }: MyTrialCardProps) {
 					<div className="text-lg font-semibold">{trial.lesson_type_name ?? 'Proefles'}</div>
 					<UserDisplay profile={trial.teacher} />
 				</div>
-				<Badge variant="secondary">{getTrialStatusLabel(trial.status, 'student')}</Badge>
+				<TrialStatusIndicator status={trial.status} audience="student" />
 			</div>
 			<div className="text-sm">
 				<div>

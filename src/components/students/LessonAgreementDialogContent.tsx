@@ -96,7 +96,7 @@ export function LessonAgreementDialogContent({
 
 			{agreement.notes && (
 				<div>
-					<p className="text-sm font-medium text-muted-foreground mb-2">Notities</p>
+					<p className="text-sm font-medium text-muted-foreground mb-2">Opmerkingen</p>
 					<div className="rounded-md border bg-muted/50 p-3">
 						<p className="text-sm whitespace-pre-wrap">{agreement.notes}</p>
 					</div>
