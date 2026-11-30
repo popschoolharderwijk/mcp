@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'bun:test';
-import { canAccessTeacherProfile, resolveTargetTeacherUserId } from '../../../src/lib/teachers/teacherInfoHelpers';
+import { canAccessTeacherProfile, resolveTargetTeacherUserId } from '../../../src/lib/teachers/teacherDetailHelpers';
 
 describe('resolveTargetTeacherUserId', () => {
 	it('returns null while auth is loading', () => {

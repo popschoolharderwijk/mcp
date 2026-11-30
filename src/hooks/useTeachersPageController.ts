@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import type { PaginatedEntityPageControllerParams } from '@/hooks/paginatedEntityPageControllerTypes';
 import { getDisplayName } from '@/lib/display-name';
-import { buildTeacherInfoPath } from '@/lib/teachers/teacherInfoTabsHelpers';
+import { buildTeacherDetailPath } from '@/lib/teachers/teacherDetailTabsHelpers';
 import { applyTeachersPageLoadOutcome, executeTeachersPageLoad } from '@/lib/teachers/teachersPageControllerHelpers';
 import { deleteTeacher } from '@/lib/teachers/teachersPageHelpers';
 import { buildTeachersColumns } from '@/lib/teachers/teachersTableColumns';
@@ -74,7 +74,7 @@ export function useTeachersPageController(params: PaginatedEntityPageControllerP
 
 	const handleEdit = useCallback(
 		(teacher: TeacherWithLessonTypes) => {
-			navigate(buildTeacherInfoPath(teacher.user_id));
+			navigate(buildTeacherDetailPath(teacher.user_id));
 		},
 		[navigate],
 	);

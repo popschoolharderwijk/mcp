@@ -17,6 +17,8 @@ interface UserFormFieldsProps {
 	roles: AppRole[];
 	/** When true, the role select is not shown (create flows that assign roles elsewhere). */
 	hideRole?: boolean;
+	/** When false, fields are read-only. Default true. */
+	canEdit?: boolean;
 	avatar?: ReactNode;
 	onFieldChange: (form: UserFormState) => void;
 	onDateOfBirthDraftSyncedChange?: (synced: boolean) => void;
@@ -25,11 +27,13 @@ interface UserFormFieldsProps {
 function UserNameAndContactFields({
 	form,
 	isEditMode,
+	canEdit,
 	updateField,
 	onDateOfBirthDraftSyncedChange,
 }: {
 	form: UserFormState;
 	isEditMode: boolean;
+	canEdit: boolean;
 	updateField: <K extends keyof UserFormState>(key: K, value: UserFormState[K]) => void;
 	onDateOfBirthDraftSyncedChange?: (synced: boolean) => void;
 }) {
@@ -43,7 +47,8 @@ function UserNameAndContactFields({
 						value={form.first_name}
 						onChange={(e) => updateField('first_name', e.target.value)}
 						onBlur={() => updateField('first_name', normalizeCompactText(form.first_name))}
-						autoFocus
+						autoFocus={canEdit}
+						disabled={!canEdit}
 					/>
 				</div>
 				<div className="space-y-2">
@@ -53,6 +58,7 @@ function UserNameAndContactFields({
 						value={form.last_name}
 						onChange={(e) => updateField('last_name', e.target.value)}
 						onBlur={() => updateField('last_name', normalizeCompactText(form.last_name))}
+						disabled={!canEdit}
 					/>
 				</div>
 			</div>
@@ -69,6 +75,7 @@ function UserNameAndContactFields({
 							onChange={(e) => updateField('email', e.target.value)}
 							onBlur={() => updateField('email', normalizeTrimmedText(form.email))}
 							placeholder="gebruiker@voorbeeld.nl"
+							disabled={!canEdit}
 						/>
 					</div>
 				)}
@@ -77,6 +84,7 @@ function UserNameAndContactFields({
 					value={form.date_of_birth}
 					onChange={(date_of_birth) => updateField('date_of_birth', date_of_birth)}
 					onDraftSyncedChange={onDateOfBirthDraftSyncedChange}
+					disabled={!canEdit}
 				/>
 			</div>
 			<PhoneInput
@@ -85,20 +93,43 @@ function UserNameAndContactFields({
 				value={form.phone_number}
 				onChange={(value) => updateField('phone_number', value)}
 				onBlur={() => updateField('phone_number', normalizeTrimmedText(form.phone_number))}
+				disabled={!canEdit}
 			/>
 		</div>
 	);
+}
+
+function UserRoleOptions({ roles }: { roles: AppRole[] }) {
+	return roles.map((role) => {
+		const config = roleLabels[role];
+		const Icon = config.icon;
+		return (
+			<SelectItem key={role} value={role}>
+				<span className="flex items-center gap-2">
+					<Icon className="h-4 w-4" />
+					{config.label}
+				</span>
+			</SelectItem>
+		);
+	});
+}
+
+function UserRoleLockedHint({ show }: { show: boolean }) {
+	if (!show) return null;
+	return <p className="text-xs text-muted-foreground">Je kunt de rol van een site_admin niet wijzigen.</p>;
 }
 
 function UserRoleField({
 	form,
 	roleLocked,
 	roles,
+	canEdit,
 	updateField,
 }: {
 	form: UserFormState;
 	roleLocked: boolean;
 	roles: AppRole[];
+	canEdit: boolean;
 	updateField: <K extends keyof UserFormState>(key: K, value: UserFormState[K]) => void;
 }) {
 	return (
@@ -107,30 +138,17 @@ function UserRoleField({
 			<Select
 				value={form.role ?? 'none'}
 				onValueChange={(value) => updateField('role', parseUserRoleSelectValue(value))}
-				disabled={roleLocked}
+				disabled={!canEdit || roleLocked}
 			>
 				<SelectTrigger id="user-role">
 					<SelectValue placeholder="Geen rol" />
 				</SelectTrigger>
 				<SelectContent>
 					<SelectItem value="none">Geen rol</SelectItem>
-					{roles.map((role) => {
-						const config = roleLabels[role];
-						const Icon = config.icon;
-						return (
-							<SelectItem key={role} value={role}>
-								<span className="flex items-center gap-2">
-									<Icon className="h-4 w-4" />
-									{config.label}
-								</span>
-							</SelectItem>
-						);
-					})}
+					<UserRoleOptions roles={roles} />
 				</SelectContent>
 			</Select>
-			{roleLocked ? (
-				<p className="text-xs text-muted-foreground">Je kunt de rol van een site_admin niet wijzigen.</p>
-			) : null}
+			<UserRoleLockedHint show={canEdit && roleLocked} />
 		</div>
 	);
 }
@@ -141,6 +159,7 @@ export function UserFormFields({
 	roleLocked,
 	roles,
 	hideRole = false,
+	canEdit = true,
 	avatar,
 	onFieldChange,
 	onDateOfBirthDraftSyncedChange,
@@ -153,6 +172,7 @@ export function UserFormFields({
 		<UserNameAndContactFields
 			form={form}
 			isEditMode={isEditMode}
+			canEdit={canEdit}
 			updateField={updateField}
 			onDateOfBirthDraftSyncedChange={onDateOfBirthDraftSyncedChange}
 		/>
@@ -168,7 +188,15 @@ export function UserFormFields({
 			) : (
 				nameAndContactFields
 			)}
-			{!hideRole && <UserRoleField form={form} roleLocked={roleLocked} roles={roles} updateField={updateField} />}
+			{!hideRole && (
+				<UserRoleField
+					form={form}
+					roleLocked={roleLocked}
+					roles={roles}
+					canEdit={canEdit}
+					updateField={updateField}
+				/>
+			)}
 		</div>
 	);
 }

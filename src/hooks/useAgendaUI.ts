@@ -11,7 +11,6 @@ import { buildAgendaUrlSearchParams, parseAgendaUrlState } from '@/lib/agenda/ag
 import type { OptimisticMove } from '@/lib/agenda/buildCalendarEvents';
 import { formatDateToDb, now } from '@/lib/date/date-format';
 import type { AgendaEventRow } from '@/types/agenda-events';
-import type { User } from '@/types/users';
 
 function useAgendaUrlSyncedState() {
 	const [searchParams, setSearchParams] = useSearchParams();
@@ -96,18 +95,12 @@ function useAgendaCancelRecurrenceUiState() {
 function useAgendaMoveModalUiState() {
 	const [pendingDrop, setPendingDrop] = useState<{ event: CalendarEvent; start: Date; end: Date } | null>(null);
 	const [optimisticMove, setOptimisticMove] = useState<OptimisticMove | null>(null);
-	const [studentInfoModal, setStudentInfoModal] = useState<{
-		open: boolean;
-		student: User | null;
-	}>({ open: false, student: null });
 
 	return {
 		pendingDrop,
 		setPendingDrop,
 		optimisticMove,
 		setOptimisticMove,
-		studentInfoModal,
-		setStudentInfoModal,
 	};
 }
 

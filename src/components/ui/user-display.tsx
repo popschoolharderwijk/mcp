@@ -7,6 +7,9 @@ import type { UserOptional } from '@/types/users';
 
 export { getUserInitials } from '@/lib/user-initials';
 
+const interactiveClassName =
+	'inline-flex w-auto max-w-full rounded-md px-2 py-1.5 text-inherit no-underline transition-colors hover:bg-accent hover:text-accent-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2';
+
 interface UserDisplayProps {
 	/** User profile data */
 	profile: UserOptional;
@@ -16,17 +19,20 @@ interface UserDisplayProps {
 	nameSuffix?: React.ReactNode;
 	/** Additional className */
 	className?: string;
-	/** When set, the whole display navigates to this in-app path */
+	/** When set, the whole display navigates to this in-app path (mutually exclusive with onClick) */
 	to?: string;
+	/** When set, the whole display acts as a button (mutually exclusive with to) */
+	onClick?: () => void;
 }
 
 /**
  * Displays a user with avatar and name in a consistent format.
  * Use this component everywhere a user needs to be displayed.
  */
-export function UserDisplay({ profile, showEmail = false, nameSuffix, className, to }: UserDisplayProps) {
+export function UserDisplay({ profile, showEmail = false, nameSuffix, className, to, onClick }: UserDisplayProps) {
 	const displayName = getDisplayName(profile);
 	const initials = getUserInitials(profile);
+	const interactive = Boolean(to || onClick);
 
 	const body = (
 		<>
@@ -34,7 +40,7 @@ export function UserDisplay({ profile, showEmail = false, nameSuffix, className,
 				<AvatarImage src={profile.avatar_url ?? undefined} alt={displayName} />
 				<AvatarFallback className="bg-primary/10 text-primary text-xs">{initials}</AvatarFallback>
 			</Avatar>
-			<div className="min-w-0 flex-1 text-left">
+			<div className={cn('min-w-0 text-left', !interactive && 'flex-1')}>
 				<p className="font-medium truncate text-sm">
 					{displayName}
 					{nameSuffix}
@@ -46,22 +52,30 @@ export function UserDisplay({ profile, showEmail = false, nameSuffix, className,
 		</>
 	);
 
-	const layoutClass = cn('flex min-w-0 w-full items-center gap-3', className);
+	const layoutClass = cn('flex min-w-0 items-center gap-3', interactive ? null : 'w-full', className);
 
-	if (!to) {
-		return <div className={layoutClass}>{body}</div>;
+	if (to) {
+		return (
+			<Link to={to} onClick={(e) => e.stopPropagation()} className={cn(layoutClass, interactiveClassName)}>
+				{body}
+			</Link>
+		);
 	}
 
-	return (
-		<Link
-			to={to}
-			onClick={(e) => e.stopPropagation()}
-			className={cn(
-				layoutClass,
-				'rounded-sm hover:opacity-80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2',
-			)}
-		>
-			{body}
-		</Link>
-	);
+	if (onClick) {
+		return (
+			<button
+				type="button"
+				onClick={(e) => {
+					e.stopPropagation();
+					onClick();
+				}}
+				className={cn(layoutClass, interactiveClassName)}
+			>
+				{body}
+			</button>
+		);
+	}
+
+	return <div className={layoutClass}>{body}</div>;
 }

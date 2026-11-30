@@ -42,7 +42,7 @@ export function PageTabs<T extends string>({
 			}}
 			className={className}
 		>
-			<div className="flex flex-wrap items-center justify-between gap-2">
+			<div className="flex shrink-0 flex-wrap items-center justify-between gap-2">
 				<TabsList>
 					{items.map((item) => (
 						<TabsTrigger key={item.value} value={item.value}>

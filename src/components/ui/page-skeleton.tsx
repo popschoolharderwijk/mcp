@@ -15,7 +15,7 @@ export function PageSkeleton({ showHeader, variant = 'header-and-cards', classNa
 	const showHeaderBlock = showHeader ?? variant !== 'agenda';
 
 	return (
-		<div className={cn('space-y-6', className)}>
+		<div className={cn('space-y-6', showHeaderBlock || variant !== 'agenda' ? className : undefined)}>
 			{showHeaderBlock && (
 				<div className="flex items-center gap-4">
 					<Skeleton className="h-16 w-16 shrink-0 rounded-full" />
@@ -26,7 +26,12 @@ export function PageSkeleton({ showHeader, variant = 'header-and-cards', classNa
 				</div>
 			)}
 			{variant === 'agenda' && (
-				<div className="flex h-[600px] flex-col rounded-lg border border-border bg-card overflow-hidden">
+				<div
+					className={cn(
+						'flex h-[600px] flex-col rounded-lg border border-border bg-card overflow-hidden',
+						!showHeaderBlock && className,
+					)}
+				>
 					{/* Toolbar: nav buttons, label, view selector */}
 					<div className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-b border-border px-3 py-3">
 						<div className="flex gap-2">

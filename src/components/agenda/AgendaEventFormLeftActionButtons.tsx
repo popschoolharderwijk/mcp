@@ -12,7 +12,7 @@ export function AgendaEventDeleteAction({ disabled, onClick }: AgendaEventLeftAc
 		<Button
 			type="button"
 			variant="outline"
-			className="text-destructive hover:bg-destructive/10 hover:text-destructive"
+			className="text-destructive-on-surface hover:bg-destructive-muted hover:text-destructive-on-surface"
 			onClick={onClick}
 			disabled={disabled}
 		>
@@ -31,7 +31,7 @@ export function AgendaEventCancelLessonAction({
 		<Button
 			type="button"
 			variant="outline"
-			className="text-destructive hover:bg-destructive/10 hover:text-destructive"
+			className="text-destructive-on-surface hover:bg-destructive-muted hover:text-destructive-on-surface"
 			onClick={onClick}
 			disabled={disabled}
 		>

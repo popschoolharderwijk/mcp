@@ -28,7 +28,7 @@ import { supabase } from '@/integrations/supabase/client';
 import { getInvokeErrorMessage } from '@/lib/auth/invokeError';
 import { formatDbDateToUi } from '@/lib/date/date-format';
 import { getDisplayName } from '@/lib/display-name';
-import { buildStudentDetailPath } from '@/lib/students/studentInfoTabsHelpers';
+import { buildStudentDetailPath } from '@/lib/students/studentDetailTabsHelpers';
 import {
 	type AwaitingMandateRow,
 	awaitingSentLabel,

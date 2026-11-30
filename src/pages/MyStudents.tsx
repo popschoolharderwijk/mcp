@@ -7,7 +7,7 @@ import { useAuth } from '@/hooks/useAuth';
 import { useServerPaginatedListState } from '@/hooks/useServerPaginatedListState';
 import { supabase } from '@/integrations/supabase/client';
 import { buildMyStudentsLoadParams, mapMyStudentsPaginatedResponse } from '@/lib/students/myStudentsPageHelpers';
-import { buildStudentDetailPath } from '@/lib/students/studentInfoTabsHelpers';
+import { buildStudentDetailPath } from '@/lib/students/studentDetailTabsHelpers';
 import { buildMyStudentColumns } from '@/lib/students/studentsTableColumns';
 import type { StudentWithAgreements } from '@/types/students';
 

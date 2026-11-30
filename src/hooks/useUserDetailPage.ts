@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
+import { toast } from 'sonner';
 import { useBreadcrumb } from '@/contexts/BreadcrumbContext';
 import { useAuth } from '@/hooks/useAuth';
 import { getDisplayName } from '@/lib/display-name';
@@ -37,8 +38,11 @@ export function useUserDetailPage() {
 		}
 		setLoading(true);
 		setNotFound(false);
-		const result = await loadUserDetail(route.userId);
-		applyUserDetailLoadOutcome(result, setUser, setNotFound);
+		const { outcome, toastDescription } = await loadUserDetail(route.userId);
+		if (toastDescription !== null) {
+			toast.error('Fout bij laden gebruiker', { description: toastDescription });
+		}
+		applyUserDetailLoadOutcome(outcome, setUser, setNotFound);
 		setLoading(false);
 	}, [route.userId, route.hasAccess]);
 

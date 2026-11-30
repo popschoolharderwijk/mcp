@@ -37,7 +37,7 @@ import StudentDetail from './pages/StudentDetail';
 import Students from './pages/Students';
 
 import TeacherAvailability from './pages/TeacherAvailability';
-import TeacherInfo from './pages/TeacherInfo';
+import TeacherDetail from './pages/TeacherDetail';
 import Teachers from './pages/Teachers';
 import TrialLessons from './pages/TrialLessons';
 import UserDetail from './pages/UserDetail';
@@ -100,8 +100,8 @@ const App = () => (
 						<Route path="/teachers" element={<Teachers />} />
 						<Route path="/teachers/availability" element={<TeacherAvailability />} />
 						<Route path="/teachers/my-statistics" element={<MyStatistics />} />
-						<Route path="/teachers/:id/:tab" element={<TeacherInfo />} />
-						<Route path="/teachers/:id" element={<TeacherInfo />} />
+						<Route path="/teachers/:id/:tab" element={<TeacherDetail />} />
+						<Route path="/teachers/:id" element={<TeacherDetail />} />
 						<Route path="/students" element={<Students />} />
 						<Route path="/students/my-students" element={<MyStudents />} />
 						<Route path="/students/:userId/:tab" element={<StudentDetail />} />

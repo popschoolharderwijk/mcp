@@ -5,7 +5,7 @@ import { Badge } from '@/components/ui/badge';
 import type { DataTableColumn } from '@/components/ui/data-table';
 import { UserDisplay } from '@/components/ui/user-display';
 import { collectMyStudentLessonTypes } from '@/lib/students/myStudentsPageHelpers';
-import { buildStudentDetailPath } from '@/lib/students/studentInfoTabsHelpers';
+import { buildStudentDetailPath } from '@/lib/students/studentDetailTabsHelpers';
 import {
 	formatAgreementListCount,
 	formatSignupRequestCount,

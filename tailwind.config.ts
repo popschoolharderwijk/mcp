@@ -23,6 +23,7 @@ export default {
 					DEFAULT: 'hsl(var(--primary))',
 					foreground: 'hsl(var(--primary-foreground))',
 					'on-surface': 'hsl(var(--primary-on-surface))',
+					muted: 'var(--primary-muted)',
 				},
 				secondary: {
 					DEFAULT: 'hsl(var(--secondary))',
@@ -32,6 +33,7 @@ export default {
 					DEFAULT: 'hsl(var(--destructive))',
 					foreground: 'hsl(var(--destructive-foreground))',
 					'on-surface': 'hsl(var(--destructive-on-surface))',
+					muted: 'var(--destructive-muted)',
 				},
 				muted: {
 					DEFAULT: 'hsl(var(--muted))',
@@ -64,16 +66,19 @@ export default {
 					DEFAULT: 'hsl(var(--success))',
 					foreground: 'hsl(var(--success-foreground))',
 					'on-surface': 'hsl(var(--success-on-surface))',
+					muted: 'var(--success-muted)',
 				},
 				warning: {
 					DEFAULT: 'hsl(var(--warning))',
 					foreground: 'hsl(var(--warning-foreground))',
 					'on-surface': 'hsl(var(--warning-on-surface))',
+					muted: 'var(--warning-muted)',
 				},
 				info: {
 					DEFAULT: 'hsl(var(--info))',
 					foreground: 'hsl(var(--info-foreground))',
 					'on-surface': 'hsl(var(--info-on-surface))',
+					muted: 'var(--info-muted)',
 				},
 				'agenda-lesson': {
 					foreground: 'hsl(var(--agenda-lesson-foreground))',

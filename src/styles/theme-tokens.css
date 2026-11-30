@@ -41,19 +41,25 @@
 
 	--destructive: 0 84% 60%;
 	--destructive-foreground: 0 0% 100%;
+	/* Soft status washes for outline action hover and banners; .dark uses a stronger mix. */
+	--destructive-muted: color-mix(in srgb, hsl(var(--destructive)) 20%, hsl(var(--background)));
 
 	/* Status colors (fills / dots). *-on-surface = label text ≥4.5:1 on --background */
 	--success: 142 76% 36%;
 	--success-foreground: 0 0% 100%;
 	--success-on-surface: 142 72% 28%;
+	--success-muted: color-mix(in srgb, hsl(var(--success)) 20%, hsl(var(--background)));
 	--warning: 38 92% 50%;
 	--warning-foreground: 0 0% 100%;
 	--warning-on-surface: 28 85% 32%;
+	--warning-muted: color-mix(in srgb, hsl(var(--warning)) 20%, hsl(var(--background)));
 	--info: 199 89% 48%;
 	--info-foreground: 0 0% 100%;
 	--info-on-surface: 199 85% 32%;
+	--info-muted: color-mix(in srgb, hsl(var(--info)) 20%, hsl(var(--background)));
 	--destructive-on-surface: 0 72% 42%;
 	--primary-on-surface: 39 45% 36%;
+	--primary-muted: color-mix(in srgb, hsl(var(--primary)) 20%, hsl(var(--background)));
 
 	--border: 214 32% 91%;
 	--input: 214 32% 91%;
@@ -116,18 +122,23 @@
 
 	--destructive: 0 72% 51%;
 	--destructive-foreground: 0 0% 100%;
+	--destructive-muted: color-mix(in srgb, hsl(var(--destructive)) 45%, hsl(var(--background)));
 
 	--success: 142 70% 45%;
 	--success-foreground: 0 0% 100%;
 	--success-on-surface: 142 55% 58%;
+	--success-muted: color-mix(in srgb, hsl(var(--success)) 45%, hsl(var(--background)));
 	--warning: 38 92% 50%;
 	--warning-foreground: 0 0% 0%;
 	--warning-on-surface: 38 90% 62%;
+	--warning-muted: color-mix(in srgb, hsl(var(--warning)) 45%, hsl(var(--background)));
 	--info: 199 89% 48%;
 	--info-foreground: 0 0% 100%;
 	--info-on-surface: 199 80% 62%;
+	--info-muted: color-mix(in srgb, hsl(var(--info)) 45%, hsl(var(--background)));
 	--destructive-on-surface: 0 85% 68%;
 	--primary-on-surface: 39 42% 72%;
+	--primary-muted: color-mix(in srgb, hsl(var(--primary)) 45%, hsl(var(--background)));
 
 	--border: 222 47% 20%;
 	--input: 222 47% 20%;

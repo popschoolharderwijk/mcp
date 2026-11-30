@@ -8,12 +8,16 @@ import { StudentSignupRequestsCard } from '@/components/students/StudentProfileC
 import { StudentProfileSection } from '@/components/students/StudentProfileSection';
 import { useStudentProfileForm } from '@/components/students/useStudentProfileForm';
 import { PageTabs, PageTabsContent } from '@/components/ui/page-tabs';
-import { buildAgreementsTabLabel } from '@/lib/profile/personDetailTabsHelpers';
-import { isStudentInfoTabId, type StudentInfoTabId } from '@/lib/students/studentInfoTabsHelpers';
+import {
+	buildAgreementsTabLabel,
+	type PersonDetailTabsVariant,
+	resolvePersonDetailTabsLayout,
+} from '@/lib/profile/personDetailTabsHelpers';
+import { isStudentDetailTabId, type StudentDetailTabId } from '@/lib/students/studentDetailTabsHelpers';
 import type { LessonAgreementWithTeacher } from '@/types/lesson-agreements';
 import type { Student } from '@/types/students';
 
-interface StudentInfoTabsProps {
+interface StudentDetailTabsProps {
 	userId: string;
 	student: Student;
 	agreements: LessonAgreementWithTeacher[];
@@ -23,19 +27,60 @@ interface StudentInfoTabsProps {
 	canManagePersonalData: boolean;
 	canEditAgenda: boolean;
 	includeAgenda: boolean;
-	activeTab: StudentInfoTabId;
-	onTabChange: (tab: StudentInfoTabId) => void;
+	activeTab: StudentDetailTabId;
+	onTabChange: (tab: StudentDetailTabId) => void;
 	onProfileUpdate: () => void;
+	/** Full page includes agreements/signups; peek is profile/address/parent/agenda only. */
+	variant?: PersonDetailTabsVariant;
+}
+
+function buildStudentPersonalTabItems(): { value: StudentDetailTabId; label: string }[] {
+	return [
+		{ value: 'profile', label: 'Profiel' },
+		{ value: 'address', label: 'Adres' },
+		{ value: 'parent', label: 'Ouder/voogd' },
+	];
+}
+
+function buildStudentFullTabItems(params: {
+	canViewPersonalData: boolean;
+	agreementsCount: number;
+	signupRequestsCount: number;
+	includeAgenda: boolean;
+}) {
+	return [
+		...(params.canViewPersonalData ? buildStudentPersonalTabItems() : []),
+		{ value: 'agreements' as const, label: buildAgreementsTabLabel(params.agreementsCount) },
+		{ value: 'signups' as const, label: `Aanmeldingen (${params.signupRequestsCount})` },
+		...(params.includeAgenda ? [{ value: 'agenda' as const, label: 'Agenda' }] : []),
+	];
+}
+
+function buildStudentTabItems(params: {
+	isPeek: boolean;
+	canViewPersonalData: boolean;
+	agreementsCount: number;
+	signupRequestsCount: number;
+	includeAgenda: boolean;
+}) {
+	if (params.isPeek) {
+		return [...buildStudentPersonalTabItems(), { value: 'agenda' as const, label: 'Agenda' }];
+	}
+	return buildStudentFullTabItems(params);
 }
 
 function StudentPersonalFormTabs({
 	student,
 	canEdit,
 	onProfileUpdate,
+	panelWidth,
+	panelClassName,
 }: {
 	student: Student;
 	canEdit: boolean;
 	onProfileUpdate: () => void;
+	panelWidth: 'full' | '1/2';
+	panelClassName?: string;
 }) {
 	const { vm, saving, runSave, setDateOfBirthDraftSynced, hasScopeChanges } = useStudentProfileForm(
 		student,
@@ -44,7 +89,7 @@ function StudentPersonalFormTabs({
 
 	return (
 		<>
-			<PageTabsContent value="profile" panelWidth="1/2">
+			<PageTabsContent value="profile" panelWidth={panelWidth} className={panelClassName}>
 				<StudentProfileSection
 					student={student}
 					vm={vm}
@@ -56,7 +101,7 @@ function StudentPersonalFormTabs({
 					onDateOfBirthDraftSyncedChange={setDateOfBirthDraftSynced}
 				/>
 			</PageTabsContent>
-			<PageTabsContent value="address" panelWidth="1/2">
+			<PageTabsContent value="address" panelWidth={panelWidth} className={panelClassName}>
 				<StudentAddressSection
 					vm={vm}
 					canEdit={canEdit}
@@ -65,7 +110,7 @@ function StudentPersonalFormTabs({
 					saveDisabled={!hasScopeChanges('address')}
 				/>
 			</PageTabsContent>
-			<PageTabsContent value="parent" panelWidth="1/2">
+			<PageTabsContent value="parent" panelWidth={panelWidth} className={panelClassName}>
 				<StudentParentSection
 					vm={vm}
 					canEdit={canEdit}
@@ -78,7 +123,7 @@ function StudentPersonalFormTabs({
 	);
 }
 
-function StudentInfoSharedTabs({
+function StudentDetailSharedTabs({
 	userId,
 	signupRequests,
 	canEditAgenda,
@@ -121,7 +166,45 @@ function StudentInfoSharedTabs({
 	);
 }
 
-export function StudentInfoTabs({
+function StudentDetailExtraTabs({
+	isPeek,
+	userId,
+	signupRequests,
+	canEditAgenda,
+	canMutateAgreements,
+	includeAgenda,
+	onAgreementsMutated,
+	agendaPanelClassName,
+}: {
+	isPeek: boolean;
+	userId: string;
+	signupRequests: SignupRequestDetail[];
+	canEditAgenda: boolean;
+	canMutateAgreements: boolean;
+	includeAgenda: boolean;
+	onAgreementsMutated: () => void;
+	agendaPanelClassName: string | undefined;
+}) {
+	if (isPeek) {
+		return (
+			<PageTabsContent value="agenda" className={agendaPanelClassName}>
+				<AgendaView userId={userId} canEdit={canEditAgenda} layout="embedded" />
+			</PageTabsContent>
+		);
+	}
+	return (
+		<StudentDetailSharedTabs
+			userId={userId}
+			signupRequests={signupRequests}
+			canEditAgenda={canEditAgenda}
+			canMutateAgreements={canMutateAgreements}
+			includeAgenda={includeAgenda}
+			onAgreementsMutated={onAgreementsMutated}
+		/>
+	);
+}
+
+export function StudentDetailTabs({
 	userId,
 	student,
 	agreements,
@@ -134,37 +217,45 @@ export function StudentInfoTabs({
 	activeTab,
 	onTabChange,
 	onProfileUpdate,
-}: StudentInfoTabsProps) {
-	const items = [
-		...(canViewPersonalData
-			? [
-					{ value: 'profile' as const, label: 'Profiel' },
-					{ value: 'address' as const, label: 'Adres' },
-					{ value: 'parent' as const, label: 'Ouder/voogd' },
-				]
-			: []),
-		{ value: 'agreements' as const, label: buildAgreementsTabLabel(agreements.length) },
-		{ value: 'signups' as const, label: `Aanmeldingen (${signupRequests.length})` },
-		...(includeAgenda ? [{ value: 'agenda' as const, label: 'Agenda' }] : []),
-	];
+	variant = 'full',
+}: StudentDetailTabsProps) {
+	const layout = resolvePersonDetailTabsLayout(variant);
+	const showPersonal = layout.isPeek || canViewPersonalData;
+	const items = buildStudentTabItems({
+		isPeek: layout.isPeek,
+		canViewPersonalData,
+		agreementsCount: agreements.length,
+		signupRequestsCount: signupRequests.length,
+		includeAgenda,
+	});
 
 	return (
-		<PageTabs value={activeTab} onValueChange={onTabChange} isTabId={isStudentInfoTabId} items={items}>
-			{canViewPersonalData && (
+		<PageTabs
+			value={activeTab}
+			onValueChange={onTabChange}
+			isTabId={isStudentDetailTabId}
+			items={items}
+			className={layout.tabsClassName}
+		>
+			{showPersonal ? (
 				<StudentPersonalFormTabs
 					student={student}
 					canEdit={canManagePersonalData}
 					onProfileUpdate={onProfileUpdate}
+					panelWidth={layout.panelWidth}
+					panelClassName={layout.formPanelClassName}
 				/>
-			)}
+			) : null}
 
-			<StudentInfoSharedTabs
+			<StudentDetailExtraTabs
+				isPeek={layout.isPeek}
 				userId={userId}
 				signupRequests={signupRequests}
 				canEditAgenda={canEditAgenda}
 				canMutateAgreements={isPrivileged}
 				includeAgenda={includeAgenda}
 				onAgreementsMutated={onProfileUpdate}
+				agendaPanelClassName={layout.agendaPanelClassName}
 			/>
 		</PageTabs>
 	);

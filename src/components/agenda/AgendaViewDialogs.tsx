@@ -4,7 +4,6 @@ import { AgendaRecurrenceDialogs } from '@/components/agenda/AgendaRecurrenceDia
 import type { AgendaViewDerivedState } from '@/components/agenda/agendaViewDerivedState';
 import type { RecurrenceScope } from '@/components/agenda/RecurrenceChoiceDialog';
 import type { CalendarEvent } from '@/components/agenda/types';
-import { StudentInfoModal } from '@/components/students/StudentInfoModal';
 import type { useAgendaUI } from '@/hooks/useAgendaUI';
 import type { CancellationType } from '@/types/agenda-events';
 
@@ -38,12 +37,6 @@ export function AgendaViewDialogs(props: AgendaViewDialogsProps) {
 				ui={ui}
 				handleEventDrop={handleEventDrop}
 				handleCancelLesson={handleCancelLesson}
-			/>
-
-			<StudentInfoModal
-				open={ui.studentInfoModal.open}
-				onOpenChange={(open) => ui.setStudentInfoModal({ ...ui.studentInfoModal, open })}
-				student={ui.studentInfoModal.student}
 			/>
 
 			<AgendaEventFormDialogContainer

@@ -2,22 +2,33 @@ import { AgendaCalendarPanel } from '@/components/agenda/AgendaCalendarPanel';
 import { AgendaViewDialogs } from '@/components/agenda/AgendaViewDialogs';
 import { useAgendaViewController } from '@/components/agenda/useAgendaViewController';
 import { PageSkeleton } from '@/components/ui/page-skeleton';
+import { cn } from '@/lib/utils';
 import 'react-big-calendar/lib/css/react-big-calendar.css';
 import 'react-big-calendar/lib/addons/dragAndDrop/styles.css';
 
 export interface AgendaViewProps {
 	userId?: string;
 	canEdit?: boolean;
+	/** Page fills the viewport; embedded fits dialogs/peek panels. */
+	layout?: 'page' | 'embedded';
 }
 
 export function AgendaView(props: AgendaViewProps = {}) {
+	const { layout = 'page' } = props;
 	const { ui, derived, handlers, calendarProps, loading, canEdit, canManageAgenda, user, lessonTypeFilter } =
 		useAgendaViewController(props);
 
-	if (loading) return <PageSkeleton variant="agenda" />;
+	if (loading) {
+		return <PageSkeleton variant="agenda" className={layout === 'embedded' ? 'h-full min-h-0' : undefined} />;
+	}
 
 	return (
-		<div className="flex flex-col gap-4 h-[calc(100dvh-112px)] min-h-[640px]">
+		<div
+			className={cn(
+				'flex flex-col gap-4',
+				layout === 'embedded' ? 'h-full min-h-0' : 'h-[calc(100dvh-112px)] min-h-[640px]',
+			)}
+		>
 			<AgendaCalendarPanel
 				calendarProps={calendarProps}
 				currentView={ui.currentView}
@@ -25,6 +36,7 @@ export function AgendaView(props: AgendaViewProps = {}) {
 				isFullscreen={ui.isFullscreen}
 				onFullscreenChange={ui.setIsFullscreen}
 				lessonTypeFilter={lessonTypeFilter}
+				canEdit={canEdit}
 			/>
 			<AgendaViewDialogs
 				ui={ui}

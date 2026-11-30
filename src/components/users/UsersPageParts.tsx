@@ -46,7 +46,7 @@ function UsersRowDeleteButton({ user, currentUserId, onDelete }: UsersRowDeleteB
 		<Button
 			variant="ghost"
 			size="icon"
-			className="h-8 w-8 text-destructive hover:text-destructive hover:bg-destructive/10"
+			className="h-8 w-8 text-destructive-on-surface hover:bg-destructive-muted hover:text-destructive-on-surface"
 			onClick={(e) => {
 				e.stopPropagation();
 				onDelete(user);

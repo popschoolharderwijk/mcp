@@ -1,8 +1,8 @@
 import { UserPageHeader } from '@/components/ui/user-page-header';
 import type { useStudentDetailPage } from '@/hooks/useStudentDetailPage';
 import { formatStudentPhoneSubtitle, type StudentProfileData } from '@/lib/students/studentDetailHelpers';
-import type { StudentInfoTabId } from '@/lib/students/studentInfoTabsHelpers';
-import { StudentInfoTabs } from '@/pages/student-detail/StudentInfoTabs';
+import type { StudentDetailTabId } from '@/lib/students/studentDetailTabsHelpers';
+import { StudentDetailTabs } from '@/pages/student-detail/StudentDetailTabs';
 import type { Student } from '@/types/students';
 
 type StudentDetailPageData = Pick<
@@ -18,8 +18,8 @@ interface StudentDetailBodyProps extends StudentDetailPageData {
 	canManagePersonalData: boolean;
 	canEditAgenda: boolean;
 	includeAgenda: boolean;
-	activeTab: StudentInfoTabId;
-	onTabChange: (tab: StudentInfoTabId) => void;
+	activeTab: StudentDetailTabId;
+	onTabChange: (tab: StudentDetailTabId) => void;
 }
 
 export function StudentDetailBody({
@@ -44,7 +44,7 @@ export function StudentDetailBody({
 				subtitle={formatStudentPhoneSubtitle(profile.email, profile.phone_number)}
 			/>
 
-			<StudentInfoTabs
+			<StudentDetailTabs
 				userId={userId}
 				student={student}
 				agreements={agreements}

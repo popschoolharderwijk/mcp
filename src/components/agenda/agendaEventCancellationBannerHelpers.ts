@@ -11,7 +11,7 @@ export function getCancellationBannerClassName(cancellationType: CancellationTyp
 	if (cancellationType === 'teacher') {
 		return 'bg-orange-100 text-orange-800 dark:bg-orange-900/30 dark:text-orange-300';
 	}
-	return 'bg-destructive/10 text-destructive';
+	return 'bg-destructive-muted text-destructive-on-surface';
 }
 
 export function shouldShowCancellationRescheduleButton(

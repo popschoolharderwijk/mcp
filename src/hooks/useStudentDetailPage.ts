@@ -13,9 +13,9 @@ import {
 } from '@/lib/students/studentDetailPageLoadHelpers';
 import {
 	resolveStudentDetailRouteState,
-	resolveStudentInfoTabRoute,
-	type StudentInfoTabId,
-} from '@/lib/students/studentInfoTabsHelpers';
+	resolveStudentDetailTabRoute,
+	type StudentDetailTabId,
+} from '@/lib/students/studentDetailTabsHelpers';
 import type { LessonAgreementWithTeacher } from '@/types/lesson-agreements';
 import type { Student } from '@/types/students';
 
@@ -46,9 +46,9 @@ export function useStudentDetailPage() {
 	});
 
 	const onTabChange = useCallback(
-		(tab: StudentInfoTabId) => {
+		(tab: StudentDetailTabId) => {
 			if (!route.basePath) return;
-			navigate(resolveStudentInfoTabRoute(route.basePath, tab), { replace: true });
+			navigate(resolveStudentDetailTabRoute(route.basePath, tab), { replace: true });
 		},
 		[navigate, route.basePath],
 	);

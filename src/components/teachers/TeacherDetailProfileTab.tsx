@@ -2,19 +2,22 @@ import { TeacherLessonTypesSection } from '@/components/teachers/TeacherLessonTy
 import { TeacherProfileSection } from '@/components/teachers/TeacherProfileSection';
 import type { Teacher } from '@/types/teachers';
 
-interface TeacherInfoProfileTabProps {
+interface TeacherDetailProfileTabProps {
 	targetTeacherUserId: string;
 	teacherProfile: Teacher;
 	canAccess: boolean;
 	onProfileUpdate: () => void;
+	/** Lesson types + created/updated metadata. Default true on the detail page; false in peek. */
+	includeExtras?: boolean;
 }
 
-export function TeacherInfoProfileTab({
+export function TeacherDetailProfileTab({
 	targetTeacherUserId,
 	teacherProfile,
 	canAccess,
 	onProfileUpdate,
-}: TeacherInfoProfileTabProps) {
+	includeExtras = true,
+}: TeacherDetailProfileTabProps) {
 	return (
 		<div className="space-y-6">
 			<TeacherProfileSection
@@ -31,11 +34,15 @@ export function TeacherInfoProfileTab({
 				initialAvatarUrl={teacherProfile.avatar_url}
 				initialCocIssuedOn={teacherProfile.coc_issued_on}
 			/>
-			<TeacherLessonTypesSection teacherUserId={targetTeacherUserId} canEdit={canAccess} />
-			<div className="text-xs italic text-muted-foreground space-y-1">
-				<p>Aangemaakt: {new Date(teacherProfile.created_at).toLocaleString('nl-NL')}</p>
-				<p>Laatst bijgewerkt: {new Date(teacherProfile.updated_at).toLocaleString('nl-NL')}</p>
-			</div>
+			{includeExtras ? (
+				<>
+					<TeacherLessonTypesSection teacherUserId={targetTeacherUserId} canEdit={canAccess} />
+					<div className="text-xs italic text-muted-foreground space-y-1">
+						<p>Aangemaakt: {new Date(teacherProfile.created_at).toLocaleString('nl-NL')}</p>
+						<p>Laatst bijgewerkt: {new Date(teacherProfile.updated_at).toLocaleString('nl-NL')}</p>
+					</div>
+				</>
+			) : null}
 		</div>
 	);
 }

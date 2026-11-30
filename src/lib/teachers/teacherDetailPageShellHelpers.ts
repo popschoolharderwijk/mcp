@@ -1,31 +1,31 @@
 import type { Teacher } from '@/types/teachers';
 
-export type TeacherInfoPageGate = 'loading' | 'denied' | 'profile-loading' | 'ready';
+export type TeacherDetailPageGate = 'loading' | 'denied' | 'profile-loading' | 'ready';
 
-export type TeacherInfoScreen =
+export type TeacherDetailScreen =
 	| { kind: 'navigate'; to: string }
 	| { kind: 'loading' }
 	| { kind: 'ready'; targetTeacherUserId: string; teacherProfile: Teacher };
 
-export function resolveTeacherInfoPageGate(params: {
+export function resolveTeacherDetailPageGate(params: {
 	authLoading: boolean;
 	targetTeacherUserId: string | null;
 	canAccess: boolean;
 	loading: boolean;
 	hasProfile: boolean;
-}): TeacherInfoPageGate {
+}): TeacherDetailPageGate {
 	if (params.authLoading || !params.targetTeacherUserId) return 'loading';
 	if (!params.canAccess) return 'denied';
 	if (params.loading || !params.hasProfile) return 'profile-loading';
 	return 'ready';
 }
 
-export function resolveTeacherInfoScreen(params: {
+export function resolveTeacherDetailScreen(params: {
 	tabRedirectTo: string | null;
-	pageGate: TeacherInfoPageGate;
+	pageGate: TeacherDetailPageGate;
 	targetTeacherUserId: string | null;
 	teacherProfile: Teacher | null;
-}): TeacherInfoScreen {
+}): TeacherDetailScreen {
 	if (params.tabRedirectTo) return { kind: 'navigate', to: params.tabRedirectTo };
 	if (params.pageGate === 'denied') return { kind: 'navigate', to: '/' };
 	if (

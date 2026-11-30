@@ -123,7 +123,7 @@ export function LessonGroupRowActions({ group, onSchedule, onDelete }: LessonGro
 				type="button"
 				size="icon"
 				variant="ghost"
-				className="h-8 w-8 text-destructive hover:text-destructive hover:bg-destructive/10"
+				className="h-8 w-8 text-destructive-on-surface hover:bg-destructive-muted hover:text-destructive-on-surface"
 				onClick={(event) => {
 					event.stopPropagation();
 					onDelete(group);

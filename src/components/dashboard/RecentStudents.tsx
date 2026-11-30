@@ -6,7 +6,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { NAV_ICONS, NAV_LABELS } from '@/config/nav-items';
 import type { DashboardStudent } from '@/hooks/useDashboardData';
 import { formatDateTimeShort } from '@/lib/date/date-format';
-import { buildStudentDetailPath } from '@/lib/students/studentInfoTabsHelpers';
+import { buildStudentDetailPath } from '@/lib/students/studentDetailTabsHelpers';
 
 const StudentsIcon = NAV_ICONS.students;
 

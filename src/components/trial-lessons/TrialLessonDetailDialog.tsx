@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { LuBan, LuCalendarCheck, LuFileText } from 'react-icons/lu';
+import { PersonProfileDialog, type PersonProfileKind } from '@/components/profile/PersonProfileDialog';
 import { TrialStatusIndicator } from '@/components/trial-lessons/TrialStatusIndicator';
 import { Button } from '@/components/ui/button';
 import { ConfirmDeleteDialog } from '@/components/ui/confirm-delete-dialog';
@@ -8,8 +9,6 @@ import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '
 import type { StatusTone } from '@/components/ui/status-indicator';
 import { UserDisplay } from '@/components/ui/user-display';
 import { formatDbDateLong } from '@/lib/date/date-format';
-import { buildStudentDetailPath } from '@/lib/students/studentInfoTabsHelpers';
-import { buildTeacherInfoPath } from '@/lib/teachers/teacherInfoTabsHelpers';
 import { formatTime } from '@/lib/time/time-format';
 import type { EnrichedTrialLessonStaff } from '@/lib/trial-lessons/enrichTrialLessons';
 import { getTrialStatusTone, type TrialLessonStatus } from '@/lib/trial-lessons/statusLabels';
@@ -18,6 +17,13 @@ import {
 	type TrialLessonDialogActionId,
 	type TrialLessonDialogActionItem,
 } from '@/lib/trial-lessons/trialLessonsPageHelpers';
+import type { UserOptional } from '@/types/users';
+
+type TrialPersonPeek = {
+	kind: PersonProfileKind;
+	userId: string;
+	initialUser: UserOptional;
+};
 
 const TRIAL_DIALOG_ACTION_STATUS = {
 	given: 'given',
@@ -27,11 +33,11 @@ const TRIAL_DIALOG_ACTION_STATUS = {
 
 const STATUS_TONE_OUTLINE_CLASS: Record<StatusTone, string> = {
 	muted: '',
-	info: 'text-info-on-surface hover:bg-info/10 hover:text-info-on-surface',
-	warning: 'text-warning-on-surface hover:bg-warning/10 hover:text-warning-on-surface',
-	primary: 'text-primary-on-surface hover:bg-primary/10 hover:text-primary-on-surface',
-	success: 'text-success-on-surface hover:bg-success/10 hover:text-success-on-surface',
-	destructive: 'text-destructive hover:bg-destructive/10 hover:text-destructive',
+	info: 'text-info-on-surface hover:bg-info-muted hover:text-info-on-surface',
+	warning: 'text-warning-on-surface hover:bg-warning-muted hover:text-warning-on-surface',
+	primary: 'text-primary-on-surface hover:bg-primary-muted hover:text-primary-on-surface',
+	success: 'text-success-on-surface hover:bg-success-muted hover:text-success-on-surface',
+	destructive: 'text-destructive-on-surface hover:bg-destructive-muted hover:text-destructive-on-surface',
 };
 
 const TRIAL_DIALOG_ACTION_COPY = {
@@ -52,7 +58,15 @@ const TRIAL_DIALOG_ACTION_COPY = {
 	},
 };
 
-function TrialLessonDetailBody({ row }: { row: EnrichedTrialLessonStaff }) {
+function TrialLessonDetailBody({
+	row,
+	onOpenStudent,
+	onOpenTeacher,
+}: {
+	row: EnrichedTrialLessonStaff;
+	onOpenStudent: () => void;
+	onOpenTeacher: () => void;
+}) {
 	return (
 		<div className="space-y-4 py-2">
 			<DetailFields>
@@ -64,10 +78,10 @@ function TrialLessonDetailBody({ row }: { row: EnrichedTrialLessonStaff }) {
 				</DetailField>
 				<DetailField label="Lessoort">{row.lesson_type_name}</DetailField>
 				<DetailField className="col-span-2" label="Leerling">
-					<UserDisplay profile={row.student} showEmail to={buildStudentDetailPath(row.student_user_id)} />
+					<UserDisplay profile={row.student} showEmail onClick={onOpenStudent} />
 				</DetailField>
 				<DetailField className="col-span-2" label="Docent">
-					<UserDisplay profile={row.teacher} to={buildTeacherInfoPath(row.teacher_user_id)} />
+					<UserDisplay profile={row.teacher} onClick={onOpenTeacher} />
 				</DetailField>
 			</DetailFields>
 			{row.notes ? (
@@ -209,16 +223,20 @@ function TrialLessonDetailContent({
 	onConvert,
 	onRequestCancel,
 	onClose,
+	onOpenStudent,
+	onOpenTeacher,
 }: {
 	row: EnrichedTrialLessonStaff;
 	onSetStatus: (row: EnrichedTrialLessonStaff, status: EnrichedTrialLessonStaff['status']) => Promise<void>;
 	onConvert: (row: EnrichedTrialLessonStaff) => void;
 	onRequestCancel: () => void;
 	onClose: () => void;
+	onOpenStudent: () => void;
+	onOpenTeacher: () => void;
 }) {
 	return (
 		<>
-			<TrialLessonDetailBody row={row} />
+			<TrialLessonDetailBody row={row} onOpenStudent={onOpenStudent} onOpenTeacher={onOpenTeacher} />
 			<TrialLessonDetailFooter
 				row={row}
 				actions={listTrialLessonDialogActions(row.status)}
@@ -233,6 +251,7 @@ function TrialLessonDetailContent({
 
 export function TrialLessonDetailDialog({ row, onOpenChange, onSetStatus, onConvert }: TrialLessonDetailDialogProps) {
 	const [confirmCancel, setConfirmCancel] = useState(false);
+	const [personPeek, setPersonPeek] = useState<TrialPersonPeek | null>(null);
 
 	return (
 		<>
@@ -240,6 +259,7 @@ export function TrialLessonDetailDialog({ row, onOpenChange, onSetStatus, onConv
 				open={row !== null}
 				onOpenChange={(open) => {
 					setConfirmCancel(false);
+					setPersonPeek(null);
 					onOpenChange(open);
 				}}
 			>
@@ -254,6 +274,20 @@ export function TrialLessonDetailDialog({ row, onOpenChange, onSetStatus, onConv
 							onConvert={onConvert}
 							onRequestCancel={() => setConfirmCancel(true)}
 							onClose={() => onOpenChange(false)}
+							onOpenStudent={() =>
+								setPersonPeek({
+									kind: 'student',
+									userId: row.student_user_id,
+									initialUser: row.student,
+								})
+							}
+							onOpenTeacher={() =>
+								setPersonPeek({
+									kind: 'teacher',
+									userId: row.teacher_user_id,
+									initialUser: row.teacher,
+								})
+							}
 						/>
 					) : null}
 				</DialogContent>
@@ -264,6 +298,17 @@ export function TrialLessonDetailDialog({ row, onOpenChange, onSetStatus, onConv
 				onOpenChange={setConfirmCancel}
 				onConfirmCancel={(trial) => onSetStatus(trial, 'cancelled')}
 			/>
+			{personPeek ? (
+				<PersonProfileDialog
+					open
+					onOpenChange={(open) => {
+						if (!open) setPersonPeek(null);
+					}}
+					kind={personPeek.kind}
+					userId={personPeek.userId}
+					initialUser={personPeek.initialUser}
+				/>
+			) : null}
 		</>
 	);
 }
