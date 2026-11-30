@@ -138,6 +138,20 @@ export interface AgendaEventForScheduling {
 
 const SCHEDULING_AGENDA_SOURCE_TYPES = new Set(['manual', 'project']);
 
+/** Keep events whose range (or recurring series) intersects [fromDate, toDate]. */
+export function agendaEventOverlapsSchedulingRange(
+	event: Pick<AgendaEventForScheduling, 'start_date' | 'end_date' | 'recurring' | 'recurring_end_date'>,
+	fromDate: string,
+	toDate: string,
+): boolean {
+	if (event.start_date > toDate) return false;
+	if (event.recurring) {
+		return event.recurring_end_date == null || event.recurring_end_date >= fromDate;
+	}
+	const rangeEnd = event.end_date ?? event.start_date;
+	return rangeEnd >= fromDate;
+}
+
 function toExistingAgendaEventForSlot(event: AgendaEventForScheduling): ExistingAgendaEventForSlot {
 	return {
 		start_date: event.start_date,

@@ -11,6 +11,7 @@ import type { useAgendaEventForm } from '@/hooks/useAgendaEventForm';
 export function buildAgendaEventFormPermissions(
 	props: AgendaEventFormDialogProps,
 	sourceSelection: ReturnType<typeof useAgendaEventSourceSelection>,
+	isPrivileged: boolean,
 ): AgendaEventFormPermissions {
 	return getAgendaEventFormPermissions({
 		event: props.event,
@@ -22,6 +23,7 @@ export function buildAgendaEventFormPermissions(
 		onCancelLesson: props.onCancelLesson,
 		onOpenCancelConfirm: props.onOpenCancelConfirm,
 		onMarkTrialGiven: props.onMarkTrialGiven,
+		canCancelTrialLesson: isPrivileged,
 	});
 }
 

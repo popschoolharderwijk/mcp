@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { LuCalendar, LuCalendarPlus, LuTrash2 } from 'react-icons/lu';
 import { Navigate, useNavigate } from 'react-router-dom';
 import { SignupRequestDialogBody } from '@/components/students/SignupRequestDialogBody';
@@ -132,6 +132,10 @@ export default function SignupRequests() {
 	const [searchQuery, setSearchQuery] = useState('');
 	const [confirmDelete, setConfirmDelete] = useState(false);
 	const controller = useSignupRequestsPageController({ isPrivileged, navigate });
+	const scheduleTrialSignupRequest = useMemo(
+		() => buildScheduleTrialSignupRequestPayload(controller.trialFor),
+		[controller.trialFor],
+	);
 	const visibleRows = controller.rows.filter((row) => signupRequestMatchesStatusFilter(row.status, statusFilter));
 	const pageGate = resolveSignupRequestsPageGate(isLoading, isPrivileged);
 
@@ -195,7 +199,7 @@ export default function SignupRequests() {
 			<ScheduleTrialLessonDialog
 				open={controller.trialFor !== null}
 				onOpenChange={(open) => !open && controller.setTrialFor(null)}
-				signupRequest={buildScheduleTrialSignupRequestPayload(controller.trialFor)}
+				signupRequest={scheduleTrialSignupRequest}
 				onScheduled={() => {
 					controller.setTrialFor(null);
 					controller.loadSignupRequests();

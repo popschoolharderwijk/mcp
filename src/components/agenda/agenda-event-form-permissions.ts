@@ -11,6 +11,8 @@ interface GetAgendaEventFormPermissionsParams {
 	onCancelLesson?: () => void;
 	onOpenCancelConfirm?: () => void;
 	onMarkTrialGiven?: () => void | Promise<void>;
+	/** Trial cancel requires privileged (DB trigger); teachers may still cancel regular lessons. */
+	canCancelTrialLesson?: boolean;
 }
 
 function resolveAgendaEventTypeFlags(
@@ -43,15 +45,15 @@ function canDeleteAgendaEvent(input: {
 function canCancelAgendaLesson(input: {
 	isLessonEvent: boolean;
 	isLessonGroupEvent: boolean;
+	isTrialEvent: boolean;
+	canCancelTrialLesson: boolean;
 	eventId: string | undefined;
 	onCancelLesson?: GetAgendaEventFormPermissionsParams['onCancelLesson'];
 	onOpenCancelConfirm?: GetAgendaEventFormPermissionsParams['onOpenCancelConfirm'];
 }): boolean {
-	return (
-		(input.isLessonEvent || input.isLessonGroupEvent) &&
-		!!input.eventId &&
-		!!(input.onCancelLesson || input.onOpenCancelConfirm)
-	);
+	const isCancellableSource =
+		input.isLessonEvent || input.isLessonGroupEvent || (input.isTrialEvent && input.canCancelTrialLesson);
+	return isCancellableSource && !!input.eventId && !!(input.onCancelLesson || input.onOpenCancelConfirm);
 }
 
 function canMarkTrialLessonGiven(
@@ -71,6 +73,7 @@ function resolveAgendaEventActionFlags(input: {
 	onCancelLesson?: GetAgendaEventFormPermissionsParams['onCancelLesson'];
 	onOpenCancelConfirm?: GetAgendaEventFormPermissionsParams['onOpenCancelConfirm'];
 	onMarkTrialGiven?: GetAgendaEventFormPermissionsParams['onMarkTrialGiven'];
+	canCancelTrialLesson: boolean;
 }) {
 	const isCancelledEvent = !!input.deviationInfo?.isCancelled;
 	const { isManualEvent, isProjectEvent, isLessonEvent, isLessonGroupEvent, isTrialEvent } = input.typeFlags;
@@ -87,6 +90,8 @@ function resolveAgendaEventActionFlags(input: {
 		canCancelLesson: canCancelAgendaLesson({
 			isLessonEvent,
 			isLessonGroupEvent,
+			isTrialEvent,
+			canCancelTrialLesson: input.canCancelTrialLesson,
 			eventId: input.event?.id,
 			onCancelLesson: input.onCancelLesson,
 			onOpenCancelConfirm: input.onOpenCancelConfirm,
@@ -105,6 +110,7 @@ export function getAgendaEventFormPermissions({
 	onCancelLesson,
 	onOpenCancelConfirm,
 	onMarkTrialGiven,
+	canCancelTrialLesson = false,
 }: GetAgendaEventFormPermissionsParams): AgendaEventFormPermissions {
 	const typeFlags = resolveAgendaEventTypeFlags(event, selectedSourceType, effectiveSourceType);
 	const actionFlags = resolveAgendaEventActionFlags({
@@ -116,6 +122,7 @@ export function getAgendaEventFormPermissions({
 		onCancelLesson,
 		onOpenCancelConfirm,
 		onMarkTrialGiven,
+		canCancelTrialLesson,
 	});
 
 	return {

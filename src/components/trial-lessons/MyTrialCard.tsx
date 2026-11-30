@@ -1,7 +1,7 @@
 import { LuCheck, LuX } from 'react-icons/lu';
 import { TrialStatusIndicator } from '@/components/trial-lessons/TrialStatusIndicator';
 import { Button } from '@/components/ui/button';
-import { UserDisplay } from '@/components/ui/user-display';
+import { UserDisplayStatic } from '@/components/ui/user-display';
 import { formatDbDateLong } from '@/lib/date/date-format';
 import type { EnrichedTrialLessonStudent } from '@/lib/trial-lessons/enrichTrialLessons';
 import {
@@ -23,7 +23,7 @@ export function MyTrialCard({ trial, busyId, onDecide }: MyTrialCardProps) {
 			<div className="flex items-start justify-between gap-3">
 				<div className="space-y-2 min-w-0">
 					<div className="text-lg font-semibold">{trial.lesson_type_name ?? 'Proefles'}</div>
-					<UserDisplay kind="teacher" profile={trial.teacher} />
+					<UserDisplayStatic profile={trial.teacher} />
 				</div>
 				<TrialStatusIndicator status={trial.status} audience="student" />
 			</div>

@@ -301,9 +301,10 @@ USING (
 -- =============================================================================
 -- SECTION 4.7: EXTEND PROFILES SELECT POLICY
 -- =============================================================================
--- Drop and recreate profiles_select to include cross-viewing for lesson agreements.
--- Students: can view profiles of teachers they have a lesson_agreement with.
--- Teachers: can view profiles of students they have a lesson_agreement with.
+-- Drop and recreate profiles_select for lesson agreements.
+-- Teachers: full profile of students they have a lesson_agreement with.
+-- Students do not get peer profiles here — only name/avatar via assigned_teacher_display
+-- (created in the trial_lessons migration; agreements alone use that view too).
 
 DROP POLICY IF EXISTS profiles_select ON public.profiles;
 
@@ -312,13 +313,6 @@ ON public.profiles FOR SELECT TO authenticated
 USING (
   public.current_user_id() = user_id
   OR public.is_privileged()
-  -- Students can view their teachers' profiles
-  OR EXISTS (
-    SELECT 1 FROM public.teachers t
-    INNER JOIN public.lesson_agreements la ON la.teacher_user_id = t.user_id
-    WHERE t.user_id = profiles.user_id
-      AND la.student_user_id = public.current_user_id()
-  )
   -- Teachers can view their students' profiles
   OR EXISTS (
     SELECT 1 FROM public.lesson_agreements la

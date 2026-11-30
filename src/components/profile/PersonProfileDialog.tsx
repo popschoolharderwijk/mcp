@@ -7,6 +7,7 @@ import { DialogActionFooter, type DialogActionFooterItem } from '@/components/ui
 import { SectionSkeleton } from '@/components/ui/page-skeleton';
 import { UserPageHeader } from '@/components/ui/user-page-header';
 import { UserDetailTabs } from '@/components/users/UserDetailTabs';
+import { useAuth } from '@/hooks/useAuth';
 import { supabase } from '@/integrations/supabase/client';
 import { getDisplayName } from '@/lib/display-name';
 import type { PersonDetailTabId } from '@/lib/profile/personDetailTabsHelpers';
@@ -194,23 +195,33 @@ function PersonProfileDialogBody({
 	return <PersonProfileReadyBody state={state} activeTab={activeTab} onTabChange={onTabChange} />;
 }
 
-export function PersonProfileDialog({ open, onOpenChange, kind, userId, initialUser }: PersonProfileDialogProps) {
-	const navigate = useNavigate();
-	const { state, activeTab, handleTabChange, bodyScrollRef } = usePersonProfileDialogState(open, kind, userId);
-	const headerProfile = state.status === 'ready' ? headerFromReadyState(state) : (initialUser ?? {});
-	const titleName = getDisplayName(headerProfile) || personProfileKindLabel(kind);
-
-	const footerActions: DialogActionFooterItem[] = [
+function buildPersonProfileFooterActions(
+	isPrivileged: boolean,
+	kind: PersonProfileKind,
+	onEdit: () => void,
+): DialogActionFooterItem[] {
+	if (!isPrivileged) return [];
+	return [
 		{
 			id: 'edit',
 			label: personProfileEditActionLabel(kind),
 			icon: LuPencil,
-			onClick: () => {
-				onOpenChange(false);
-				navigate(resolvePersonProfileFullPagePath(kind, userId));
-			},
+			onClick: onEdit,
 		},
 	];
+}
+
+export function PersonProfileDialog({ open, onOpenChange, kind, userId, initialUser }: PersonProfileDialogProps) {
+	const navigate = useNavigate();
+	const { isPrivileged } = useAuth();
+	const { state, activeTab, handleTabChange, bodyScrollRef } = usePersonProfileDialogState(open, kind, userId);
+	const headerProfile = state.status === 'ready' ? headerFromReadyState(state) : (initialUser ?? {});
+	const titleName = getDisplayName(headerProfile) || personProfileKindLabel(kind);
+
+	const footerActions = buildPersonProfileFooterActions(isPrivileged, kind, () => {
+		onOpenChange(false);
+		navigate(resolvePersonProfileFullPagePath(kind, userId));
+	});
 
 	return (
 		<Dialog open={open} onOpenChange={onOpenChange}>

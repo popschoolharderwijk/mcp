@@ -376,9 +376,29 @@ export function collectAgendaProfileUserIds(params: {
 export async function fetchAgendaProfiles(userIds: string[]): Promise<Map<string, User>> {
 	if (userIds.length === 0) return new Map();
 
-	const { data } = await supabase.from('profiles').select(PROFILE_SELECT).in('user_id', userIds);
-	const profiles = data ?? [];
-	return new Map(profiles.map((profile) => [profile.user_id, profile]));
+	const [profilesRes, teacherDisplayRes] = await Promise.all([
+		supabase.from('profiles').select(PROFILE_SELECT).in('user_id', userIds),
+		supabase
+			.from('assigned_teacher_display')
+			.select('user_id, first_name, last_name, avatar_url')
+			.in('user_id', userIds),
+	]);
+
+	const profileMap = new Map<string, User>();
+	for (const row of teacherDisplayRes.data ?? []) {
+		profileMap.set(row.user_id, {
+			user_id: row.user_id,
+			first_name: row.first_name,
+			last_name: row.last_name,
+			avatar_url: row.avatar_url,
+			email: '',
+			phone_number: null,
+		});
+	}
+	for (const profile of profilesRes.data ?? []) {
+		profileMap.set(profile.user_id, profile);
+	}
+	return profileMap;
 }
 
 export function buildParticipantNamesByEventId(

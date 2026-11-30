@@ -87,6 +87,30 @@ describe('getAgendaEventFormPermissions', () => {
 		expect(result.canCancelLesson).toBe(true);
 	});
 
+	it('enables cancel actions for trial_lesson events when privileged', () => {
+		const result = getAgendaEventFormPermissions({
+			event: mockEvent({ source_type: 'trial_lesson' }),
+			selectedSourceType: 'trial_lesson',
+			effectiveSourceType: 'trial_lesson',
+			onOpenCancelConfirm: noop,
+			canCancelTrialLesson: true,
+		});
+		expect(result.isTrialEvent).toBe(true);
+		expect(result.canCancelLesson).toBe(true);
+	});
+
+	it('hides cancel actions for trial_lesson events when not privileged', () => {
+		const result = getAgendaEventFormPermissions({
+			event: mockEvent({ source_type: 'trial_lesson' }),
+			selectedSourceType: 'trial_lesson',
+			effectiveSourceType: 'trial_lesson',
+			onOpenCancelConfirm: noop,
+			canCancelTrialLesson: false,
+		});
+		expect(result.isTrialEvent).toBe(true);
+		expect(result.canCancelLesson).toBe(false);
+	});
+
 	it('blocks delete and trial completion when the event is cancelled', () => {
 		const result = getAgendaEventFormPermissions({
 			event: mockEvent({ source_type: 'trial_lesson' }),

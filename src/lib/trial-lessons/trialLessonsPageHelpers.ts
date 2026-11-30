@@ -64,8 +64,14 @@ export function buildTrialLessonConvertSearchParams(params: TrialLessonConvertPa
 	return searchParams;
 }
 
-function showTrialGivenButton(status: TrialLessonStaffStatus): boolean {
+/** Agenda / teacher path: only scheduled → given is allowed for non-privileged users. */
+export function showTrialGivenButton(status: TrialLessonStaffStatus): boolean {
 	return status === 'scheduled';
+}
+
+/** Staff trial dialog: privileged may mark given from any status (off-system lessons). */
+function showTrialStaffGivenButton(status: TrialLessonStaffStatus): boolean {
+	return status !== 'given';
 }
 
 function showTrialAgreementButton(status: TrialLessonStaffStatus): boolean {
@@ -73,7 +79,7 @@ function showTrialAgreementButton(status: TrialLessonStaffStatus): boolean {
 }
 
 function showTrialCancelButton(status: TrialLessonStaffStatus): boolean {
-	return status === 'scheduled' || status === 'given';
+	return status !== 'cancelled';
 }
 
 export type TrialLessonDialogActionId = 'given' | 'agreement' | 'cancel';
@@ -86,7 +92,7 @@ export function listTrialLessonDialogActions(status: TrialLessonStaffStatus | nu
 	if (!status) return [];
 	const actions: TrialLessonDialogActionItem[] = [];
 	if (showTrialCancelButton(status)) actions.push({ id: 'cancel' });
-	if (showTrialGivenButton(status)) actions.push({ id: 'given' });
+	if (showTrialStaffGivenButton(status)) actions.push({ id: 'given' });
 	if (showTrialAgreementButton(status)) actions.push({ id: 'agreement' });
 	return actions;
 }

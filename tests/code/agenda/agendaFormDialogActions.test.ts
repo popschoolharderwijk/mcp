@@ -9,18 +9,16 @@ const revertCalls: {
 }[] = [];
 const notifyCalls: { throwOnError?: boolean }[] = [];
 let updateError: { message: string } | null = null;
-let rpcError: { message: string } | null = null;
 
 const supabaseMock = {
 	from: (table: string) => ({
 		update: () => ({
 			eq: () =>
 				Promise.resolve({
-					error: table === 'agenda_event_deviations' ? updateError : null,
+					error: table === 'agenda_event_deviations' || table === 'trial_lessons' ? updateError : null,
 				}),
 		}),
 	}),
-	rpc: () => Promise.resolve({ error: rpcError }),
 };
 
 function mockCalendarEvent(overrides: Partial<CalendarEvent> = {}): CalendarEvent {
@@ -155,7 +153,6 @@ describe('agendaFormDialogActions', () => {
 		revertCalls.length = 0;
 		notifyCalls.length = 0;
 		updateError = null;
-		rpcError = null;
 	});
 
 	afterEach(() => {
@@ -380,34 +377,42 @@ describe('agendaFormDialogActions', () => {
 		ui.formDialogOpen = true;
 		ui.editingEvent = { source_type: 'trial_lesson', source_id: 'trial-1' };
 		let reloaded = false;
-		const handler = actions.buildMarkTrialGivenHandler({
-			ui: ui as never,
-			canEdit: true,
-			canManageAgenda: false,
-			user: { id: 'user-1' } as never,
-			reloadAgenda: async () => {
-				reloaded = true;
+		const handler = actions.buildMarkTrialGivenHandler(
+			{
+				ui: ui as never,
+				canEdit: true,
+				canManageAgenda: false,
+				user: { id: 'user-1' } as never,
+				reloadAgenda: async () => {
+					reloaded = true;
+				},
+				handleCancelLesson: async () => {},
 			},
-			handleCancelLesson: async () => {},
-		});
+			true,
+		);
 		await handler?.();
 		expect(toastMessages).toEqual([{ type: 'success', message: 'Proefles gemarkeerd als gegeven' }]);
 		expect(ui.formDialogOpen).toBe(false);
+		expect(ui.editingEvent).toBeNull();
+		expect(ui.selectedEvent).toBeNull();
 		expect(reloaded).toBe(true);
 	});
 
 	it('shows a specific error when marking trial given has an invalid status transition', async () => {
-		rpcError = { message: 'invalid_status_transition' };
+		updateError = { message: 'invalid_status_transition' };
 		const ui = createUiState();
 		ui.editingEvent = { source_type: 'trial_lesson', source_id: 'trial-1' };
-		const handler = actions.buildMarkTrialGivenHandler({
-			ui: ui as never,
-			canEdit: true,
-			canManageAgenda: false,
-			user: { id: 'user-1' } as never,
-			reloadAgenda: async () => {},
-			handleCancelLesson: async () => {},
-		});
+		const handler = actions.buildMarkTrialGivenHandler(
+			{
+				ui: ui as never,
+				canEdit: true,
+				canManageAgenda: false,
+				user: { id: 'user-1' } as never,
+				reloadAgenda: async () => {},
+				handleCancelLesson: async () => {},
+			},
+			true,
+		);
 		await handler?.();
 		expect(toastMessages).toEqual([
 			{ type: 'error', message: 'Deze proefles kan niet meer als gegeven worden gemarkeerd' },

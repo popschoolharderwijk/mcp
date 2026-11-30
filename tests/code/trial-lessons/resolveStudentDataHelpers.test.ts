@@ -65,6 +65,32 @@ describe('fromSignupRequest', () => {
 			signupReq: { id: REQUEST_ID, status: 'pending' },
 		});
 	});
+
+	it('clears lesson type option when body explicitly sends null', () => {
+		expect(
+			fromSignupRequest(
+				{
+					id: REQUEST_ID,
+					status: 'pending',
+					email: 'anna@example.com',
+					first_name: 'Anna',
+					last_name: 'Bakker',
+					phone_number: null,
+					date_of_birth: null,
+					parent_name: null,
+					parent_email: null,
+					parent_phone_number: null,
+					lesson_type_id: LESSON_TYPE_ID,
+					lesson_type_option_id: OPTION_ID,
+				} as SignupRequestRow,
+				{
+					...baseBody,
+					lesson_type_id: '55555555-5555-5555-5555-555555555555',
+					lesson_type_option_id: null,
+				},
+			).lessonTypeOptionId,
+		).toBeNull();
+	});
 });
 
 describe('fromRequestBody', () => {

@@ -1,3 +1,4 @@
+import { agendaEventOccursOnDate, calendarDayDiff } from '@/lib/agenda/agendaEventOccurrenceHelpers';
 import { formatDateToDb } from '@/lib/date/date-format';
 import { getOccurrenceDatesInRange } from '@/lib/lessonHelpers';
 import { splitTimeRangeIntoSlots, timeRangesOverlap, timeToMinutes } from '@/lib/time/time-range';
@@ -35,20 +36,16 @@ export interface SlotWithStatus {
 
 /** Whether an agreement has an occurrence on this date (given its frequency and day) */
 function agreementHasOccurrenceOnDate(agreement: ExistingAgreementForSlot, dateStr: string): boolean {
-	const date = new Date(dateStr + 'T12:00:00');
-	const agreementStart = new Date(agreement.start_date + 'T12:00:00');
-	const agreementEnd = agreement.end_date ? new Date(agreement.end_date + 'T12:00:00') : new Date(9999, 11, 31);
+	const date = new Date(`${dateStr}T12:00:00`);
+	const agreementStart = new Date(`${agreement.start_date}T12:00:00`);
+	const agreementEnd = agreement.end_date ? new Date(`${agreement.end_date}T12:00:00`) : new Date(9999, 11, 31);
 	if (date < agreementStart || date > agreementEnd) return false;
 	if (agreement.day_of_week !== date.getDay()) return false;
 
-	if (agreement.frequency === 'daily') return true;
-	if (agreement.frequency === 'weekly') return true;
+	if (agreement.frequency === 'daily' || agreement.frequency === 'weekly') return true;
 	if (agreement.frequency === 'biweekly') {
-		const msPerTwoWeeks = 14 * 24 * 60 * 60 * 1000;
-		const diff = date.getTime() - agreementStart.getTime();
-		return Math.round(diff / msPerTwoWeeks) % 1 === 0;
+		return calendarDayDiff(agreementStart, date) % 14 === 0;
 	}
-	// monthly: same day of month
 	return date.getDate() === agreementStart.getDate();
 }
 
@@ -221,14 +218,6 @@ function slotOverlapsTrial(
 		if (timeRangesOverlap(startMin, endMin, tStart, tStart + t.duration_minutes)) return true;
 	}
 	return false;
-}
-
-/** Free-slot maps only include non-recurring manual/project appointments. */
-function agendaEventOccursOnDate(event: ExistingAgendaEventForSlot, dateStr: string): boolean {
-	if (event.recurring) return false;
-	if (dateStr < event.start_date) return false;
-	const rangeEnd = event.end_date ?? event.start_date;
-	return dateStr <= rangeEnd;
 }
 
 function slotOverlapsAgendaEvent(

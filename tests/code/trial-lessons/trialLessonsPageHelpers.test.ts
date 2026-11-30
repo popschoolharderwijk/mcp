@@ -22,14 +22,27 @@ describe('listTrialLessonDialogActions', () => {
 		expect(listTrialLessonDialogActions('given').map((action) => action.id)).toEqual(['cancel']);
 	});
 
-	it('lists agreement only for agreement_requested trials', () => {
-		expect(listTrialLessonDialogActions('agreement_requested').map((action) => action.id)).toEqual(['agreement']);
+	it('lists cancel, given, then agreement for agreement_requested trials', () => {
+		expect(listTrialLessonDialogActions('agreement_requested').map((action) => action.id)).toEqual([
+			'cancel',
+			'given',
+			'agreement',
+		]);
 	});
 
-	it('lists no actions for closed statuses', () => {
-		expect(listTrialLessonDialogActions('cancelled')).toEqual([]);
-		expect(listTrialLessonDialogActions('agreement_declined')).toEqual([]);
-		expect(listTrialLessonDialogActions('agreement_created')).toEqual([]);
+	it('lists cancel then given for agreement_declined and agreement_created', () => {
+		expect(listTrialLessonDialogActions('agreement_declined').map((action) => action.id)).toEqual([
+			'cancel',
+			'given',
+		]);
+		expect(listTrialLessonDialogActions('agreement_created').map((action) => action.id)).toEqual([
+			'cancel',
+			'given',
+		]);
+	});
+
+	it('lists given for cancelled trials', () => {
+		expect(listTrialLessonDialogActions('cancelled').map((action) => action.id)).toEqual(['given']);
 	});
 });
 

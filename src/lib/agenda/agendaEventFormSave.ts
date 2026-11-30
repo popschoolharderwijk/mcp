@@ -1,11 +1,11 @@
 import { supabase } from '@/integrations/supabase/client';
 import { resolveAgendaEventUpdateFields } from '@/lib/agenda/agendaEventUpdateHelpers';
 import {
+	resolveTrialLessonStoredEnd,
 	syncTrialLessonScheduleFromSlot,
-	trialLessonDurationMinutes,
 } from '@/lib/agenda/syncTrialLessonScheduleHelpers';
-import { addDaysToDateStr, addMinutes, formatDateToDb } from '@/lib/date/date-format';
-import { normalizeTime, normalizeTimeFromDate } from '@/lib/time/time-format';
+import { addDaysToDateStr } from '@/lib/date/date-format';
+import { normalizeTime } from '@/lib/time/time-format';
 import type { AgendaEventInsert, AgendaEventRow, AgendaEventSourceType } from '@/types/agenda-events';
 import type { LessonFrequency } from '@/types/lesson-agreements';
 
@@ -278,18 +278,6 @@ async function updateExistingAgendaEvent(
 	}
 
 	await syncParticipants(event.id, input.participantIds);
-}
-
-function resolveTrialLessonStoredEnd(
-	originalDate: string,
-	originalStartTime: string,
-	formStartTime: string,
-	formEndTime: string | null,
-): { end_date: string; end_time: string | null } {
-	if (!formEndTime) return { end_date: originalDate, end_time: null };
-	const duration = trialLessonDurationMinutes(formStartTime, formEndTime);
-	const end = addMinutes(new Date(`${originalDate}T${normalizeTime(originalStartTime)}`), duration);
-	return { end_date: formatDateToDb(end), end_time: normalizeTimeFromDate(end) };
 }
 
 /**

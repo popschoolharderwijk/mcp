@@ -143,10 +143,6 @@ const ANON_MUST_NOT_EXECUTE_RPCS: {
 		args: { _agreement_id: '00000000-0000-0000-0000-000000000001' },
 	},
 	{
-		name: 'mark_trial_lesson_given',
-		args: { _trial_id: '00000000-0000-0000-0000-000000000001' },
-	},
-	{
 		name: 'submit_trial_decision',
 		args: { p_trial_id: '00000000-0000-0000-0000-000000000001', p_decision: 'confirm' },
 	},

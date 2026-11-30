@@ -5,7 +5,10 @@ import type { CalendarEvent } from '@/components/agenda/types';
 import { supabase } from '@/integrations/supabase/client';
 import { PostgresErrorCodes } from '@/integrations/supabase/errorcodes';
 import { getAgendaLessonContext, lookupAgendaEvent } from '@/lib/agenda/agendaEventLookup';
-import { syncTrialLessonScheduleFromSlot } from '@/lib/agenda/syncTrialLessonScheduleHelpers';
+import {
+	resolveTrialLessonStoredEnd,
+	syncTrialLessonScheduleFromSlot,
+} from '@/lib/agenda/syncTrialLessonScheduleHelpers';
 import { addDaysToDateStr, formatDateToDb } from '@/lib/date/date-format';
 import { normalizeTime, normalizeTimeFromDate } from '@/lib/time/time-format';
 import type { AgendaEventDeviationRow, AgendaEventRow } from '@/types/agenda-events';
@@ -151,6 +154,30 @@ async function syncTrialLessonAfterMove(
 	return null;
 }
 
+function trialLessonDisplayedEndTime(event: CalendarEvent, agendaEvent: AgendaEventRow): string {
+	if (event.end) return normalizeTimeFromDate(event.end);
+	return normalizeTime(agendaEvent.end_time ?? agendaEvent.start_time);
+}
+
+async function resizeTrialLessonEndOnly(agendaEvent: AgendaEventRow, slot: MoveSlot): Promise<MoveAgendaEventResult> {
+	const storedEnd = resolveTrialLessonStoredEnd(
+		agendaEvent.start_date,
+		normalizeTime(agendaEvent.start_time),
+		slot.actualStartTime,
+		slot.actualEndTime,
+	);
+	const { error } = await supabase
+		.from('agenda_events')
+		.update({
+			end_date: storedEnd.end_date,
+			end_time: storedEnd.end_time,
+		})
+		.eq('id', agendaEvent.id);
+	if (error) return { ok: false, message: 'Proefles-duur bijwerken mislukt' };
+	const syncError = await syncTrialLessonAfterMove(agendaEvent, slot, false);
+	return syncError ?? { ok: true, message: 'Proefles bijgewerkt' };
+}
+
 /** Trial lessons stay non-recurring on agenda_events but use a deviation so staff can revert. */
 async function moveTrialLessonEvent(ctx: RecurringMoveContext): Promise<MoveAgendaEventResult> {
 	const original = resolveOriginalSlot(
@@ -158,9 +185,23 @@ async function moveTrialLessonEvent(ctx: RecurringMoveContext): Promise<MoveAgen
 		getAgendaLessonContext(ctx.agendaEvent, ctx.agreementsMap).baseStartTime,
 		ctx.slot.actualDateStr,
 	);
+	const { existingDeviation } = findExistingDeviation(
+		ctx.event,
+		ctx.agendaEvent.id,
+		original.originalDateStr,
+		ctx.deviations,
+	);
+	if (isDroppedOnSameSlot(existingDeviation, ctx.event, ctx.slot.actualDateStr, ctx.slot.actualStartTime)) {
+		if (normalizeTime(ctx.slot.actualEndTime) === trialLessonDisplayedEndTime(ctx.event, ctx.agendaEvent)) {
+			return { ok: true, message: '' };
+		}
+		return resizeTrialLessonEndOnly(ctx.agendaEvent, ctx.slot);
+	}
+
 	const restoring = isRestoringToOriginal(original, ctx.slot.actualDateStr, ctx.slot.actualStartTime);
 	const result = await moveRecurringEvent({ ...ctx, scope: 'single' });
 	if (!result.ok) return result;
+	if (result.message === '') return result;
 	const syncError = await syncTrialLessonAfterMove(ctx.agendaEvent, ctx.slot, restoring);
 	return syncError ?? result;
 }
