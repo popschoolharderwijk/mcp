@@ -29,7 +29,7 @@ export function buildTrialLessonsColumns(): DataTableColumn<TrialLessonRow>[] {
 		{
 			key: 'teacher',
 			label: 'Docent',
-			render: (row) => <UserDisplay profile={row.teacher} />,
+			render: (row) => <UserDisplay profile={row.teacher} showEmail />,
 		},
 		{
 			key: 'lesson_type',

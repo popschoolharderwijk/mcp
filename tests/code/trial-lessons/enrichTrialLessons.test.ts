@@ -84,6 +84,7 @@ describe('enrichTrialLessons', () => {
 			avatar_url: 'https://example.com/piet.png',
 		});
 		expect(result[0]?.lesson_type_name).toBe('Piano');
+		expect(result[0]?.created_by_profile).toBeNull();
 		expect(Object.hasOwn(result[0] ?? {}, 'student')).toBe(false);
 	});
 
@@ -113,6 +114,48 @@ describe('enrichTrialLessons', () => {
 			last_name: 'Jansen',
 			email: 'jan@example.com',
 			avatar_url: 'https://example.com/jan.png',
+		});
+	});
+
+	it('adds created_by profile when created_by is set', async () => {
+		const scheduled = { ...trial, created_by: 'admin-1' };
+		profilesResult = {
+			data: [
+				{
+					user_id: 'tea-1',
+					first_name: 'Piet',
+					last_name: 'Docent',
+					email: 'piet@example.com',
+					avatar_url: null,
+				},
+				{
+					user_id: 'admin-1',
+					first_name: 'Ada',
+					last_name: 'Admin',
+					email: 'ada@example.com',
+					avatar_url: 'https://example.com/ada.png',
+				},
+			],
+			error: null,
+		};
+		const result = await enrichTrialLessons([scheduled]);
+		expect(result[0]?.created_by_profile).toEqual({
+			first_name: 'Ada',
+			last_name: 'Admin',
+			email: 'ada@example.com',
+			avatar_url: 'https://example.com/ada.png',
+		});
+	});
+
+	it('uses empty created_by profile when the scheduler profile is missing', async () => {
+		const scheduled = { ...trial, created_by: 'admin-missing' };
+		profilesResult = { data: [], error: null };
+		const result = await enrichTrialLessons([scheduled]);
+		expect(result[0]?.created_by_profile).toEqual({
+			first_name: null,
+			last_name: null,
+			avatar_url: null,
+			email: '',
 		});
 	});
 

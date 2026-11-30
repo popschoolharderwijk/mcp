@@ -29,6 +29,7 @@ function toDisplayProfile(profile: TrialLessonProfileRow | undefined): TrialLess
 export type EnrichedTrialLessonStudent = TrialLessonRow & {
 	teacher: TrialLessonDisplayProfile;
 	lesson_type_name: string | null;
+	created_by_profile: TrialLessonDisplayProfile | null;
 };
 
 export type EnrichedTrialLessonStaff = EnrichedTrialLessonStudent & {
@@ -37,6 +38,16 @@ export type EnrichedTrialLessonStaff = EnrichedTrialLessonStudent & {
 
 interface EnrichOptions {
 	includeStudent?: boolean;
+}
+
+function collectTrialProfileUserIds(trials: TrialLessonRow[], includeStudent: boolean): string[] {
+	const ids = new Set<string>();
+	for (const trial of trials) {
+		ids.add(trial.teacher_user_id);
+		if (includeStudent) ids.add(trial.student_user_id);
+		if (trial.created_by) ids.add(trial.created_by);
+	}
+	return Array.from(ids);
 }
 
 function enrichSingleTrialLesson<T extends TrialLessonRow>(
@@ -49,6 +60,7 @@ function enrichSingleTrialLesson<T extends TrialLessonRow>(
 		...trial,
 		teacher: toDisplayProfile(profileMap.get(trial.teacher_user_id)),
 		lesson_type_name: lessonTypeMap.get(trial.lesson_type_id) ?? null,
+		created_by_profile: trial.created_by ? toDisplayProfile(profileMap.get(trial.created_by)) : null,
 	};
 
 	if (!includeStudent) {
@@ -65,13 +77,8 @@ export async function enrichTrialLessons<T extends TrialLessonRow>(
 	trials: T[],
 	options: EnrichOptions = {},
 ): Promise<(T & EnrichedTrialLessonStaff)[] | (T & EnrichedTrialLessonStudent)[]> {
-	const userIds = Array.from(
-		new Set(
-			trials.flatMap((trial) =>
-				options.includeStudent ? [trial.student_user_id, trial.teacher_user_id] : [trial.teacher_user_id],
-			),
-		),
-	);
+	const includeStudent = options.includeStudent ?? false;
+	const userIds = collectTrialProfileUserIds(trials, includeStudent);
 	const lessonTypeIds = Array.from(new Set(trials.map((trial) => trial.lesson_type_id)));
 
 	const [profilesRes, lessonTypesRes] = await Promise.all([
@@ -88,7 +95,6 @@ export async function enrichTrialLessons<T extends TrialLessonRow>(
 
 	const profileMap = indexByUserId((profilesRes.data ?? []) as TrialLessonProfileRow[]);
 	const lessonTypeMap = new Map((lessonTypesRes.data ?? []).map((lt) => [lt.id, lt.name] as const));
-	const includeStudent = options.includeStudent ?? false;
 
 	const enriched: ((T & EnrichedTrialLessonStaff) | (T & EnrichedTrialLessonStudent))[] = [];
 	for (const trial of trials) {

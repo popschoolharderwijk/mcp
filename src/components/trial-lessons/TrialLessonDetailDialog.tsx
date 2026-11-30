@@ -8,7 +8,7 @@ import { DetailField, DetailFields } from '@/components/ui/detail-field';
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import type { StatusTone } from '@/components/ui/status-indicator';
 import { UserDisplay } from '@/components/ui/user-display';
-import { formatDbDateLong } from '@/lib/date/date-format';
+import { formatDateTimeLong, formatDbDateLong } from '@/lib/date/date-format';
 import { formatTime } from '@/lib/time/time-format';
 import type { EnrichedTrialLessonStaff } from '@/lib/trial-lessons/enrichTrialLessons';
 import { getTrialStatusTone, type TrialLessonStatus } from '@/lib/trial-lessons/statusLabels';
@@ -58,14 +58,36 @@ const TRIAL_DIALOG_ACTION_COPY = {
 	},
 };
 
+function TrialLessonScheduledByField({
+	row,
+	onOpenCreatedBy,
+}: {
+	row: EnrichedTrialLessonStaff;
+	onOpenCreatedBy: () => void;
+}) {
+	const scheduledAt = formatDateTimeLong(new Date(row.created_at));
+	const scheduler = row.created_by ? row.created_by_profile : null;
+	return (
+		<DetailField
+			className="col-span-2"
+			label={scheduler ? `Ingepland op ${scheduledAt} door` : `Ingepland op ${scheduledAt}`}
+			empty=""
+		>
+			{scheduler ? <UserDisplay profile={scheduler} onClick={onOpenCreatedBy} /> : null}
+		</DetailField>
+	);
+}
+
 function TrialLessonDetailBody({
 	row,
 	onOpenStudent,
 	onOpenTeacher,
+	onOpenCreatedBy,
 }: {
 	row: EnrichedTrialLessonStaff;
 	onOpenStudent: () => void;
 	onOpenTeacher: () => void;
+	onOpenCreatedBy: () => void;
 }) {
 	return (
 		<div className="space-y-4 py-2">
@@ -81,8 +103,9 @@ function TrialLessonDetailBody({
 					<UserDisplay profile={row.student} showEmail onClick={onOpenStudent} />
 				</DetailField>
 				<DetailField className="col-span-2" label="Docent">
-					<UserDisplay profile={row.teacher} onClick={onOpenTeacher} />
+					<UserDisplay profile={row.teacher} showEmail onClick={onOpenTeacher} />
 				</DetailField>
+				<TrialLessonScheduledByField row={row} onOpenCreatedBy={onOpenCreatedBy} />
 			</DetailFields>
 			{row.notes ? (
 				<div className="border-t pt-4">
@@ -225,6 +248,7 @@ function TrialLessonDetailContent({
 	onClose,
 	onOpenStudent,
 	onOpenTeacher,
+	onOpenCreatedBy,
 }: {
 	row: EnrichedTrialLessonStaff;
 	onSetStatus: (row: EnrichedTrialLessonStaff, status: EnrichedTrialLessonStaff['status']) => Promise<void>;
@@ -233,10 +257,16 @@ function TrialLessonDetailContent({
 	onClose: () => void;
 	onOpenStudent: () => void;
 	onOpenTeacher: () => void;
+	onOpenCreatedBy: () => void;
 }) {
 	return (
 		<>
-			<TrialLessonDetailBody row={row} onOpenStudent={onOpenStudent} onOpenTeacher={onOpenTeacher} />
+			<TrialLessonDetailBody
+				row={row}
+				onOpenStudent={onOpenStudent}
+				onOpenTeacher={onOpenTeacher}
+				onOpenCreatedBy={onOpenCreatedBy}
+			/>
 			<TrialLessonDetailFooter
 				row={row}
 				actions={listTrialLessonDialogActions(row.status)}
@@ -288,6 +318,14 @@ export function TrialLessonDetailDialog({ row, onOpenChange, onSetStatus, onConv
 									initialUser: row.teacher,
 								})
 							}
+							onOpenCreatedBy={() => {
+								if (!row.created_by || !row.created_by_profile) return;
+								setPersonPeek({
+									kind: 'user',
+									userId: row.created_by,
+									initialUser: row.created_by_profile,
+								});
+							}}
 						/>
 					) : null}
 				</DialogContent>
