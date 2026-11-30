@@ -17,7 +17,7 @@ export interface PageShellProps {
 	className?: string;
 	contentClassName?: string;
 	/**
-	 * Tailwind fraction of the container on large screens. Default `full`.
+	 * Content max-width token (`1/2` ≈ max-w-3xl, `3/4` ≈ max-w-5xl). Default `full`.
 	 */
 	width?: PageContentWidth;
 }

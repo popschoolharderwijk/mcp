@@ -18,7 +18,7 @@ interface PageTabsProps<T extends string> {
 	/** Optional controls on the same row as the tab list (right-aligned). */
 	actions?: ReactNode;
 	/**
-	 * Tailwind fraction of the container on large screens. Default `full`.
+	 * Content max-width token (`1/2` ≈ max-w-3xl, `3/4` ≈ max-w-5xl). Default `full`.
 	 */
 	width?: PageContentWidth;
 }
@@ -61,9 +61,8 @@ export function PageTabs<T extends string>({
 
 type PageTabsContentProps = ComponentPropsWithoutRef<typeof TabsContent> & {
 	/**
-	 * Tailwind fraction within the tab shell on large screens
-	 * (same layout as leerling/docent profile columns). Default `full`.
-	 * Use when the tab shell stays `width="full"` but the form should be narrow.
+	 * Content max-width within the tab shell (same tokens as PageShell `width`).
+	 * Default `full`. Use when the tab shell stays full-bleed but the form should stay readable.
 	 */
 	panelWidth?: PageContentWidth;
 };
