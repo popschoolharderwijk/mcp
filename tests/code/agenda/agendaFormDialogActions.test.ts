@@ -375,12 +375,12 @@ describe('agendaFormDialogActions', () => {
 		expect(toastMessages).toEqual([{ type: 'error', message: 'Fout bij markeren als ingehaald' }]);
 	});
 
-	it('marks a trial lesson as completed and closes the dialog', async () => {
+	it('marks a trial lesson as given and closes the dialog', async () => {
 		const ui = createUiState();
 		ui.formDialogOpen = true;
 		ui.editingEvent = { source_type: 'trial_lesson', source_id: 'trial-1' };
 		let reloaded = false;
-		const handler = actions.buildMarkTrialCompletedHandler({
+		const handler = actions.buildMarkTrialGivenHandler({
 			ui: ui as never,
 			canEdit: true,
 			canManageAgenda: false,
@@ -396,11 +396,11 @@ describe('agendaFormDialogActions', () => {
 		expect(reloaded).toBe(true);
 	});
 
-	it('shows a specific error when trial completion has an invalid status transition', async () => {
+	it('shows a specific error when marking trial given has an invalid status transition', async () => {
 		rpcError = { message: 'invalid_status_transition' };
 		const ui = createUiState();
 		ui.editingEvent = { source_type: 'trial_lesson', source_id: 'trial-1' };
-		const handler = actions.buildMarkTrialCompletedHandler({
+		const handler = actions.buildMarkTrialGivenHandler({
 			ui: ui as never,
 			canEdit: true,
 			canManageAgenda: false,

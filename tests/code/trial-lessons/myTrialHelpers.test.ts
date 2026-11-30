@@ -5,7 +5,7 @@ import {
 	formatTrialScheduledTime,
 	resolveLatestTrial,
 	resolveTrialDecisionSuccessToast,
-	shouldShowTrialConfirmedMessage,
+	shouldShowTrialAgreementRequestedMessage,
 	shouldShowTrialDecisionButtons,
 } from '../../../src/lib/trial-lessons/myTrialHelpers';
 
@@ -33,35 +33,35 @@ describe('shouldShowTrialDecisionButtons', () => {
 		expect(shouldShowTrialDecisionButtons('scheduled')).toBe(true);
 	});
 
-	it('returns true for completed trials', () => {
-		expect(shouldShowTrialDecisionButtons('completed')).toBe(true);
+	it('returns true for given trials', () => {
+		expect(shouldShowTrialDecisionButtons('given')).toBe(true);
 	});
 
-	it('returns false for confirmed trials', () => {
-		expect(shouldShowTrialDecisionButtons('student_confirmed')).toBe(false);
+	it('returns false for agreement_requested trials', () => {
+		expect(shouldShowTrialDecisionButtons('agreement_requested')).toBe(false);
 	});
 });
 
-describe('shouldShowTrialConfirmedMessage', () => {
-	it('returns true for student_confirmed status', () => {
-		expect(shouldShowTrialConfirmedMessage('student_confirmed')).toBe(true);
+describe('shouldShowTrialAgreementRequestedMessage', () => {
+	it('returns true for agreement_requested status', () => {
+		expect(shouldShowTrialAgreementRequestedMessage('agreement_requested')).toBe(true);
 	});
 
 	it('returns false for scheduled status', () => {
-		expect(shouldShowTrialConfirmedMessage('scheduled')).toBe(false);
+		expect(shouldShowTrialAgreementRequestedMessage('scheduled')).toBe(false);
 	});
 });
 
 describe('applyTrialDecisionToList', () => {
-	it('updates matching trial status to student_confirmed on confirm', () => {
+	it('updates matching trial status to agreement_requested on confirm', () => {
 		expect(applyTrialDecisionToList([trial], 'trial-1', 'confirm').map((row) => row.status)).toEqual([
-			'student_confirmed',
+			'agreement_requested',
 		]);
 	});
 
-	it('updates matching trial status to student_declined on decline', () => {
+	it('updates matching trial status to agreement_declined on decline', () => {
 		expect(applyTrialDecisionToList([trial], 'trial-1', 'decline').map((row) => row.status)).toEqual([
-			'student_declined',
+			'agreement_declined',
 		]);
 	});
 

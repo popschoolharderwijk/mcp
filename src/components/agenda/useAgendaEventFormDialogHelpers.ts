@@ -21,7 +21,7 @@ export function buildAgendaEventFormPermissions(
 		onRevert: props.onRevert,
 		onCancelLesson: props.onCancelLesson,
 		onOpenCancelConfirm: props.onOpenCancelConfirm,
-		onMarkTrialCompleted: props.onMarkTrialCompleted,
+		onMarkTrialGiven: props.onMarkTrialGiven,
 	});
 }
 
@@ -29,7 +29,7 @@ export interface AgendaEventFormDialogDefaults {
 	readonlyParticipantIds: string[];
 	canAddParticipants: boolean;
 	isCancelling: boolean;
-	isMarkingTrialCompleted: boolean;
+	isMarkingTrialGiven: boolean;
 }
 
 export function resolveAgendaEventFormDialogDefaults(props: AgendaEventFormDialogProps): AgendaEventFormDialogDefaults {
@@ -37,7 +37,7 @@ export function resolveAgendaEventFormDialogDefaults(props: AgendaEventFormDialo
 		readonlyParticipantIds: props.readonlyParticipantIds ?? [],
 		canAddParticipants: props.canAddParticipants ?? true,
 		isCancelling: props.isCancelling ?? false,
-		isMarkingTrialCompleted: props.isMarkingTrialCompleted ?? false,
+		isMarkingTrialGiven: props.isMarkingTrialGiven ?? false,
 	};
 }
 
@@ -65,7 +65,7 @@ export function assembleAgendaEventFormDialogContext(
 		readonlyParticipantIds: params.defaults.readonlyParticipantIds,
 		canAddParticipants: params.defaults.canAddParticipants,
 		isCancelling: params.defaults.isCancelling,
-		isMarkingTrialCompleted: params.defaults.isMarkingTrialCompleted,
+		isMarkingTrialGiven: params.defaults.isMarkingTrialGiven,
 		sourceSelection: params.sourceSelection,
 		formState: params.formState,
 		handlers: params.handlers,

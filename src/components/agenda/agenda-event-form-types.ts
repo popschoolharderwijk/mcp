@@ -34,7 +34,7 @@ export interface AgendaEventFormPermissions {
 	canRevert: boolean;
 	canCancelLesson: boolean;
 	isTrialEvent: boolean;
-	canMarkTrialCompleted: boolean;
+	canMarkTrialGiven: boolean;
 }
 
 export interface AgendaEventSourceSelection {

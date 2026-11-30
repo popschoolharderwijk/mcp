@@ -1716,7 +1716,7 @@ export type Database = {
 			is_staff: { Args: Record<PropertyKey, never>; Returns: boolean };
 			is_valid_country_code: { Args: { p_code: string }; Returns: boolean };
 			is_valid_phone_number: { Args: { p_phone: string }; Returns: boolean };
-			mark_trial_lesson_completed: { Args: { _trial_id: string }; Returns: undefined };
+			mark_trial_lesson_given: { Args: { _trial_id: string }; Returns: undefined };
 			normalize_compact_text: { Args: { p_value: string }; Returns: string };
 			normalize_trim_text: { Args: { p_value: string }; Returns: string };
 			policy_exists: { Args: { p_policy_name: string; p_table_name: string }; Returns: boolean };
@@ -1764,11 +1764,11 @@ export type Database = {
 			signup_request_status: 'awaiting_confirmation' | 'pending' | 'approved' | 'rejected' | 'trial_scheduled';
 			trial_lesson_status:
 				| 'scheduled'
-				| 'completed'
+				| 'given'
 				| 'cancelled'
-				| 'student_confirmed'
-				| 'student_declined'
-				| 'converted';
+				| 'agreement_requested'
+				| 'agreement_declined'
+				| 'agreement_created';
 		};
 		CompositeTypes: {
 			[_ in never]: never;
@@ -1886,11 +1886,11 @@ export const Constants = {
 			signup_request_status: ['awaiting_confirmation', 'pending', 'approved', 'rejected', 'trial_scheduled'],
 			trial_lesson_status: [
 				'scheduled',
-				'completed',
+				'given',
 				'cancelled',
-				'student_confirmed',
-				'student_declined',
-				'converted',
+				'agreement_requested',
+				'agreement_declined',
+				'agreement_created',
 			],
 		},
 	},

@@ -44,8 +44,8 @@ export interface AgendaEventFormDialogProps
 	cancellationType?: CancellationType;
 	needsReschedule?: boolean;
 	onMarkRescheduled?: () => void;
-	onMarkTrialCompleted?: () => void | Promise<void>;
-	isMarkingTrialCompleted?: boolean;
+	onMarkTrialGiven?: () => void | Promise<void>;
+	isMarkingTrialGiven?: boolean;
 }
 
 interface AgendaEventFormDialogContext extends AgendaEventFormDialogProps {
@@ -54,7 +54,7 @@ interface AgendaEventFormDialogContext extends AgendaEventFormDialogProps {
 	readonlyParticipantIds: string[];
 	canAddParticipants: boolean;
 	isCancelling: boolean;
-	isMarkingTrialCompleted: boolean;
+	isMarkingTrialGiven: boolean;
 	sourceSelection: ReturnType<typeof useAgendaEventSourceSelection>;
 	formState: ReturnType<typeof useAgendaEventForm>['formState'];
 	handlers: ReturnType<typeof useAgendaEventForm>['handlers'];

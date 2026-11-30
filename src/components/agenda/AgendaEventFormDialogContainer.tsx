@@ -10,7 +10,7 @@ import {
 	buildAgendaRevertHandler,
 	buildFormDialogOpenChangeHandler,
 	buildMarkRescheduledHandler,
-	buildMarkTrialCompletedHandler,
+	buildMarkTrialGivenHandler,
 	buildOpenCancelConfirmHandler,
 } from '@/components/agenda/agendaFormDialogActions';
 import type { AgendaViewDerivedState } from '@/components/agenda/agendaViewDerivedState';
@@ -77,7 +77,7 @@ export function AgendaEventFormDialogContainer(props: AgendaEventFormDialogConta
 			cancellationType={selectedResource?.cancellationType}
 			needsReschedule={selectedResource?.needsReschedule}
 			onMarkRescheduled={buildMarkRescheduledHandler(actionCtx)}
-			onMarkTrialCompleted={buildMarkTrialCompletedHandler(actionCtx)}
+			onMarkTrialGiven={buildMarkTrialGivenHandler(actionCtx)}
 		/>
 	);
 }

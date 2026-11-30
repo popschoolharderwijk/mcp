@@ -27,11 +27,11 @@ describe('mapStudentDashboardQueryResults', () => {
 		});
 	});
 
-	it('counts an open completed trial', () => {
+	it('counts an open given trial', () => {
 		expect(
 			mapStudentDashboardQueryResults({
 				agreements: [],
-				latestTrial: { status: 'completed' },
+				latestTrial: { status: 'given' },
 			}).stats.trialCount,
 		).toBe(1);
 	});
@@ -49,7 +49,7 @@ describe('mapStudentDashboardQueryResults', () => {
 		expect(
 			mapStudentDashboardQueryResults({
 				agreements: [],
-				latestTrial: { status: 'converted' },
+				latestTrial: { status: 'agreement_created' },
 			}).stats.trialCount,
 		).toBe(0);
 		expect(
@@ -61,13 +61,13 @@ describe('mapStudentDashboardQueryResults', () => {
 		expect(
 			mapStudentDashboardQueryResults({
 				agreements: [],
-				latestTrial: { status: 'student_confirmed' },
+				latestTrial: { status: 'agreement_requested' },
 			}).stats.trialCount,
 		).toBe(0);
 		expect(
 			mapStudentDashboardQueryResults({
 				agreements: [],
-				latestTrial: { status: 'student_declined' },
+				latestTrial: { status: 'agreement_declined' },
 			}).stats.trialCount,
 		).toBe(0);
 	});

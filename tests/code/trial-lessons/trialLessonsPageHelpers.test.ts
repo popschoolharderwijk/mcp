@@ -8,12 +8,12 @@ import {
 } from '../../../src/lib/trial-lessons/trialLessonsPageHelpers';
 
 describe('getTrialStatusBadgeVariant', () => {
-	it('returns default for student confirmed status', () => {
-		expect(getTrialStatusBadgeVariant('student_confirmed')).toBe('default');
+	it('returns default for agreement_requested status', () => {
+		expect(getTrialStatusBadgeVariant('agreement_requested')).toBe('default');
 	});
 
 	it('returns outline for declined or cancelled status', () => {
-		expect(getTrialStatusBadgeVariant('student_declined')).toBe('outline');
+		expect(getTrialStatusBadgeVariant('agreement_declined')).toBe('outline');
 		expect(getTrialStatusBadgeVariant('cancelled')).toBe('outline');
 	});
 
@@ -25,18 +25,18 @@ describe('getTrialStatusBadgeVariant', () => {
 describe('trial lesson action visibility', () => {
 	it('shows given button only for scheduled trials', () => {
 		expect(showTrialGivenButton('scheduled')).toBe(true);
-		expect(showTrialGivenButton('completed')).toBe(false);
+		expect(showTrialGivenButton('given')).toBe(false);
 	});
 
-	it('shows agreement button only for student confirmed trials', () => {
-		expect(showTrialAgreementButton('student_confirmed')).toBe(true);
+	it('shows agreement button only for agreement_requested trials', () => {
+		expect(showTrialAgreementButton('agreement_requested')).toBe(true);
 		expect(showTrialAgreementButton('scheduled')).toBe(false);
 	});
 
-	it('shows cancel button for scheduled and completed trials', () => {
+	it('shows cancel button for scheduled and given trials', () => {
 		expect(showTrialCancelButton('scheduled')).toBe(true);
-		expect(showTrialCancelButton('completed')).toBe(true);
-		expect(showTrialCancelButton('student_confirmed')).toBe(false);
+		expect(showTrialCancelButton('given')).toBe(true);
+		expect(showTrialCancelButton('agreement_requested')).toBe(false);
 	});
 });
 

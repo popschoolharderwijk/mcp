@@ -1674,7 +1674,7 @@ FROM (VALUES
     CURRENT_DATE - 14,
     '11:00'::time,
     30,
-    'completed',
+    'given',
     NULL
   ),
   (
@@ -1698,7 +1698,7 @@ FROM (VALUES
     CURRENT_DATE - 30,
     '18:00'::time,
     45,
-    'converted',
+    'agreement_created',
     NULL
   )
 ) AS v(

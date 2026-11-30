@@ -21,7 +21,7 @@ const basePermissions: AgendaEventFormPermissions = {
 	canRevert: false,
 	canCancelLesson: true,
 	isTrialEvent: false,
-	canMarkTrialCompleted: false,
+	canMarkTrialGiven: false,
 };
 
 describe('hasLeftFooterActions', () => {
@@ -35,7 +35,7 @@ describe('hasLeftFooterActions', () => {
 				...basePermissions,
 				canDelete: false,
 				canCancelLesson: false,
-				canMarkTrialCompleted: false,
+				canMarkTrialGiven: false,
 			}),
 		).toBe(false);
 	});
@@ -81,7 +81,7 @@ describe('isSubmitDisabled', () => {
 					saving: true,
 					reverting: false,
 					isCancelling: false,
-					isMarkingTrialCompleted: false,
+					isMarkingTrialGiven: false,
 					hasChanges: true,
 					isEditing: true,
 				},
@@ -97,7 +97,7 @@ describe('isSubmitDisabled', () => {
 					saving: false,
 					reverting: false,
 					isCancelling: false,
-					isMarkingTrialCompleted: false,
+					isMarkingTrialGiven: false,
 					hasChanges: false,
 					isEditing: true,
 				},
@@ -114,7 +114,7 @@ describe('isFooterBusy', () => {
 				saving: false,
 				reverting: true,
 				isCancelling: false,
-				isMarkingTrialCompleted: false,
+				isMarkingTrialGiven: false,
 				hasChanges: false,
 				isEditing: false,
 			}),

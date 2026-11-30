@@ -22,7 +22,7 @@ export interface StudentDashboardData {
 }
 
 function isOpenStudentTrialStatus(status: TrialLessonStatus): boolean {
-	return status === 'scheduled' || status === 'completed';
+	return status === 'scheduled' || status === 'given';
 }
 
 function countActiveAgreements(agreements: { is_active: boolean }[]): number {

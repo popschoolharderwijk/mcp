@@ -5,7 +5,7 @@ type TrialLessonStatus = Enums<'trial_lesson_status'>;
 export type TrialDecision = 'confirm' | 'decline';
 
 function resolveTrialDecisionStatus(decision: TrialDecision): TrialLessonStatus {
-	return decision === 'confirm' ? 'student_confirmed' : 'student_declined';
+	return decision === 'confirm' ? 'agreement_requested' : 'agreement_declined';
 }
 
 export function resolveTrialDecisionSuccessToast(decision: TrialDecision): string {
@@ -13,11 +13,11 @@ export function resolveTrialDecisionSuccessToast(decision: TrialDecision): strin
 }
 
 export function shouldShowTrialDecisionButtons(status: TrialLessonStatus): boolean {
-	return status === 'scheduled' || status === 'completed';
+	return status === 'scheduled' || status === 'given';
 }
 
-export function shouldShowTrialConfirmedMessage(status: TrialLessonStatus): boolean {
-	return status === 'student_confirmed';
+export function shouldShowTrialAgreementRequestedMessage(status: TrialLessonStatus): boolean {
+	return status === 'agreement_requested';
 }
 
 export function applyTrialDecisionToList<T extends { id: string; status: TrialLessonStatus }>(

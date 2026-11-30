@@ -6,7 +6,7 @@ import { formatDbDateLong } from '@/lib/date/date-format';
 import type { EnrichedTrialLessonStudent } from '@/lib/trial-lessons/enrichTrialLessons';
 import {
 	formatTrialScheduledTime,
-	shouldShowTrialConfirmedMessage,
+	shouldShowTrialAgreementRequestedMessage,
 	shouldShowTrialDecisionButtons,
 	type TrialDecision,
 } from '@/lib/trial-lessons/myTrialHelpers';
@@ -56,7 +56,7 @@ export function MyTrialCard({ trial, busyId, onDecide }: MyTrialCardProps) {
 				</div>
 			)}
 
-			{shouldShowTrialConfirmedMessage(trial.status) && (
+			{shouldShowTrialAgreementRequestedMessage(trial.status) && (
 				<p className="text-sm text-muted-foreground">
 					Bedankt! De school maakt nu een overeenkomst voor je en stuurt je de betaaluitnodiging.
 				</p>

@@ -17,7 +17,7 @@ describe('resolveAgendaEventFormDialogDefaults', () => {
 			readonlyParticipantIds: [],
 			canAddParticipants: true,
 			isCancelling: false,
-			isMarkingTrialCompleted: false,
+			isMarkingTrialGiven: false,
 		});
 	});
 
@@ -29,13 +29,13 @@ describe('resolveAgendaEventFormDialogDefaults', () => {
 				readonlyParticipantIds: ['a'],
 				canAddParticipants: false,
 				isCancelling: true,
-				isMarkingTrialCompleted: true,
+				isMarkingTrialGiven: true,
 			}),
 		).toEqual({
 			readonlyParticipantIds: ['a'],
 			canAddParticipants: false,
 			isCancelling: true,
-			isMarkingTrialCompleted: true,
+			isMarkingTrialGiven: true,
 		});
 	});
 });

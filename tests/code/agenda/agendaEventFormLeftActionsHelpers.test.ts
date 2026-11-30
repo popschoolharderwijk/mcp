@@ -13,7 +13,7 @@ const basePermissions: AgendaEventFormPermissions = {
 	canRevert: false,
 	canCancelLesson: true,
 	isTrialEvent: false,
-	canMarkTrialCompleted: false,
+	canMarkTrialGiven: false,
 };
 
 describe('resolveAgendaEventFormLeftActionVisibility', () => {
@@ -46,14 +46,14 @@ describe('resolveAgendaEventFormLeftActionVisibility', () => {
 		).toBe(true);
 	});
 
-	it('shows mark trial completed when allowed and handler exists', () => {
+	it('shows mark trial given when allowed and handler exists', () => {
 		expect(
 			resolveAgendaEventFormLeftActionVisibility(
-				{ ...basePermissions, canMarkTrialCompleted: true },
+				{ ...basePermissions, canMarkTrialGiven: true },
 				false,
 				false,
 				true,
-			).showMarkTrialCompleted,
+			).showMarkTrialGiven,
 		).toBe(true);
 	});
 
@@ -64,7 +64,7 @@ describe('resolveAgendaEventFormLeftActionVisibility', () => {
 					...basePermissions,
 					canDelete: false,
 					canCancelLesson: false,
-					canMarkTrialCompleted: false,
+					canMarkTrialGiven: false,
 				},
 				true,
 				true,
@@ -74,7 +74,7 @@ describe('resolveAgendaEventFormLeftActionVisibility', () => {
 			showDelete: false,
 			showCancelLesson: false,
 			showRestoreLesson: false,
-			showMarkTrialCompleted: false,
+			showMarkTrialGiven: false,
 		});
 	});
 });

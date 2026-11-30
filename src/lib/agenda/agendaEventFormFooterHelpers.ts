@@ -4,7 +4,7 @@ export interface AgendaEventFormFooterState {
 	saving: boolean;
 	reverting: boolean;
 	isCancelling: boolean;
-	isMarkingTrialCompleted: boolean;
+	isMarkingTrialGiven: boolean;
 	hasChanges: boolean;
 	isEditing: boolean;
 }
@@ -14,8 +14,8 @@ export function getFooterLayoutClass(hasLeftActions: boolean): string {
 }
 
 export function hasLeftFooterActions(permissions: AgendaEventFormPermissions): boolean {
-	const { canDelete, canCancelLesson, canMarkTrialCompleted } = permissions;
-	return canDelete || canCancelLesson || canMarkTrialCompleted;
+	const { canDelete, canCancelLesson, canMarkTrialGiven } = permissions;
+	return canDelete || canCancelLesson || canMarkTrialGiven;
 }
 
 export function isFooterBusy(state: AgendaEventFormFooterState): boolean {

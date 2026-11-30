@@ -16,13 +16,13 @@ interface AgendaEventFormFooterProps {
 	saving: boolean;
 	reverting: boolean;
 	isCancelling: boolean;
-	isMarkingTrialCompleted: boolean;
+	isMarkingTrialGiven: boolean;
 	hasChanges: boolean;
 	isEditing: boolean;
 	onDeleteClick: () => void;
 	onOpenCancelConfirm?: () => void;
 	onCancelLesson?: () => void;
-	onMarkTrialCompleted?: () => void | Promise<void>;
+	onMarkTrialGiven?: () => void | Promise<void>;
 	onClose: () => void;
 }
 
@@ -31,13 +31,13 @@ export function AgendaEventFormFooter({
 	saving,
 	reverting,
 	isCancelling,
-	isMarkingTrialCompleted,
+	isMarkingTrialGiven,
 	hasChanges,
 	isEditing,
 	onDeleteClick,
 	onOpenCancelConfirm,
 	onCancelLesson,
-	onMarkTrialCompleted,
+	onMarkTrialGiven,
 	onClose,
 }: AgendaEventFormFooterProps) {
 	const { isCancelledEvent } = permissions;
@@ -45,7 +45,7 @@ export function AgendaEventFormFooter({
 		saving,
 		reverting,
 		isCancelling,
-		isMarkingTrialCompleted,
+		isMarkingTrialGiven,
 		hasChanges,
 		isEditing,
 	};
@@ -58,7 +58,7 @@ export function AgendaEventFormFooter({
 				onDeleteClick={onDeleteClick}
 				onOpenCancelConfirm={onOpenCancelConfirm}
 				onCancelLesson={onCancelLesson}
-				onMarkTrialCompleted={onMarkTrialCompleted}
+				onMarkTrialGiven={onMarkTrialGiven}
 			/>
 			<div className="flex gap-2">
 				<Button type="button" variant="outline" onClick={onClose}>

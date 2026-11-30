@@ -53,15 +53,15 @@ export function AgendaEventRestoreLessonAction({
 	);
 }
 
-export function AgendaEventMarkTrialCompletedAction({
+export function AgendaEventMarkTrialGivenAction({
 	disabled,
-	isMarkingTrialCompleted,
+	isMarkingTrialGiven,
 	onClick,
-}: AgendaEventLeftActionButtonProps & { isMarkingTrialCompleted: boolean }) {
+}: AgendaEventLeftActionButtonProps & { isMarkingTrialGiven: boolean }) {
 	return (
 		<Button type="button" variant="outline" onClick={onClick} disabled={disabled}>
 			<LuCalendarCheck className="h-4 w-4 mr-2" />
-			{getAsyncActionLabel(isMarkingTrialCompleted, 'Markeer als gegeven')}
+			{getAsyncActionLabel(isMarkingTrialGiven, 'Markeer als gegeven')}
 		</Button>
 	);
 }

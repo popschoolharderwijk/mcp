@@ -16,7 +16,7 @@ export function TrialLessonsActionsCell({ row, onSetStatus, onConvert }: TrialLe
 	return (
 		<div className="flex gap-2 justify-end whitespace-nowrap">
 			{showTrialGivenButton(row.status) && (
-				<Button size="sm" variant="outline" onClick={() => onSetStatus(row, 'completed')}>
+				<Button size="sm" variant="outline" onClick={() => onSetStatus(row, 'given')}>
 					Gegeven
 				</Button>
 			)}

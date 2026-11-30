@@ -5,10 +5,10 @@ export type TrialLessonStaffStatus = EnrichedTrialLessonStaff['status'];
 export type TrialStatusBadgeVariant = 'default' | 'outline' | 'secondary';
 
 export function getTrialStatusBadgeVariant(status: TrialLessonStaffStatus): TrialStatusBadgeVariant {
-	if (status === 'student_confirmed') {
+	if (status === 'agreement_requested') {
 		return 'default';
 	}
-	if (status === 'student_declined' || status === 'cancelled') {
+	if (status === 'agreement_declined' || status === 'cancelled') {
 		return 'outline';
 	}
 	return 'secondary';
@@ -47,9 +47,9 @@ export function showTrialGivenButton(status: TrialLessonStaffStatus): boolean {
 }
 
 export function showTrialAgreementButton(status: TrialLessonStaffStatus): boolean {
-	return status === 'student_confirmed';
+	return status === 'agreement_requested';
 }
 
 export function showTrialCancelButton(status: TrialLessonStaffStatus): boolean {
-	return status === 'scheduled' || status === 'completed';
+	return status === 'scheduled' || status === 'given';
 }
