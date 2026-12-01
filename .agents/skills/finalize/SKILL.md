@@ -4,56 +4,57 @@ description: >
   Continuous quality fix loop in caveman mode. Regenerates Supabase types once, then
   runs check → CI → Fallow → Fallow audit until all four pass. Fallow failures retry
   fallow only; audit failures retry audit (then verify from check). Complexity/CRAP:
-  real fixes and behavior-asserting tests only — never coverage theater. Before DONE,
-  extra review for diff-narration comments, test theater, no-legacy, and
-  no-single-caller modules. Use only when the user explicitly asks to finalize, run
-  the quality gates, clean up before a commit/PR, or get the repo green.
+  real fixes and behavior-asserting tests only — never coverage theater. After gates,
+  four separate mandatory steps (no-single-caller, no-legacy, remove test theater,
+  diff-narration comments), then residual review (language + leftovers). Use only when
+  the user explicitly asks to finalize, run the quality gates, clean up before a
+  commit/PR, or get the repo green.
 ---
 
 # Finalize
 
 Get the repo green. Done only when `bun run check`, `bun run check:ci`,
 `bun run check:fallow`, and `bun run check:fallow:audit` all exit 0 in one
-consecutive outer pass, **and** the review in [`review.md`](review.md) is clean
-(diff-narration / test theater / no-legacy / **no single-caller modules**).
+consecutive outer pass, **and** all five post-gate steps pass on the diff.
+
+## Scope ("session diff")
+
+Define the file set once up front:
+
+* `git diff --name-only HEAD` plus non-ignored untracked paths from `git status --short`
+
+Use this exact set for every post-gate scan (`single-caller`, `no-legacy`,
+`test-theater`, `comments`, `review`).
 
 ## Load once
 
-1. **Caveman** — read and follow [`.agents/skills/caveman/SKILL.md`](../caveman/SKILL.md) for the whole run (default **full**). That skill is the only source of truth for communication style.
-2. **Fallow / CRAP** — read [`fallow.md`](fallow.md) before fixing any Fallow or Fallow-audit finding.
-3. **Language** — read [`language.md`](language.md); enforce before declaring success.
-4. **Quality loop details** — read [`quality-loop.md`](quality-loop.md) for fix priority, escalation, and scope.
-5. **Diff review** — read [`review.md`](review.md) (diff-narration + test theater + no-legacy + **single-caller modules**). Apply on every edit that adds comments, tests, or helper files; full pass before DONE.
+1. **Caveman** — read and follow [`.agents/skills/caveman/SKILL.md`](../caveman/SKILL.md) for the whole run (default **full**).
+2. **Fallow / CRAP** — read [`fallow.md`](fallow.md) before fixing any Fallow / audit finding.
+3. **Loop details** — read [`quality-loop.md`](quality-loop.md) for fix priority, escalation, and scope.
+4. **Language** — read [`language.md`](language.md).
+5. **Post-gate steps** (keep separate — read each before running it):
+   [`single-caller.md`](single-caller.md), [`no-legacy.md`](no-legacy.md),
+   [`test-theater.md`](test-theater.md), [`comments.md`](comments.md),
+   [`review.md`](review.md).
 
 ## Progress UI (mandatory)
 
-Immediately after load-once (before types / git inspect), **invoke** `TodoWrite` so the Progress UI list exists. Discovery alone does not count.
+Before types / git inspect, **invoke** `TodoWrite` via `CallDynamicTool` (`namespace: "cursor"`, `toolName: "TodoWrite"`, `merge: false`). Schema discovery alone does not count; never run gates before the first successful write. Same tool call for every status update.
 
-**How to call (Cursor dynamic tools):**
-
-1. Optional: `GetDynamicTools` with `namespace: "cursor"`, `toolName: "TodoWrite"` — schema only.
-2. **Required:** `CallDynamicTool` with `namespace: "cursor"`, `toolName: "TodoWrite"`, and `arguments` (`merge` + `todos`). Wait until the tool result confirms the list updated.
-3. Same for every later status update: always `CallDynamicTool` → `TodoWrite`. Never treat a `GetDynamicTools` response as a todo write.
-
-**Forbidden:** skipping `CallDynamicTool`; only inspecting the schema; claiming the Progress UI exists without a successful `TodoWrite` result; running types/gates before that first successful invoke.
-
-Create the list with `merge: false` and exactly these items, then keep it in sync for the whole run:
+Exact items (never fold 6–9 into 10):
 
 1. `bun run db:types (once)`
 2. `bun run check`
 3. `bun run check:ci`
 4. `bun run check:fallow`
 5. `bun run check:fallow:audit`
-6. `review.md pass on session diff`
+6. `no single-caller modules`
+7. `no-legacy pass`
+8. `remove test theater (session test diff)`
+9. `remove diff-narration comments`
+10. `review.md residual (language + leftovers)`
 
-Mark the active gate `in_progress`, finished gates `completed`. Never skip the list; never leave a stale `in_progress` after moving on. On verification restart from check, set check → fallow-audit back to pending/in_progress as appropriate and leave review pending until that pass finishes.
-
-## When to use
-
-- User explicitly asks to finalize, polish, run the quality gates, clean up before
-  a commit/PR, or "get it green"
-
-Do not start this workflow merely because the user asks to commit or create a PR.
+Mark active item `in_progress`, finished `completed`. On a verification restart from `check`, reset 2–5 as appropriate and leave 6–10 `pending` until that pass finishes (re-run any post-gate step whose inputs changed).
 
 ## Commands
 
@@ -65,55 +66,36 @@ Do not start this workflow merely because the user asks to commit or create a PR
 | fallow | `bun run check:fallow` | Full-project dead code, duplication, complexity/CRAP |
 | fallow-audit | `bun run check:fallow:audit` | Changed-file gate (`fallow audit`; matches PR CI) |
 
-Use these `package.json` scripts. `bun run fix` is the Biome write command; it is not a gate — only run it when `check` fails on auto-fixable issues. Never run `supabase db reset` (any variant). Do not run `tests/auth`, `tests/rls`, or `tests/e2e` (need Supabase; out of scope).
+`bun run fix` is the Biome write command (not a gate) — run only when `check` fails on auto-fixable issues. Never run `supabase db reset` (any variant). Never run `tests/auth`, `tests/rls`, or `tests/e2e`.
 
 ## State machine
 
-1. Run **types**. If it fails, fix and retry types. After it passes, never run it
-   again during this finalize run.
-2. Run **check**, then **ci**, then **fallow**, then **fallow-audit**.
-3. If check fails, run `bun run fix` for auto-fixable Biome issues (or edit by hand), then restart at check.
-4. If ci fails, fix and restart at check.
-5. If fallow fails, fix and retry fallow only until it passes; then continue to fallow-audit.
-6. If fallow-audit fails, fix and **retry fallow-audit only** until it passes.
-7. After a repaired fallow or fallow-audit pass first becomes green (having been red), run exactly one verification pass: **check → ci → fallow → fallow-audit**.
-8. If all four verification commands pass consecutively, run the
-   [`review.md`](review.md) pass on the session diff (comments + tests +
-   no-legacy + **single-caller modules**). Fix any hits, then re-verify from **check** if code/tests changed.
-9. Only then stop: **DONE**. Handle any verification failure using steps 3–6.
+1. Run **types** once. If red, fix and retry types. Never run again this finalize.
+2. Run **check → ci → fallow → fallow-audit**.
+3. **check** red → `bun run fix` or edit → restart **check**.
+4. **ci** red → fix → restart **check**.
+5. **fallow** red → fix → **retry fallow only** until green → **fallow-audit**.
+6. **fallow-audit** red → fix → **retry fallow-audit only** until green.
+7. Whenever **fallow** or **fallow-audit** recovered from red, run one full verification pass: **check → ci → fallow → fallow-audit**.
+8. Once 2–5 are green consecutively, run post-gate steps **in order**:
+   `single-caller` → `no-legacy` → `test-theater` → `comments` → `review`.
+9. Only when 2–10 are green with zero pending edits: **DONE**. Report concrete counts from step 8 (files scanned, findings removed).
 
-**Restart points (single table):**
+**Restart after post-gate edits:**
 
-| Failure | Next |
-|---------|------|
-| types | Fix; re-run types until green; then enter loop |
-| check | `bun run fix` or edit; restart at **check** |
-| ci | Fix; restart at **check** |
-| fallow | Fix; **retry fallow only** until green; then **fallow-audit** |
-| fallow-audit | Fix; **retry fallow-audit only** until green; then one verification pass from **check** |
-
-Do not advance while the current step is failing. **Exception:** fallow and fallow-audit each use their own inner retry (table above) so check/ci are not re-run after every fallow tweak.
+| Post-gate edit | Next |
+|----------------|------|
+| Any code or test file edited | Full verification pass from **check**; re-run later post-gate steps affected |
+| Comments or docs only edited | Run **check** (`bun run fix` if formatting fails, then **check**) |
 
 ## Preserve existing work
 
-Before the first mutating command, inspect Git status and the current diff. Treat
-all existing changes as user-owned: never discard or overwrite them. After
-repo-wide autofixes, inspect the diff again and keep changes limited to what the
-quality gates require. If an autofix conflicts with existing work and the intended
-result is unclear, stop and ask the user.
+Inspect `git status` and `git diff` before the first mutating command. Treat existing changes as user-owned; never discard them or stage/commit (`git add`/`git commit`). After repo-wide autofixes, check the diff and revert unrelated noise.
 
-## Fix size
+## Rules (short)
 
-Prefer the **smallest change that genuinely resolves the finding**. A real refactor that removes complexity is valid; a tiny identity-helper + useless test is not — see [`fallow.md`](fallow.md). **Never** create a new helper file for a function with only one caller — keep a named function in the calling file ([`review.md`](review.md) §4 / `no-single-caller-modules.mdc`).
-
-## Agent rules (short)
-
-1. Progress UI: **invoke** `TodoWrite` via `CallDynamicTool` (not schema discovery); do not run gates until the first successful write.
-2. Follow the state machine; do not skip check → ci → fallow → fallow-audit in an outer pass.
-3. Fix priority inside a failing step: Biome → TypeScript → tests → Fallow (details in [`quality-loop.md`](quality-loop.md)). Never edit tests while `tsc` still fails.
-4. No Fallow suppressions / threshold hacks; no CRAP / coverage theater — including **no `Record`/lookup string-catalog tests** (`code→copy`, `mode→path`) — [`fallow.md`](fallow.md), [`review.md`](review.md), `.cursor/rules/tests.mdc`.
-5. No diff-narration comments — [`review.md`](review.md) / `.cursor/rules/comments.mdc`.
-6. No unsolicited legacy / dual-API shims — [`review.md`](review.md) / `.cursor/rules/no-legacy.mdc`.
-7. No single-caller helper modules — [`review.md`](review.md) §4 / `.cursor/rules/no-single-caller-modules.mdc`.
-8. Escalate on no-progress / caps / out-of-scope — [`quality-loop.md`](quality-loop.md).
-9. Never `git add` or `git commit`. The user always stages and commits.
+1. `TodoWrite` first; keep all 10 items accurate.
+2. Never skip gates; fix order inside `ci`: Biome → `tsc` → `tests/code/`.
+3. Never suppress Fallow/Biome (`fallow-ignore`, `_` hacks, config edits).
+4. Never fix CRAP with theater tests; no single-caller helper files; no legacy shims; no diff-narration comments.
+5. Escalate on no-progress / caps / out-of-scope — [`quality-loop.md`](quality-loop.md).

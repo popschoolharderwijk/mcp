@@ -10,7 +10,8 @@ Details for fix priority, scope, and escalation. The state machine and restart t
 2. **TypeScript** (`tsc`) — often causes test failures below
 3. **Code tests** (`tests/code/` only) — **do not edit tests while `tsc` still fails**; re-run after types are green
 4. **Fallow** — only once check + ci are green; then dead code → duplication → complexity ([`fallow.md`](fallow.md)), then **`bun run check:fallow:audit`**
-5. When extracting for dupes/CRAP: **no single-caller modules** — named function stays in the calling file unless ≥2 production importers ([`review.md`](review.md) §4)
+5. When extracting for dupes/CRAP: **no single-caller modules** — named function stays in the calling file unless ≥2 production importers ([`single-caller.md`](single-caller.md))
+6. After gates green: run steps 6–10 in order — [`single-caller.md`](single-caller.md) → [`no-legacy.md`](no-legacy.md) → [`test-theater.md`](test-theater.md) → [`comments.md`](comments.md) → [`review.md`](review.md). Never skip because CI is green; never fold 6–9 into review.
 
 ## Fix size
 

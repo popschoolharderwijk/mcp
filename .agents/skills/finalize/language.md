@@ -1,6 +1,7 @@
 # Finalize — language
 
-Enforce before declaring success.
+Enforce in the residual [`review.md`](review.md) step before declaring success.
+Do not invent a separate Progress UI item for language — it lives in review.
 
 | Surface | Language |
 |---------|----------|
