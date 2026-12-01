@@ -1,0 +1,700 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Planning dashboard</title>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.8/dist/chart.umd.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-annotation@3.1.0/dist/chartjs-plugin-annotation.min.js"></script>
+  <style>
+    :root {
+      color-scheme: light dark;
+      --bg: #0f1419;
+      --panel: #1a2332;
+      --text: #e7ecf3;
+      --muted: #9aa8bc;
+      --accent: #3b82f6;
+      --danger: #ef4444;
+      --border: #2a3648;
+    }
+    @media (prefers-color-scheme: light) {
+      :root {
+        --bg: #f4f7fb;
+        --panel: #ffffff;
+        --text: #0f172a;
+        --muted: #64748b;
+        --border: #dbe3ef;
+      }
+    }
+    body {
+      margin: 0;
+      font-family: "Segoe UI", system-ui, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+    }
+    main { max-width: 1100px; margin: 0 auto; padding: 24px; }
+    h1 { margin: 0 0 8px; font-size: 1.6rem; }
+    .meta { color: var(--muted); margin-bottom: 24px; }
+    .meta-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: baseline; margin-bottom: 24px; color: var(--muted); }
+    .generated-btn {
+      appearance: none;
+      border: none;
+      background: transparent;
+      color: var(--accent);
+      font: inherit;
+      padding: 0;
+      text-decoration: underline;
+      text-underline-offset: 3px;
+      cursor: pointer;
+    }
+    .generated-btn:focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 3px;
+      border-radius: 4px;
+    }
+    dialog {
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 20px;
+      background: var(--panel);
+      color: var(--text);
+      max-width: min(420px, calc(100vw - 32px));
+    }
+    dialog::backdrop { background: rgb(0 0 0 / 0.45); }
+    dialog h2 { margin: 0 0 12px; font-size: 1.1rem; }
+    dialog .actions { display: flex; gap: 8px; justify-content: flex-end; margin-top: 16px; }
+    dialog select {
+      width: 100%;
+      margin-top: 8px;
+      padding: 8px 10px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--text);
+      font: inherit;
+    }
+    dialog button {
+      font: inherit;
+      padding: 8px 12px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--text);
+      cursor: pointer;
+    }
+    dialog button.primary {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #fff;
+    }
+    .grid { display: grid; gap: 16px; grid-template-columns: 1fr; }
+    @media (min-width: 900px) {
+      .grid.charts { grid-template-columns: 1fr 1fr; }
+    }
+    .panel {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px;
+    }
+    .panel h2 { margin: 0 0 12px; font-size: 1rem; }
+    canvas { width: 100%; max-height: 320px; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.92rem; }
+    th, td { text-align: left; padding: 8px; border-bottom: 1px solid var(--border); }
+    th { color: var(--muted); font-weight: 600; }
+    tr.overdue td { color: var(--danger); }
+    tr.tracked td { color: var(--muted); }
+    tr.totals td {
+      font-weight: 700;
+      border-top: 2px solid var(--text);
+      border-bottom: none;
+      padding-top: 12px;
+    }
+    .stats {
+      display: grid;
+      gap: 12px;
+      margin-bottom: 16px;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    @media (min-width: 800px) {
+      .stats { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+    }
+    .stat {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px 14px;
+    }
+    .stat .label { color: var(--muted); font-size: 0.8rem; }
+    .stat .value { font-size: 1.3rem; font-weight: 700; }
+    @page { size: A4; margin: 12mm; }
+    @media print {
+      :root {
+        color-scheme: light;
+        --bg: #ffffff;
+        --panel: #ffffff;
+        --text: #0f172a;
+        --muted: #475569;
+        --border: #cbd5e1;
+      }
+      * {
+        -webkit-print-color-adjust: exact;
+        print-color-adjust: exact;
+      }
+      body {
+        background: #ffffff;
+        color: #0f172a;
+        font-size: 11px;
+      }
+      main { max-width: none; margin: 0; padding: 0; }
+      h1 { font-size: 1.35rem; margin-bottom: 4px; }
+      h1, h2 { break-after: avoid; page-break-after: avoid; }
+      .meta, .meta-row { margin-bottom: 12px; font-size: 0.85rem; }
+      .generated-btn { color: inherit; text-decoration: none; }
+      dialog,
+      dialog[open] {
+        display: none;
+      }
+      .stats {
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        gap: 8px;
+        margin-bottom: 12px;
+      }
+      .stat { padding: 8px 10px; border-radius: 6px; }
+      .stat .value { font-size: 1.1rem; }
+      .grid.charts { grid-template-columns: 1fr 1fr; gap: 10px; }
+      .panel { padding: 10px 12px; border-radius: 8px; }
+      .panel.section-group {
+        border: none;
+        padding: 0;
+        background: transparent;
+        break-inside: auto;
+        page-break-inside: auto;
+      }
+      .stat,
+      .panel:not(.section-group),
+      tr {
+        break-inside: avoid;
+        page-break-inside: avoid;
+      }
+      thead { display: table-header-group; }
+      table { font-size: 0.85rem; }
+      th, td { padding: 5px 6px; }
+      canvas {
+        display: block;
+        margin: 0 auto;
+        max-width: 100%;
+        max-height: 210px;
+      }
+      #lineChart { max-height: 240px; }
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>Planning dashboard</h1>
+    <p class="meta-row">
+      <span>Gegenereerd:</span>
+      <button type="button" class="generated-btn" id="openDayPicker" aria-haspopup="dialog" aria-controls="dayPickerDialog">dinsdag 1 december 2026 om 15:36</button>
+      <span>· Bron: <span id="sourceLabel">trello.json</span></span>
+    </p>
+    <dialog id="dayPickerDialog" aria-labelledby="dayPickerTitle" closedby="any">
+      <h2 id="dayPickerTitle">Dashboard van dag</h2>
+      <p class="meta" style="margin: 0">Kies een eerdere generate (één snapshot per dag).</p>
+      <form method="dialog" id="dayPickerForm">
+        <label for="daySelect">Datum</label>
+        <select id="daySelect" name="day" autofocus>
+<option value="2026-12-01" selected>dinsdag 1 december 2026 om 15:36</option>
+        </select>
+        <div class="actions">
+          <button type="button" id="cancelDayBtn">Annuleren</button>
+          <button type="submit" class="primary" value="apply">Tonen</button>
+        </div>
+      </form>
+    </dialog>
+    <div class="stats">
+      <div class="stat"><div class="label">Resterend</div><div class="value" id="statRemaining">112u</div></div>
+      <div class="stat"><div class="label">Weken tot eindpunt</div><div class="value" id="statWeeksLeft">17.1w</div></div>
+      <div class="stat"><div class="label">Werkuren / week</div><div class="value" id="statHoursPerWeek">12u</div></div>
+      <div class="stat"><div class="label">Benodigde werkweken</div><div class="value" id="statWeeksNeeded">9.3w</div></div>
+    </div>
+    <section class="panel" style="margin-bottom: 16px">
+      <h2>Milestones</h2>
+      <table>
+        <thead>
+          <tr>
+            <th>Id</th><th>Label</th><th>Datum</th><th>Rest</th><th>Klaar</th><th>Totaal</th><th>Taken</th><th>Niet ingeschatte taken</th>
+          </tr>
+        </thead>
+        <tbody id="milestonesBody">
+<tr class="">
+  <td>1.7.0</td>
+  <td>Proeflessen</td>
+  <td>8 december 2026</td>
+  <td>15</td>
+  <td>2</td>
+  <td>17</td>
+  <td>13</td>
+  <td>0</td>
+</tr>
+<tr class="">
+  <td>1.8.0</td>
+  <td>Stripe</td>
+  <td>15 december 2026</td>
+  <td>18</td>
+  <td>0</td>
+  <td>18</td>
+  <td>10</td>
+  <td>0</td>
+</tr>
+<tr class="">
+  <td>2.0.0</td>
+  <td>Groep / Duo</td>
+  <td>12 januari 2027</td>
+  <td>28</td>
+  <td>0</td>
+  <td>28</td>
+  <td>8</td>
+  <td>0</td>
+</tr>
+<tr class="">
+  <td>3.0.0</td>
+  <td>Multiuser login</td>
+  <td>26 januari 2027</td>
+  <td>28</td>
+  <td>0</td>
+  <td>28</td>
+  <td>6</td>
+  <td>0</td>
+</tr>
+<tr class="">
+  <td>4.0.0</td>
+  <td>Site live</td>
+  <td>1 februari 2027</td>
+  <td>13</td>
+  <td>0</td>
+  <td>13</td>
+  <td>8</td>
+  <td>0</td>
+</tr>
+<tr class="">
+  <td>test</td>
+  <td>Test</td>
+  <td>14 maart 2027</td>
+  <td>0</td>
+  <td>0</td>
+  <td>0</td>
+  <td>0</td>
+  <td>0</td>
+</tr>
+<tr class="">
+  <td>release</td>
+  <td>Release</td>
+  <td>31 maart 2027</td>
+  <td>10</td>
+  <td>0</td>
+  <td>10</td>
+  <td>13</td>
+  <td>0</td>
+</tr>
+<tr class="tracked" title="Niet meegenomen in totalen of burndown">
+  <td>—</td>
+  <td>Backlog</td>
+  <td>—</td>
+  <td>18</td>
+  <td>8</td>
+  <td>26</td>
+  <td>15</td>
+  <td>6</td>
+</tr>
+<tr class="totals">
+  <td colspan="3">Totaal</td>
+  <td>112</td>
+  <td>2</td>
+  <td>114</td>
+  <td>58</td>
+  <td>0</td>
+</tr>
+        </tbody>
+      </table>
+    </section>
+    <div class="grid charts">
+      <section class="panel" style="grid-column: 1 / -1">
+        <h2>Burndown</h2>
+        <canvas id="lineChart"></canvas>
+      </section>
+      <section class="panel"><h2>Resterende uren</h2><canvas id="pieChart"></canvas></section>
+      <section class="panel"><h2>Resterend vs klaar</h2><canvas id="barChart"></canvas></section>
+      <section class="panel section-group" style="grid-column: 1 / -1">
+        <h2>Burndown per milestone</h2>
+        <div class="grid charts" id="milestoneBurndownGrid">
+          <section class="panel">
+            <h2>1.7.0 (14 dagen)</h2>
+            <p class="meta" style="margin-top: -4px; margin-bottom: 8px">Proeflessen · dinsdag 8 december 2026 · rest 15u</p>
+            <canvas id="milestoneBurndown-1.7.0"></canvas>
+          </section>
+          <section class="panel">
+            <h2>1.8.0 (7 dagen)</h2>
+            <p class="meta" style="margin-top: -4px; margin-bottom: 8px">Stripe · dinsdag 15 december 2026 · rest 18u</p>
+            <canvas id="milestoneBurndown-1.8.0"></canvas>
+          </section>
+          <section class="panel">
+            <h2>2.0.0 (28 dagen)</h2>
+            <p class="meta" style="margin-top: -4px; margin-bottom: 8px">Groep / Duo · dinsdag 12 januari 2027 · rest 28u</p>
+            <canvas id="milestoneBurndown-2.0.0"></canvas>
+          </section>
+          <section class="panel">
+            <h2>3.0.0 (14 dagen)</h2>
+            <p class="meta" style="margin-top: -4px; margin-bottom: 8px">Multiuser login · dinsdag 26 januari 2027 · rest 28u</p>
+            <canvas id="milestoneBurndown-3.0.0"></canvas>
+          </section>
+          <section class="panel">
+            <h2>4.0.0 (6 dagen)</h2>
+            <p class="meta" style="margin-top: -4px; margin-bottom: 8px">Site live · maandag 1 februari 2027 · rest 13u</p>
+            <canvas id="milestoneBurndown-4.0.0"></canvas>
+          </section>
+          <section class="panel">
+            <h2>test (41 dagen)</h2>
+            <p class="meta" style="margin-top: -4px; margin-bottom: 8px">zondag 14 maart 2027 · rest 0u</p>
+            <canvas id="milestoneBurndown-test"></canvas>
+          </section>
+          <section class="panel">
+            <h2>release (17 dagen)</h2>
+            <p class="meta" style="margin-top: -4px; margin-bottom: 8px">woensdag 31 maart 2027 · rest 10u</p>
+            <canvas id="milestoneBurndown-release"></canvas>
+          </section>
+        </div>
+      </section>
+    </div>
+  </main>
+  <script>
+    const DAYS = [{"date":"2026-12-01","generatedLabel":"dinsdag 1 december 2026 om 15:36","source":"trello.json","remainingHours":112,"calendarWeeksLeftLabel":"17.1w","hoursPerWeek":12,"weeksNeeded":9.3,"milestonesBodyHtml":"\u003ctr class=\"\">\n  \u003ctd>1.7.0\u003c/td>\n  \u003ctd>Proeflessen\u003c/td>\n  \u003ctd>8 december 2026\u003c/td>\n  \u003ctd>15\u003c/td>\n  \u003ctd>2\u003c/td>\n  \u003ctd>17\u003c/td>\n  \u003ctd>13\u003c/td>\n  \u003ctd>0\u003c/td>\n\u003c/tr>\n\u003ctr class=\"\">\n  \u003ctd>1.8.0\u003c/td>\n  \u003ctd>Stripe\u003c/td>\n  \u003ctd>15 december 2026\u003c/td>\n  \u003ctd>18\u003c/td>\n  \u003ctd>0\u003c/td>\n  \u003ctd>18\u003c/td>\n  \u003ctd>10\u003c/td>\n  \u003ctd>0\u003c/td>\n\u003c/tr>\n\u003ctr class=\"\">\n  \u003ctd>2.0.0\u003c/td>\n  \u003ctd>Groep / Duo\u003c/td>\n  \u003ctd>12 januari 2027\u003c/td>\n  \u003ctd>28\u003c/td>\n  \u003ctd>0\u003c/td>\n  \u003ctd>28\u003c/td>\n  \u003ctd>8\u003c/td>\n  \u003ctd>0\u003c/td>\n\u003c/tr>\n\u003ctr class=\"\">\n  \u003ctd>3.0.0\u003c/td>\n  \u003ctd>Multiuser login\u003c/td>\n  \u003ctd>26 januari 2027\u003c/td>\n  \u003ctd>28\u003c/td>\n  \u003ctd>0\u003c/td>\n  \u003ctd>28\u003c/td>\n  \u003ctd>6\u003c/td>\n  \u003ctd>0\u003c/td>\n\u003c/tr>\n\u003ctr class=\"\">\n  \u003ctd>4.0.0\u003c/td>\n  \u003ctd>Site live\u003c/td>\n  \u003ctd>1 februari 2027\u003c/td>\n  \u003ctd>13\u003c/td>\n  \u003ctd>0\u003c/td>\n  \u003ctd>13\u003c/td>\n  \u003ctd>8\u003c/td>\n  \u003ctd>0\u003c/td>\n\u003c/tr>\n\u003ctr class=\"\">\n  \u003ctd>test\u003c/td>\n  \u003ctd>Test\u003c/td>\n  \u003ctd>14 maart 2027\u003c/td>\n  \u003ctd>0\u003c/td>\n  \u003ctd>0\u003c/td>\n  \u003ctd>0\u003c/td>\n  \u003ctd>0\u003c/td>\n  \u003ctd>0\u003c/td>\n\u003c/tr>\n\u003ctr class=\"\">\n  \u003ctd>release\u003c/td>\n  \u003ctd>Release\u003c/td>\n  \u003ctd>31 maart 2027\u003c/td>\n  \u003ctd>10\u003c/td>\n  \u003ctd>0\u003c/td>\n  \u003ctd>10\u003c/td>\n  \u003ctd>13\u003c/td>\n  \u003ctd>0\u003c/td>\n\u003c/tr>\n\u003ctr class=\"tracked\" title=\"Niet meegenomen in totalen of burndown\">\n  \u003ctd>—\u003c/td>\n  \u003ctd>Backlog\u003c/td>\n  \u003ctd>—\u003c/td>\n  \u003ctd>18\u003c/td>\n  \u003ctd>8\u003c/td>\n  \u003ctd>26\u003c/td>\n  \u003ctd>15\u003c/td>\n  \u003ctd>6\u003c/td>\n\u003c/tr>\n\u003ctr class=\"totals\">\n  \u003ctd colspan=\"3\">Totaal\u003c/td>\n  \u003ctd>112\u003c/td>\n  \u003ctd>2\u003c/td>\n  \u003ctd>114\u003c/td>\n  \u003ctd>58\u003c/td>\n  \u003ctd>0\u003c/td>\n\u003c/tr>","milestoneBurndownHtml":"          \u003csection class=\"panel\">\n            \u003ch2>1.7.0 (14 dagen)\u003c/h2>\n            \u003cp class=\"meta\" style=\"margin-top: -4px; margin-bottom: 8px\">Proeflessen · dinsdag 8 december 2026 · rest 15u\u003c/p>\n            \u003ccanvas id=\"milestoneBurndown-1.7.0\">\u003c/canvas>\n          \u003c/section>\n          \u003csection class=\"panel\">\n            \u003ch2>1.8.0 (7 dagen)\u003c/h2>\n            \u003cp class=\"meta\" style=\"margin-top: -4px; margin-bottom: 8px\">Stripe · dinsdag 15 december 2026 · rest 18u\u003c/p>\n            \u003ccanvas id=\"milestoneBurndown-1.8.0\">\u003c/canvas>\n          \u003c/section>\n          \u003csection class=\"panel\">\n            \u003ch2>2.0.0 (28 dagen)\u003c/h2>\n            \u003cp class=\"meta\" style=\"margin-top: -4px; margin-bottom: 8px\">Groep / Duo · dinsdag 12 januari 2027 · rest 28u\u003c/p>\n            \u003ccanvas id=\"milestoneBurndown-2.0.0\">\u003c/canvas>\n          \u003c/section>\n          \u003csection class=\"panel\">\n            \u003ch2>3.0.0 (14 dagen)\u003c/h2>\n            \u003cp class=\"meta\" style=\"margin-top: -4px; margin-bottom: 8px\">Multiuser login · dinsdag 26 januari 2027 · rest 28u\u003c/p>\n            \u003ccanvas id=\"milestoneBurndown-3.0.0\">\u003c/canvas>\n          \u003c/section>\n          \u003csection class=\"panel\">\n            \u003ch2>4.0.0 (6 dagen)\u003c/h2>\n            \u003cp class=\"meta\" style=\"margin-top: -4px; margin-bottom: 8px\">Site live · maandag 1 februari 2027 · rest 13u\u003c/p>\n            \u003ccanvas id=\"milestoneBurndown-4.0.0\">\u003c/canvas>\n          \u003c/section>\n          \u003csection class=\"panel\">\n            \u003ch2>test (41 dagen)\u003c/h2>\n            \u003cp class=\"meta\" style=\"margin-top: -4px; margin-bottom: 8px\">zondag 14 maart 2027 · rest 0u\u003c/p>\n            \u003ccanvas id=\"milestoneBurndown-test\">\u003c/canvas>\n          \u003c/section>\n          \u003csection class=\"panel\">\n            \u003ch2>release (17 dagen)\u003c/h2>\n            \u003cp class=\"meta\" style=\"margin-top: -4px; margin-bottom: 8px\">woensdag 31 maart 2027 · rest 10u\u003c/p>\n            \u003ccanvas id=\"milestoneBurndown-release\">\u003c/canvas>\n          \u003c/section>","chart":{"planning":{"generatedAt":"2026-12-01T14:36:02.850Z","source":"trello.json","tasks":[],"milestones":[{"id":"1.6.0","listName":"Vorige release","date":"2026-11-24","burndown":true,"hidden":true,"totalHours":0,"remainingHours":0,"doneHours":0,"taskCount":0,"missingHoursCount":0},{"id":"1.7.0","listName":"Proeflessen","date":"2026-12-08","burndown":true,"hidden":false,"totalHours":17,"remainingHours":15,"doneHours":2,"taskCount":13,"missingHoursCount":0},{"id":"1.8.0","listName":"Stripe","date":"2026-12-15","burndown":true,"hidden":false,"totalHours":18,"remainingHours":18,"doneHours":0,"taskCount":10,"missingHoursCount":0},{"id":"2.0.0","listName":"Groep / Duo","date":"2027-01-12","burndown":true,"hidden":false,"totalHours":28,"remainingHours":28,"doneHours":0,"taskCount":8,"missingHoursCount":0},{"id":"3.0.0","listName":"Multiuser login","date":"2027-01-26","burndown":true,"hidden":false,"totalHours":28,"remainingHours":28,"doneHours":0,"taskCount":6,"missingHoursCount":0},{"id":"4.0.0","listName":"Site live","date":"2027-02-01","burndown":true,"hidden":false,"totalHours":13,"remainingHours":13,"doneHours":0,"taskCount":8,"missingHoursCount":0},{"id":"test","listName":"Test","date":"2027-03-14","burndown":true,"hidden":false,"totalHours":0,"remainingHours":0,"doneHours":0,"taskCount":0,"missingHoursCount":0},{"id":"release","listName":"Release","date":"2027-03-31","burndown":true,"hidden":false,"totalHours":10,"remainingHours":10,"doneHours":0,"taskCount":13,"missingHoursCount":0}],"trackedLists":[{"listName":"Backlog","totalHours":26,"remainingHours":18,"doneHours":8,"taskCount":15,"missingHoursCount":6}],"totals":{"totalHours":114,"remainingHours":112,"doneHours":2,"missingHoursCount":0}},"history":{"snapshots":[{"date":"2026-12-01","remainingHours":112,"doneHours":2,"totalHours":114,"byMilestone":{"1.6.0":{"remainingHours":0,"doneHours":0},"1.7.0":{"remainingHours":15,"doneHours":2},"1.8.0":{"remainingHours":18,"doneHours":0},"2.0.0":{"remainingHours":28,"doneHours":0},"3.0.0":{"remainingHours":28,"doneHours":0},"4.0.0":{"remainingHours":13,"doneHours":0},"test":{"remainingHours":0,"doneHours":0},"release":{"remainingHours":10,"doneHours":0}}}]},"capacityPoints":[{"date":"2026-12-01","capacityRemaining":112},{"date":"2027-02-04","capacityRemaining":0}],"desiredPoints":[{"date":"2026-12-01","desiredRemaining":112},{"date":"2027-03-31","desiredRemaining":0}],"milestoneCapacityPoints":{"1.7.0":[{"date":"2026-11-25","capacityRemaining":15},{"date":"2026-12-03","capacityRemaining":0}],"1.8.0":[{"date":"2026-12-09","capacityRemaining":18},{"date":"2026-12-19","capacityRemaining":0}],"2.0.0":[{"date":"2026-12-16","capacityRemaining":28},{"date":"2027-01-01","capacityRemaining":0}],"3.0.0":[{"date":"2027-01-13","capacityRemaining":28},{"date":"2027-01-29","capacityRemaining":0}],"4.0.0":[{"date":"2027-01-27","capacityRemaining":13},{"date":"2027-02-03","capacityRemaining":0}],"test":[{"date":"2027-02-02","capacityRemaining":0}],"release":[{"date":"2027-03-15","capacityRemaining":10},{"date":"2027-03-20","capacityRemaining":0}]},"milestoneDesiredPoints":{"1.7.0":[{"date":"2026-11-25","desiredRemaining":15},{"date":"2026-12-08","desiredRemaining":0}],"1.8.0":[{"date":"2026-12-09","desiredRemaining":18},{"date":"2026-12-15","desiredRemaining":0}],"2.0.0":[{"date":"2026-12-16","desiredRemaining":28},{"date":"2027-01-12","desiredRemaining":0}],"3.0.0":[{"date":"2027-01-13","desiredRemaining":28},{"date":"2027-01-26","desiredRemaining":0}],"4.0.0":[{"date":"2027-01-27","desiredRemaining":13},{"date":"2027-02-01","desiredRemaining":0}],"test":[{"date":"2027-02-02","desiredRemaining":0},{"date":"2027-03-14","desiredRemaining":0}],"release":[{"date":"2027-03-15","desiredRemaining":10},{"date":"2027-03-31","desiredRemaining":0}]},"milestoneMarkers":[{"id":"1.6.0","label":"Vorige release","date":"2026-11-24"},{"id":"1.7.0","label":"Proeflessen","date":"2026-12-08"},{"id":"1.8.0","label":"Stripe","date":"2026-12-15"},{"id":"2.0.0","label":"Groep / Duo","date":"2027-01-12"},{"id":"3.0.0","label":"Multiuser login","date":"2027-01-26"},{"id":"4.0.0","label":"Site live","date":"2027-02-01"},{"id":"test","label":"Test","date":"2027-03-14"},{"id":"release","label":"Release","date":"2027-03-31"}],"milestoneBurndownWindows":[{"id":"1.7.0","startDate":"2026-11-25","endDate":"2026-12-08"},{"id":"1.8.0","startDate":"2026-12-09","endDate":"2026-12-15"},{"id":"2.0.0","startDate":"2026-12-16","endDate":"2027-01-12"},{"id":"3.0.0","startDate":"2027-01-13","endDate":"2027-01-26"},{"id":"4.0.0","startDate":"2027-01-27","endDate":"2027-02-01"},{"id":"test","startDate":"2027-02-02","endDate":"2027-03-14"},{"id":"release","startDate":"2027-03-15","endDate":"2027-03-31"}],"today":"2026-12-01","targetDate":"2027-03-31","hoursPerWeek":12,"chartBuckets":[{"label":"1.7.0","remainingHours":15,"doneHours":2},{"label":"1.8.0","remainingHours":18,"doneHours":0},{"label":"2.0.0","remainingHours":28,"doneHours":0},{"label":"3.0.0","remainingHours":28,"doneHours":0},{"label":"4.0.0","remainingHours":13,"doneHours":0},{"label":"test","remainingHours":0,"doneHours":0},{"label":"release","remainingHours":10,"doneHours":0}],"weeksNeeded":9.3,"calendarWeeksLeft":17.1}}];
+    const bucketColors = ['#3b82f6','#22c55e','#f59e0b','#ef4444','#a855f7','#14b8a6','#64748b','#0ea5e9','#e11d48'];
+    let charts = [];
+    let currentDate = "2026-12-01";
+    function toMs(iso) {
+      return Date.parse(iso + 'T00:00:00Z');
+    }
+    function toIso(ms) {
+      return new Date(ms).toISOString().slice(0, 10);
+    }
+    function formatAxisDate(iso) {
+      const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso);
+      return match ? match[3] + '-' + match[2] + '-' + match[1] : iso;
+    }
+    function seriesFromMap(map) {
+      return [...map.entries()]
+        .sort((a, b) => a[0].localeCompare(b[0]))
+        .map(([date, value]) => ({ x: toMs(date), y: value }));
+    }
+    function capacitySeriesFromPoints(points) {
+      return (points || [])
+        .map((point) => ({ x: toMs(point.date), y: point.capacityRemaining }))
+        .sort((a, b) => a.x - b.x);
+    }
+    function desiredSeriesFromPoints(points) {
+      return (points || [])
+        .map((point) => ({ x: toMs(point.date), y: point.desiredRemaining }))
+        .sort((a, b) => a.x - b.x);
+    }
+    const DAY_MS = 24 * 60 * 60 * 1000;
+    function buildDateTicks(minMs, maxMs, maxTicks) {
+      if (!Number.isFinite(minMs) || !Number.isFinite(maxMs) || maxMs < minMs) return [];
+      const totalDays = Math.round((maxMs - minMs) / DAY_MS);
+      const stepDays = Math.max(1, Math.ceil(totalDays / Math.max(1, maxTicks - 1)));
+      const ticks = [];
+      for (let t = maxMs; t >= minMs; t -= stepDays * DAY_MS) {
+        ticks.push({ value: t });
+      }
+      return ticks.reverse();
+    }
+    function destroyCharts() {
+      for (const chart of charts) {
+        chart.destroy();
+      }
+      charts = [];
+    }
+    function mountCharts(DATA) {
+      const buckets = DATA.chartBuckets;
+      const pieLabels = buckets.map((b) => b.label);
+      const pieValues = buckets.map((b) => b.remainingHours);
+      const barMilestones = DATA.planning.milestones.filter((m) => !m.hidden);
+      charts.push(new Chart(document.getElementById('pieChart'), {
+        type: 'pie',
+        data: {
+          labels: pieLabels,
+          datasets: [{ data: pieValues, backgroundColor: pieLabels.map((_, i) => bucketColors[i % bucketColors.length]) }]
+        },
+        options: { plugins: { legend: { position: 'bottom' } } }
+      }));
+      charts.push(new Chart(document.getElementById('barChart'), {
+        type: 'bar',
+        data: {
+          labels: barMilestones.map((m) => m.id),
+          datasets: [
+            { label: 'Resterend', data: barMilestones.map((m) => m.remainingHours), backgroundColor: '#3b82f6' },
+            { label: 'Klaar', data: barMilestones.map((m) => m.doneHours), backgroundColor: '#22c55e' }
+          ]
+        },
+        options: {
+          responsive: true,
+          scales: { x: { stacked: false }, y: { beginAtZero: true } }
+        }
+      }));
+      const capacityByDate = new Map(DATA.capacityPoints.map((p) => [p.date, p.capacityRemaining]));
+      const desiredByDate = new Map((DATA.desiredPoints || []).map((p) => [p.date, p.desiredRemaining]));
+      const markerByDate = new Map(DATA.milestoneMarkers.map((m) => [m.date, m]));
+      const remainingSeries = DATA.history.snapshots
+        .map((s) => ({ x: toMs(s.date), y: s.remainingHours }))
+        .sort((a, b) => a.x - b.x);
+      const capacitySeries = seriesFromMap(capacityByDate);
+      const desiredSeries = seriesFromMap(desiredByDate);
+      const milestoneAnnotations = Object.fromEntries(
+        DATA.milestoneMarkers.map((marker, index) => {
+          const isRelease = marker.id === 'release';
+          return [
+            'milestone-' + index,
+            {
+              type: 'line',
+              xMin: toMs(marker.date),
+              xMax: toMs(marker.date),
+              borderColor: isRelease ? '#ef4444' : '#94a3b8',
+              borderWidth: isRelease ? 2 : 1,
+              borderDash: isRelease ? [] : [4, 4],
+              label: {
+                display: true,
+                content: marker.id,
+                position: 'start',
+                backgroundColor: isRelease ? '#ef4444' : '#64748b',
+                color: '#ffffff',
+                font: { size: 11, weight: '600' },
+                padding: 4,
+              },
+            },
+          ];
+        }),
+      );
+      const projectStartCandidates = [
+        ...remainingSeries.map((p) => p.x),
+        ...capacitySeries.map((p) => p.x),
+        ...desiredSeries.map((p) => p.x),
+        ...DATA.milestoneMarkers.map((m) => toMs(m.date)),
+      ];
+      const projectMinMs = projectStartCandidates.length > 0 ? Math.min(...projectStartCandidates) : undefined;
+      const projectMaxMs = DATA.targetDate ? toMs(DATA.targetDate) : undefined;
+      charts.push(new Chart(document.getElementById('lineChart'), {
+        type: 'line',
+        data: {
+          datasets: [
+            {
+              label: 'Resterend (' + DATA.hoursPerWeek + 'u/w)',
+              data: capacitySeries,
+              borderColor: '#3b82f6',
+              borderWidth: 2,
+              spanGaps: true,
+              tension: 0,
+              pointRadius: 0,
+            },
+            {
+              label: 'Gewenst',
+              data: desiredSeries,
+              borderColor: '#94a3b8',
+              borderDash: [6, 4],
+              borderWidth: 2,
+              spanGaps: true,
+              tension: 0,
+              pointRadius: 0,
+            },
+            {
+              label: 'Werkelijk',
+              data: remainingSeries,
+              borderColor: '#facc15',
+              backgroundColor: '#fde047',
+              borderWidth: 2,
+              spanGaps: true,
+              tension: 0,
+              pointRadius: 5,
+              pointHoverRadius: 6,
+              showLine: false,
+            },
+          ]
+        },
+        options: {
+          responsive: true,
+          parsing: false,
+          layout: { padding: { top: 28 } },
+          scales: {
+            x: {
+              type: 'linear',
+              min: projectMinMs,
+              max: projectMaxMs,
+              afterBuildTicks: (axis) => {
+                if (projectMinMs === undefined || projectMaxMs === undefined) return;
+                axis.ticks = buildDateTicks(projectMinMs, projectMaxMs, 14);
+              },
+              ticks: {
+                maxRotation: 70,
+                minRotation: 45,
+                autoSkip: projectMaxMs === undefined,
+                maxTicksLimit: 14,
+                callback: (value) => formatAxisDate(toIso(value))
+              }
+            },
+            y: { beginAtZero: true, title: { display: true, text: 'Uren resterend' } }
+          },
+          plugins: {
+            annotation: {
+              annotations: milestoneAnnotations,
+            },
+            tooltip: {
+              callbacks: {
+                title: (items) => {
+                  const iso = toIso(items[0]?.parsed?.x);
+                  const marker = markerByDate.get(iso);
+                  return marker ? iso + ' · ' + marker.id : iso;
+                }
+              }
+            }
+          }
+        },
+      }));
+      const windowsById = new Map((DATA.milestoneBurndownWindows || []).map((window) => [window.id, window]));
+      DATA.planning.milestones.filter((milestone) => !milestone.hidden && milestone.burndown).forEach((milestone) => {
+        const canvas = document.getElementById('milestoneBurndown-' + milestone.id);
+        if (!canvas) return;
+        const window = windowsById.get(milestone.id);
+        const windowStartMs = window ? toMs(window.startDate) : null;
+        const endMs = window ? toMs(window.endDate) : (milestone.date ? toMs(milestone.date) : null);
+        const series = DATA.history.snapshots
+          .map((snapshot) => {
+            const entry = snapshot.byMilestone[milestone.id];
+            if (!entry) return null;
+            const x = toMs(snapshot.date);
+            if (windowStartMs !== null && x < windowStartMs) return null;
+            if (endMs !== null && x > endMs) return null;
+            return { x, y: entry.remainingHours };
+          })
+          .filter((point) => point !== null)
+          .sort((a, b) => a.x - b.x);
+        const capacitySeriesForMilestone = capacitySeriesFromPoints(
+          DATA.milestoneCapacityPoints?.[milestone.id],
+        );
+        const desiredSeriesForMilestone = desiredSeriesFromPoints(
+          DATA.milestoneDesiredPoints?.[milestone.id],
+        );
+        const capacityEndMs = capacitySeriesForMilestone.length > 0
+          ? capacitySeriesForMilestone[capacitySeriesForMilestone.length - 1].x
+          : null;
+        const startMs = windowStartMs;
+        const maxMs = endMs === null
+          ? capacityEndMs
+          : (capacityEndMs === null ? endMs : Math.max(endMs, capacityEndMs));
+        charts.push(new Chart(canvas, {
+          type: 'line',
+          data: {
+            datasets: [
+              {
+                label: 'Resterend (' + DATA.hoursPerWeek + 'u/w)',
+                data: capacitySeriesForMilestone,
+                borderColor: '#3b82f6',
+                borderWidth: 2,
+                spanGaps: true,
+                tension: 0,
+                pointRadius: 0,
+              },
+              {
+                label: 'Gewenst',
+                data: desiredSeriesForMilestone,
+                borderColor: '#94a3b8',
+                borderDash: [6, 4],
+                borderWidth: 2,
+                spanGaps: true,
+                tension: 0,
+                pointRadius: 0,
+              },
+              {
+                label: 'Werkelijk',
+                data: series,
+                borderColor: '#facc15',
+                backgroundColor: '#fde047',
+                borderWidth: 2,
+                spanGaps: true,
+                tension: 0,
+                pointRadius: 5,
+                pointHoverRadius: 6,
+                showLine: false,
+              },
+            ],
+          },
+          options: {
+            responsive: true,
+            parsing: false,
+            layout: { padding: { top: 8 } },
+            scales: {
+              x: {
+                type: 'linear',
+                min: startMs ?? undefined,
+                max: maxMs ?? undefined,
+                ticks: {
+                  maxRotation: 70,
+                  minRotation: 45,
+                  autoSkip: true,
+                  maxTicksLimit: 8,
+                  callback: (value) => formatAxisDate(toIso(value))
+                }
+              },
+              y: { beginAtZero: true, grace: '5%', title: { display: true, text: 'Uren resterend' } }
+            },
+            plugins: {
+              legend: { display: series.length > 0 },
+            }
+          },
+        }));
+      });
+    }
+    function applyDay(date) {
+      const day = DAYS.find((entry) => entry.date === date) || DAYS[DAYS.length - 1];
+      if (!day) return;
+      currentDate = day.date;
+      document.getElementById('openDayPicker').textContent = day.generatedLabel;
+      document.getElementById('sourceLabel').textContent = day.source;
+      document.getElementById('statRemaining').textContent = day.remainingHours + 'u';
+      document.getElementById('statWeeksLeft').textContent = day.calendarWeeksLeftLabel;
+      document.getElementById('statHoursPerWeek').textContent = day.hoursPerWeek + 'u';
+      document.getElementById('statWeeksNeeded').textContent = day.weeksNeeded + 'w';
+      document.getElementById('milestonesBody').innerHTML = day.milestonesBodyHtml;
+      document.getElementById('milestoneBurndownGrid').innerHTML = day.milestoneBurndownHtml;
+      document.getElementById('daySelect').value = day.date;
+      destroyCharts();
+      mountCharts(day.chart);
+      history.replaceState(null, '', '#' + day.date);
+    }
+    const dayPickerDialog = document.getElementById('dayPickerDialog');
+    document.getElementById('openDayPicker').addEventListener('click', () => {
+      document.getElementById('daySelect').value = currentDate;
+      dayPickerDialog.showModal();
+    });
+    document.getElementById('cancelDayBtn').addEventListener('click', () => {
+      dayPickerDialog.close('cancel');
+    });
+    dayPickerDialog.addEventListener('close', () => {
+      if (dayPickerDialog.returnValue !== 'apply') {
+        dayPickerDialog.returnValue = '';
+        return;
+      }
+      applyDay(document.getElementById('daySelect').value);
+      dayPickerDialog.returnValue = '';
+    });
+    function resizeChartsForPrint() {
+      for (const chart of charts) {
+        chart.resize();
+      }
+    }
+    window.addEventListener('beforeprint', resizeChartsForPrint);
+    window.addEventListener('afterprint', resizeChartsForPrint);
+    const hashDate = location.hash.replace(/^#/, '');
+    const initial = DAYS.find((day) => day.date === hashDate)?.date || currentDate;
+    applyDay(initial);
+  </script>
+</body>
+</html>

@@ -28,10 +28,40 @@ export function formatDbDateLong(dateStr: string) {
 	return format(parsed, 'EEEE d MMMM', { locale: nl });
 }
 
+/** Long Dutch date with year (e.g. woensdag 21 juni 2026). */
+export function formatDbDateLongYear(dateStr: string) {
+	const parsed = parse(dateStr, DATE_FORMAT_DB, now());
+	if (Number.isNaN(parsed.getTime())) return '-';
+	return format(parsed, 'EEEE d MMMM yyyy', { locale: nl });
+}
+
+/** Dutch date with year, no weekday (e.g. 12 juni 2025). */
+export function formatDbDateYear(dateStr: string) {
+	const parsed = parse(dateStr, DATE_FORMAT_DB, now());
+	if (Number.isNaN(parsed.getTime())) return '-';
+	return format(parsed, 'd MMMM yyyy', { locale: nl });
+}
+
 /** Long Dutch date + time (e.g. maandag 30 november om 16:44). */
 export function formatDateTimeLong(date: Date): string {
 	if (Number.isNaN(date.getTime())) return '-';
 	return format(date, "EEEE d MMMM 'om' HH:mm", { locale: nl });
+}
+
+const NL_DATE_TIME_LONG_YEAR = new Intl.DateTimeFormat('nl-NL', {
+	timeZone: 'Europe/Amsterdam',
+	weekday: 'long',
+	day: 'numeric',
+	month: 'long',
+	year: 'numeric',
+	hour: '2-digit',
+	minute: '2-digit',
+});
+
+/** Long Dutch date + time with year in Europe/Amsterdam (e.g. dinsdag 1 december 2026 om 14:42). */
+export function formatDateTimeLongYear(date: Date): string {
+	if (Number.isNaN(date.getTime())) return '-';
+	return NL_DATE_TIME_LONG_YEAR.format(date);
 }
 
 /** Short date + time for tables/lists (nl-NL style: dd-MM-yyyy HH:mm). */

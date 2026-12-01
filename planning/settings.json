@@ -1,0 +1,18 @@
+{
+	"hoursPerWeek": 12,
+	"trackedLists": ["Backlog"],
+	"listMilestones": {
+		"Release backlog": "release",
+		"Bugs / requests": "release"
+	},
+	"milestones": [
+		{ "id": "1.6.0", "date": "2026-11-24", "label": "Vorige release", "hidden": true },
+		{ "id": "1.7.0", "date": "2026-12-08", "label": "Proeflessen" },
+		{ "id": "1.8.0", "date": "2026-12-15", "label": "Stripe" },
+		{ "id": "2.0.0", "date": "2027-01-12", "label": "Groep / Duo" },
+		{ "id": "3.0.0", "date": "2027-01-26", "label": "Multiuser login" },
+		{ "id": "4.0.0", "date": "2027-02-01", "label": "Site live" },
+		{ "id": "test", "date": "2027-03-14", "label": "Test" },
+		{ "id": "release", "date": "2027-03-31", "label": "Release" }
+	]
+}
