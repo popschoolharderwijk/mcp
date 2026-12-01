@@ -159,7 +159,7 @@ bun run planning
 # Writes planning/planning.json, planning/history.json, planning/archives.json, planning/dashboard.html
 ```
 
-Open `planning/dashboard.html` in a browser. Click the generated date to switch daily snapshots. Do not commit `planning/trello.json`.
+Open `planning/dashboard.html` in a browser. Click the generated date to switch daily snapshots. Generated files under `planning/` (`*.json` except `settings.json`, plus `dashboard.html`) are gitignored — do not commit `trello.json` or those outputs.
 
 ---
 

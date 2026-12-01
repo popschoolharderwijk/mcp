@@ -14,7 +14,7 @@ bun run planning
 
 4. Open `planning/dashboard.html` in a browser.
 5. Click the generated date to open older daily snapshots (one entry per UTC day; same-day regenerate overwrites that day).
-6. Commit `settings.json`, `planning.json`, `history.json`, `archives.json`, and optionally `dashboard.html`. **Do not commit** `trello.json` (emails and other board metadata).
+6. Commit `settings.json` and the TypeScript under `planning/`. Generated outputs stay local (gitignored): `planning.json`, `history.json`, `archives.json`, `dashboard.html`. **Do not commit** `trello.json` (emails and other board metadata).
 
 ## Rules
 
@@ -33,11 +33,11 @@ bun run planning
 
 ## Files
 
-| File             | Commit?  | Role                                                     |
-| ---------------- | -------- | -------------------------------------------------------- |
-| `trello.json`    | No       | Raw Trello export                                        |
-| `settings.json`  | Yes      | Capacity, tracked lists, milestone dates                 |
-| `planning.json`  | Yes      | Sanitized tasks + aggregates                             |
-| `history.json`   | Yes      | Daily remaining snapshots (burndown)                     |
-| `archives.json`  | Yes      | Daily number snapshots (layout rebuilt on each generate) |
-| `dashboard.html` | Optional | Chart.js pie / bar / burndown + day picker               |
+| File             | Commit? | Role                                                     |
+| ---------------- | ------- | -------------------------------------------------------- |
+| `trello.json`    | No      | Raw Trello export                                        |
+| `settings.json`  | Yes     | Capacity, tracked lists, milestone dates                 |
+| `planning.json`  | No      | Sanitized tasks + aggregates                             |
+| `history.json`   | No      | Daily remaining snapshots (burndown)                     |
+| `archives.json`  | No      | Daily number snapshots (layout rebuilt on each generate) |
+| `dashboard.html` | No      | Chart.js pie / bar / burndown + day picker               |

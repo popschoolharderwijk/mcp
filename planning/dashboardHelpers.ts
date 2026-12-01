@@ -499,7 +499,7 @@ export function renderDashboardHtml(input: {
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>Planning dashboard</title>
+  <title>Planning Mplifi Livegang</title>
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.8/dist/chart.umd.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-annotation@3.1.0/dist/chartjs-plugin-annotation.min.js"></script>
   <style>
@@ -688,7 +688,7 @@ export function renderDashboardHtml(input: {
 </head>
 <body>
   <main>
-    <h1>Planning dashboard</h1>
+    <h1>Planning Mplifi Livegang</h1>
     <p class="meta-row">
       <span>Gegenereerd:</span>
       <button type="button" class="generated-btn" id="openDayPicker" aria-haspopup="dialog" aria-controls="dayPickerDialog">${escapeHtml(selected.generatedLabel)}</button>
