@@ -17,16 +17,22 @@ describe('createUsersPageRoleFilterSetter', () => {
 });
 
 describe('buildUsersPageRowActions', () => {
-	it('returns row actions for admins', () => {
+	it('returns edit action for admins', () => {
 		const actions = buildUsersPageRowActions({
 			isAdmin: true,
 			isSiteAdmin: false,
-			currentUserId: 'user-1',
 			onEdit: () => undefined,
-			onDelete: () => undefined,
 		});
 		expect(actions?.onEdit).toBeDefined();
-		expect(actions?.onDelete).toBeDefined();
-		expect(actions?.render).toBeDefined();
+	});
+
+	it('returns undefined when user cannot manage', () => {
+		expect(
+			buildUsersPageRowActions({
+				isAdmin: false,
+				isSiteAdmin: false,
+				onEdit: () => undefined,
+			}),
+		).toBeUndefined();
 	});
 });

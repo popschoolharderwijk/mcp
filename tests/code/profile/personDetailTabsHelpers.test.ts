@@ -4,6 +4,7 @@ import {
 	buildPersonDetailTabItems,
 	buildTeacherDetailTabItems,
 	parsePersonDetailTab,
+	resolvePersonDetailIncludeDanger,
 	resolvePersonDetailTabRedirect,
 	resolvePersonDetailTabRoute,
 } from '../../../src/lib/profile/personDetailTabsHelpers';
@@ -17,6 +18,11 @@ describe('parsePersonDetailTab', () => {
 	it('rejects agenda when includeAgenda is false', () => {
 		expect(parsePersonDetailTab('agenda', { includeAgenda: false })).toBe('profile');
 		expect(parsePersonDetailTab('address', { includeAgenda: false })).toBe('address');
+	});
+
+	it('rejects danger unless includeDanger is true', () => {
+		expect(parsePersonDetailTab('danger')).toBe('profile');
+		expect(parsePersonDetailTab('danger', { includeDanger: true })).toBe('danger');
 	});
 });
 
@@ -66,5 +72,43 @@ describe('teacher detail tab items', () => {
 			'availability',
 		]);
 		expect(buildPersonDetailTabItems({ includeAgenda: false }).some((item) => item.value === 'agenda')).toBe(false);
+	});
+
+	it('appends Account tab when includeDanger is true', () => {
+		expect(buildPersonDetailTabItems({ includeDanger: true }).at(-1)).toEqual({
+			value: 'danger',
+			label: 'Account',
+		});
+		expect(
+			buildTeacherDetailTabItems(0, 0, { includeAgenda: false, includeDanger: true }).map((item) => item.value),
+		).toEqual(['profile', 'address', 'agreements', 'availability', 'danger']);
+	});
+});
+
+describe('resolvePersonDetailIncludeDanger', () => {
+	it('blocks self and peek even when delete is otherwise allowed', () => {
+		expect(
+			resolvePersonDetailIncludeDanger({
+				isPeek: false,
+				isOwnProfile: false,
+				canManageDelete: true,
+				isSelf: true,
+			}),
+		).toBe(false);
+		expect(
+			resolvePersonDetailIncludeDanger({
+				isPeek: true,
+				isOwnProfile: false,
+				canManageDelete: true,
+			}),
+		).toBe(false);
+		expect(
+			resolvePersonDetailIncludeDanger({
+				isPeek: false,
+				isOwnProfile: false,
+				canManageDelete: true,
+				isSelf: false,
+			}),
+		).toBe(true);
 	});
 });

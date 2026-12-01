@@ -3,7 +3,6 @@ import type { PaginatedEntityPageControllerParams } from '@/hooks/paginatedEntit
 import { getDisplayName } from '@/lib/display-name';
 import { buildTeacherDetailPath } from '@/lib/teachers/teacherDetailTabsHelpers';
 import { applyTeachersPageLoadOutcome, executeTeachersPageLoad } from '@/lib/teachers/teachersPageControllerHelpers';
-import { deleteTeacher } from '@/lib/teachers/teachersPageHelpers';
 import { buildTeachersColumns } from '@/lib/teachers/teachersTableColumns';
 import type { TeacherWithLessonTypes } from '@/types/teachers';
 
@@ -23,10 +22,6 @@ export function useTeachersPageController(params: PaginatedEntityPageControllerP
 		setTotalCount,
 	} = params;
 	const [teachers, setTeachers] = useState<TeacherWithLessonTypes[]>([]);
-	const [deleteDialog, setDeleteDialog] = useState<{
-		open: boolean;
-		teacher: TeacherWithLessonTypes | null;
-	} | null>(null);
 	const [teacherFormDialog, setTeacherFormDialog] = useState<{
 		open: boolean;
 		teacher: TeacherWithLessonTypes | null;
@@ -83,34 +78,14 @@ export function useTeachersPageController(params: PaginatedEntityPageControllerP
 		setTeacherFormDialog({ open: true, teacher: null });
 	}, []);
 
-	const handleDelete = useCallback((teacher: TeacherWithLessonTypes) => {
-		setDeleteDialog({ open: true, teacher });
-	}, []);
-
-	const confirmDelete = useCallback(async () => {
-		if (!deleteDialog?.teacher) return;
-
-		try {
-			await deleteTeacher(deleteDialog.teacher);
-			setDeleteDialog(null);
-			await loadTeachers();
-		} catch {
-			throw new Error('Delete failed');
-		}
-	}, [deleteDialog, loadTeachers]);
-
 	return {
 		teachers,
 		columns,
-		deleteDialog,
-		setDeleteDialog,
 		teacherFormDialog,
 		setTeacherFormDialog,
 		loadTeachers,
 		handleEdit,
 		handleCreate,
-		handleDelete,
-		confirmDelete,
 		getDisplayName,
 	};
 }

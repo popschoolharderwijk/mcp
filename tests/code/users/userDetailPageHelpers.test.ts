@@ -53,9 +53,20 @@ describe('resolveUserDetailScreen', () => {
 		expect(
 			resolveUserDetailScreen({
 				...baseGate,
+				user,
 				tabRedirectTo: '/users/u-1/profile',
 			}),
 		).toEqual({ kind: 'navigate', to: '/users/u-1/profile' });
+	});
+
+	it('keeps loading instead of redirecting while auth is still resolving', () => {
+		expect(
+			resolveUserDetailScreen({
+				...baseGate,
+				authLoading: true,
+				tabRedirectTo: '/users/u-1/profile',
+			}),
+		).toEqual({ kind: 'loading' });
 	});
 
 	it('shows loading while auth is loading or while an allowed fetch is in flight', () => {
@@ -153,12 +164,14 @@ describe('resolveUserDetailRouteState', () => {
 				isAdmin: true,
 				isSiteAdmin: false,
 				tabParam: 'agenda',
+				authLoading: false,
 			}),
 		).toEqual({
 			userId: 'u-1',
 			hasAccess: true,
 			basePath: '/profile',
 			includeAgenda: false,
+			includeDanger: false,
 			activeTab: 'profile',
 			tabRedirectTo: '/profile',
 		});
@@ -172,14 +185,29 @@ describe('resolveUserDetailRouteState', () => {
 				isAdmin: true,
 				isSiteAdmin: false,
 				tabParam: 'agenda',
+				authLoading: false,
 			}),
 		).toEqual({
 			userId: 'u-2',
 			hasAccess: true,
 			basePath: '/users/u-2',
 			includeAgenda: true,
+			includeDanger: true,
 			activeTab: 'agenda',
 			tabRedirectTo: null,
 		});
+	});
+
+	it('defers danger tab redirects until auth finishes', () => {
+		expect(
+			resolveUserDetailRouteState({
+				routeUserId: 'u-2',
+				authUserId: 'u-1',
+				isAdmin: false,
+				isSiteAdmin: false,
+				tabParam: 'danger',
+				authLoading: true,
+			}).tabRedirectTo,
+		).toBeNull();
 	});
 });

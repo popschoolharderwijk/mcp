@@ -25,15 +25,11 @@ export function buildUsersPageShellState(input: {
 export function buildUsersPageRowActions(params: {
 	isAdmin: boolean;
 	isSiteAdmin: boolean;
-	currentUserId: string | undefined;
 	onEdit: ReturnType<typeof useUsersPageController>['handleEdit'];
-	onDelete: ReturnType<typeof useUsersPageController>['handleDelete'];
 }) {
 	return buildUsersRowActions({
 		canManage: params.isAdmin || params.isSiteAdmin,
-		currentUserId: params.currentUserId,
 		onEdit: params.onEdit,
-		onDelete: params.onDelete,
 	});
 }
 

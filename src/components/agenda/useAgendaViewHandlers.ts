@@ -27,8 +27,8 @@ interface HandlersInput {
 export function useAgendaViewHandlers(input: HandlersInput) {
 	const { ui, canEdit, user, agendaEvents, deviations, agreementsMap, loadData } = input;
 
-	const reloadAgenda = useCallback(() => {
-		void loadData(false);
+	const reloadAgenda = useCallback(async () => {
+		await loadData(false);
 	}, [loadData]);
 
 	const reloadAgendaWithFeedback = useCallback(async () => {

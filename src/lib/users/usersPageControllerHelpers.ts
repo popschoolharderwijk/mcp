@@ -159,29 +159,13 @@ async function executeUserDelete(params: {
 }
 
 export async function runUserDelete(params: RunUserDeleteParams): Promise<void> {
+	let outcome: ExecuteUserDeleteOutcome;
 	try {
-		const outcome = await executeUserDelete({
+		outcome = await executeUserDelete({
 			supabase: params.supabase,
 			userId: params.user.user_id,
 			isSiteAdmin: params.isSiteAdmin,
 		});
-
-		if (outcome.kind === 'invoke-error') {
-			toast.error('Fout bij verwijderen gebruiker', { description: outcome.message });
-			throw new Error(outcome.message);
-		}
-
-		if (outcome.kind === 'response-error') {
-			toast.error('Fout bij verwijderen gebruiker', { description: outcome.message });
-			throw new Error(outcome.message);
-		}
-
-		toast.success('Gebruiker verwijderd', {
-			description: `${getDisplayName(params.user)} is verwijderd.`,
-		});
-
-		params.setDeleteDialog(null);
-		await params.loadUsers();
 	} catch (error) {
 		console.error('Error deleting user:', error);
 		toast.error('Fout bij verwijderen gebruiker', {
@@ -189,4 +173,16 @@ export async function runUserDelete(params: RunUserDeleteParams): Promise<void> 
 		});
 		throw error;
 	}
+
+	if (outcome.kind === 'invoke-error' || outcome.kind === 'response-error') {
+		toast.error('Fout bij verwijderen gebruiker', { description: outcome.message });
+		throw new Error(outcome.message);
+	}
+
+	toast.success('Gebruiker verwijderd', {
+		description: `${getDisplayName(params.user)} is verwijderd.`,
+	});
+
+	params.setDeleteDialog(null);
+	await params.loadUsers();
 }

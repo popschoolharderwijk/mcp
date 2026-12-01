@@ -1,9 +1,10 @@
-import { LuMonitor, LuMoon, LuSun, LuTrash2, LuTriangleAlert } from 'react-icons/lu';
+import { LuMonitor, LuMoon, LuSun, LuTriangleAlert } from 'react-icons/lu';
 import { AccountSecurityPasskeysCard } from '@/components/account/AccountSecurityPasskeysCard';
 import { AccountTipsResetCard } from '@/components/tips/AccountTipsResetCard';
 import { Alert } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { DangerZoneCard } from '@/components/ui/danger-zone-card';
 import {
 	Dialog,
 	DialogContent,
@@ -89,26 +90,14 @@ export function AccountSecurityTab() {
 
 export function AccountDangerTab({ deleting, onDeleteClick }: { deleting: boolean; onDeleteClick: () => void }) {
 	return (
-		<Card className="border-destructive/50">
-			<CardHeader>
-				<CardTitle className="text-destructive">Gevarenzone</CardTitle>
-				<CardDescription>Onomkeerbare acties voor je account</CardDescription>
-			</CardHeader>
-			<CardContent>
-				<div className="flex items-center justify-between">
-					<div>
-						<p className="font-medium">Account verwijderen</p>
-						<p className="text-sm text-muted-foreground">
-							Verwijder je account en alle bijbehorende gegevens permanent.
-						</p>
-					</div>
-					<Button variant="destructive" onClick={onDeleteClick} disabled={deleting}>
-						<LuTrash2 className="mr-2 h-4 w-4" />
-						Verwijder account
-					</Button>
-				</div>
-			</CardContent>
-		</Card>
+		<DangerZoneCard
+			description="Onomkeerbare acties voor je account"
+			actionTitle="Account verwijderen"
+			actionDescription="Verwijder je account en alle bijbehorende gegevens permanent."
+			actionLabel="Verwijder account"
+			onAction={onDeleteClick}
+			disabled={deleting}
+		/>
 	);
 }
 

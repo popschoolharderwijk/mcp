@@ -1,23 +1,16 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { useBreadcrumb } from '@/contexts/BreadcrumbContext';
 import { useAuth } from '@/hooks/useAuth';
 import { countLessonAgreementsByTeacherUserId } from '@/lib/agreements/countLessonAgreements';
 import { getDisplayName } from '@/lib/display-name';
-import {
-	type PersonDetailTabId,
-	parsePersonDetailTab,
-	resolvePersonDetailTabRoute,
-} from '@/lib/profile/personDetailTabsHelpers';
+import { type PersonDetailTabId, resolvePersonDetailTabRoute } from '@/lib/profile/personDetailTabsHelpers';
 import { fetchTeacherProfile } from '@/lib/teachers/fetchTeacherProfile';
 import { countTeacherAvailabilityByTeacherUserId } from '@/lib/teachers/teacherAvailabilityApi';
-import { canAccessTeacherProfile, resolveTargetTeacherUserId } from '@/lib/teachers/teacherDetailHelpers';
+import { canAccessTeacherProfile } from '@/lib/teachers/teacherDetailHelpers';
 import { resolveTeacherDetailPageGate } from '@/lib/teachers/teacherDetailPageShellHelpers';
-import {
-	resolveTeacherDetailBasePath,
-	resolveTeacherDetailIncludeAgenda,
-	resolveTeacherDetailTabRedirect,
-} from '@/lib/teachers/teacherDetailTabsHelpers';
+import { resolveTeacherDetailRouteState } from '@/lib/teachers/teacherDetailTabsHelpers';
+import { deleteTeacher } from '@/lib/teachers/teachersPageHelpers';
 import type { Teacher } from '@/types/teachers';
 
 export function useTeacherDetailPage() {
@@ -29,18 +22,18 @@ export function useTeacherDetailPage() {
 	const [agreementsCount, setAgreementsCount] = useState(0);
 	const [availabilityCount, setAvailabilityCount] = useState(0);
 	const [profileVersion, setProfileVersion] = useState(0);
+	const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
 
-	const basePath = resolveTeacherDetailBasePath(id);
-	const includeAgenda = resolveTeacherDetailIncludeAgenda(basePath);
-	const activeTab = parsePersonDetailTab(tabParam, { includeAgenda });
-	const tabRedirectTo = resolveTeacherDetailTabRedirect(basePath, tabParam);
-
-	const targetTeacherUserId = resolveTargetTeacherUserId({
+	const route = resolveTeacherDetailRouteState({
 		routeId: id,
+		tabParam,
+		authLoading,
 		isTeacher,
 		teacherUserId,
-		authLoading,
+		isAdmin,
+		isSiteAdmin,
 	});
+	const { basePath, includeAgenda, includeDanger, activeTab, tabRedirectTo, targetTeacherUserId } = route;
 
 	useEffect(() => {
 		if (!targetTeacherUserId) return;
@@ -89,6 +82,13 @@ export function useTeacherDetailPage() {
 		navigate(resolvePersonDetailTabRoute(basePath, tab));
 	};
 
+	const confirmDelete = useCallback(async () => {
+		if (!teacherProfile) return;
+		await deleteTeacher(teacherProfile);
+		setDeleteDialogOpen(false);
+		navigate('/teachers');
+	}, [navigate, teacherProfile]);
+
 	return {
 		pageGate,
 		targetTeacherUserId,
@@ -97,6 +97,7 @@ export function useTeacherDetailPage() {
 		availabilityCount,
 		canAccess,
 		includeAgenda,
+		includeDanger,
 		activeTab,
 		tabRedirectTo,
 		onTabChange,
@@ -105,5 +106,8 @@ export function useTeacherDetailPage() {
 			if (!targetTeacherUserId) return;
 			void countTeacherAvailabilityByTeacherUserId(targetTeacherUserId).then(setAvailabilityCount);
 		},
+		deleteDialogOpen,
+		setDeleteDialogOpen,
+		confirmDelete,
 	};
 }

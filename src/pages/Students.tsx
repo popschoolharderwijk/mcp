@@ -12,8 +12,6 @@ export default function Students() {
 	return (
 		<StudentsPageContent
 			isPrivileged={page.isPrivileged}
-			isAdmin={page.isAdmin}
-			isSiteAdmin={page.isSiteAdmin}
 			tableState={page.tableState}
 			controller={page.controller}
 		/>

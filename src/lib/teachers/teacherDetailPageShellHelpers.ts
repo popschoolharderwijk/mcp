@@ -26,14 +26,10 @@ export function resolveTeacherDetailScreen(params: {
 	targetTeacherUserId: string | null;
 	teacherProfile: Teacher | null;
 }): TeacherDetailScreen {
+	if (params.pageGate === 'loading') return { kind: 'loading' };
 	if (params.tabRedirectTo) return { kind: 'navigate', to: params.tabRedirectTo };
 	if (params.pageGate === 'denied') return { kind: 'navigate', to: '/' };
-	if (
-		params.pageGate === 'loading' ||
-		params.pageGate === 'profile-loading' ||
-		!params.targetTeacherUserId ||
-		!params.teacherProfile
-	) {
+	if (params.pageGate === 'profile-loading' || !params.targetTeacherUserId || !params.teacherProfile) {
 		return { kind: 'loading' };
 	}
 	return {

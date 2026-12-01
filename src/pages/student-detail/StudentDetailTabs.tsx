@@ -1,5 +1,6 @@
 import { AgendaView } from '@/components/agenda/AgendaView';
 import { ScopedAgreementsTable } from '@/components/agreements/ScopedAgreementsTable';
+import { PersonDangerTabPanel } from '@/components/profile/PersonDangerTabPanel';
 import type { SignupRequestDetail } from '@/components/students/SignupRequestDialog';
 import { SignupRequestItem } from '@/components/students/SignupRequestItem';
 import { StudentAddressSection } from '@/components/students/StudentAddressSection';
@@ -9,9 +10,11 @@ import { StudentProfileSection } from '@/components/students/StudentProfileSecti
 import { useStudentProfileForm } from '@/components/students/useStudentProfileForm';
 import { PageTabs, PageTabsContent } from '@/components/ui/page-tabs';
 import {
+	appendPersonDangerTabItem,
 	buildAgreementsTabLabel,
 	type PersonDetailTabsVariant,
 	resolvePersonDetailTabsLayout,
+	resolveShowPersonDangerTab,
 } from '@/lib/profile/personDetailTabsHelpers';
 import { isStudentDetailTabId, type StudentDetailTabId } from '@/lib/students/studentDetailTabsHelpers';
 import type { LessonAgreementWithTeacher } from '@/types/lesson-agreements';
@@ -27,9 +30,11 @@ interface StudentDetailTabsProps {
 	canManagePersonalData: boolean;
 	canEditAgenda: boolean;
 	includeAgenda: boolean;
+	includeDanger?: boolean;
 	activeTab: StudentDetailTabId;
 	onTabChange: (tab: StudentDetailTabId) => void;
 	onProfileUpdate: () => void;
+	onDeleteClick?: () => void;
 	/** Full page includes agreements/signups; peek is profile/address/parent/agenda only. */
 	variant?: PersonDetailTabsVariant;
 }
@@ -47,13 +52,17 @@ function buildStudentFullTabItems(params: {
 	agreementsCount: number;
 	signupRequestsCount: number;
 	includeAgenda: boolean;
+	includeDanger: boolean;
 }) {
-	return [
-		...(params.canViewPersonalData ? buildStudentPersonalTabItems() : []),
-		{ value: 'agreements' as const, label: buildAgreementsTabLabel(params.agreementsCount) },
-		{ value: 'signups' as const, label: `Aanmeldingen (${params.signupRequestsCount})` },
-		...(params.includeAgenda ? [{ value: 'agenda' as const, label: 'Agenda' }] : []),
-	];
+	return appendPersonDangerTabItem(
+		[
+			...(params.canViewPersonalData ? buildStudentPersonalTabItems() : []),
+			{ value: 'agreements' as const, label: buildAgreementsTabLabel(params.agreementsCount) },
+			{ value: 'signups' as const, label: `Aanmeldingen (${params.signupRequestsCount})` },
+			...(params.includeAgenda ? [{ value: 'agenda' as const, label: 'Agenda' }] : []),
+		],
+		params.includeDanger,
+	);
 }
 
 function buildStudentTabItems(params: {
@@ -62,6 +71,7 @@ function buildStudentTabItems(params: {
 	agreementsCount: number;
 	signupRequestsCount: number;
 	includeAgenda: boolean;
+	includeDanger: boolean;
 }) {
 	if (params.isPeek) {
 		return [...buildStudentPersonalTabItems(), { value: 'agenda' as const, label: 'Agenda' }];
@@ -70,12 +80,14 @@ function buildStudentTabItems(params: {
 }
 
 function StudentPersonalFormTabs({
+	show,
 	student,
 	canEdit,
 	onProfileUpdate,
 	panelWidth,
 	panelClassName,
 }: {
+	show: boolean;
 	student: Student;
 	canEdit: boolean;
 	onProfileUpdate: () => void;
@@ -86,6 +98,8 @@ function StudentPersonalFormTabs({
 		student,
 		onProfileUpdate,
 	);
+
+	if (!show) return null;
 
 	return (
 		<>
@@ -222,19 +236,23 @@ export function StudentDetailTabs({
 	canManagePersonalData,
 	canEditAgenda,
 	includeAgenda,
+	includeDanger = false,
 	activeTab,
 	onTabChange,
 	onProfileUpdate,
+	onDeleteClick,
 	variant = 'full',
 }: StudentDetailTabsProps) {
 	const layout = resolvePersonDetailTabsLayout(variant);
 	const showPersonal = layout.isPeek || canViewPersonalData;
+	const showDanger = resolveShowPersonDangerTab(includeDanger, layout.isPeek, onDeleteClick);
 	const items = buildStudentTabItems({
 		isPeek: layout.isPeek,
 		canViewPersonalData,
 		agreementsCount: agreements.length,
 		signupRequestsCount: signupRequests.length,
 		includeAgenda,
+		includeDanger: showDanger,
 	});
 
 	return (
@@ -246,15 +264,14 @@ export function StudentDetailTabs({
 			className={layout.tabsClassName}
 			keepAlive
 		>
-			{showPersonal ? (
-				<StudentPersonalFormTabs
-					student={student}
-					canEdit={canManagePersonalData}
-					onProfileUpdate={onProfileUpdate}
-					panelWidth={layout.panelWidth}
-					panelClassName={layout.formPanelClassName}
-				/>
-			) : null}
+			<StudentPersonalFormTabs
+				show={showPersonal}
+				student={student}
+				canEdit={canManagePersonalData}
+				onProfileUpdate={onProfileUpdate}
+				panelWidth={layout.panelWidth}
+				panelClassName={layout.formPanelClassName}
+			/>
 
 			<StudentDetailExtraTabs
 				isPeek={layout.isPeek}
@@ -266,6 +283,18 @@ export function StudentDetailTabs({
 				onAgreementsMutated={onProfileUpdate}
 				agendaPanelClassName={layout.agendaPanelClassName}
 				agendaLayout={layout.agendaLayout}
+			/>
+
+			<PersonDangerTabPanel
+				includeDanger={includeDanger}
+				isPeek={layout.isPeek}
+				onDeleteClick={onDeleteClick}
+				panelWidth={layout.panelWidth}
+				panelClassName={layout.formPanelClassName}
+				description="Onomkeerbare acties voor deze leerling"
+				actionTitle="Leerling verwijderen"
+				actionDescription="Verwijder deze leerling en alle bijbehorende gegevens permanent."
+				actionLabel="Verwijder leerling"
 			/>
 		</PageTabs>
 	);

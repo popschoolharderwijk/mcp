@@ -29,7 +29,6 @@ export const AGREEMENT_COLUMNS: DataTableColumn<AgreementTableRow>[] = [
 		key: 'student',
 		label: 'Leerling',
 		sortable: true,
-		className: 'w-[18%] min-w-48',
 		render: (row) => <UserDisplayStatic profile={row.student} showEmail />,
 	},
 	{
@@ -57,7 +56,7 @@ export const AGREEMENT_COLUMNS: DataTableColumn<AgreementTableRow>[] = [
 					<span className="text-muted-foreground">{formatTime(row.start_time)}</span>
 					{row.duo_pair_id && (
 						<span
-							className="rounded bg-primary/10 px-1 py-0.5 text-[10px] font-medium text-primary"
+							className="rounded bg-primary/10 px-1 py-0.5 text-xs font-medium text-primary"
 							title="Duo-overeenkomst"
 						>
 							Duo
@@ -109,12 +108,18 @@ export const AGREEMENT_COLUMNS: DataTableColumn<AgreementTableRow>[] = [
 	},
 ];
 
+/**
+ * The leading person column has no width class, so under `table-fixed` it absorbs all width
+ * not claimed by the percentage columns and the DataTable actions column.
+ */
 export function buildAgreementColumns(
 	omitPersonColumns: readonly AgreementPersonColumnKey[] = [],
 ): DataTableColumn<AgreementTableRow>[] {
 	if (omitPersonColumns.length === 0) return AGREEMENT_COLUMNS;
 	const omit = new Set<string>(omitPersonColumns);
-	return AGREEMENT_COLUMNS.filter((column) => !omit.has(column.key));
+	return AGREEMENT_COLUMNS.filter((column) => !omit.has(column.key)).map((column, index) =>
+		index === 0 ? { ...column, className: undefined } : column,
+	);
 }
 
 export function resolveOmittedAgreementPersonColumns(params: {

@@ -3,6 +3,7 @@ import {
 	OWN_PROFILE_BASE_PATH,
 	type PersonDetailTabId,
 	parsePersonDetailTab,
+	resolvePersonDetailIncludeDanger,
 	resolvePersonDetailTabRedirect,
 } from '@/lib/profile/personDetailTabsHelpers';
 import type { AppRole } from '@/lib/roles';
@@ -57,11 +58,11 @@ export function resolveUserDetailScreen(input: {
 	user: UserDetailUser | null;
 	notFound: boolean;
 }): UserDetailScreen {
-	if (input.tabRedirectTo) {
-		return { kind: 'navigate', to: input.tabRedirectTo };
-	}
 	if (input.authLoading || (input.hasAccess && input.loading && !input.user && !input.notFound)) {
 		return { kind: 'loading' };
+	}
+	if (input.tabRedirectTo) {
+		return { kind: 'navigate', to: input.tabRedirectTo };
 	}
 	if (!input.hasAccess) {
 		return { kind: 'navigate', to: '/' };
@@ -86,11 +87,13 @@ export function resolveUserDetailRouteState(params: {
 	isAdmin: boolean;
 	isSiteAdmin: boolean;
 	tabParam: string | undefined;
+	authLoading: boolean;
 }): {
 	userId: string | undefined;
 	hasAccess: boolean;
 	basePath: string;
 	includeAgenda: boolean;
+	includeDanger: boolean;
 	activeTab: PersonDetailTabId;
 	tabRedirectTo: string | null;
 } {
@@ -100,13 +103,24 @@ export function resolveUserDetailRouteState(params: {
 	const hasAccess = shouldShowUsersPage(params.isAdmin, params.isSiteAdmin) || isSelf;
 	const basePath = userId ? resolveUserDetailBasePath(userId, selfProfile) : '';
 	const includeAgenda = !isOwnProfileBasePath(basePath);
+	const includeDanger = resolvePersonDetailIncludeDanger({
+		isPeek: false,
+		isOwnProfile: isOwnProfileBasePath(basePath),
+		canManageDelete: params.isAdmin || params.isSiteAdmin,
+		isSelf,
+	});
+	const tabOptions = { includeAgenda, includeDanger };
 	return {
 		userId,
 		hasAccess,
 		basePath,
 		includeAgenda,
-		activeTab: parsePersonDetailTab(params.tabParam, { includeAgenda }),
-		tabRedirectTo: userId ? resolvePersonDetailTabRedirect(basePath, params.tabParam, { includeAgenda }) : null,
+		includeDanger,
+		activeTab: parsePersonDetailTab(params.tabParam, tabOptions),
+		tabRedirectTo:
+			params.authLoading || !userId
+				? null
+				: resolvePersonDetailTabRedirect(basePath, params.tabParam, tabOptions),
 	};
 }
 

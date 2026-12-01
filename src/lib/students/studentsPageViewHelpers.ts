@@ -1,4 +1,3 @@
-import type { StudentAction } from '@/lib/students/studentsPageControllerHelpers';
 import type { StudentWithAgreements } from '@/types/students';
 
 export function applyInitialStudentsSearchParam(
@@ -16,25 +15,12 @@ export function applyInitialStudentsSearchParam(
 
 interface StudentsRowActions {
 	onEdit?: (student: StudentWithAgreements) => void;
-	onDelete?: (student: StudentWithAgreements) => void;
 }
 
 export function buildStudentsRowActions(
 	isPrivileged: boolean,
-	isAdmin: boolean,
-	isSiteAdmin: boolean,
 	onEdit: (student: StudentWithAgreements) => void,
-	runAction: (action: StudentAction) => void,
 ): StudentsRowActions {
-	const actions: StudentsRowActions = {};
-
-	if (isPrivileged) {
-		actions.onEdit = onEdit;
-	}
-
-	if (isAdmin || isSiteAdmin) {
-		actions.onDelete = (student) => runAction({ kind: 'delete', student });
-	}
-
-	return actions;
+	if (!isPrivileged) return {};
+	return { onEdit };
 }

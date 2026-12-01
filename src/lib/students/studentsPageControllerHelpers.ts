@@ -2,16 +2,13 @@ import { toast } from 'sonner';
 import type { SignupRequestDetail } from '@/components/students/SignupRequestDialog';
 import { supabase } from '@/integrations/supabase/client';
 import { fetchSignupRequestsByEmails } from '@/lib/signup-requests/signupRequestMappers';
-import { fetchStudentAgreementsWithRelations } from '@/lib/students/fetchStudentAgreements';
-import { deleteStudentAgreements, deleteStudentUser, getAgreementIds } from '@/lib/students/studentsPageHelpers';
+import { deleteStudentUser } from '@/lib/students/studentsPageHelpers';
 import { mapStudentSortColumn } from '@/lib/students/studentsTableColumns';
 import {
 	flattenStudentWithAgreements,
 	type PaginatedStudentsResponseRaw,
 	type StudentWithAgreements,
 } from '@/types/students';
-
-type StudentRunActionKind = 'open-delete' | 'confirm-delete';
 
 interface ExecuteStudentsPageLoadParams {
 	authLoading: boolean;
@@ -94,105 +91,39 @@ export function applyStudentsPageLoadOutcome(
 	return outcome.kind !== 'skipped';
 }
 
-export type StudentAction = { kind: 'delete'; student: StudentWithAgreements } | { kind: 'confirm-delete' };
-
-function resolveStudentRunAction(action: { kind: 'delete' | 'confirm-delete' }): StudentRunActionKind {
-	if (action.kind === 'delete') return 'open-delete';
-	return 'confirm-delete';
-}
-
-type StudentDeleteToastKind = 'user-deleted' | 'agreements-deleted';
-
-function resolveStudentDeleteToastKind(deleteUser: boolean): StudentDeleteToastKind {
-	return deleteUser ? 'user-deleted' : 'agreements-deleted';
-}
-
-function getStudentDeleteSuccessMessage(deleteUser: boolean): string {
-	return resolveStudentDeleteToastKind(deleteUser) === 'user-deleted'
-		? 'Leerling en gebruiker verwijderd'
-		: 'Leerling verwijderd';
-}
-
-async function executeStudentDelete(student: StudentWithAgreements, deleteUser: boolean): Promise<void> {
-	if (deleteUser) {
-		const { error } = await deleteStudentUser(student.user_id);
-		if (error) {
-			toast.error('Fout bij verwijderen gebruiker', { description: error });
-			throw new Error(error);
-		}
-		toast.success(getStudentDeleteSuccessMessage(true));
-		return;
-	}
-
-	const { error } = await deleteStudentAgreements(getAgreementIds(student));
-	if (error) {
-		toast.error('Fout bij verwijderen lesovereenkomsten', { description: error });
-		throw new Error(error);
-	}
-	toast.success(getStudentDeleteSuccessMessage(false));
-}
+type StudentAction = { kind: 'confirm-delete' };
 
 interface StudentPageControllerSetters {
-	setDeleteDialog: (value: { open: boolean; student: StudentWithAgreements; deleteUser: boolean } | null) => void;
+	setDeleteDialog: (value: { open: boolean; student: StudentWithAgreements } | null) => void;
 	loadStudents: () => void;
-}
-
-type StudentPageActionOutcome =
-	| { kind: 'open-delete'; student: StudentWithAgreements }
-	| { kind: 'execute-delete'; student: StudentWithAgreements; deleteUser: boolean }
-	| { kind: 'noop' };
-
-function resolveStudentPageActionOutcome(
-	action: StudentAction,
-	deleteDialog: { open: boolean; student: StudentWithAgreements; deleteUser: boolean } | null,
-): StudentPageActionOutcome {
-	const resolved = resolveStudentRunAction(action);
-	if (resolved === 'open-delete' && action.kind === 'delete') {
-		return { kind: 'open-delete', student: action.student };
-	}
-	if (!deleteDialog?.student) {
-		return { kind: 'noop' };
-	}
-	return {
-		kind: 'execute-delete',
-		student: deleteDialog.student,
-		deleteUser: deleteDialog.deleteUser,
-	};
 }
 
 export async function runStudentPageAction(
 	action: StudentAction,
-	deleteDialog: { open: boolean; student: StudentWithAgreements; deleteUser: boolean } | null,
+	deleteDialog: { open: boolean; student: StudentWithAgreements } | null,
 	setters: StudentPageControllerSetters,
+	options: { isSiteAdmin?: boolean } = {},
 ): Promise<void> {
-	const outcome = resolveStudentPageActionOutcome(action, deleteDialog);
-	if (outcome.kind === 'open-delete') {
-		try {
-			const agreements = await fetchStudentAgreementsWithRelations(outcome.student.user_id);
-			setters.setDeleteDialog({
-				open: true,
-				student: { ...outcome.student, agreements },
-				deleteUser: false,
-			});
-		} catch (error) {
-			console.error('Error loading student agreements for delete:', error);
-			toast.error('Fout bij laden lesovereenkomsten');
-		}
-		return;
-	}
-	if (outcome.kind === 'noop') {
+	if (action.kind !== 'confirm-delete' || !deleteDialog?.student) {
 		return;
 	}
 
+	const student = deleteDialog.student;
+	let error: string | null;
 	try {
-		await executeStudentDelete(outcome.student, outcome.deleteUser);
-		setters.setDeleteDialog(null);
-		setters.loadStudents();
-	} catch (error) {
-		console.error('Error deleting student:', error);
+		({ error } = await deleteStudentUser(student.user_id, { isSiteAdmin: options.isSiteAdmin }));
+	} catch (unexpectedError) {
+		console.error('Error deleting student:', unexpectedError);
 		toast.error('Fout bij verwijderen leerling', {
 			description: 'Er is een netwerkfout opgetreden. Probeer het later opnieuw.',
 		});
-		throw error;
+		throw unexpectedError;
 	}
+	if (error) {
+		toast.error('Fout bij verwijderen leerling', { description: error });
+		throw new Error(error);
+	}
+	toast.success('Leerling en gebruiker verwijderd');
+	setters.setDeleteDialog(null);
+	setters.loadStudents();
 }

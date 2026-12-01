@@ -1,4 +1,3 @@
-import { StudentDeleteDialog } from '@/components/students/StudentDeleteDialog';
 import { DataTable } from '@/components/ui/data-table';
 import { NavPageShell } from '@/components/ui/nav-page-shell';
 import type { useListPageTableState } from '@/hooks/useListPageTableState';
@@ -7,26 +6,12 @@ import { buildStudentsRowActions } from '@/lib/students/studentsPageViewHelpers'
 
 interface StudentsPageContentProps {
 	isPrivileged: boolean;
-	isAdmin: boolean;
-	isSiteAdmin: boolean;
 	tableState: ReturnType<typeof useListPageTableState>;
 	controller: ReturnType<typeof useStudentsPageController>;
 }
 
-export function StudentsPageContent({
-	isPrivileged,
-	isAdmin,
-	isSiteAdmin,
-	tableState,
-	controller,
-}: StudentsPageContentProps) {
-	const rowActions = buildStudentsRowActions(
-		isPrivileged,
-		isAdmin,
-		isSiteAdmin,
-		controller.handleEdit,
-		controller.runAction,
-	);
+export function StudentsPageContent({ isPrivileged, tableState, controller }: StudentsPageContentProps) {
+	const rowActions = buildStudentsRowActions(isPrivileged, controller.handleEdit);
 
 	return (
 		<div>
@@ -53,18 +38,6 @@ export function StudentsPageContent({
 					rowActions={rowActions}
 				/>
 			</NavPageShell>
-
-			<StudentDeleteDialog
-				deleteDialog={controller.deleteDialog}
-				onOpenChange={(open) => {
-					if (!open) controller.setDeleteDialog(null);
-				}}
-				onConfirm={() => controller.runAction({ kind: 'confirm-delete' })}
-				onDeleteUserChange={(deleteUser) => {
-					if (!controller.deleteDialog) return;
-					controller.setDeleteDialog({ ...controller.deleteDialog, deleteUser });
-				}}
-			/>
 		</div>
 	);
 }

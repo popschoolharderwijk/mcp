@@ -84,7 +84,7 @@ interface ExecuteEventDropParams {
 	agendaEvents: AgendaData['agendaEvents'];
 	deviations: AgendaData['deviations'];
 	agreementsMap: AgendaData['agreementsMap'];
-	reloadAgenda: () => void;
+	reloadAgenda: () => void | Promise<void>;
 	ui: AgendaUI;
 }
 
@@ -105,7 +105,7 @@ export async function executeAgendaEventDrop(params: ExecuteEventDropParams): Pr
 async function applyOptimisticMoveFollowUp(
 	ui: AgendaUI,
 	result: MoveAgendaEventResultLike,
-	reloadAgenda: () => void,
+	reloadAgenda: () => void | Promise<void>,
 ): Promise<void> {
 	const followUp = resolveOptimisticMoveFollowUp(result);
 	if (followUp === 'fail') {

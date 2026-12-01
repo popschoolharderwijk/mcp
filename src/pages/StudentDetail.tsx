@@ -32,13 +32,16 @@ export default function StudentDetail() {
 			agreements={screen.agreements}
 			signupRequests={screen.signupRequests}
 			isPrivileged={page.isPrivileged}
+			isSiteAdmin={page.isSiteAdmin}
 			canViewPersonalData={page.canViewPersonalData}
 			canManagePersonalData={page.canManagePersonalData}
 			canEditAgenda={page.canEditAgenda}
 			includeAgenda={page.includeAgenda}
+			includeDanger={page.includeDanger}
 			activeTab={screen.activeTab}
 			onTabChange={page.onTabChange}
 			onProfileUpdate={page.onProfileUpdate}
+			onDeleted={page.navigateToStudents}
 		/>
 	);
 }

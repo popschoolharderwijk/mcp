@@ -82,7 +82,6 @@ export default function Teachers() {
 					onSortChange={handleSortChange}
 					rowActions={{
 						onEdit: controller.handleEdit,
-						onDelete: controller.handleDelete,
 					}}
 				/>
 			</NavPageShell>
@@ -90,11 +89,8 @@ export default function Teachers() {
 			<TeachersPageDialogs
 				teacherFormDialog={controller.teacherFormDialog}
 				setTeacherFormDialog={controller.setTeacherFormDialog}
-				deleteDialog={controller.deleteDialog}
-				setDeleteDialog={controller.setDeleteDialog}
 				loadTeachers={controller.loadTeachers}
 				navigate={navigate}
-				confirmDelete={controller.confirmDelete}
 			/>
 		</div>
 	);

@@ -254,4 +254,50 @@ describe('executeAgendaEventDrop', () => {
 		expect(reloaded).toBe(true);
 		expect(uiState.optimisticMove).toBeNull();
 	});
+
+	it('keeps the optimistic move until agenda reload finishes', async () => {
+		moveResult = { ok: true, message: 'saved' };
+		let resolveReload: (() => void) | undefined;
+		const reloadGate = new Promise<void>((resolve) => {
+			resolveReload = resolve;
+		});
+		let markReloadStarted: (() => void) | undefined;
+		const reloadStarted = new Promise<void>((resolve) => {
+			markReloadStarted = resolve;
+		});
+		let sawOptimisticDuringReload = false;
+		const event = mockEvent({
+			resource: {
+				...mockEvent().resource,
+				sourceType: 'manual',
+				isRecurring: false,
+			},
+		});
+		const dropPromise = executeAgendaEventDrop({
+			args: {
+				event,
+				start: new Date('2026-09-07T16:00:00'),
+				end: new Date('2026-09-07T17:00:00'),
+			},
+			scope: 'single',
+			skipRecurrencePrompt: false,
+			canEdit: true,
+			user: { id: 'user-1' } as never,
+			agendaEvents: [],
+			deviations: [],
+			agreementsMap: new Map(),
+			reloadAgenda: async () => {
+				sawOptimisticDuringReload = uiState.optimisticMove !== null;
+				markReloadStarted?.();
+				await reloadGate;
+			},
+			ui: ui as never,
+		});
+		await reloadStarted;
+		expect(sawOptimisticDuringReload).toBe(true);
+		expect(uiState.optimisticMove).not.toBeNull();
+		resolveReload?.();
+		await dropPromise;
+		expect(uiState.optimisticMove).toBeNull();
+	});
 });

@@ -1,6 +1,13 @@
-export type PersonDetailTabId = 'profile' | 'address' | 'agreements' | 'availability' | 'agenda';
+export type PersonDetailTabId = 'profile' | 'address' | 'agreements' | 'availability' | 'agenda' | 'danger';
 
-const PERSON_DETAIL_TABS = new Set<PersonDetailTabId>(['profile', 'address', 'agreements', 'availability', 'agenda']);
+const PERSON_DETAIL_TABS = new Set<PersonDetailTabId>([
+	'profile',
+	'address',
+	'agreements',
+	'availability',
+	'agenda',
+	'danger',
+]);
 
 const DEFAULT_PERSON_DETAIL_TAB: PersonDetailTabId = 'profile';
 
@@ -15,13 +22,20 @@ export function isPersonDetailTabId(value: string): value is PersonDetailTabId {
 	return PERSON_DETAIL_TABS.has(value as PersonDetailTabId);
 }
 
+type PersonDetailTabParseOptions = {
+	includeAgenda?: boolean;
+	includeDanger?: boolean;
+};
+
 export function parsePersonDetailTab(
 	tab: string | undefined,
-	options?: { includeAgenda?: boolean },
+	options?: PersonDetailTabParseOptions,
 ): PersonDetailTabId {
 	const includeAgenda = options?.includeAgenda ?? true;
+	const includeDanger = options?.includeDanger ?? false;
 	if (!tab || !isPersonDetailTabId(tab)) return DEFAULT_PERSON_DETAIL_TAB;
 	if (!includeAgenda && tab === 'agenda') return DEFAULT_PERSON_DETAIL_TAB;
+	if (!includeDanger && tab === 'danger') return DEFAULT_PERSON_DETAIL_TAB;
 	return tab;
 }
 
@@ -36,7 +50,7 @@ export function resolvePersonDetailTabRoute(basePath: string, tab: PersonDetailT
 export function resolvePersonDetailTabRedirect(
 	basePath: string,
 	tabParam: string | undefined,
-	options?: { includeAgenda?: boolean },
+	options?: PersonDetailTabParseOptions,
 ): string | null {
 	const resolved = parsePersonDetailTab(tabParam, options);
 	const canonical = resolvePersonDetailTabRoute(basePath, resolved);
@@ -49,8 +63,19 @@ export function buildPersonDetailPath(basePath: string, tab: PersonDetailTabId =
 	return resolvePersonDetailTabRoute(basePath, tab);
 }
 
-export function buildPersonDetailTabItems(options?: { includeAgenda?: boolean }) {
+const PERSON_DANGER_TAB_ITEM = { value: 'danger' as const, label: 'Account' };
+
+export function appendPersonDangerTabItem<T extends { value: string; label: string }>(
+	items: T[],
+	includeDanger: boolean,
+): Array<T | typeof PERSON_DANGER_TAB_ITEM> {
+	if (!includeDanger) return items;
+	return [...items, PERSON_DANGER_TAB_ITEM];
+}
+
+export function buildPersonDetailTabItems(options?: { includeAgenda?: boolean; includeDanger?: boolean }) {
 	const includeAgenda = options?.includeAgenda ?? true;
+	const includeDanger = options?.includeDanger ?? false;
 	const items: { value: PersonDetailTabId; label: string }[] = [
 		{ value: 'profile', label: 'Profiel' },
 		{ value: 'address', label: 'Adres' },
@@ -58,7 +83,7 @@ export function buildPersonDetailTabItems(options?: { includeAgenda?: boolean })
 	if (includeAgenda) {
 		items.push({ value: 'agenda', label: 'Agenda' });
 	}
-	return items;
+	return appendPersonDangerTabItem(items, includeDanger);
 }
 
 export type PersonDetailTabsVariant = 'full' | 'peek';
@@ -89,12 +114,32 @@ function buildAvailabilityTabLabel(availabilityCount: number): string {
 	return `Beschikbaarheid (${availabilityCount})`;
 }
 
+export function resolvePersonDetailIncludeDanger(params: {
+	isPeek: boolean;
+	isOwnProfile: boolean;
+	canManageDelete: boolean;
+	isSelf?: boolean;
+}): boolean {
+	if (params.isPeek || params.isOwnProfile || !params.canManageDelete) return false;
+	if (params.isSelf) return false;
+	return true;
+}
+
+export function resolveShowPersonDangerTab(
+	includeDanger: boolean,
+	isPeek: boolean,
+	onDeleteClick: (() => void) | undefined,
+): onDeleteClick is () => void {
+	return Boolean(includeDanger && !isPeek && onDeleteClick);
+}
+
 export function buildTeacherDetailTabItems(
 	agreementsCount: number,
 	availabilityCount: number,
-	options?: { includeAgenda?: boolean },
+	options?: { includeAgenda?: boolean; includeDanger?: boolean },
 ) {
 	const includeAgenda = options?.includeAgenda ?? true;
+	const includeDanger = options?.includeDanger ?? false;
 	const items: { value: PersonDetailTabId; label: string }[] = [
 		{ value: 'profile', label: 'Profiel' },
 		{ value: 'address', label: 'Adres' },
@@ -104,5 +149,5 @@ export function buildTeacherDetailTabItems(
 	if (includeAgenda) {
 		items.push({ value: 'agenda', label: 'Agenda' });
 	}
-	return items;
+	return appendPersonDangerTabItem(items, includeDanger);
 }

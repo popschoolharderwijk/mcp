@@ -22,9 +22,14 @@ export default function UserDetail() {
 		<UserDetailContent
 			user={screen.user}
 			includeAgenda={page.includeAgenda}
+			includeDanger={page.includeDanger}
 			activeTab={page.activeTab}
 			onTabChange={page.onTabChange}
 			onUpdate={page.onUpdate}
+			onDeleteClick={page.onDeleteClick}
+			deleteDialog={page.deleteDialog}
+			onDeleteDialogOpenChange={page.deleteDialogOpenChange}
+			onConfirmDelete={page.confirmDelete}
 		/>
 	);
 }
