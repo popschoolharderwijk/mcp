@@ -1,7 +1,9 @@
 import { Navigate } from 'react-router-dom';
+import { ConfirmDeleteDialog } from '@/components/ui/confirm-delete-dialog';
 import { PageSkeleton } from '@/components/ui/page-skeleton';
 import { UserPageHeader } from '@/components/ui/user-page-header';
 import { useTeacherDetailPage } from '@/hooks/useTeacherDetailPage';
+import { getDisplayName } from '@/lib/display-name';
 import { resolvePersonDetailPageShellClass } from '@/lib/profile/personDetailTabsHelpers';
 import { resolveTeacherDetailScreen } from '@/lib/teachers/teacherDetailPageShellHelpers';
 import { TeacherDetailTabs } from '@/pages/teacher-detail/TeacherDetailTabs';
@@ -28,10 +30,30 @@ export default function TeacherDetail() {
 				availabilityCount={page.availabilityCount}
 				canAccess={page.canAccess}
 				includeAgenda={page.includeAgenda}
+				includeDanger={page.includeDanger}
 				activeTab={page.activeTab}
 				onTabChange={page.onTabChange}
 				onProfileUpdate={page.onProfileUpdate}
 				onAvailabilityMutated={page.onAvailabilityMutated}
+				onDeleteClick={() => page.setDeleteDialogOpen(true)}
+			/>
+			<ConfirmDeleteDialog
+				open={page.deleteDialogOpen}
+				onOpenChange={(open) => {
+					if (!open) page.setDeleteDialogOpen(false);
+				}}
+				title="Docent verwijderen"
+				description={
+					<>
+						Weet je zeker dat je <strong>{getDisplayName(screen.teacherProfile)}</strong> wilt verwijderen?
+						Deze actie kan niet ongedaan worden gemaakt.
+						<p className="mt-2 text-muted-foreground">
+							Alle gegevens van deze docent worden permanent verwijderd, inclusief beschikbaarheid en
+							lesovereenkomsten.
+						</p>
+					</>
+				}
+				onConfirm={page.confirmDelete}
 			/>
 		</div>
 	);

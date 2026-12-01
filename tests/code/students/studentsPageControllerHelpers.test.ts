@@ -100,6 +100,7 @@ describe('studentsPageControllerHelpers', () => {
 			},
 			error: null,
 		};
+		supabaseMock.functions.invoke = async () => ({ data: null, error: null });
 	});
 
 	afterEach(() => {
@@ -151,23 +152,12 @@ describe('studentsPageControllerHelpers', () => {
 	describe('runStudentPageAction', () => {
 		const student = { user_id: 'student-1', agreements: [] } as never;
 
-		it('opens delete dialog for delete action with fetched agreements', async () => {
-			const openedAgreements: Array<{ id: string }> = [];
-			await runStudentPageAction({ kind: 'delete', student }, null, {
-				setDeleteDialog: (value) => {
-					openedAgreements.push(...(value?.student.agreements ?? []));
-				},
-				loadStudents: () => {},
-			});
-			expect(openedAgreements).toEqual([{ id: 'agreement-1' }]);
-		});
-
 		it('executes delete and reloads students for confirm delete', async () => {
 			let dialogCleared = false;
 			let studentsReloaded = false;
 			await runStudentPageAction(
 				{ kind: 'confirm-delete' },
-				{ open: true, student, deleteUser: false },
+				{ open: true, student },
 				{
 					setDeleteDialog: (value) => {
 						dialogCleared = value === null;
@@ -179,6 +169,27 @@ describe('studentsPageControllerHelpers', () => {
 			);
 			expect(dialogCleared).toBe(true);
 			expect(studentsReloaded).toBe(true);
+		});
+
+		it('throws and leaves the dialog open when delete returns an error', async () => {
+			supabaseMock.functions.invoke = async () => ({
+				data: { error: 'permission denied' },
+				error: null,
+			});
+			let dialogCleared = false;
+			await expect(
+				runStudentPageAction(
+					{ kind: 'confirm-delete' },
+					{ open: true, student },
+					{
+						setDeleteDialog: (value) => {
+							dialogCleared = value === null;
+						},
+						loadStudents: () => {},
+					},
+				),
+			).rejects.toThrow('permission denied');
+			expect(dialogCleared).toBe(false);
 		});
 	});
 

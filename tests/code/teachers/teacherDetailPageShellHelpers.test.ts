@@ -69,6 +69,17 @@ describe('resolveTeacherDetailScreen', () => {
 		).toEqual({ kind: 'navigate', to: '/teachers/teacher-1/profile' });
 	});
 
+	it('keeps loading instead of redirecting while auth gate is loading', () => {
+		expect(
+			resolveTeacherDetailScreen({
+				tabRedirectTo: '/teachers/teacher-1/profile',
+				pageGate: 'loading',
+				targetTeacherUserId: null,
+				teacherProfile: null,
+			}),
+		).toEqual({ kind: 'loading' });
+	});
+
 	it('navigates home when access is denied', () => {
 		expect(
 			resolveTeacherDetailScreen({

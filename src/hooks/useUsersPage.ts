@@ -8,7 +8,6 @@ import { userDetailHref } from '@/lib/users/userDetailPageHelpers';
 import type { UserWithRole } from '@/lib/users/usersPageHelpers';
 import {
 	buildUserFormDialogOpenChangeHandler,
-	buildUsersDeleteDialogOpenChangeHandler,
 	buildUsersPageRowActions,
 	buildUsersPageShellState,
 	createUsersPageRoleFilterSetter,
@@ -35,7 +34,6 @@ export function useUsersPage() {
 	const controller = useUsersPageController({
 		hasAccess: shell.hasAccess,
 		authLoading,
-		isSiteAdmin: shell.isSiteAdmin,
 		currentUserId: shell.userId,
 		currentPage: pagination.currentPage,
 		rowsPerPage: pagination.rowsPerPage,
@@ -60,11 +58,9 @@ export function useUsersPage() {
 			buildUsersPageRowActions({
 				isAdmin: shell.isAdmin,
 				isSiteAdmin: shell.isSiteAdmin,
-				currentUserId: shell.userId,
 				onEdit: handleEdit,
-				onDelete: controller.handleDelete,
 			}),
-		[shell.isAdmin, shell.isSiteAdmin, shell.userId, handleEdit, controller.handleDelete],
+		[shell.isAdmin, shell.isSiteAdmin, handleEdit],
 	);
 
 	return {
@@ -79,6 +75,5 @@ export function useUsersPage() {
 			controller.userFormDialog,
 			controller.setUserFormDialog,
 		),
-		deleteDialogOpenChange: buildUsersDeleteDialogOpenChangeHandler(controller.setDeleteDialog),
 	};
 }

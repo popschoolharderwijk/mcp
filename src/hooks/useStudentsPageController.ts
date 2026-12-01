@@ -2,12 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import type { SignupRequestDetail } from '@/components/students/SignupRequestDialog';
 import type { PaginatedEntityPageControllerParams } from '@/hooks/paginatedEntityPageControllerTypes';
 import { buildStudentDetailPath } from '@/lib/students/studentDetailTabsHelpers';
-import {
-	applyStudentsPageLoadOutcome,
-	executeStudentsPageLoad,
-	runStudentPageAction,
-	type StudentAction,
-} from '@/lib/students/studentsPageControllerHelpers';
+import { applyStudentsPageLoadOutcome, executeStudentsPageLoad } from '@/lib/students/studentsPageControllerHelpers';
 import { buildStudentColumns } from '@/lib/students/studentsTableColumns';
 import type { StudentWithAgreements } from '@/types/students';
 
@@ -28,11 +23,6 @@ export function useStudentsPageController(params: PaginatedEntityPageControllerP
 	} = params;
 	const [students, setStudents] = useState<StudentWithAgreements[]>([]);
 	const [requestsByEmail, setRequestsByEmail] = useState<Map<string, SignupRequestDetail[]>>(new Map());
-	const [deleteDialog, setDeleteDialog] = useState<{
-		open: boolean;
-		student: StudentWithAgreements;
-		deleteUser: boolean;
-	} | null>(null);
 
 	const loadStudents = useCallback(async () => {
 		setLoading(true);
@@ -73,12 +63,6 @@ export function useStudentsPageController(params: PaginatedEntityPageControllerP
 		void loadStudents();
 	}, [loadStudents]);
 
-	const runAction = (action: StudentAction) =>
-		runStudentPageAction(action, deleteDialog, {
-			setDeleteDialog,
-			loadStudents,
-		});
-
 	const handleEdit = useCallback(
 		(student: StudentWithAgreements) => {
 			navigate(buildStudentDetailPath(student.user_id));
@@ -91,10 +75,7 @@ export function useStudentsPageController(params: PaginatedEntityPageControllerP
 	return {
 		students,
 		columns,
-		deleteDialog,
-		setDeleteDialog,
 		handleEdit,
 		loadStudents,
-		runAction,
 	};
 }

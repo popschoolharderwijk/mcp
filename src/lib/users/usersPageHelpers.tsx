@@ -38,10 +38,6 @@ export function mapUsersSortColumn(sortColumn: string | null): string {
 	return USERS_SORT_COLUMNS[sortColumn] ?? 'name';
 }
 
-export function canDeleteUserRow(targetUserId: string, currentUserId: string | undefined): boolean {
-	return targetUserId !== currentUserId;
-}
-
 export function buildUsersQuickFilterGroups(
 	selectedRole: AppRole | null | 'none',
 	setSelectedRole: (value: AppRole | null | 'none') => void,

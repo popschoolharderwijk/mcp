@@ -113,6 +113,8 @@ describe('resolveStudentDetailRouteState', () => {
 				viewerUserId: 'student-1',
 				isPrivileged: false,
 				isTeacher: false,
+				isAdmin: false,
+				isSiteAdmin: false,
 				tabParam: 'agenda',
 				authLoading: false,
 			}),
@@ -120,6 +122,7 @@ describe('resolveStudentDetailRouteState', () => {
 			userId: 'student-1',
 			basePath: '/profile',
 			includeAgenda: false,
+			includeDanger: false,
 			access: {
 				canView: true,
 				canEditAgenda: false,
@@ -138,12 +141,31 @@ describe('resolveStudentDetailRouteState', () => {
 			viewerUserId: 'teacher-1',
 			isPrivileged: false,
 			isTeacher: true,
+			isAdmin: false,
+			isSiteAdmin: false,
 			tabParam: 'address',
 			authLoading: false,
 		});
 		expect(state.activeTab).toBe('address');
 		expect(state.tabRedirectTo).toBeNull();
 		expect(state.access.canManagePersonalData).toBe(false);
+		expect(state.includeDanger).toBe(false);
+	});
+
+	it('includes danger tab for admin on student detail', () => {
+		const state = resolveStudentDetailRouteState({
+			routeUserId: 'student-1',
+			viewerUserId: 'admin-1',
+			isPrivileged: true,
+			isTeacher: false,
+			isAdmin: true,
+			isSiteAdmin: false,
+			tabParam: 'danger',
+			authLoading: false,
+		});
+		expect(state.includeDanger).toBe(true);
+		expect(state.activeTab).toBe('danger');
+		expect(state.tabRedirectTo).toBeNull();
 	});
 });
 

@@ -5,6 +5,7 @@ import { mapTeachersSortColumn } from '@/lib/teachers/teacherFormDialogHelpers';
 import {
 	flattenTeacherWithLessonTypes,
 	type PaginatedTeachersResponseRaw,
+	type Teacher,
 	type TeacherWithLessonTypes,
 } from '@/types/teachers';
 
@@ -49,7 +50,7 @@ export async function fetchTeachersPaginated(
 	};
 }
 
-export async function deleteTeacher(teacher: TeacherWithLessonTypes): Promise<void> {
+export async function deleteTeacher(teacher: Teacher): Promise<void> {
 	const { error } = await supabase.from('teachers').delete().eq('user_id', teacher.user_id);
 	if (error) {
 		console.error('Error deleting teacher:', error);

@@ -78,13 +78,15 @@ function useStudentDetailPageData(userId: string | null | undefined, canView: bo
 export function useStudentDetailPage() {
 	const { userId: routeUserId, tab: tabParam } = useParams<{ userId?: string; tab?: string }>();
 	const navigate = useNavigate();
-	const { user, isPrivileged, isTeacher, isLoading: authLoading } = useAuth();
+	const { user, isPrivileged, isTeacher, isAdmin, isSiteAdmin, isLoading: authLoading } = useAuth();
 
 	const route = resolveStudentDetailRouteState({
 		routeUserId,
 		viewerUserId: user?.id,
 		isPrivileged,
 		isTeacher,
+		isAdmin,
+		isSiteAdmin,
 		tabParam,
 		authLoading,
 	});
@@ -115,8 +117,11 @@ export function useStudentDetailPage() {
 		canViewPersonalData: route.access.canViewPersonalData,
 		canManagePersonalData: route.access.canManagePersonalData,
 		includeAgenda: route.includeAgenda,
+		includeDanger: route.includeDanger,
 		isPrivileged,
+		isSiteAdmin,
 		onTabChange,
 		onProfileUpdate: data.onProfileUpdate,
+		navigateToStudents: () => navigate('/students'),
 	};
 }

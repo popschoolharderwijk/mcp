@@ -65,6 +65,7 @@ export function LessonGroupsTable({
 								/>
 							)
 						: undefined,
+					widthClassName: 'w-24',
 				}}
 			/>
 		</NavPageShell>

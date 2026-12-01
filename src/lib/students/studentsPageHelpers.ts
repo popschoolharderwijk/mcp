@@ -1,31 +1,23 @@
-import type { StudentWithAgreements } from '@/types/students';
+import { getInvokeErrorMessage } from '@/lib/auth/invokeError';
 
-export async function deleteStudentAgreements(agreementIds: string[]): Promise<{ error: string | null }> {
-	if (agreementIds.length === 0) return { error: null };
-
+export async function deleteStudentUser(
+	userId: string,
+	options: { isSiteAdmin?: boolean } = {},
+): Promise<{ error: string | null }> {
 	const { supabase } = await import('@/integrations/supabase/client');
-	const { error: agreementsError } = await supabase.from('lesson_agreements').delete().in('id', agreementIds);
-	if (agreementsError) {
-		console.error('Error deleting lesson agreements:', agreementsError);
-		return { error: agreementsError.message };
-	}
-	return { error: null };
-}
-
-export async function deleteStudentUser(userId: string): Promise<{ error: string | null }> {
-	const { supabase } = await import('@/integrations/supabase/client');
-	const { error: userDeleteError } = await supabase.functions.invoke('delete-user', {
+	const { data, error: userDeleteError } = await supabase.functions.invoke('delete-user', {
 		body: { userId },
 	});
 	if (userDeleteError) {
 		console.error('Error deleting user:', userDeleteError);
-		return { error: userDeleteError.message };
+		return {
+			error: await getInvokeErrorMessage(userDeleteError, { isSiteAdmin: options.isSiteAdmin }),
+		};
+	}
+	if (data && typeof data === 'object' && 'error' in data && typeof data.error === 'string' && data.error) {
+		return { error: data.error };
 	}
 	return { error: null };
-}
-
-export function getAgreementIds(student: StudentWithAgreements): string[] {
-	return student.agreements.map((a) => a.id);
 }
 
 export function formatAgreementCount(count: number): string {

@@ -54,6 +54,8 @@ export interface DataTableRowActions<T> {
 	onEdit?: (item: T) => void;
 	onDelete?: (item: T) => void;
 	render?: (item: T) => React.ReactNode;
+	/** Fixed width of the actions column: the `render` output plus the `px-2` inset on both sides. Defaults to one icon button. */
+	widthClassName?: string;
 }
 
 export interface QuickFilterOption {
@@ -156,6 +158,14 @@ export function DataTable<T>({
 	const hasExpandableRows = !!onExpandToggle && !!renderExpandedRow;
 	/** onEdit alone makes the row clickable; only delete/custom render need an actions column. */
 	const showActionsColumn = Boolean(rowActions?.onDelete || rowActions?.render);
+	/**
+	 * `table-fixed` ignores cell content, so the actions column needs an explicit border-box width.
+	 * Default `w-14` = one `size="icon"` button (2.5rem) + `px-2` per side, mirroring the first column's `pl-2`.
+	 * Leftover table width goes to data columns without a width class.
+	 */
+	const actionsCellClassName = cn('px-2', rowActions?.widthClassName ?? 'w-14');
+	const actionsColumnClassName = cn(actionsCellClassName, compactRows ? 'py-1.5' : 'py-4');
+	const actionsHeaderClassName = cn(actionsCellClassName, compactRows ? 'py-2' : 'py-3');
 	const rowsPerPageLabelId = useId();
 	const [sortColumn, setSortColumn] = useState<string | null>(() =>
 		resolveDataTableSortColumn(columns, initialSortColumn),
@@ -584,11 +594,7 @@ export function DataTable<T>({
 								);
 							})}
 							{showActionsColumn && (
-								<th
-									scope="col"
-									aria-label="Acties"
-									className={cn('font-medium w-12', compactRows ? 'py-2' : 'py-3')}
-								/>
+								<th scope="col" aria-label="Acties" className={actionsHeaderClassName} />
 							)}
 						</tr>
 					</thead>
@@ -614,7 +620,7 @@ export function DataTable<T>({
 											<Skeleton className="h-4 w-full" />
 										</td>
 									))}
-									{showActionsColumn && <td className={compactRows ? 'py-2' : 'py-4'} />}
+									{showActionsColumn && <td className={actionsColumnClassName} />}
 								</tr>
 							))
 						) : paginatedData.length === 0 ? (
@@ -701,7 +707,7 @@ export function DataTable<T>({
 											))}
 											{showActionsColumn && (
 												<td
-													className={compactRows ? 'py-1.5' : 'py-4'}
+													className={actionsColumnClassName}
 													onClick={(e) => {
 														e.stopPropagation();
 													}}
@@ -711,22 +717,24 @@ export function DataTable<T>({
 														}
 													}}
 												>
-													{rowActions?.render ? (
-														rowActions.render(item)
-													) : (
-														<div className="flex items-center gap-2">
-															{rowActions?.onDelete && (
-																<Button
-																	variant="ghost"
-																	size="icon"
-																	className="h-8 w-8 text-destructive-on-surface hover:bg-destructive-muted hover:text-destructive-on-surface"
-																	onClick={() => rowActions.onDelete?.(item)}
-																>
-																	<LuTrash2 className="h-4 w-4" />
-																</Button>
-															)}
-														</div>
-													)}
+													<div className="flex items-center justify-end">
+														{rowActions?.render
+															? rowActions.render(item)
+															: rowActions?.onDelete && (
+																	<Button
+																		variant="ghost"
+																		size="icon"
+																		className="shrink-0 text-destructive-on-surface hover:bg-destructive-muted hover:text-destructive-on-surface"
+																		aria-label="Verwijderen"
+																		onClick={() => rowActions.onDelete?.(item)}
+																	>
+																		<LuTrash2
+																			className="h-4 w-4"
+																			aria-hidden="true"
+																		/>
+																	</Button>
+																)}
+													</div>
 												</td>
 											)}
 										</tr>

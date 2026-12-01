@@ -1,5 +1,6 @@
 import { AgendaView } from '@/components/agenda/AgendaView';
 import { ScopedAgreementsTable } from '@/components/agreements/ScopedAgreementsTable';
+import { PersonDangerTabPanel } from '@/components/profile/PersonDangerTabPanel';
 import { ProfileAddressSection } from '@/components/profile/ProfileAddressSection';
 import { TeacherAvailabilitySection } from '@/components/teachers/TeacherAvailabilitySection';
 import { TeacherDetailProfileTab } from '@/components/teachers/TeacherDetailProfileTab';
@@ -12,6 +13,7 @@ import {
 	type PersonDetailTabId,
 	type PersonDetailTabsVariant,
 	resolvePersonDetailTabsLayout,
+	resolveShowPersonDangerTab,
 } from '@/lib/profile/personDetailTabsHelpers';
 import { profileAddressFieldsFromRow } from '@/lib/profile/profileAddressSectionHelpers';
 import type { Teacher } from '@/types/teachers';
@@ -23,27 +25,32 @@ interface TeacherDetailTabsProps {
 	availabilityCount: number;
 	canAccess: boolean;
 	includeAgenda: boolean;
+	includeDanger?: boolean;
 	activeTab: PersonDetailTabId;
 	onTabChange: (tab: PersonDetailTabId) => void;
 	onProfileUpdate: () => void;
 	onAvailabilityMutated: () => void;
+	onDeleteClick?: () => void;
 	/** Full page includes agreements/availability; peek is profile/address/agenda only. */
 	variant?: PersonDetailTabsVariant;
 }
 
 function TeacherDetailStaffExtraTabs({
+	isPeek,
 	targetTeacherUserId,
 	canAccess,
 	canMutateAgreements,
 	onProfileUpdate,
 	onAvailabilityMutated,
 }: {
+	isPeek: boolean;
 	targetTeacherUserId: string;
 	canAccess: boolean;
 	canMutateAgreements: boolean;
 	onProfileUpdate: () => void;
 	onAvailabilityMutated: () => void;
 }) {
+	if (isPeek) return null;
 	return (
 		<>
 			<PageTabsContent value="agreements">
@@ -63,6 +70,20 @@ function TeacherDetailStaffExtraTabs({
 			</PageTabsContent>
 		</>
 	);
+}
+
+function resolveTeacherDetailItems(params: {
+	isPeek: boolean;
+	agreementsCount: number;
+	availabilityCount: number;
+	includeAgenda: boolean;
+	includeDanger: boolean;
+}) {
+	if (params.isPeek) return buildPersonDetailTabItems({ includeAgenda: true });
+	return buildTeacherDetailTabItems(params.agreementsCount, params.availabilityCount, {
+		includeAgenda: params.includeAgenda,
+		includeDanger: params.includeDanger,
+	});
 }
 
 function TeacherDetailAgendaTab({
@@ -95,17 +116,24 @@ export function TeacherDetailTabs({
 	availabilityCount,
 	canAccess,
 	includeAgenda,
+	includeDanger = false,
 	activeTab,
 	onTabChange,
 	onProfileUpdate,
 	onAvailabilityMutated,
+	onDeleteClick,
 	variant = 'full',
 }: TeacherDetailTabsProps) {
 	const { isPrivileged } = useAuth();
 	const layout = resolvePersonDetailTabsLayout(variant);
-	const items = layout.isPeek
-		? buildPersonDetailTabItems({ includeAgenda: true })
-		: buildTeacherDetailTabItems(agreementsCount, availabilityCount, { includeAgenda });
+	const showDanger = resolveShowPersonDangerTab(includeDanger, layout.isPeek, onDeleteClick);
+	const items = resolveTeacherDetailItems({
+		isPeek: layout.isPeek,
+		agreementsCount,
+		availabilityCount,
+		includeAgenda,
+		includeDanger: showDanger,
+	});
 
 	return (
 		<PageTabs
@@ -136,15 +164,14 @@ export function TeacherDetailTabs({
 				/>
 			</PageTabsContent>
 
-			{layout.isPeek ? null : (
-				<TeacherDetailStaffExtraTabs
-					targetTeacherUserId={targetTeacherUserId}
-					canAccess={canAccess}
-					canMutateAgreements={isPrivileged}
-					onProfileUpdate={onProfileUpdate}
-					onAvailabilityMutated={onAvailabilityMutated}
-				/>
-			)}
+			<TeacherDetailStaffExtraTabs
+				isPeek={layout.isPeek}
+				targetTeacherUserId={targetTeacherUserId}
+				canAccess={canAccess}
+				canMutateAgreements={isPrivileged}
+				onProfileUpdate={onProfileUpdate}
+				onAvailabilityMutated={onAvailabilityMutated}
+			/>
 
 			<TeacherDetailAgendaTab
 				targetTeacherUserId={targetTeacherUserId}
@@ -153,6 +180,18 @@ export function TeacherDetailTabs({
 				isPeek={layout.isPeek}
 				agendaPanelClassName={layout.agendaPanelClassName}
 				agendaLayout={layout.agendaLayout}
+			/>
+
+			<PersonDangerTabPanel
+				includeDanger={includeDanger}
+				isPeek={layout.isPeek}
+				onDeleteClick={onDeleteClick}
+				panelWidth={layout.panelWidth}
+				panelClassName={layout.formPanelClassName}
+				description="Onomkeerbare acties voor deze docent"
+				actionTitle="Docent verwijderen"
+				actionDescription="Verwijder deze docent en alle bijbehorende gegevens permanent."
+				actionLabel="Verwijder docent"
 			/>
 		</PageTabs>
 	);

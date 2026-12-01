@@ -1,6 +1,5 @@
 import { Navigate } from 'react-router-dom';
 import { UserFormDialog } from '@/components/users/UserFormDialog';
-import { UsersDeleteDialog } from '@/components/users/UsersPageParts';
 import { UsersPageTable } from '@/components/users/UsersPageTable';
 import { useUsersPage } from '@/hooks/useUsersPage';
 
@@ -40,12 +39,6 @@ export default function Users() {
 				onOpenChange={page.userFormDialogOpenChange}
 				onSuccess={page.controller.loadUsers}
 				user={page.controller.userFormDialog.user ?? undefined}
-			/>
-
-			<UsersDeleteDialog
-				deleteDialog={page.controller.deleteDialog}
-				onOpenChange={page.deleteDialogOpenChange}
-				onConfirm={page.controller.confirmDelete}
 			/>
 		</div>
 	);

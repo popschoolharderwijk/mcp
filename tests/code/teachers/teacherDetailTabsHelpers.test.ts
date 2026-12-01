@@ -2,6 +2,7 @@ import { describe, expect, it } from 'bun:test';
 import {
 	buildTeacherDetailPath,
 	resolveTeacherDetailBasePath,
+	resolveTeacherDetailRouteState,
 	resolveTeacherDetailTabRedirect,
 	resolveTeacherDetailTabRoute,
 } from '../../../src/lib/teachers/teacherDetailTabsHelpers';
@@ -28,5 +29,49 @@ describe('teacher detail tab routes', () => {
 		expect(resolveTeacherDetailTabRedirect('/profile', 'profile')).toBe('/profile');
 		expect(resolveTeacherDetailTabRedirect('/profile', 'agenda')).toBe('/profile');
 		expect(resolveTeacherDetailTabRedirect('/profile', 'availability')).toBeNull();
+	});
+});
+
+describe('resolveTeacherDetailRouteState', () => {
+	it('defers danger redirects while auth roles are still unknown', () => {
+		expect(
+			resolveTeacherDetailRouteState({
+				routeId: 'teacher-1',
+				tabParam: 'danger',
+				authLoading: true,
+				isTeacher: false,
+				teacherUserId: null,
+				isAdmin: false,
+				isSiteAdmin: false,
+			}),
+		).toEqual({
+			basePath: '/teachers/teacher-1',
+			includeAgenda: true,
+			includeDanger: false,
+			activeTab: 'profile',
+			tabRedirectTo: null,
+			targetTeacherUserId: null,
+		});
+	});
+
+	it('blocks danger on the viewer own teacher page', () => {
+		expect(
+			resolveTeacherDetailRouteState({
+				routeId: 'teacher-1',
+				tabParam: 'danger',
+				authLoading: false,
+				isTeacher: true,
+				teacherUserId: 'teacher-1',
+				isAdmin: true,
+				isSiteAdmin: false,
+			}),
+		).toEqual({
+			basePath: '/teachers/teacher-1',
+			includeAgenda: true,
+			includeDanger: false,
+			activeTab: 'profile',
+			tabRedirectTo: '/teachers/teacher-1/profile',
+			targetTeacherUserId: 'teacher-1',
+		});
 	});
 });
