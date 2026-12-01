@@ -5,90 +5,87 @@ import {
 	buildChartBuckets,
 	buildDashboardChartPayload,
 	buildDashboardDayViews,
-	buildDesiredBurndownPoints,
 	buildMilestoneBurndownWindows,
-	buildScopedCapacityBurndownPoints,
-	calendarDaysInclusive,
-	calendarWeeksBetween,
 	capacityRemainingAtDate,
 	findBurndownEndDate,
-	renderDashboardHtml,
 } from '../../../planning/dashboardHelpers';
-import type { HistoryFile, PlanningFile } from '../../../planning/mergeHelpers';
-import { toDashboardArchiveDay } from '../../../planning/mergeHelpers';
+import type { ArchiveFile, PlanningFile } from '../../../planning/mergeHelpers';
+import { toArchiveDay } from '../../../planning/mergeHelpers';
+
+const emptyStats = {
+	hours: { open: 0, total: 0 },
+	tasks: { open: 0, total: 0, missing: 0 },
+};
 
 describe('buildChartBuckets', () => {
-	it('uses visible milestones only (tracked lists are not capacity)', () => {
+	it('keeps visible milestones and bugs; drops hidden milestones', () => {
 		expect(
 			buildChartBuckets({
 				milestones: [
 					{
 						id: '1.6.0',
-						listName: 'Vorige release',
+						list: 'Aanmelden',
 						date: '2026-11-24',
 						burndown: true,
 						hidden: true,
-						totalHours: 0,
-						remainingHours: 0,
-						doneHours: 0,
-						taskCount: 0,
-						missingHoursCount: 0,
+						...emptyStats,
 					},
 					{
 						id: '1.7.0',
-						listName: '1.7.0 (Proeflessen etc)',
+						list: '1.7.0 (Proeflessen etc)',
 						date: '2026-12-08',
 						burndown: true,
 						hidden: false,
-						totalHours: 21,
-						remainingHours: 21,
-						doneHours: 0,
-						taskCount: 14,
-						missingHoursCount: 1,
+						hours: { open: 21, total: 21 },
+						tasks: { open: 14, total: 14, missing: 1 },
 					},
 				],
+				bugs: { hours: { open: 3, total: 5 }, tasks: { open: 2, total: 4, missing: 0 } },
 			}),
-		).toEqual([{ label: '1.7.0', remainingHours: 21, doneHours: 0 }]);
+		).toEqual([
+			{ label: '1.7.0', openHours: 21, doneHours: 0 },
+			{ label: 'Bugs / requests', openHours: 3, doneHours: 2 },
+		]);
 	});
 });
 
 describe('findBurndownEndDate', () => {
-	it('prefers the release milestone date', () => {
+	it('prefers the configured burndown-end milestone date', () => {
 		expect(
 			findBurndownEndDate(
 				[
 					{ id: '1.7.0', date: '2026-12-08' },
-					{ id: 'test', date: '2027-02-01' },
+					{ id: 'test', date: '2027-03-14' },
 					{ id: 'release', date: '2027-03-31' },
 				],
-				'release',
+				'test',
 			),
-		).toBe('2027-03-31');
+		).toBe('2027-03-14');
 	});
 
-	it('falls back to the latest dated milestone when release is missing', () => {
+	it('falls back to the latest dated milestone when the end id has no date', () => {
 		expect(
 			findBurndownEndDate(
 				[
 					{ id: '1.7.0', date: '2026-12-08' },
-					{ id: 'test', date: '2027-02-01' },
+					{ id: 'test', date: '2027-03-14' },
 					{ id: 'release', date: null },
 				],
 				'release',
 			),
-		).toBe('2027-02-01');
+		).toBe('2027-03-14');
 	});
 });
 
 describe('buildBurndownMilestoneMarkers', () => {
-	it('returns dated burndown milestones sorted by date', () => {
+	it('keeps dated burndown milestones and drops hidden, disabled, or undated ones', () => {
 		expect(
 			buildBurndownMilestoneMarkers([
-				{ id: 'release', listName: 'Release', date: '2027-03-31', burndown: true },
-				{ id: '1.7.0', listName: '1.7.0 (Proeflessen etc)', date: '2026-12-08', burndown: true },
-				{ id: '1.6.0', listName: 'Vorige release', date: '2026-11-24', hidden: true },
-				{ id: 'test', listName: 'Test', date: '2027-02-01', burndown: false },
-				{ id: 'wip', listName: 'WIP', date: null, burndown: true },
+				{ id: 'release', list: 'Release', date: '2027-03-31', burndown: true },
+				{ id: '1.7.0', list: '1.7.0 (Proeflessen etc)', date: '2026-12-08', burndown: true },
+				{ id: '1.6.0', list: 'Aanmelden', date: '2026-11-24', hidden: true },
+				{ id: 'test', list: 'Test', date: '2027-02-01', burndown: false },
+				{ id: 'wip', list: 'WIP', date: null, burndown: true },
 			]),
 		).toEqual([
 			{ id: '1.7.0', label: '1.7.0 (Proeflessen etc)', date: '2026-12-08' },
@@ -142,119 +139,57 @@ describe('buildMilestoneBurndownWindows', () => {
 	});
 });
 
-describe('buildScopedCapacityBurndownPoints', () => {
-	it('returns a straight two-point line at hoursPerWeek to zero', () => {
-		expect(
-			buildScopedCapacityBurndownPoints({
-				startDate: '2026-12-01',
-				endDate: '2026-12-15',
-				startRemaining: 16,
-				hoursPerWeek: 8,
-				today: '2026-12-01',
-			}),
-		).toEqual([
-			{ date: '2026-12-01', capacityRemaining: 16 },
-			{ date: '2026-12-15', capacityRemaining: 0 },
-		]);
-	});
-});
-
-describe('buildDesiredBurndownPoints', () => {
-	it('ends at zero on the milestone end date', () => {
-		expect(
-			buildDesiredBurndownPoints({
-				startDate: '2026-12-01',
-				endDate: '2026-12-08',
-				startRemaining: 17,
-			}),
-		).toEqual([
-			{ date: '2026-12-01', desiredRemaining: 17 },
-			{ date: '2026-12-08', desiredRemaining: 0 },
-		]);
-	});
-});
-
-describe('calendarWeeksBetween', () => {
-	it('returns calendar weeks until the end date', () => {
-		expect(calendarWeeksBetween('2026-12-01', '2027-03-31')).toBe(17.1);
-		expect(calendarWeeksBetween('2026-12-01', '2026-12-08')).toBe(1);
-	});
-});
-
-describe('calendarDaysInclusive', () => {
-	it('counts inclusive physical days in a milestone window', () => {
-		expect(calendarDaysInclusive('2027-02-02', '2027-03-14')).toBe(41);
-		expect(calendarDaysInclusive('2027-03-15', '2027-03-31')).toBe(17);
-	});
-});
-
 describe('buildDashboardChartPayload', () => {
 	const hiddenMilestone = {
 		id: '1.6.0',
-		listName: 'Vorige release',
+		list: 'Aanmelden',
 		date: '2026-11-24',
 		burndown: true,
 		hidden: true,
-		totalHours: 0,
-		remainingHours: 0,
-		doneHours: 0,
-		taskCount: 0,
-		missingHoursCount: 0,
+		...emptyStats,
 	};
 	const activeMilestone = {
 		id: '1.7.0',
-		listName: 'Proeflessen',
+		list: 'Proeflessen',
 		date: '2026-12-08',
 		burndown: true,
 		hidden: false,
-		totalHours: 17,
-		remainingHours: 17,
-		doneHours: 0,
-		taskCount: 1,
-		missingHoursCount: 0,
+		hours: { open: 17, total: 17 },
+		tasks: { open: 1, total: 1, missing: 0 },
 	};
 	const releaseMilestone = {
 		id: 'release',
-		listName: 'Release',
+		list: 'Release',
 		date: '2027-03-31',
 		burndown: true,
 		hidden: false,
-		totalHours: 20,
-		remainingHours: 20,
-		doneHours: 0,
-		taskCount: 1,
-		missingHoursCount: 0,
+		hours: { open: 20, total: 20 },
+		tasks: { open: 1, total: 1, missing: 0 },
 	};
 	const planning: PlanningFile = {
 		generatedAt: '2026-12-01T12:00:00.000Z',
-		source: 'trello.json',
 		tasks: [],
 		milestones: [hiddenMilestone, activeMilestone, releaseMilestone],
-		trackedLists: [],
-		totals: { totalHours: 37, remainingHours: 37, doneHours: 0, missingHoursCount: 0 },
+		backlog: null,
+		bugs: emptyStats,
 	};
-	const history: HistoryFile = {
-		snapshots: [
-			{
-				date: '2026-12-01',
-				remainingHours: 37,
-				doneHours: 0,
-				totalHours: 37,
-				byMilestone: {
-					'1.7.0': { remainingHours: 17, doneHours: 0 },
-					release: { remainingHours: 20, doneHours: 0 },
-				},
-			},
-		],
+	const settingsMilestones = [
+		{ id: '1.6.0', burndown: true, hidden: true },
+		{ id: '1.7.0', burndown: true, hidden: false },
+		{ id: 'release', burndown: true, hidden: false },
+	];
+	const archive: ArchiveFile = {
+		days: [toArchiveDay({ planning, hoursPerWeek: 12 })],
 	};
 
 	it('builds windows from day after previous milestone and desired lines to each deadline', () => {
 		const payload = buildDashboardChartPayload({
 			planning,
-			history,
+			archive,
 			today: '2026-12-01',
 			hoursPerWeek: 12,
 			chartBuckets: [],
+			burndownEndMilestoneId: 'release',
 		});
 		expect(payload.milestoneBurndownWindows).toEqual([
 			{ id: '1.7.0', startDate: '2026-11-25', endDate: '2026-12-08' },
@@ -268,97 +203,77 @@ describe('buildDashboardChartPayload', () => {
 			{ date: '2026-11-25', desiredRemaining: 17 },
 			{ date: '2026-12-08', desiredRemaining: 0 },
 		]);
+		expect(payload.actualPoints).toEqual([{ date: '2026-12-01', openHours: 37 }]);
 		expect(payload.weeksNeeded).toBe(3.1);
 		expect(payload.calendarWeeksLeft).toBe(17.1);
+		expect(payload.xAxis).toEqual({ min: '2026-11-24', max: '2027-03-31' });
+		expect(payload.milestoneXAxes['1.7.0']).toEqual({ min: '2026-11-25', max: '2026-12-08' });
 	});
 
-	it('renders clickable day picker and hides hidden milestones', () => {
-		const html = renderDashboardHtml({
-			archive: {
-				days: [toDashboardArchiveDay({ planning, hoursPerWeek: 12, date: '2026-12-01' })],
-			},
-			history,
-			selectedDate: '2026-12-01',
+	it('hides hidden milestones and totals only visible capacity', () => {
+		const views = buildDashboardDayViews({
+			archive,
+			settingsMilestones,
+			burndownEndMilestoneId: 'release',
 		});
-		expect(html.includes('id="openDayPicker"')).toBe(true);
-		expect(html.includes('Gegenereerd:')).toBe(true);
-		expect(html.includes('dinsdag 1 december 2026 om 13:00')).toBe(true);
-		expect(html.includes('8 december 2026')).toBe(true);
-		expect(html.includes('>2026-12-08<')).toBe(false);
-		expect(html.includes('1.7.0 (14 dagen)')).toBe(true);
-		expect(html.includes('"id":"1.7.0","startDate":"2026-11-25"')).toBe(true);
-		expect(html.includes('<td>1.6.0</td>')).toBe(false);
-		expect(html.includes('dayPickerDialog')).toBe(true);
-		expect(html.includes('<tr class="totals">')).toBe(true);
+		expect(views).toHaveLength(1);
+		expect(views[0]?.openHours).toBe(37);
+		expect(views[0]?.chart.weeksNeeded).toBe(3.1);
+		expect(views[0]?.chart.milestoneBurndownWindows.map((window) => window.id)).toEqual(['1.7.0', 'release']);
 		expect(
-			html.includes(
-				'<td colspan="3">Totaal</td>\n  <td>37</td>\n  <td>0</td>\n  <td>37</td>\n  <td>2</td>\n  <td>0</td>',
-			),
-		).toBe(true);
+			buildChartBuckets({ milestones: planning.milestones, bugs: planning.bugs }).map((bucket) => bucket.label),
+		).toEqual(['1.7.0', 'release', 'Bugs / requests']);
 	});
 
 	it('builds a separate truncated view per archived day', () => {
 		const older: PlanningFile = {
 			...planning,
 			generatedAt: '2026-11-30T12:00:00.000Z',
-			totals: { totalHours: 40, remainingHours: 40, doneHours: 0, missingHoursCount: 0 },
 			milestones: [
 				hiddenMilestone,
-				{ ...activeMilestone, remainingHours: 20, totalHours: 20 },
-				{ ...releaseMilestone, remainingHours: 20, totalHours: 20 },
+				{ ...activeMilestone, hours: { open: 20, total: 20 } },
+				{ ...releaseMilestone, hours: { open: 20, total: 20 } },
 			],
 		};
-		const multiDayHistory: HistoryFile = {
-			snapshots: [
-				{
-					date: '2026-11-30',
-					remainingHours: 40,
-					doneHours: 0,
-					totalHours: 40,
-					byMilestone: {
-						'1.7.0': { remainingHours: 20, doneHours: 0 },
-						release: { remainingHours: 20, doneHours: 0 },
-					},
-				},
-				...history.snapshots,
-			],
+		const multiDayArchive: ArchiveFile = {
+			days: [toArchiveDay({ planning: older, hoursPerWeek: 12 }), toArchiveDay({ planning, hoursPerWeek: 12 })],
 		};
 		const views = buildDashboardDayViews({
-			archive: {
-				days: [
-					toDashboardArchiveDay({ planning: older, hoursPerWeek: 12, date: '2026-11-30' }),
-					toDashboardArchiveDay({ planning, hoursPerWeek: 12, date: '2026-12-01' }),
-				],
-			},
-			history: multiDayHistory,
+			archive: multiDayArchive,
+			settingsMilestones,
+			burndownEndMilestoneId: 'release',
 		});
 		expect(views.map((view) => view.date)).toEqual(['2026-11-30', '2026-12-01']);
-		expect(views[0]?.chart.history.snapshots.map((snapshot) => snapshot.date)).toEqual(['2026-11-30']);
-		expect(views[1]?.chart.history.snapshots.map((snapshot) => snapshot.date)).toEqual([
-			'2026-11-30',
-			'2026-12-01',
-		]);
-		expect(views[0]?.remainingHours).toBe(40);
-		expect(views[1]?.remainingHours).toBe(37);
+		expect(views[0]?.chart.actualPoints.map((point) => point.date)).toEqual(['2026-11-30']);
+		expect(views[1]?.chart.actualPoints.map((point) => point.date)).toEqual(['2026-11-30', '2026-12-01']);
+		expect(views[0]?.openHours).toBe(40);
+		expect(views[1]?.openHours).toBe(37);
 	});
 });
 
 describe('buildCapacityBurndownPoints', () => {
 	it('draws one linear segment that reaches zero after release when capacity is too low', () => {
-		const history: HistoryFile = {
-			snapshots: [
+		const archive: ArchiveFile = {
+			days: [
 				{
-					date: '2026-12-01',
-					remainingHours: 200,
-					doneHours: 0,
-					totalHours: 200,
-					byMilestone: {},
+					at: '2026-12-01T12:00:00.000Z',
+					hoursPerWeek: 8,
+					milestones: [
+						{
+							id: 'release',
+							date: '2027-03-31',
+							hours: { open: 200, total: 200 },
+							tasks: { open: 1, total: 1, missing: 0 },
+						},
+					],
+					backlog: null,
+					bugs: emptyStats,
 				},
 			],
 		};
 
 		const points = buildCapacityBurndownPoints({
-			history,
+			archive,
 			targetDate: '2027-03-31',
 			today: '2026-12-01',
 			hoursPerWeek: 8,

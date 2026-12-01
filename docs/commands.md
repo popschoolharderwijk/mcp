@@ -154,12 +154,12 @@ Internal capacity dashboard from a local Trello board export. Lives entirely und
 
 ```bash
 # 1. Save Trello board JSON as planning/trello.json (gitignored)
-# 2. Edit hoursPerWeek, trackedLists, milestone dates in planning/settings.json
+# 2. Edit hoursPerWeek, burndownEnd, bugs (required), backlog (optional), milestone dates in planning/settings.json
 bun run planning
-# Writes planning/planning.json, planning/history.json, planning/archives.json, planning/dashboard.html
+# Writes planning/archive.json, planning/dashboard.html
 ```
 
-Open `planning/dashboard.html` in a browser. Click the generated date to switch daily snapshots. Generated files under `planning/` (`*.json` except `settings.json`, plus `dashboard.html`) are gitignored — do not commit `trello.json` or those outputs.
+Open `planning/dashboard.html` in a browser. Click the generated date to switch daily snapshots. Commit `settings.json` and `archive.json`. Local-only under `planning/`: `dashboard.html` and `trello.json` (gitignored — do not commit the Trello export).
 
 ---
 

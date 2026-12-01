@@ -1,15 +1,13 @@
 import { describe, expect, it } from 'bun:test';
 import {
+	archiveDayDate,
+	archiveDaysThroughDate,
 	buildPlanningFile,
-	type HistoryFile,
-	historyThroughDate,
-	parseDashboardArchiveFile,
-	parseHistoryFile,
+	parseArchiveFile,
 	parseSettingsFile,
-	toDashboardArchiveDay,
-	upsertDashboardArchiveDay,
-	upsertHistorySnapshot,
-	utcDateString,
+	planningFromArchiveDay,
+	toArchiveDay,
+	upsertArchiveDay,
 } from '../../../planning/mergeHelpers';
 import type { PlanningTask } from '../../../planning/parseHelpers';
 
@@ -50,13 +48,13 @@ const tasks: PlanningTask[] = [
 
 describe('parseSettingsFile', () => {
 	it('requires a positive hoursPerWeek', () => {
-		expect(() => parseSettingsFile({ hoursPerWeek: 0, trackedLists: [], milestones: [] })).toThrow(
+		expect(() => parseSettingsFile({ hoursPerWeek: 0, milestones: [] })).toThrow(
 			'settings.json hoursPerWeek must be a positive number',
 		);
 	});
 
 	it('requires id and date on each milestone', () => {
-		expect(() => parseSettingsFile({ hoursPerWeek: 8, trackedLists: [], milestones: [{ id: '1.0.0' }] })).toThrow(
+		expect(() => parseSettingsFile({ hoursPerWeek: 8, milestones: [{ id: '1.0.0' }] })).toThrow(
 			'Each milestone requires id and date strings',
 		);
 	});
@@ -65,23 +63,46 @@ describe('parseSettingsFile', () => {
 		expect(() =>
 			parseSettingsFile({
 				hoursPerWeek: 8,
-				trackedLists: [],
+				burndownEnd: 'release',
+				bugs: 'Bugs / requests',
 				listMilestones: { 'Release backlog': 'missing' },
 				milestones: [{ id: 'release', date: '2027-03-31' }],
 			}),
 		).toThrow('settings.json listMilestones["Release backlog"] references unknown milestone "missing"');
 	});
 
+	it('rejects burndownEnd that is missing or unknown', () => {
+		expect(() =>
+			parseSettingsFile({
+				hoursPerWeek: 8,
+				bugs: 'Bugs / requests',
+				milestones: [{ id: 'test', date: '2027-03-14' }],
+			}),
+		).toThrow('settings.json burndownEnd must be a milestone id string');
+		expect(() =>
+			parseSettingsFile({
+				hoursPerWeek: 8,
+				burndownEnd: 'release',
+				bugs: 'Bugs / requests',
+				milestones: [{ id: 'test', date: '2027-03-14' }],
+			}),
+		).toThrow('settings.json burndownEnd references unknown milestone "release"');
+	});
+
 	it('defaults burndown/hidden flags and rejects non-boolean values', () => {
 		const settings = parseSettingsFile({
 			hoursPerWeek: 8,
-			trackedLists: [],
+			burndownEnd: 'test',
+			bugs: 'Bugs / requests',
 			milestones: [
 				{ id: '1.7.0', date: '2026-12-08' },
 				{ id: 'test', date: '2027-02-01', burndown: false },
 				{ id: '1.6.0', date: '2026-11-24', hidden: true },
 			],
 		});
+		expect(settings.backlogList).toBeNull();
+		expect(settings.bugsList).toBe('Bugs / requests');
+		expect(settings.burndownEnd).toBe('test');
 		expect(
 			settings.milestones.map((milestone) => ({
 				id: milestone.id,
@@ -96,32 +117,53 @@ describe('parseSettingsFile', () => {
 		expect(() =>
 			parseSettingsFile({
 				hoursPerWeek: 8,
-				trackedLists: [],
+				burndownEnd: '1.7.0',
+				bugs: 'Bugs / requests',
 				milestones: [{ id: '1.7.0', date: '2026-12-08', burndown: 'yes' }],
 			}),
 		).toThrow('settings.json milestone "1.7.0" burndown must be a boolean');
 		expect(() =>
 			parseSettingsFile({
 				hoursPerWeek: 8,
-				trackedLists: [],
+				burndownEnd: '1.7.0',
+				bugs: 'Bugs / requests',
 				milestones: [{ id: '1.7.0', date: '2026-12-08', hidden: 1 }],
 			}),
 		).toThrow('settings.json milestone "1.7.0" hidden must be a boolean');
 	});
+
+	it('requires bugs and rejects empty list names', () => {
+		expect(() =>
+			parseSettingsFile({
+				hoursPerWeek: 8,
+				burndownEnd: '1.7.0',
+				milestones: [{ id: '1.7.0', date: '2026-12-08' }],
+			}),
+		).toThrow('settings.json bugs must be a non-empty Trello list name string');
+		expect(() =>
+			parseSettingsFile({
+				hoursPerWeek: 8,
+				burndownEnd: '1.7.0',
+				bugs: '',
+				milestones: [{ id: '1.7.0', date: '2026-12-08' }],
+			}),
+		).toThrow('settings.json bugs must be a non-empty Trello list name string');
+		expect(() =>
+			parseSettingsFile({
+				hoursPerWeek: 8,
+				burndownEnd: '1.7.0',
+				bugs: 'Bugs / requests',
+				backlog: '',
+				milestones: [{ id: '1.7.0', date: '2026-12-08' }],
+			}),
+		).toThrow('settings.json backlog must be a non-empty Trello list name string');
+	});
 });
 
 describe('buildPlanningFile', () => {
-	it('uses settings label for multi-list milestones instead of joined Trello names', () => {
+	it('uses settings label for listMilestones instead of Trello list names', () => {
 		const { planning } = buildPlanningFile({
 			tasks: [
-				{
-					idShort: 10,
-					name: 'Bug',
-					hours: 2,
-					listName: 'Bugs / requests',
-					milestoneId: 'release',
-					closed: false,
-				},
 				{
 					idShort: 11,
 					name: 'Backlog item',
@@ -130,87 +172,121 @@ describe('buildPlanningFile', () => {
 					milestoneId: 'release',
 					closed: false,
 				},
+				{
+					idShort: 12,
+					name: 'Extra release work',
+					hours: 2,
+					listName: 'Release polish',
+					milestoneId: 'release',
+					closed: false,
+				},
 			],
 			milestoneDates: [{ id: 'release', date: '2027-03-31', label: 'Release', burndown: true, hidden: false }],
-			trackedLists: [],
+			backlogList: null,
+			bugsList: 'Bugs / requests',
 			generatedAt: '2026-12-01T12:00:00.000Z',
-			source: 'trello.json',
 		});
 
 		expect(planning.milestones).toEqual([
 			{
 				id: 'release',
-				listName: 'Release',
+				list: 'Release',
 				date: '2027-03-31',
 				burndown: true,
 				hidden: false,
-				totalHours: 5,
-				remainingHours: 5,
-				doneHours: 0,
-				taskCount: 2,
-				missingHoursCount: 0,
+				hours: { open: 5, total: 5 },
+				tasks: { open: 2, total: 2, missing: 0 },
 			},
 		]);
+		expect(planning.backlog).toBeNull();
+		expect(planning.bugs).toEqual({
+			hours: { open: 0, total: 0 },
+			tasks: { open: 0, total: 0, missing: 0 },
+		});
 	});
 
-	it('keeps only milestones and tracked lists, ignoring other open lists', () => {
+	it('keeps only milestones, backlog, and bugs; ignoring other open lists', () => {
 		const { planning, warnings } = buildPlanningFile({
-			tasks,
+			tasks: [
+				...tasks,
+				{
+					idShort: 5,
+					name: 'Bug',
+					hours: 1,
+					listName: 'Bugs / requests',
+					milestoneId: null,
+					closed: false,
+				},
+			],
 			milestoneDates: [
 				{ id: '1.7.0', date: '2026-12-20', burndown: true, hidden: false },
 				{ id: '9.9.9', date: '2030-01-01', burndown: true, hidden: false },
 			],
-			trackedLists: ['Backlog', 'Missing list'],
+			backlogList: 'Backlog',
+			bugsList: 'Bugs / requests',
 			generatedAt: '2026-12-01T12:00:00.000Z',
-			source: 'trello.json',
 		});
 
-		expect(planning.tasks).toEqual([tasks[0], tasks[1], tasks[2]]);
+		expect(planning.tasks).toEqual([
+			tasks[0],
+			tasks[1],
+			tasks[2],
+			{
+				idShort: 5,
+				name: 'Bug',
+				hours: 1,
+				listName: 'Bugs / requests',
+				milestoneId: null,
+				closed: false,
+			},
+		]);
 		expect(planning.milestones).toEqual([
 			{
 				id: '1.7.0',
-				listName: '1.7.0',
+				list: '1.7.0',
 				date: '2026-12-20',
 				burndown: true,
 				hidden: false,
-				totalHours: 6,
-				remainingHours: 4,
-				doneHours: 2,
-				taskCount: 2,
-				missingHoursCount: 0,
+				hours: { open: 4, total: 6 },
+				tasks: { open: 1, total: 2, missing: 0 },
 			},
 			{
 				id: '9.9.9',
-				listName: '9.9.9',
+				list: '9.9.9',
 				date: '2030-01-01',
 				burndown: true,
 				hidden: false,
-				totalHours: 0,
-				remainingHours: 0,
-				doneHours: 0,
-				taskCount: 0,
-				missingHoursCount: 0,
+				hours: { open: 0, total: 0 },
+				tasks: { open: 0, total: 0, missing: 0 },
 			},
 		]);
-		expect(planning.trackedLists).toEqual([
-			{
-				listName: 'Backlog',
-				totalHours: 0,
-				remainingHours: 0,
-				doneHours: 0,
-				taskCount: 1,
-				missingHoursCount: 1,
-			},
-		]);
-		expect(planning.totals).toEqual({
-			totalHours: 6,
-			remainingHours: 4,
-			doneHours: 2,
-			missingHoursCount: 0,
+		expect(planning.backlog).toEqual({
+			hours: { open: 0, total: 0 },
+			tasks: { open: 1, total: 1, missing: 1 },
+		});
+		expect(planning.bugs).toEqual({
+			hours: { open: 1, total: 1 },
+			tasks: { open: 1, total: 1, missing: 0 },
+		});
+		expect(warnings).toEqual(['settings.json id 9.9.9 has no matching open Trello list']);
+	});
+
+	it('warns when configured backlog/bugs lists are missing', () => {
+		const { planning, warnings } = buildPlanningFile({
+			tasks: tasks.slice(0, 1),
+			milestoneDates: [{ id: '1.7.0', date: '2026-12-20', burndown: true, hidden: false }],
+			backlogList: 'Missing backlog',
+			bugsList: 'Missing bugs',
+			generatedAt: '2026-12-01T12:00:00.000Z',
+		});
+		expect(planning.backlog).toBeNull();
+		expect(planning.bugs).toEqual({
+			hours: { open: 0, total: 0 },
+			tasks: { open: 0, total: 0, missing: 0 },
 		});
 		expect(warnings).toEqual([
-			'settings.json id 9.9.9 has no matching open Trello list',
-			'trackedLists entry "Missing list" has no matching open Trello list',
+			'settings.json backlog "Missing backlog" has no matching open Trello list',
+			'settings.json bugs "Missing bugs" has no matching open Trello list',
 		]);
 	});
 
@@ -243,282 +319,123 @@ describe('buildPlanningFile', () => {
 				},
 			],
 			milestoneDates: [{ id: 'release', date: '2027-03-31', label: 'Release', burndown: true, hidden: false }],
-			trackedLists: [],
+			backlogList: null,
+			bugsList: 'Bugs / requests',
 			generatedAt: '2026-12-01T12:00:00.000Z',
-			source: 'trello.json',
 		});
 
 		expect(planning.milestones).toEqual([
 			{
 				id: 'release',
-				listName: 'Release',
+				list: 'Release',
 				date: '2027-03-31',
 				burndown: true,
 				hidden: false,
-				totalHours: 3,
-				remainingHours: 0,
-				doneHours: 3,
-				taskCount: 3,
-				missingHoursCount: 1,
-			},
-		]);
-		expect(planning.totals).toEqual({
-			totalHours: 3,
-			remainingHours: 0,
-			doneHours: 3,
-			missingHoursCount: 1,
-		});
-	});
-});
-
-describe('parseHistoryFile', () => {
-	it('returns an empty history for null or undefined input', () => {
-		expect(parseHistoryFile(null)).toEqual({ snapshots: [] });
-		expect(parseHistoryFile(undefined)).toEqual({ snapshots: [] });
-	});
-
-	it('rejects history files without snapshots[]', () => {
-		expect(() => parseHistoryFile({})).toThrow('history.json must contain snapshots[]');
-		expect(() => parseHistoryFile({ snapshots: 'nope' })).toThrow('history.json must contain snapshots[]');
-	});
-
-	it('rejects invalid snapshot rows and byMilestone entries', () => {
-		expect(() =>
-			parseHistoryFile({
-				snapshots: [{ date: '2026-12-01', remainingHours: 1, doneHours: 0, totalHours: 1 }],
-			}),
-		).toThrow('Invalid history snapshot');
-		expect(() =>
-			parseHistoryFile({
-				snapshots: [
-					{
-						date: '2026-12-01',
-						remainingHours: 1,
-						doneHours: 0,
-						totalHours: 1,
-						byMilestone: { '1.7.0': { remainingHours: 1 } },
-					},
-				],
-			}),
-		).toThrow('Invalid byMilestone entry for 1.7.0');
-	});
-
-	it('parses a valid snapshot list', () => {
-		expect(
-			parseHistoryFile({
-				snapshots: [
-					{
-						date: '2026-12-01',
-						remainingHours: 10,
-						doneHours: 2,
-						totalHours: 12,
-						byMilestone: { '1.7.0': { remainingHours: 8, doneHours: 2 } },
-					},
-				],
-			}),
-		).toEqual({
-			snapshots: [
-				{
-					date: '2026-12-01',
-					remainingHours: 10,
-					doneHours: 2,
-					totalHours: 12,
-					byMilestone: { '1.7.0': { remainingHours: 8, doneHours: 2 } },
-				},
-			],
-		});
-	});
-});
-
-describe('upsertHistorySnapshot', () => {
-	it('replaces an existing snapshot on the same UTC date', () => {
-		const existing: HistoryFile = {
-			snapshots: [
-				{
-					date: '2026-11-30',
-					remainingHours: 10,
-					doneHours: 1,
-					totalHours: 11,
-					byMilestone: {},
-				},
-				{
-					date: '2026-12-01',
-					remainingHours: 9,
-					doneHours: 2,
-					totalHours: 11,
-					byMilestone: { '1.7.0': { remainingHours: 9, doneHours: 2 } },
-				},
-			],
-		};
-
-		const { planning } = buildPlanningFile({
-			tasks,
-			milestoneDates: [{ id: '1.7.0', date: '2026-12-20', burndown: true, hidden: false }],
-			trackedLists: ['Backlog'],
-			generatedAt: '2026-12-01T15:00:00.000Z',
-			source: 'trello.json',
-		});
-
-		const next = upsertHistorySnapshot(existing, planning, utcDateString(planning.generatedAt));
-
-		expect(next.snapshots).toEqual([
-			{
-				date: '2026-11-30',
-				remainingHours: 10,
-				doneHours: 1,
-				totalHours: 11,
-				byMilestone: {},
-			},
-			{
-				date: '2026-12-01',
-				remainingHours: 4,
-				doneHours: 2,
-				totalHours: 6,
-				byMilestone: { '1.7.0': { remainingHours: 4, doneHours: 2 } },
+				hours: { open: 0, total: 3 },
+				tasks: { open: 1, total: 3, missing: 1 },
 			},
 		]);
 	});
 });
 
-describe('dashboard archive days', () => {
-	it('stores aggregates only and replaces the same UTC date', () => {
+describe('archive days', () => {
+	it('omits settings flags, upserts same UTC day, and truncates by date', () => {
 		const { planning } = buildPlanningFile({
 			tasks,
 			milestoneDates: [{ id: '1.7.0', date: '2026-12-20', burndown: true, hidden: false }],
-			trackedLists: ['Backlog'],
-			generatedAt: '2026-12-01T15:00:00.000Z',
-			source: 'trello.json',
+			backlogList: 'Backlog',
+			bugsList: 'Bugs / requests',
+			generatedAt: '2026-11-30T15:00:00.000Z',
 		});
-		const archived = toDashboardArchiveDay({
+		const archived = toArchiveDay({
 			planning,
 			hoursPerWeek: 8,
-			date: '2026-11-30',
 		});
-		expect(Object.keys(archived).sort()).toEqual([
-			'date',
-			'generatedAt',
-			'hoursPerWeek',
-			'milestones',
-			'source',
-			'totals',
-			'trackedLists',
-		]);
-		expect(archived.totals.remainingHours).toBe(4);
+		expect(archived.backlog).toEqual({
+			hours: { open: 0, total: 0 },
+			tasks: { open: 1, total: 1, missing: 1 },
+		});
+		expect(archived.bugs).toEqual({
+			hours: { open: 0, total: 0 },
+			tasks: { open: 0, total: 0, missing: 0 },
+		});
+		expect(archived.milestones[0]).toEqual({
+			id: '1.7.0',
+			date: '2026-12-20',
+			hours: { open: 4, total: 6 },
+			tasks: { open: 1, total: 2, missing: 0 },
+		});
+		expect('list' in (archived.milestones[0] ?? {})).toBe(false);
+		expect('burndown' in (archived.milestones[0] ?? {})).toBe(false);
+		expect(
+			planningFromArchiveDay(archived, [{ id: '1.7.0', label: 'Proeflessen', burndown: true, hidden: false }])
+				.milestones[0]?.list,
+		).toBe('Proeflessen');
 
-		const first = upsertDashboardArchiveDay({ days: [] }, archived);
-		const sameDay = upsertDashboardArchiveDay(first, {
+		const first = upsertArchiveDay({ days: [] }, archived);
+		const sameDay = upsertArchiveDay(first, {
 			...archived,
 			hoursPerWeek: 10,
-			generatedAt: '2026-11-30T18:00:00.000Z',
+			at: '2026-11-30T18:00:00.000Z',
 		});
-		const nextDay = upsertDashboardArchiveDay(
+		const nextDay = upsertArchiveDay(
 			sameDay,
-			toDashboardArchiveDay({ planning, hoursPerWeek: 12, date: '2026-12-01' }),
+			toArchiveDay({
+				planning: { ...planning, generatedAt: '2026-12-01T15:00:00.000Z' },
+				hoursPerWeek: 12,
+			}),
 		);
 
 		expect(sameDay.days).toHaveLength(1);
 		expect(sameDay.days[0]?.hoursPerWeek).toBe(10);
-		expect(sameDay.days[0]?.generatedAt).toBe('2026-11-30T18:00:00.000Z');
-		expect(nextDay.days.map((day) => day.date)).toEqual(['2026-11-30', '2026-12-01']);
-		expect(
-			historyThroughDate(
-				{
-					snapshots: [
-						{
-							date: '2026-11-30',
-							remainingHours: 10,
-							doneHours: 1,
-							totalHours: 11,
-							byMilestone: {},
-						},
-						{
-							date: '2026-12-01',
-							remainingHours: 4,
-							doneHours: 2,
-							totalHours: 6,
-							byMilestone: {},
-						},
-					],
-				},
-				'2026-11-30',
-			).snapshots,
-		).toEqual([
-			{
-				date: '2026-11-30',
-				remainingHours: 10,
-				doneHours: 1,
-				totalHours: 11,
-				byMilestone: {},
-			},
+		expect(sameDay.days[0]?.at).toBe('2026-11-30T18:00:00.000Z');
+		expect(nextDay.days.map((day) => archiveDayDate(day))).toEqual(['2026-11-30', '2026-12-01']);
+		expect(archiveDaysThroughDate(nextDay, '2026-11-30').days.map((day) => archiveDayDate(day))).toEqual([
+			'2026-11-30',
 		]);
 	});
 
-	it('parses empty archives and rejects invalid day rows', () => {
-		expect(parseDashboardArchiveFile(null)).toEqual({ days: [] });
-		expect(() => parseDashboardArchiveFile({})).toThrow('archives.json must contain days[]');
+	it('rejects invalid archive payloads', () => {
+		expect(parseArchiveFile(null)).toEqual({ days: [] });
+		expect(() => parseArchiveFile({})).toThrow('archive.json must contain days[]');
 		expect(() =>
-			parseDashboardArchiveFile({
-				days: [{ date: '2026-12-01', hoursPerWeek: 8, generatedAt: 'x' }],
+			parseArchiveFile({
+				days: [{ at: '2026-12-01T12:00:00.000Z', hoursPerWeek: 8 }],
 			}),
-		).toThrow('Invalid dashboard archive day');
-	});
+		).toThrow('Invalid archive day');
 
-	it('round-trips a valid archive day and rejects zero hoursPerWeek', () => {
 		const { planning } = buildPlanningFile({
 			tasks,
 			milestoneDates: [{ id: '1.7.0', date: '2026-12-20', burndown: true, hidden: false }],
-			trackedLists: ['Backlog'],
+			backlogList: 'Backlog',
+			bugsList: 'Bugs / requests',
 			generatedAt: '2026-12-01T15:00:00.000Z',
-			source: 'trello.json',
 		});
-		const archived = toDashboardArchiveDay({
+		const archived = toArchiveDay({
 			planning,
 			hoursPerWeek: 8,
-			date: '2026-12-01',
 		});
-		expect(parseDashboardArchiveFile({ days: [archived] })).toEqual({ days: [archived] });
 		expect(() =>
-			parseDashboardArchiveFile({
+			parseArchiveFile({
 				days: [{ ...archived, hoursPerWeek: 0 }],
 			}),
-		).toThrow('Invalid dashboard archive day');
-	});
-
-	it('rejects archive days with a malformed milestone', () => {
-		const { planning } = buildPlanningFile({
-			tasks,
-			milestoneDates: [{ id: '1.7.0', date: '2026-12-20', burndown: true, hidden: false }],
-			trackedLists: ['Backlog'],
-			generatedAt: '2026-12-01T15:00:00.000Z',
-			source: 'trello.json',
-		});
-		const archived = toDashboardArchiveDay({
-			planning,
-			hoursPerWeek: 8,
-			date: '2026-12-01',
-		});
+		).toThrow('Invalid archive day');
 		expect(() =>
-			parseDashboardArchiveFile({
+			parseArchiveFile({
 				days: [
 					{
 						...archived,
 						milestones: [
 							{
 								id: 17,
-								listName: '1.7.0',
 								date: '2026-12-20',
-								burndown: true,
-								hidden: false,
-								totalHours: 4,
-								remainingHours: 4,
-								doneHours: 0,
-								taskCount: 1,
-								missingHoursCount: 0,
+								hours: { open: 4, total: 4 },
+								tasks: { open: 1, total: 1, missing: 0 },
 							},
 						],
 					},
 				],
 			}),
-		).toThrow('Invalid dashboard archive day');
+		).toThrow('Invalid archive day');
 	});
 });

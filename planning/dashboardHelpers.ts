@@ -1,13 +1,19 @@
 import { formatDateTimeLongYear, formatDbDateLongYear, formatDbDateYear } from '../src/lib/date/date-format';
 import type {
-	DashboardArchiveDay,
-	DashboardArchiveFile,
-	HistoryFile,
+	AggregateStats,
+	ArchiveDay,
+	ArchiveFile,
+	MilestoneDateConfig,
 	PlanningFile,
 	PlanningMilestone,
-	PlanningTrackedList,
 } from './mergeHelpers';
-import { historyThroughDate, planningFromDashboardArchiveDay } from './mergeHelpers';
+import {
+	archiveDayDate,
+	archiveDaysThroughDate,
+	planningFromArchiveDay,
+	progressDone,
+	sumCapacityStats,
+} from './mergeHelpers';
 
 type CapacityBurndownPoint = {
 	date: string;
@@ -19,21 +25,37 @@ type DesiredBurndownPoint = {
 	desiredRemaining: number;
 };
 
+type ActualBurndownPoint = {
+	date: string;
+	openHours: number;
+};
+
 type ChartBucket = {
 	label: string;
-	remainingHours: number;
+	openHours: number;
 	doneHours: number;
 };
 
-/** Visible milestone remaining/done for charts (tracked lists are informational only). */
-export function buildChartBuckets(input: { milestones: ReadonlyArray<PlanningMilestone> }): ChartBucket[] {
-	return input.milestones
+/** Visible milestone + bugs open/done for charts (backlog excluded). */
+export function buildChartBuckets(input: {
+	milestones: ReadonlyArray<PlanningMilestone>;
+	bugs: AggregateStats;
+}): ChartBucket[] {
+	const milestoneBuckets = input.milestones
 		.filter((milestone) => !milestone.hidden)
 		.map((milestone) => ({
 			label: milestone.id,
-			remainingHours: milestone.remainingHours,
-			doneHours: milestone.doneHours,
+			openHours: milestone.hours.open,
+			doneHours: progressDone(milestone.hours),
 		}));
+	return [
+		...milestoneBuckets,
+		{
+			label: 'Bugs / requests',
+			openHours: input.bugs.hours.open,
+			doneHours: progressDone(input.bugs.hours),
+		},
+	];
 }
 
 type BurndownMilestoneMarker = {
@@ -48,7 +70,7 @@ type MilestoneBurndownWindow = {
 	endDate: string;
 };
 
-/** Prefer the configured end milestone (release); otherwise the latest dated milestone. */
+/** Prefer the configured burndown-end milestone date; otherwise the latest dated milestone. */
 export function findBurndownEndDate(
 	milestones: ReadonlyArray<{ id: string; date: string | null }>,
 	endMilestoneId: string,
@@ -67,7 +89,7 @@ export function findBurndownEndDate(
 
 type MilestoneMarkerSource = {
 	id: string;
-	listName: string;
+	list: string;
 	date: string | null;
 	burndown?: boolean;
 	hidden?: boolean;
@@ -82,7 +104,7 @@ function toSortedDatedMarkers(
 		.filter(include)
 		.map((milestone) => ({
 			id: milestone.id,
-			label: milestone.listName,
+			label: milestone.list,
 			date: milestone.date,
 		}))
 		.sort((a, b) => a.date.localeCompare(b.date, 'en'));
@@ -140,22 +162,56 @@ export function capacityRemainingAtDate(input: {
 }
 
 /** Calendar weeks from startDate to endDate (can be negative if end is before start). */
-export function calendarWeeksBetween(startDate: string, endDate: string): number {
+function calendarWeeksBetween(startDate: string, endDate: string): number {
 	const elapsedMs = Date.parse(`${endDate}T00:00:00Z`) - Date.parse(`${startDate}T00:00:00Z`);
 	return Math.round((elapsedMs / (7 * 24 * 60 * 60 * 1000)) * 10) / 10;
 }
 
 /** Inclusive physical calendar days from startDate through endDate. */
-export function calendarDaysInclusive(startDate: string, endDate: string): number {
+function calendarDaysInclusive(startDate: string, endDate: string): number {
 	const elapsedMs = Date.parse(`${endDate}T00:00:00Z`) - Date.parse(`${startDate}T00:00:00Z`);
 	return Math.round(elapsedMs / (24 * 60 * 60 * 1000)) + 1;
+}
+
+const MAIN_BURNDOWN_MAX_TICKS = 24;
+const MILESTONE_BURNDOWN_MAX_TICKS = 8;
+
+type DateAxisScale = {
+	min: string;
+	max: string;
+};
+
+function maxIsoDate(dates: ReadonlyArray<string | null | undefined>): string | null {
+	let max: string | null = null;
+	for (const date of dates) {
+		if (typeof date !== 'string') {
+			continue;
+		}
+		if (max === null || date > max) {
+			max = date;
+		}
+	}
+	return max;
+}
+
+function minIsoDate(dates: ReadonlyArray<string | null | undefined>): string | null {
+	let min: string | null = null;
+	for (const date of dates) {
+		if (typeof date !== 'string') {
+			continue;
+		}
+		if (min === null || date < min) {
+			min = date;
+		}
+	}
+	return min;
 }
 
 /**
  * Linear remaining burn at hoursPerWeek: exactly two endpoints so the chart never kinks.
  * Ends at zero (may be after endDate when capacity is too low for the deadline).
  */
-export function buildScopedCapacityBurndownPoints(input: {
+function buildScopedCapacityBurndownPoints(input: {
 	startDate: string;
 	endDate: string;
 	startRemaining: number;
@@ -180,7 +236,7 @@ export function buildScopedCapacityBurndownPoints(input: {
 }
 
 /** Desired burn: straight dashed guide from start remaining to 0 at the milestone end date. */
-export function buildDesiredBurndownPoints(input: {
+function buildDesiredBurndownPoints(input: {
 	startDate: string;
 	endDate: string;
 	startRemaining: number;
@@ -203,31 +259,50 @@ export function buildDesiredBurndownPoints(input: {
 	];
 }
 
-/** Burn total remaining at hoursPerWeek; extends past target when capacity is too low to finish in time. */
+function buildActualBurndownPoints(archive: ArchiveFile): ActualBurndownPoint[] {
+	return archive.days.map((day) => ({
+		date: archiveDayDate(day),
+		openHours: sumCapacityStats({ milestones: day.milestones, bugs: day.bugs }).hours.open,
+	}));
+}
+
+function buildMilestoneActualBurndownPoints(archive: ArchiveFile, milestoneId: string): ActualBurndownPoint[] {
+	const points: ActualBurndownPoint[] = [];
+	for (const day of archive.days) {
+		const milestone = day.milestones.find((entry) => entry.id === milestoneId);
+		if (!milestone) {
+			continue;
+		}
+		points.push({ date: archiveDayDate(day), openHours: milestone.hours.open });
+	}
+	return points;
+}
+
+/** Burn total open hours at hoursPerWeek; extends past target when capacity is too low to finish in time. */
 export function buildCapacityBurndownPoints(input: {
-	history: HistoryFile;
+	archive: ArchiveFile;
 	targetDate: string | null;
 	today: string;
 	hoursPerWeek: number;
 	milestoneDates?: ReadonlyArray<string>;
 }): CapacityBurndownPoint[] {
-	const snapshots = input.history.snapshots;
-	if (snapshots.length === 0 || input.targetDate === null || !(input.hoursPerWeek > 0)) {
+	const days = input.archive.days;
+	if (days.length === 0 || input.targetDate === null || !(input.hoursPerWeek > 0)) {
 		return [];
 	}
 
-	const first = snapshots[0];
+	const first = days[0];
 	if (!first) {
 		return [];
 	}
 
 	return buildScopedCapacityBurndownPoints({
-		startDate: first.date,
+		startDate: archiveDayDate(first),
 		endDate: input.targetDate,
-		startRemaining: first.remainingHours,
+		startRemaining: sumCapacityStats({ milestones: first.milestones, bugs: first.bugs }).hours.open,
 		hoursPerWeek: input.hoursPerWeek,
 		today: input.today,
-		extraDates: [...snapshots.map((snapshot) => snapshot.date), ...(input.milestoneDates ?? [])],
+		extraDates: [...days.map((day) => archiveDayDate(day)), ...(input.milestoneDates ?? [])],
 	});
 }
 
@@ -240,27 +315,34 @@ function escapeHtml(value: string): string {
 		.replaceAll("'", '&#39;');
 }
 
-const BURNDOWN_END_MILESTONE_ID = 'release';
-
 function fillMilestoneSeries(input: {
 	windows: ReadonlyArray<MilestoneBurndownWindow>;
-	history: HistoryFile;
+	archive: ArchiveFile;
 	hoursPerWeek: number;
 	today: string;
 }): {
 	milestoneCapacityPoints: Record<string, CapacityBurndownPoint[]>;
 	milestoneDesiredPoints: Record<string, DesiredBurndownPoint[]>;
+	milestoneActualPoints: Record<string, ActualBurndownPoint[]>;
 } {
 	const milestoneCapacityPoints: Record<string, CapacityBurndownPoint[]> = {};
 	const milestoneDesiredPoints: Record<string, DesiredBurndownPoint[]> = {};
+	const milestoneActualPoints: Record<string, ActualBurndownPoint[]> = {};
+	const dayDates = input.archive.days.map((day) => archiveDayDate(day));
 	for (const window of input.windows) {
-		const firstWithMilestone = input.history.snapshots.find(
-			(snapshot) => snapshot.byMilestone[window.id] !== undefined,
+		const firstWithMilestone = input.archive.days.find((day) =>
+			day.milestones.some((milestone) => milestone.id === window.id),
 		);
-		const startRemaining = firstWithMilestone?.byMilestone[window.id]?.remainingHours;
-		if (!firstWithMilestone || startRemaining === undefined || firstWithMilestone.date > window.endDate) {
+		const startRemaining = firstWithMilestone?.milestones.find((milestone) => milestone.id === window.id)?.hours
+			.open;
+		if (
+			!firstWithMilestone ||
+			startRemaining === undefined ||
+			archiveDayDate(firstWithMilestone) > window.endDate
+		) {
 			milestoneCapacityPoints[window.id] = [];
 			milestoneDesiredPoints[window.id] = [];
+			milestoneActualPoints[window.id] = [];
 			continue;
 		}
 		milestoneCapacityPoints[window.id] = buildScopedCapacityBurndownPoints({
@@ -269,130 +351,159 @@ function fillMilestoneSeries(input: {
 			startRemaining,
 			hoursPerWeek: input.hoursPerWeek,
 			today: input.today,
-			extraDates: input.history.snapshots.map((snapshot) => snapshot.date),
+			extraDates: dayDates,
 		});
 		milestoneDesiredPoints[window.id] = buildDesiredBurndownPoints({
 			startDate: window.startDate,
 			endDate: window.endDate,
 			startRemaining,
 		});
+		milestoneActualPoints[window.id] = buildMilestoneActualBurndownPoints(input.archive, window.id);
 	}
-	return { milestoneCapacityPoints, milestoneDesiredPoints };
+	return { milestoneCapacityPoints, milestoneDesiredPoints, milestoneActualPoints };
 }
 
-/** Chart payload for the dashboard (windows, capacity, desired). */
+/** Chart payload for the dashboard (windows, capacity, desired, actual). */
 export function buildDashboardChartPayload(input: {
 	planning: PlanningFile;
-	history: HistoryFile;
+	archive: ArchiveFile;
 	today: string;
 	hoursPerWeek: number;
 	chartBuckets: ReadonlyArray<ChartBucket>;
+	burndownEndMilestoneId: string;
 }) {
-	const targetDate = findBurndownEndDate(input.planning.milestones, BURNDOWN_END_MILESTONE_ID);
+	const openHours = sumCapacityStats({
+		milestones: input.planning.milestones,
+		bugs: input.planning.bugs,
+	}).hours.open;
+	const targetDate = findBurndownEndDate(input.planning.milestones, input.burndownEndMilestoneId);
 	const milestoneMarkers = buildDatedMilestoneMarkers(input.planning.milestones);
 	const burndownMilestoneMarkers = buildBurndownMilestoneMarkers(input.planning.milestones);
 	const milestoneDates = milestoneMarkers.map((marker) => marker.date);
-	const windowFallbackStart = input.history.snapshots[0]?.date ?? input.today;
+	const firstDay = input.archive.days[0];
+	const windowFallbackStart = firstDay ? archiveDayDate(firstDay) : input.today;
 	const milestoneBurndownWindows = buildMilestoneBurndownWindows(
 		burndownMilestoneMarkers,
 		milestoneMarkers,
 		windowFallbackStart,
 	);
 	const capacityPoints = buildCapacityBurndownPoints({
-		history: input.history,
+		archive: input.archive,
 		targetDate,
 		today: input.today,
 		hoursPerWeek: input.hoursPerWeek,
 		milestoneDates,
 	});
-	const firstSnapshot = input.history.snapshots[0];
 	const desiredPoints =
-		firstSnapshot && targetDate
+		firstDay && targetDate
 			? buildDesiredBurndownPoints({
-					startDate: firstSnapshot.date,
+					startDate: archiveDayDate(firstDay),
 					endDate: targetDate,
-					startRemaining: firstSnapshot.remainingHours,
+					startRemaining: sumCapacityStats({
+						milestones: firstDay.milestones,
+						bugs: firstDay.bugs,
+					}).hours.open,
 				})
 			: [];
-	const { milestoneCapacityPoints, milestoneDesiredPoints } = fillMilestoneSeries({
+	const { milestoneCapacityPoints, milestoneDesiredPoints, milestoneActualPoints } = fillMilestoneSeries({
 		windows: milestoneBurndownWindows,
-		history: input.history,
+		archive: input.archive,
 		hoursPerWeek: input.hoursPerWeek,
 		today: input.today,
 	});
+	const actualPoints = buildActualBurndownPoints(input.archive);
+	const chartDates = [
+		...actualPoints.map((point) => point.date),
+		...capacityPoints.map((point) => point.date),
+		...desiredPoints.map((point) => point.date),
+		...milestoneMarkers.map((marker) => marker.date),
+	];
+	const mainXMin = minIsoDate(chartDates);
+	const mainXMax = maxIsoDate([targetDate, ...chartDates]);
+	const xAxis = mainXMin !== null && mainXMax !== null ? { min: mainXMin, max: mainXMax } : null;
+	const milestoneXAxes: Record<string, DateAxisScale> = {};
+	for (const window of milestoneBurndownWindows) {
+		const capacityEnd = maxIsoDate((milestoneCapacityPoints[window.id] ?? []).map((point) => point.date));
+		const axisMax = maxIsoDate([window.endDate, capacityEnd]) ?? window.endDate;
+		milestoneXAxes[window.id] = { min: window.startDate, max: axisMax };
+	}
 	return {
 		planning: input.planning,
-		history: input.history,
+		actualPoints,
 		capacityPoints,
 		desiredPoints,
 		milestoneCapacityPoints,
 		milestoneDesiredPoints,
+		milestoneActualPoints,
 		milestoneMarkers,
 		milestoneBurndownWindows,
+		xAxis,
+		milestoneXAxes,
 		today: input.today,
 		targetDate,
 		hoursPerWeek: input.hoursPerWeek,
 		chartBuckets: input.chartBuckets,
-		weeksNeeded: Math.round((input.planning.totals.remainingHours / input.hoursPerWeek) * 10) / 10,
+		weeksNeeded: Math.round((openHours / input.hoursPerWeek) * 10) / 10,
 		calendarWeeksLeft: targetDate === null ? null : calendarWeeksBetween(input.today, targetDate),
 	};
 }
 
-function buildMilestonesTableBodyHtml(input: {
-	planning: PlanningFile;
-	trackedLists: ReadonlyArray<PlanningTrackedList>;
-	today: string;
-}): string {
+function statsCellsHtml(stats: AggregateStats): string {
+	return `<td class="num tasks group-start">${stats.tasks.open}</td>
+  <td class="num tasks">${progressDone(stats.tasks)}</td>
+  <td class="num tasks">${stats.tasks.total}</td>
+  <td class="num tasks">${stats.tasks.missing}</td>
+  <td class="num hours group-start">${stats.hours.open}</td>
+  <td class="num hours">${progressDone(stats.hours)}</td>
+  <td class="num hours">${stats.hours.total}</td>`;
+}
+
+function extraListTableRowHtml(input: { label: string; stats: AggregateStats; countsTowardCapacity: boolean }): string {
+	const className = input.countsTowardCapacity ? '' : ' class="informational"';
+	const title = input.countsTowardCapacity ? '' : ' title="Niet meegenomen in totalen of burndown"';
+	return `<tr${className}${title}>
+  <td>—</td>
+  <td>${escapeHtml(input.label)}</td>
+  <td>—</td>
+  ${statsCellsHtml(input.stats)}
+</tr>`;
+}
+
+function buildMilestonesTableBodyHtml(input: { planning: PlanningFile; today: string }): string {
 	const visibleMilestones = input.planning.milestones.filter((milestone) => !milestone.hidden);
 	const milestoneRows = visibleMilestones
 		.map((milestone) => {
-			const overdue = milestone.date !== null && milestone.date < input.today && milestone.remainingHours > 0;
+			const overdue = milestone.date !== null && milestone.date < input.today && milestone.hours.open > 0;
 			return `<tr class="${overdue ? 'overdue' : ''}">
   <td>${escapeHtml(milestone.id)}</td>
-  <td>${escapeHtml(milestone.listName)}</td>
+  <td>${escapeHtml(milestone.list)}</td>
   <td>${milestone.date ? escapeHtml(formatDbDateYear(milestone.date)) : '—'}</td>
-  <td>${milestone.remainingHours}</td>
-  <td>${milestone.doneHours}</td>
-  <td>${milestone.totalHours}</td>
-  <td>${milestone.taskCount}</td>
-  <td>${milestone.missingHoursCount}</td>
+  ${statsCellsHtml(milestone)}
 </tr>`;
 		})
 		.join('\n');
-	const trackedRows = input.trackedLists
-		.map(
-			(list) => `<tr class="tracked" title="Niet meegenomen in totalen of burndown">
-  <td>—</td>
-  <td>${escapeHtml(list.listName)}</td>
-  <td>—</td>
-  <td>${list.remainingHours}</td>
-  <td>${list.doneHours}</td>
-  <td>${list.totalHours}</td>
-  <td>${list.taskCount}</td>
-  <td>${list.missingHoursCount}</td>
-</tr>`,
-		)
+	const extraRows = [
+		extraListTableRowHtml({
+			label: 'Bugs / requests',
+			stats: input.planning.bugs,
+			countsTowardCapacity: true,
+		}),
+		input.planning.backlog === null
+			? ''
+			: extraListTableRowHtml({
+					label: 'Backlog',
+					stats: input.planning.backlog,
+					countsTowardCapacity: false,
+				}),
+	]
+		.filter((row) => row !== '')
 		.join('\n');
-	const totals = visibleMilestones.reduce(
-		(sum, row) => {
-			sum.remainingHours += row.remainingHours;
-			sum.doneHours += row.doneHours;
-			sum.totalHours += row.totalHours;
-			sum.taskCount += row.taskCount;
-			sum.missingHoursCount += row.missingHoursCount;
-			return sum;
-		},
-		{ remainingHours: 0, doneHours: 0, totalHours: 0, taskCount: 0, missingHoursCount: 0 },
-	);
+	const totals = sumCapacityStats({ milestones: visibleMilestones, bugs: input.planning.bugs });
 	const totalsRow = `<tr class="totals">
   <td colspan="3">Totaal</td>
-  <td>${totals.remainingHours}</td>
-  <td>${totals.doneHours}</td>
-  <td>${totals.totalHours}</td>
-  <td>${totals.taskCount}</td>
-  <td>${totals.missingHoursCount}</td>
+  ${statsCellsHtml(totals)}
 </tr>`;
-	return `${milestoneRows}\n${trackedRows}\n${totalsRow}`;
+	return `${milestoneRows}\n${extraRows}\n${totalsRow}`;
 }
 
 function buildMilestoneBurndownGridHtml(input: {
@@ -407,9 +518,9 @@ function buildMilestoneBurndownGridHtml(input: {
 			const dayCount = window === undefined ? null : calendarDaysInclusive(window.startDate, window.endDate);
 			const title = dayCount === null ? milestone.id : `${milestone.id} (${dayCount} dagen)`;
 			const subtitleParts = [
-				milestone.listName.toLowerCase() !== milestone.id.toLowerCase() ? milestone.listName : null,
+				milestone.list.toLowerCase() !== milestone.id.toLowerCase() ? milestone.list : null,
 				milestone.date ? formatDbDateLongYear(milestone.date) : null,
-				`rest ${milestone.remainingHours}u`,
+				`open ${milestone.hours.open}u`,
 			].filter((part): part is string => part !== null && part !== '');
 			return `          <section class="panel">
             <h2>${escapeHtml(title)}</h2>
@@ -423,48 +534,56 @@ function buildMilestoneBurndownGridHtml(input: {
 type DashboardDayView = {
 	date: string;
 	generatedLabel: string;
-	source: string;
-	remainingHours: number;
+	openHours: number;
 	calendarWeeksLeftLabel: string;
 	hoursPerWeek: number;
 	weeksNeeded: number;
-	/** Pre-rendered with current layout from archive numbers (not stored in archives.json). */
+	/** HTML table body for this day (built from archive numbers + current settings flags). */
 	milestonesBodyHtml: string;
 	milestoneBurndownHtml: string;
 	chart: ReturnType<typeof buildDashboardChartPayload>;
 };
 
-/** One dashboard view per archived day; history truncated through that day. */
+/** One dashboard view per archived day; archive truncated through that day for burndown. */
 export function buildDashboardDayViews(input: {
-	archive: DashboardArchiveFile;
-	history: HistoryFile;
+	archive: ArchiveFile;
+	settingsMilestones: ReadonlyArray<Pick<MilestoneDateConfig, 'id' | 'label' | 'burndown' | 'hidden'>>;
+	burndownEndMilestoneId: string;
 }): DashboardDayView[] {
-	return input.archive.days.map((day) => buildDashboardDayView(day, input.history));
+	return input.archive.days.map((day) =>
+		buildDashboardDayView(day, input.archive, input.settingsMilestones, input.burndownEndMilestoneId),
+	);
 }
 
-function buildDashboardDayView(day: DashboardArchiveDay, history: HistoryFile): DashboardDayView {
-	const planning = planningFromDashboardArchiveDay(day);
-	const dayHistory = historyThroughDate(history, day.date);
-	const chartBuckets = buildChartBuckets({ milestones: planning.milestones });
+function buildDashboardDayView(
+	day: ArchiveDay,
+	archive: ArchiveFile,
+	settingsMilestones: ReadonlyArray<Pick<MilestoneDateConfig, 'id' | 'label' | 'burndown' | 'hidden'>>,
+	burndownEndMilestoneId: string,
+): DashboardDayView {
+	const date = archiveDayDate(day);
+	const planning = planningFromArchiveDay(day, settingsMilestones);
+	const dayArchive = archiveDaysThroughDate(archive, date);
+	const chartBuckets = buildChartBuckets({ milestones: planning.milestones, bugs: planning.bugs });
 	const chart = buildDashboardChartPayload({
 		planning,
-		history: dayHistory,
-		today: day.date,
+		archive: dayArchive,
+		today: date,
 		hoursPerWeek: day.hoursPerWeek,
 		chartBuckets,
+		burndownEndMilestoneId,
 	});
+	const openHours = sumCapacityStats({ milestones: day.milestones, bugs: day.bugs }).hours.open;
 	return {
-		date: day.date,
-		generatedLabel: formatDateTimeLongYear(new Date(day.generatedAt)),
-		source: day.source,
-		remainingHours: day.totals.remainingHours,
+		date,
+		generatedLabel: formatDateTimeLongYear(new Date(day.at)),
+		openHours,
 		calendarWeeksLeftLabel: chart.calendarWeeksLeft === null ? '—' : `${chart.calendarWeeksLeft}w`,
 		hoursPerWeek: day.hoursPerWeek,
 		weeksNeeded: chart.weeksNeeded,
 		milestonesBodyHtml: buildMilestonesTableBodyHtml({
 			planning,
-			trackedLists: planning.trackedLists,
-			today: day.date,
+			today: date,
 		}),
 		milestoneBurndownHtml: buildMilestoneBurndownGridHtml({
 			planning,
@@ -475,14 +594,15 @@ function buildDashboardDayView(day: DashboardArchiveDay, history: HistoryFile): 
 }
 
 export function renderDashboardHtml(input: {
-	archive: DashboardArchiveFile;
-	history: HistoryFile;
+	archive: ArchiveFile;
+	settingsMilestones: ReadonlyArray<Pick<MilestoneDateConfig, 'id' | 'label' | 'burndown' | 'hidden'>>;
+	burndownEndMilestoneId: string;
 	selectedDate: string;
 }): string {
 	const days = buildDashboardDayViews(input);
 	const selected = days.find((day) => day.date === input.selectedDate) ?? days[days.length - 1] ?? null;
 	if (selected === null) {
-		throw new Error('Dashboard archive has no days to render');
+		throw new Error('archive.json has no days to render');
 	}
 
 	const dayOptions = days
@@ -501,6 +621,7 @@ export function renderDashboardHtml(input: {
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>Planning Mplifi Livegang</title>
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.8/dist/chart.umd.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chartjs-adapter-date-fns@3.0.0/dist/chartjs-adapter-date-fns.bundle.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-annotation@3.1.0/dist/chartjs-plugin-annotation.min.js"></script>
   <style>
     :root {
@@ -595,11 +716,41 @@ export function renderDashboardHtml(input: {
     }
     .panel h2 { margin: 0 0 12px; font-size: 1rem; }
     canvas { width: 100%; max-height: 320px; }
+    .table-wrapper {
+      overflow: auto;
+      max-inline-size: 100%;
+      container-type: inline-size;
+    }
     table { width: 100%; border-collapse: collapse; font-size: 0.92rem; }
-    th, td { text-align: left; padding: 8px; border-bottom: 1px solid var(--border); }
+    th, td { text-align: left; padding: 8px; border-bottom: 1px solid var(--border); vertical-align: bottom; }
     th { color: var(--muted); font-weight: 600; }
+    thead tr:first-child th {
+      text-align: center;
+      border-bottom: none;
+      padding-bottom: 2px;
+      font-size: 0.78rem;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+    }
+    thead tr:last-child th { padding-top: 2px; }
+    th.group-hours,
+    td.hours,
+    th.hours {
+      background: color-mix(in srgb, #3b82f6 8%, transparent);
+    }
+    th.group-tasks,
+    td.tasks,
+    th.tasks {
+      background: color-mix(in srgb, #22c55e 8%, transparent);
+    }
+    th.group-hours,
+    th.group-tasks,
+    .group-start {
+      border-inline-start: 1px solid var(--border);
+    }
+    th.num, td.num { text-align: right; font-variant-numeric: tabular-nums; }
     tr.overdue td { color: var(--danger); }
-    tr.tracked td { color: var(--muted); }
+    tr.informational td { color: var(--muted); }
     tr.totals td {
       font-weight: 700;
       border-top: 2px solid var(--text);
@@ -692,7 +843,6 @@ export function renderDashboardHtml(input: {
     <p class="meta-row">
       <span>Gegenereerd:</span>
       <button type="button" class="generated-btn" id="openDayPicker" aria-haspopup="dialog" aria-controls="dayPickerDialog">${escapeHtml(selected.generatedLabel)}</button>
-      <span>· Bron: <span id="sourceLabel">${escapeHtml(selected.source)}</span></span>
     </p>
     <dialog id="dayPickerDialog" aria-labelledby="dayPickerTitle" closedby="any">
       <h2 id="dayPickerTitle">Dashboard van dag</h2>
@@ -709,23 +859,39 @@ ${dayOptions}
       </form>
     </dialog>
     <div class="stats">
-      <div class="stat"><div class="label">Resterend</div><div class="value" id="statRemaining">${selected.remainingHours}u</div></div>
+      <div class="stat"><div class="label">Resterend</div><div class="value" id="statRemaining">${selected.openHours}u</div></div>
       <div class="stat"><div class="label">Weken tot eindpunt</div><div class="value" id="statWeeksLeft">${escapeHtml(selected.calendarWeeksLeftLabel)}</div></div>
       <div class="stat"><div class="label">Werkuren / week</div><div class="value" id="statHoursPerWeek">${selected.hoursPerWeek}u</div></div>
       <div class="stat"><div class="label">Benodigde werkweken</div><div class="value" id="statWeeksNeeded">${selected.weeksNeeded}w</div></div>
     </div>
     <section class="panel" style="margin-bottom: 16px">
-      <h2>Milestones</h2>
-      <table>
-        <thead>
-          <tr>
-            <th>Id</th><th>Label</th><th>Datum</th><th>Rest</th><th>Klaar</th><th>Totaal</th><th>Taken</th><th>Niet ingeschatte taken</th>
-          </tr>
-        </thead>
-        <tbody id="milestonesBody">
+      <h2 id="milestonesHeading">Milestones</h2>
+      <div class="table-wrapper" role="region" aria-labelledby="milestonesHeading" tabindex="0">
+        <table>
+          <thead>
+            <tr>
+              <th scope="colgroup" colspan="3">Milestone</th>
+              <th scope="colgroup" colspan="4" class="group-tasks">Taken</th>
+              <th scope="colgroup" colspan="3" class="group-hours">Uren</th>
+            </tr>
+            <tr>
+              <th scope="col">Id</th>
+              <th scope="col">Label</th>
+              <th scope="col">Einddatum</th>
+              <th scope="col" class="num tasks group-start">Open</th>
+              <th scope="col" class="num tasks">Klaar</th>
+              <th scope="col" class="num tasks">Totaal</th>
+              <th scope="col" class="num tasks">Niet Ingeschat</th>
+              <th scope="col" class="num hours group-start">Open</th>
+              <th scope="col" class="num hours">Klaar</th>
+              <th scope="col" class="num hours">Totaal</th>
+            </tr>
+          </thead>
+          <tbody id="milestonesBody">
 ${selected.milestonesBodyHtml}
-        </tbody>
-      </table>
+          </tbody>
+        </table>
+      </div>
     </section>
     <div class="grid charts">
       <section class="panel" style="grid-column: 1 / -1">
@@ -753,10 +919,6 @@ ${selected.milestoneBurndownHtml}
     function toIso(ms) {
       return new Date(ms).toISOString().slice(0, 10);
     }
-    function formatAxisDate(iso) {
-      const match = /^(\\d{4})-(\\d{2})-(\\d{2})$/.exec(iso);
-      return match ? match[3] + '-' + match[2] + '-' + match[1] : iso;
-    }
     function seriesFromMap(map) {
       return [...map.entries()]
         .sort((a, b) => a[0].localeCompare(b[0]))
@@ -772,16 +934,32 @@ ${selected.milestoneBurndownHtml}
         .map((point) => ({ x: toMs(point.date), y: point.desiredRemaining }))
         .sort((a, b) => a.x - b.x);
     }
-    const DAY_MS = 24 * 60 * 60 * 1000;
-    function buildDateTicks(minMs, maxMs, maxTicks) {
-      if (!Number.isFinite(minMs) || !Number.isFinite(maxMs) || maxMs < minMs) return [];
-      const totalDays = Math.round((maxMs - minMs) / DAY_MS);
-      const stepDays = Math.max(1, Math.ceil(totalDays / Math.max(1, maxTicks - 1)));
-      const ticks = [];
-      for (let t = maxMs; t >= minMs; t -= stepDays * DAY_MS) {
-        ticks.push({ value: t });
-      }
-      return ticks.reverse();
+    const AXIS_GRID_COLOR = 'rgba(148, 163, 184, 0.25)';
+    const MAIN_X_MAX_TICKS = ${MAIN_BURNDOWN_MAX_TICKS};
+    const MILESTONE_X_MAX_TICKS = ${MILESTONE_BURNDOWN_MAX_TICKS};
+    function dateAxisFromScale(scale, maxTicksLimit) {
+      if (!scale) return { type: 'time' };
+      return {
+        type: 'time',
+        min: toMs(scale.min),
+        max: toMs(scale.max),
+        time: {
+          unit: 'day',
+          tooltipFormat: 'dd-MM-yyyy',
+          displayFormats: { day: 'dd-MM-yyyy' },
+        },
+        ticks: {
+          maxRotation: 70,
+          minRotation: 45,
+          autoSkip: true,
+          maxTicksLimit,
+        },
+        border: { color: AXIS_GRID_COLOR },
+        grid: {
+          color: AXIS_GRID_COLOR,
+          tickColor: AXIS_GRID_COLOR,
+        },
+      };
     }
     function destroyCharts() {
       for (const chart of charts) {
@@ -792,7 +970,7 @@ ${selected.milestoneBurndownHtml}
     function mountCharts(DATA) {
       const buckets = DATA.chartBuckets;
       const pieLabels = buckets.map((b) => b.label);
-      const pieValues = buckets.map((b) => b.remainingHours);
+      const pieValues = buckets.map((b) => b.openHours);
       const barMilestones = DATA.planning.milestones.filter((m) => !m.hidden);
       charts.push(new Chart(document.getElementById('pieChart'), {
         type: 'pie',
@@ -807,8 +985,8 @@ ${selected.milestoneBurndownHtml}
         data: {
           labels: barMilestones.map((m) => m.id),
           datasets: [
-            { label: 'Resterend', data: barMilestones.map((m) => m.remainingHours), backgroundColor: '#3b82f6' },
-            { label: 'Klaar', data: barMilestones.map((m) => m.doneHours), backgroundColor: '#22c55e' }
+            { label: 'Open', data: barMilestones.map((m) => m.hours.open), backgroundColor: '#3b82f6' },
+            { label: 'Klaar', data: barMilestones.map((m) => m.hours.total - m.hours.open), backgroundColor: '#22c55e' }
           ]
         },
         options: {
@@ -819,44 +997,29 @@ ${selected.milestoneBurndownHtml}
       const capacityByDate = new Map(DATA.capacityPoints.map((p) => [p.date, p.capacityRemaining]));
       const desiredByDate = new Map((DATA.desiredPoints || []).map((p) => [p.date, p.desiredRemaining]));
       const markerByDate = new Map(DATA.milestoneMarkers.map((m) => [m.date, m]));
-      const remainingSeries = DATA.history.snapshots
-        .map((s) => ({ x: toMs(s.date), y: s.remainingHours }))
+      const remainingSeries = (DATA.actualPoints || [])
+        .map((s) => ({ x: toMs(s.date), y: s.openHours }))
         .sort((a, b) => a.x - b.x);
       const capacitySeries = seriesFromMap(capacityByDate);
       const desiredSeries = seriesFromMap(desiredByDate);
       const milestoneAnnotations = Object.fromEntries(
-        DATA.milestoneMarkers.map((marker, index) => {
-          const isRelease = marker.id === 'release';
-          return [
-            'milestone-' + index,
-            {
-              type: 'line',
-              xMin: toMs(marker.date),
-              xMax: toMs(marker.date),
-              borderColor: isRelease ? '#ef4444' : '#94a3b8',
-              borderWidth: isRelease ? 2 : 1,
-              borderDash: isRelease ? [] : [4, 4],
-              label: {
-                display: true,
-                content: marker.id,
-                position: 'start',
-                backgroundColor: isRelease ? '#ef4444' : '#64748b',
-                color: '#ffffff',
-                font: { size: 11, weight: '600' },
-                padding: 4,
-              },
+        DATA.milestoneMarkers.map((marker, index) => [
+          'milestone-' + index,
+          {
+            type: 'line',
+            scaleID: 'x',
+            value: toMs(marker.date),
+            borderColor: 'rgb(250, 204, 21)',
+            borderWidth: 2,
+            borderDash: [6, 4],
+            label: {
+              display: true,
+              content: marker.id,
+              position: 'end',
             },
-          ];
-        }),
+          },
+        ]),
       );
-      const projectStartCandidates = [
-        ...remainingSeries.map((p) => p.x),
-        ...capacitySeries.map((p) => p.x),
-        ...desiredSeries.map((p) => p.x),
-        ...DATA.milestoneMarkers.map((m) => toMs(m.date)),
-      ];
-      const projectMinMs = projectStartCandidates.length > 0 ? Math.min(...projectStartCandidates) : undefined;
-      const projectMaxMs = DATA.targetDate ? toMs(DATA.targetDate) : undefined;
       charts.push(new Chart(document.getElementById('lineChart'), {
         type: 'line',
         data: {
@@ -897,27 +1060,18 @@ ${selected.milestoneBurndownHtml}
         options: {
           responsive: true,
           parsing: false,
-          layout: { padding: { top: 28 } },
+          layout: { padding: { top: 8 } },
           scales: {
-            x: {
-              type: 'linear',
-              min: projectMinMs,
-              max: projectMaxMs,
-              afterBuildTicks: (axis) => {
-                if (projectMinMs === undefined || projectMaxMs === undefined) return;
-                axis.ticks = buildDateTicks(projectMinMs, projectMaxMs, 14);
-              },
-              ticks: {
-                maxRotation: 70,
-                minRotation: 45,
-                autoSkip: projectMaxMs === undefined,
-                maxTicksLimit: 14,
-                callback: (value) => formatAxisDate(toIso(value))
-              }
-            },
-            y: { beginAtZero: true, title: { display: true, text: 'Uren resterend' } }
+            x: dateAxisFromScale(DATA.xAxis, MAIN_X_MAX_TICKS),
+            y: {
+              beginAtZero: true,
+              title: { display: true, text: 'Uren resterend' },
+              border: { color: AXIS_GRID_COLOR },
+              grid: { color: AXIS_GRID_COLOR, tickColor: AXIS_GRID_COLOR },
+            }
           },
           plugins: {
+            legend: { display: true, position: 'bottom' },
             annotation: {
               annotations: milestoneAnnotations,
             },
@@ -938,16 +1092,15 @@ ${selected.milestoneBurndownHtml}
         const canvas = document.getElementById('milestoneBurndown-' + milestone.id);
         if (!canvas) return;
         const window = windowsById.get(milestone.id);
-        const windowStartMs = window ? toMs(window.startDate) : null;
-        const endMs = window ? toMs(window.endDate) : (milestone.date ? toMs(milestone.date) : null);
-        const series = DATA.history.snapshots
-          .map((snapshot) => {
-            const entry = snapshot.byMilestone[milestone.id];
-            if (!entry) return null;
-            const x = toMs(snapshot.date);
+        const axis = DATA.milestoneXAxes?.[milestone.id] || null;
+        const windowStartMs = axis ? toMs(axis.min) : (window ? toMs(window.startDate) : null);
+        const endMs = axis ? toMs(axis.max) : (window ? toMs(window.endDate) : (milestone.date ? toMs(milestone.date) : null));
+        const series = (DATA.milestoneActualPoints?.[milestone.id] || [])
+          .map((point) => {
+            const x = toMs(point.date);
             if (windowStartMs !== null && x < windowStartMs) return null;
             if (endMs !== null && x > endMs) return null;
-            return { x, y: entry.remainingHours };
+            return { x, y: point.openHours };
           })
           .filter((point) => point !== null)
           .sort((a, b) => a.x - b.x);
@@ -957,13 +1110,6 @@ ${selected.milestoneBurndownHtml}
         const desiredSeriesForMilestone = desiredSeriesFromPoints(
           DATA.milestoneDesiredPoints?.[milestone.id],
         );
-        const capacityEndMs = capacitySeriesForMilestone.length > 0
-          ? capacitySeriesForMilestone[capacitySeriesForMilestone.length - 1].x
-          : null;
-        const startMs = windowStartMs;
-        const maxMs = endMs === null
-          ? capacityEndMs
-          : (capacityEndMs === null ? endMs : Math.max(endMs, capacityEndMs));
         charts.push(new Chart(canvas, {
           type: 'line',
           data: {
@@ -1006,22 +1152,17 @@ ${selected.milestoneBurndownHtml}
             parsing: false,
             layout: { padding: { top: 8 } },
             scales: {
-              x: {
-                type: 'linear',
-                min: startMs ?? undefined,
-                max: maxMs ?? undefined,
-                ticks: {
-                  maxRotation: 70,
-                  minRotation: 45,
-                  autoSkip: true,
-                  maxTicksLimit: 8,
-                  callback: (value) => formatAxisDate(toIso(value))
-                }
-              },
-              y: { beginAtZero: true, grace: '5%', title: { display: true, text: 'Uren resterend' } }
+              x: dateAxisFromScale(axis, MILESTONE_X_MAX_TICKS),
+              y: {
+                beginAtZero: true,
+                grace: '5%',
+                title: { display: true, text: 'Uren resterend' },
+                border: { color: AXIS_GRID_COLOR },
+                grid: { color: AXIS_GRID_COLOR, tickColor: AXIS_GRID_COLOR },
+              }
             },
             plugins: {
-              legend: { display: series.length > 0 },
+              legend: { display: true, position: 'bottom' },
             }
           },
         }));
@@ -1032,8 +1173,7 @@ ${selected.milestoneBurndownHtml}
       if (!day) return;
       currentDate = day.date;
       document.getElementById('openDayPicker').textContent = day.generatedLabel;
-      document.getElementById('sourceLabel').textContent = day.source;
-      document.getElementById('statRemaining').textContent = day.remainingHours + 'u';
+      document.getElementById('statRemaining').textContent = day.openHours + 'u';
       document.getElementById('statWeeksLeft').textContent = day.calendarWeeksLeftLabel;
       document.getElementById('statHoursPerWeek').textContent = day.hoursPerWeek + 'u';
       document.getElementById('statWeeksNeeded').textContent = day.weeksNeeded + 'w';

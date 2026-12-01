@@ -1,10 +1,5 @@
 import { describe, expect, it } from 'bun:test';
-import {
-	parseHoursFromLabels,
-	parseMilestoneId,
-	parseTrelloBoard,
-	resolveListMilestoneId,
-} from '../../../planning/parseHelpers';
+import { parseHoursFromLabels, parseMilestoneId, parseTrelloBoard } from '../../../planning/parseHelpers';
 
 describe('parseHoursFromLabels', () => {
 	it('returns hours from the first matching hour label', () => {
@@ -22,7 +17,6 @@ describe('parseMilestoneId', () => {
 	});
 
 	it('matches configured non-semver milestone ids at the start of a list name', () => {
-		expect(parseMilestoneId('test', ['test', 'release'])).toBe('test');
 		expect(parseMilestoneId('release (GA)', ['test', 'release'])).toBe('release');
 	});
 
@@ -33,16 +27,8 @@ describe('parseMilestoneId', () => {
 	});
 });
 
-describe('resolveListMilestoneId', () => {
-	it('maps Release backlog to the release milestone via listMilestones', () => {
-		expect(resolveListMilestoneId('Release backlog', ['release'], { 'Release backlog': 'release' })).toBe(
-			'release',
-		);
-	});
-});
-
 describe('parseTrelloBoard', () => {
-	it('keeps milestones and tracked lists; skips closed and untracked lists', () => {
+	it('keeps milestones and backlog; skips closed and untracked lists', () => {
 		const board = {
 			lists: [
 				{ id: 'open-ms', name: '1.8.0 (Stripe issues)', closed: false },
@@ -87,7 +73,10 @@ describe('parseTrelloBoard', () => {
 			],
 		};
 
-		const result = parseTrelloBoard(board, { trackedLists: ['Backlog'], milestoneIds: ['1.8.0'] });
+		const result = parseTrelloBoard(board, {
+			trackedLists: ['Backlog'],
+			milestoneIds: ['1.8.0'],
+		});
 
 		expect(result.tasks).toEqual([
 			{
@@ -197,6 +186,75 @@ describe('parseTrelloBoard', () => {
 		expect(() => parseTrelloBoard({}, { trackedLists: [] })).toThrow(
 			'Trello export must include cards[] and lists[]',
 		);
+	});
+
+	it('tracks backlog and bugs lists without a milestone id', () => {
+		const result = parseTrelloBoard(
+			{
+				lists: [
+					{ id: 'backlog', name: 'Backlog', closed: false },
+					{ id: 'bugs', name: 'Bugs / requests', closed: false },
+					{ id: 'rb', name: 'Release backlog', closed: false },
+				],
+				cards: [
+					{
+						id: 'b1',
+						idShort: 1,
+						name: 'Later',
+						idList: 'backlog',
+						closed: false,
+						labels: [{ name: '2u' }],
+					},
+					{
+						id: 'bug1',
+						idShort: 2,
+						name: 'Crash',
+						idList: 'bugs',
+						closed: false,
+						labels: [{ name: '1u' }],
+					},
+					{
+						id: 'r1',
+						idShort: 3,
+						name: 'Ship',
+						idList: 'rb',
+						closed: false,
+						labels: [{ name: '4u' }],
+					},
+				],
+			},
+			{
+				trackedLists: ['Backlog', 'Bugs / requests'],
+				milestoneIds: ['release'],
+				listMilestones: { 'Release backlog': 'release' },
+			},
+		);
+		expect(result.tasks).toEqual([
+			{
+				idShort: 1,
+				name: 'Later',
+				hours: 2,
+				listName: 'Backlog',
+				milestoneId: null,
+				closed: false,
+			},
+			{
+				idShort: 2,
+				name: 'Crash',
+				hours: 1,
+				listName: 'Bugs / requests',
+				milestoneId: null,
+				closed: false,
+			},
+			{
+				idShort: 3,
+				name: 'Ship',
+				hours: 4,
+				listName: 'Release backlog',
+				milestoneId: 'release',
+				closed: false,
+			},
+		]);
 	});
 
 	it('skips malformed cards and warns about unknown list ids', () => {

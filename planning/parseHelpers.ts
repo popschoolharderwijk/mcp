@@ -71,7 +71,7 @@ export function parseMilestoneId(listName: string, configuredIds: ReadonlyArray<
 }
 
 /** Milestone from list name prefix, configured id, or explicit list→milestone map. */
-export function resolveListMilestoneId(
+function resolveListMilestoneId(
 	listName: string,
 	configuredIds: ReadonlyArray<string> = [],
 	listMilestones: Readonly<Record<string, string>> = {},
@@ -258,7 +258,8 @@ function tryBuildPlanningTask(input: {
 export function parseTrelloBoard(
 	data: unknown,
 	options: {
-		trackedLists: ReadonlyArray<string>;
+		/** Exact Trello list names kept without a milestone id (backlog, bugs). */
+		trackedLists?: ReadonlyArray<string>;
 		milestoneIds?: ReadonlyArray<string>;
 		listMilestones?: Readonly<Record<string, string>>;
 	},
@@ -270,7 +271,7 @@ export function parseTrelloBoard(
 		throw new Error('Trello export must include cards[] and lists[]');
 	}
 
-	const trackedSet = new Set(options.trackedLists);
+	const trackedSet = new Set(options.trackedLists ?? []);
 	const milestoneIds = options.milestoneIds ?? [];
 	const listMilestones = options.listMilestones ?? {};
 	const mappedListNames = new Set(Object.keys(listMilestones));

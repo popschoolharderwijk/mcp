@@ -3,12 +3,11 @@ import path from 'node:path';
 import { renderDashboardHtml } from './dashboardHelpers';
 import {
 	buildPlanningFile,
-	parseDashboardArchiveFile,
-	parseHistoryFile,
+	parseArchiveFile,
 	parseSettingsFile,
-	toDashboardArchiveDay,
-	upsertDashboardArchiveDay,
-	upsertHistorySnapshot,
+	sumCapacityStats,
+	toArchiveDay,
+	upsertArchiveDay,
 	utcDateString,
 } from './mergeHelpers';
 import { parseTrelloBoard } from './parseHelpers';
@@ -37,25 +36,21 @@ async function readJsonOrNull(filePath: string): Promise<unknown> {
 }
 
 function logPlanningResult(input: {
-	planningPath: string;
-	historyPath: string;
 	archivePath: string;
 	dashboardPath: string;
 	archiveDayCount: number;
 	milestoneCount: number;
-	remainingHours: number;
+	openHours: number;
 	hoursPerWeek: number;
 	doneHours: number;
 	taskCount: number;
 	warnings: ReadonlyArray<string>;
 }): void {
-	const remainingWeeks = Math.round((input.remainingHours / input.hoursPerWeek) * 10) / 10;
-	console.log(`Wrote ${path.relative(process.cwd(), input.planningPath)}`);
-	console.log(`Wrote ${path.relative(process.cwd(), input.historyPath)}`);
+	const remainingWeeks = Math.round((input.openHours / input.hoursPerWeek) * 10) / 10;
 	console.log(`Wrote ${path.relative(process.cwd(), input.archivePath)} (${input.archiveDayCount} day(s))`);
 	console.log(`Wrote ${path.relative(process.cwd(), input.dashboardPath)}`);
 	console.log(
-		`Milestones: ${input.milestoneCount} · remaining ${input.remainingHours}u (${remainingWeeks}w @ ${input.hoursPerWeek}u/w) · done ${input.doneHours}u · tasks ${input.taskCount}`,
+		`Milestones: ${input.milestoneCount} · open ${input.openHours}u (${remainingWeeks}w @ ${input.hoursPerWeek}u/w) · done ${input.doneHours}u · tasks ${input.taskCount}`,
 	);
 	for (const warning of input.warnings) {
 		console.warn(`Warning: ${warning}`);
@@ -65,16 +60,16 @@ function logPlanningResult(input: {
 async function main(): Promise<void> {
 	const inputPath = path.resolve(ROOT, readArg('--input') ?? 'trello.json');
 	const settingsPath = path.resolve(ROOT, readArg('--settings') ?? 'settings.json');
-	const planningPath = path.resolve(ROOT, 'planning.json');
-	const historyPath = path.resolve(ROOT, 'history.json');
-	const archivePath = path.resolve(ROOT, 'archives.json');
+	const archivePath = path.resolve(ROOT, 'archive.json');
 	const dashboardPath = path.resolve(ROOT, 'dashboard.html');
 
 	await mkdir(ROOT, { recursive: true });
 
 	const settings = parseSettingsFile(await readJson(settingsPath));
+	const trackedLists =
+		settings.backlogList === null ? [settings.bugsList] : [settings.backlogList, settings.bugsList];
 	const { tasks, warnings: parseWarnings } = parseTrelloBoard(await readJson(inputPath), {
-		trackedLists: settings.trackedLists,
+		trackedLists,
 		milestoneIds: settings.milestones.map((milestone) => milestone.id),
 		listMilestones: settings.listMilestones,
 	});
@@ -84,41 +79,37 @@ async function main(): Promise<void> {
 	const { planning, warnings: mergeWarnings } = buildPlanningFile({
 		tasks,
 		milestoneDates: settings.milestones,
-		trackedLists: settings.trackedLists,
+		backlogList: settings.backlogList,
+		bugsList: settings.bugsList,
 		generatedAt,
-		source: path.basename(inputPath),
 	});
 
-	const history = upsertHistorySnapshot(parseHistoryFile(await readJsonOrNull(historyPath)), planning, snapshotDate);
-	const archive = upsertDashboardArchiveDay(
-		parseDashboardArchiveFile(await readJsonOrNull(archivePath)),
-		toDashboardArchiveDay({
+	const archive = upsertArchiveDay(
+		parseArchiveFile(await readJsonOrNull(archivePath)),
+		toArchiveDay({
 			planning,
 			hoursPerWeek: settings.hoursPerWeek,
-			date: snapshotDate,
 		}),
 	);
 	const html = renderDashboardHtml({
 		archive,
-		history,
+		settingsMilestones: settings.milestones,
+		burndownEndMilestoneId: settings.burndownEnd,
 		selectedDate: snapshotDate,
 	});
 
-	await Bun.write(planningPath, `${JSON.stringify(planning, null, '\t')}\n`);
-	await Bun.write(historyPath, `${JSON.stringify(history, null, '\t')}\n`);
 	await Bun.write(archivePath, `${JSON.stringify(archive, null, '\t')}\n`);
 	await Bun.write(dashboardPath, html);
 
+	const totals = sumCapacityStats({ milestones: planning.milestones, bugs: planning.bugs });
 	logPlanningResult({
-		planningPath,
-		historyPath,
 		archivePath,
 		dashboardPath,
 		archiveDayCount: archive.days.length,
 		milestoneCount: planning.milestones.length,
-		remainingHours: planning.totals.remainingHours,
+		openHours: totals.hours.open,
 		hoursPerWeek: settings.hoursPerWeek,
-		doneHours: planning.totals.doneHours,
+		doneHours: totals.hours.total - totals.hours.open,
 		taskCount: planning.tasks.length,
 		warnings: [...parseWarnings, ...mergeWarnings],
 	});

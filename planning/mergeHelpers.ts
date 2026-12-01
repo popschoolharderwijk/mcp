@@ -1,6 +1,6 @@
 import type { PlanningTask } from './parseHelpers';
 
-type MilestoneDateConfig = {
+export type MilestoneDateConfig = {
 	id: string;
 	date: string;
 	label?: string;
@@ -12,98 +12,142 @@ type MilestoneDateConfig = {
 
 type SettingsFile = {
 	hoursPerWeek: number;
-	trackedLists: string[];
+	/** Exact Trello list name for the informational backlog (not capacity). Optional. */
+	backlogList: string | null;
+	/** Exact Trello list name for bugs/requests (counts toward capacity). Required. */
+	bugsList: string;
 	/** Exact Trello list name → milestone id (e.g. Release backlog → release). */
 	listMilestones: Record<string, string>;
+	/** Milestone id that ends the main burndown chart (capacity + desired). */
+	burndownEnd: string;
 	milestones: MilestoneDateConfig[];
+};
+
+/** open + total; done = total - open (never stored). */
+type Progress = {
+	open: number;
+	total: number;
+};
+
+type TaskStats = Progress & {
+	/** Open cards without an hour label. */
+	missing: number;
+};
+
+export type AggregateStats = {
+	hours: Progress;
+	tasks: TaskStats;
 };
 
 export type PlanningMilestone = {
 	id: string;
-	listName: string;
+	list: string;
 	date: string | null;
 	burndown: boolean;
 	hidden: boolean;
-	totalHours: number;
-	remainingHours: number;
-	doneHours: number;
-	taskCount: number;
-	missingHoursCount: number;
-};
-
-export type PlanningTrackedList = {
-	listName: string;
-	totalHours: number;
-	remainingHours: number;
-	doneHours: number;
-	taskCount: number;
-	missingHoursCount: number;
-};
-
-type PlanningTotals = {
-	totalHours: number;
-	remainingHours: number;
-	doneHours: number;
-	missingHoursCount: number;
-};
+} & AggregateStats;
 
 export type PlanningFile = {
 	generatedAt: string;
-	source: string;
 	tasks: PlanningTask[];
 	milestones: PlanningMilestone[];
-	trackedLists: PlanningTrackedList[];
-	totals: PlanningTotals;
+	/** Informational only; not capacity. Null when unset or missing on the board. */
+	backlog: AggregateStats | null;
+	/** Counts toward capacity totals and burndown. Empty when the Trello list is missing. */
+	bugs: AggregateStats;
 };
 
-type HistorySnapshot = {
-	date: string;
-	remainingHours: number;
-	doneHours: number;
-	totalHours: number;
-	byMilestone: Record<string, { remainingHours: number; doneHours: number }>;
+/** Milestone aggregates; display name + chart flags come from settings at render time. */
+type ArchiveMilestone = {
+	id: string;
+	date: string | null;
+} & AggregateStats;
+
+export type ArchiveDay = {
+	at: string;
+	hoursPerWeek: number;
+	milestones: ArchiveMilestone[];
+	/** Informational only; not capacity. Null when unset or missing on the board. */
+	backlog: AggregateStats | null;
+	/** Counts toward capacity totals and burndown. */
+	bugs: AggregateStats;
 };
 
-export type HistoryFile = {
-	snapshots: HistorySnapshot[];
+export type ArchiveFile = {
+	days: ArchiveDay[];
 };
 
 type ListAccumulator = {
-	listNames: Set<string>;
-	totalHours: number;
-	remainingHours: number;
-	doneHours: number;
-	taskCount: number;
-	missingHoursCount: number;
+	hours: Progress;
+	tasks: TaskStats;
 };
+
+export function progressDone(progress: Progress): number {
+	return progress.total - progress.open;
+}
+
+function emptyAggregateStats(): AggregateStats {
+	return {
+		hours: { open: 0, total: 0 },
+		tasks: { open: 0, total: 0, missing: 0 },
+	};
+}
+
+function sumAggregateStats(items: ReadonlyArray<AggregateStats>): AggregateStats {
+	return items.reduce<AggregateStats>(
+		(sum, item) => ({
+			hours: {
+				open: sum.hours.open + item.hours.open,
+				total: sum.hours.total + item.hours.total,
+			},
+			tasks: {
+				open: sum.tasks.open + item.tasks.open,
+				total: sum.tasks.total + item.tasks.total,
+				missing: sum.tasks.missing + item.tasks.missing,
+			},
+		}),
+		emptyAggregateStats(),
+	);
+}
+
+/** Milestone aggregates plus bugs (backlog excluded). */
+export function sumCapacityStats(input: {
+	milestones: ReadonlyArray<AggregateStats>;
+	bugs: AggregateStats;
+}): AggregateStats {
+	return sumAggregateStats([...input.milestones, input.bugs]);
+}
 
 function emptyAccumulator(): ListAccumulator {
 	return {
-		listNames: new Set(),
-		totalHours: 0,
-		remainingHours: 0,
-		doneHours: 0,
-		taskCount: 0,
-		missingHoursCount: 0,
+		hours: { open: 0, total: 0 },
+		tasks: { open: 0, total: 0, missing: 0 },
 	};
 }
 
 function addTask(acc: ListAccumulator, task: PlanningTask): void {
-	acc.listNames.add(task.listName);
-	acc.taskCount += 1;
+	acc.tasks.total += 1;
+	if (!task.closed) {
+		acc.tasks.open += 1;
+	}
 	if (task.hours === null) {
 		/** Closed work without an estimate is done; only open cards need an hour label. */
 		if (!task.closed) {
-			acc.missingHoursCount += 1;
+			acc.tasks.missing += 1;
 		}
 		return;
 	}
-	acc.totalHours += task.hours;
-	if (task.closed) {
-		acc.doneHours += task.hours;
-	} else {
-		acc.remainingHours += task.hours;
+	acc.hours.total += task.hours;
+	if (!task.closed) {
+		acc.hours.open += task.hours;
 	}
+}
+
+function statsFromAccumulator(acc: ListAccumulator): AggregateStats {
+	return {
+		hours: { ...acc.hours },
+		tasks: { ...acc.tasks },
+	};
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -162,6 +206,60 @@ function parseListMilestoneMap(rawListMilestones: unknown, milestoneIds: Readonl
 	return listMilestones;
 }
 
+function parseOptionalListName(data: Record<string, unknown>, key: string): string | null {
+	const value = data[key];
+	if (value === undefined || value === null) {
+		return null;
+	}
+	if (typeof value !== 'string' || value === '') {
+		throw new Error(`settings.json ${key} must be a non-empty Trello list name string`);
+	}
+	return value;
+}
+
+function trackedExtraListNames(input: { backlogList: string | null; bugsList: string }): string[] {
+	return input.backlogList === null ? [input.bugsList] : [input.backlogList, input.bugsList];
+}
+
+function finalizeOptionalListStats(
+	listName: string | null,
+	settingKey: string,
+	acc: ListAccumulator,
+	seen: boolean,
+	warnings: string[],
+): AggregateStats | null {
+	if (listName === null) {
+		return null;
+	}
+	if (!seen) {
+		warnings.push(`settings.json ${settingKey} ${JSON.stringify(listName)} has no matching open Trello list`);
+		return null;
+	}
+	return statsFromAccumulator(acc);
+}
+
+function finalizeRequiredListStats(
+	listName: string,
+	settingKey: string,
+	acc: ListAccumulator,
+	seen: boolean,
+	warnings: string[],
+): AggregateStats {
+	if (!seen) {
+		warnings.push(`settings.json ${settingKey} ${JSON.stringify(listName)} has no matching open Trello list`);
+		return emptyAggregateStats();
+	}
+	return statsFromAccumulator(acc);
+}
+
+function parseRequiredListName(data: Record<string, unknown>, key: string): string {
+	const value = parseOptionalListName(data, key);
+	if (value === null) {
+		throw new Error(`settings.json ${key} must be a non-empty Trello list name string`);
+	}
+	return value;
+}
+
 export function parseSettingsFile(data: unknown): SettingsFile {
 	if (!isRecord(data) || !Array.isArray(data.milestones)) {
 		throw new Error('settings.json must contain milestones[]');
@@ -169,84 +267,46 @@ export function parseSettingsFile(data: unknown): SettingsFile {
 	if (typeof data.hoursPerWeek !== 'number' || !(data.hoursPerWeek > 0)) {
 		throw new Error('settings.json hoursPerWeek must be a positive number');
 	}
-	if (!Array.isArray(data.trackedLists) || data.trackedLists.some((name) => typeof name !== 'string')) {
-		throw new Error('settings.json trackedLists must be an array of strings');
-	}
-
 	const milestones = parseMilestoneConfigs(data.milestones);
 	const milestoneIds = new Set(milestones.map((milestone) => milestone.id));
+	if (typeof data.burndownEnd !== 'string' || data.burndownEnd === '') {
+		throw new Error('settings.json burndownEnd must be a milestone id string');
+	}
+	if (!milestoneIds.has(data.burndownEnd)) {
+		throw new Error(`settings.json burndownEnd references unknown milestone ${JSON.stringify(data.burndownEnd)}`);
+	}
+	const backlogList = parseOptionalListName(data, 'backlog');
+	const bugsList = parseRequiredListName(data, 'bugs');
 	return {
 		hoursPerWeek: data.hoursPerWeek,
-		trackedLists: data.trackedLists,
+		backlogList,
+		bugsList,
 		listMilestones: parseListMilestoneMap(data.listMilestones, milestoneIds),
+		burndownEnd: data.burndownEnd,
 		milestones,
 	};
-}
-
-function parseByMilestoneMap(rawByMilestone: Record<string, unknown>): HistorySnapshot['byMilestone'] {
-	const byMilestone: HistorySnapshot['byMilestone'] = {};
-	for (const [id, value] of Object.entries(rawByMilestone)) {
-		if (!isRecord(value) || typeof value.remainingHours !== 'number' || typeof value.doneHours !== 'number') {
-			throw new Error(`Invalid byMilestone entry for ${id}`);
-		}
-		byMilestone[id] = {
-			remainingHours: value.remainingHours,
-			doneHours: value.doneHours,
-		};
-	}
-	return byMilestone;
-}
-
-function isHistorySnapshotShape(raw: Record<string, unknown>): boolean {
-	return (
-		typeof raw.date === 'string' &&
-		typeof raw.remainingHours === 'number' &&
-		typeof raw.doneHours === 'number' &&
-		typeof raw.totalHours === 'number' &&
-		isRecord(raw.byMilestone)
-	);
-}
-
-function parseHistorySnapshot(raw: unknown): HistorySnapshot {
-	if (!isRecord(raw) || !isHistorySnapshotShape(raw)) {
-		throw new Error('Invalid history snapshot');
-	}
-	return {
-		date: raw.date as string,
-		remainingHours: raw.remainingHours as number,
-		doneHours: raw.doneHours as number,
-		totalHours: raw.totalHours as number,
-		byMilestone: parseByMilestoneMap(raw.byMilestone as Record<string, unknown>),
-	};
-}
-
-export function parseHistoryFile(data: unknown): HistoryFile {
-	if (data === null || data === undefined) {
-		return { snapshots: [] };
-	}
-	if (!isRecord(data) || !Array.isArray(data.snapshots)) {
-		throw new Error('history.json must contain snapshots[]');
-	}
-	return { snapshots: data.snapshots.map((raw) => parseHistorySnapshot(raw)) };
 }
 
 export function buildPlanningFile(input: {
 	tasks: PlanningTask[];
 	milestoneDates: MilestoneDateConfig[];
-	trackedLists: string[];
+	backlogList: string | null;
+	bugsList: string;
 	generatedAt: string;
-	source: string;
 }): { planning: PlanningFile; warnings: string[] } {
-	const trackedSet = new Set(input.trackedLists);
 	const configuredMilestoneIds = new Set(input.milestoneDates.map((milestone) => milestone.id));
+	const extraLists = new Set(trackedExtraListNames(input));
 	const relevantTasks = input.tasks.filter(
 		(task) =>
 			(task.milestoneId !== null && configuredMilestoneIds.has(task.milestoneId)) ||
-			(task.milestoneId === null && trackedSet.has(task.listName)),
+			(task.milestoneId === null && extraLists.has(task.listName)),
 	);
 
 	const milestoneAcc = new Map<string, ListAccumulator>();
-	const trackedAcc = new Map<string, ListAccumulator>();
+	const backlogAcc = emptyAccumulator();
+	const bugsAcc = emptyAccumulator();
+	let backlogSeen = false;
+	let bugsSeen = false;
 
 	for (const task of relevantTasks) {
 		if (task.milestoneId) {
@@ -255,9 +315,13 @@ export function buildPlanningFile(input: {
 			milestoneAcc.set(task.milestoneId, acc);
 			continue;
 		}
-		const acc = trackedAcc.get(task.listName) ?? emptyAccumulator();
-		addTask(acc, task);
-		trackedAcc.set(task.listName, acc);
+		if (task.listName === input.bugsList) {
+			addTask(bugsAcc, task);
+			bugsSeen = true;
+			continue;
+		}
+		addTask(backlogAcc, task);
+		backlogSeen = true;
 	}
 
 	const warnings: string[] = [];
@@ -268,79 +332,33 @@ export function buildPlanningFile(input: {
 			warnings.push(`settings.json id ${config.id} has no matching open Trello list`);
 			return {
 				id: config.id,
-				listName: displayName,
+				list: displayName,
 				date: config.date,
 				burndown: config.burndown,
 				hidden: config.hidden,
-				totalHours: 0,
-				remainingHours: 0,
-				doneHours: 0,
-				taskCount: 0,
-				missingHoursCount: 0,
+				...emptyAggregateStats(),
 			};
 		}
 		return {
 			id: config.id,
-			listName: displayName,
+			list: displayName,
 			date: config.date,
 			burndown: config.burndown,
 			hidden: config.hidden,
-			totalHours: acc.totalHours,
-			remainingHours: acc.remainingHours,
-			doneHours: acc.doneHours,
-			taskCount: acc.taskCount,
-			missingHoursCount: acc.missingHoursCount,
+			...statsFromAccumulator(acc),
 		};
 	});
 
-	const trackedLists: PlanningTrackedList[] = [];
-	for (const listName of input.trackedLists) {
-		const acc = trackedAcc.get(listName);
-		if (!acc) {
-			warnings.push(`trackedLists entry ${JSON.stringify(listName)} has no matching open Trello list`);
-			continue;
-		}
-		trackedLists.push({
-			listName,
-			totalHours: acc.totalHours,
-			remainingHours: acc.remainingHours,
-			doneHours: acc.doneHours,
-			taskCount: acc.taskCount,
-			missingHoursCount: acc.missingHoursCount,
-		});
-	}
-
-	/** Capacity totals are milestone work only; tracked lists (e.g. Backlog) are informational. */
-	const totals = relevantTasks.reduce<PlanningTotals>(
-		(sum, task) => {
-			if (task.milestoneId === null) {
-				return sum;
-			}
-			if (task.hours === null) {
-				if (!task.closed) {
-					sum.missingHoursCount += 1;
-				}
-				return sum;
-			}
-			sum.totalHours += task.hours;
-			if (task.closed) {
-				sum.doneHours += task.hours;
-			} else {
-				sum.remainingHours += task.hours;
-			}
-			return sum;
-		},
-		{ totalHours: 0, remainingHours: 0, doneHours: 0, missingHoursCount: 0 },
-	);
+	const backlog = finalizeOptionalListStats(input.backlogList, 'backlog', backlogAcc, backlogSeen, warnings);
+	const bugs = finalizeRequiredListStats(input.bugsList, 'bugs', bugsAcc, bugsSeen, warnings);
 
 	return {
 		planning: {
 			generatedAt: input.generatedAt,
-			source: input.source,
 			tasks: relevantTasks,
 			milestones,
-			trackedLists,
-			totals,
+			backlog,
+			bugs,
 		},
 		warnings,
 	};
@@ -350,123 +368,64 @@ export function utcDateString(isoTimestamp: string): string {
 	return isoTimestamp.slice(0, 10);
 }
 
-export function upsertHistorySnapshot(history: HistoryFile, planning: PlanningFile, snapshotDate: string): HistoryFile {
-	const byMilestone: HistorySnapshot['byMilestone'] = {};
-	for (const milestone of planning.milestones) {
-		byMilestone[milestone.id] = {
-			remainingHours: milestone.remainingHours,
-			doneHours: milestone.doneHours,
-		};
-	}
+export function archiveDayDate(day: Pick<ArchiveDay, 'at'>): string {
+	return utcDateString(day.at);
+}
 
-	const snapshot: HistorySnapshot = {
-		date: snapshotDate,
-		remainingHours: planning.totals.remainingHours,
-		doneHours: planning.totals.doneHours,
-		totalHours: planning.totals.totalHours,
-		byMilestone,
-	};
-
-	const withoutSameDay = history.snapshots.filter((entry) => entry.date !== snapshotDate);
+function cloneAggregateStats(stats: AggregateStats): AggregateStats {
 	return {
-		snapshots: [...withoutSameDay, snapshot].sort((a, b) => a.date.localeCompare(b.date, 'en')),
+		hours: { ...stats.hours },
+		tasks: { ...stats.tasks },
 	};
 }
 
-/** Daily archive row: numbers + labels only (no tasks, no HTML). */
-type DashboardArchiveMilestone = {
-	id: string;
-	listName: string;
-	date: string | null;
-	burndown: boolean;
-	hidden: boolean;
-	totalHours: number;
-	remainingHours: number;
-	doneHours: number;
-	taskCount: number;
-	missingHoursCount: number;
-};
-
-type DashboardArchiveTrackedList = {
-	listName: string;
-	totalHours: number;
-	remainingHours: number;
-	doneHours: number;
-	taskCount: number;
-	missingHoursCount: number;
-};
-
-type DashboardArchiveTotals = {
-	totalHours: number;
-	remainingHours: number;
-	doneHours: number;
-	missingHoursCount: number;
-};
-
-export type DashboardArchiveDay = {
-	date: string;
-	generatedAt: string;
-	source: string;
-	hoursPerWeek: number;
-	milestones: DashboardArchiveMilestone[];
-	trackedLists: DashboardArchiveTrackedList[];
-	totals: DashboardArchiveTotals;
-};
-
-export type DashboardArchiveFile = {
-	days: DashboardArchiveDay[];
-};
-
-/** Snapshot planning aggregates for archives.json (layout is rebuilt on generate). */
-export function toDashboardArchiveDay(input: {
-	planning: PlanningFile;
-	hoursPerWeek: number;
-	date: string;
-}): DashboardArchiveDay {
+/** Snapshot planning aggregates for archive.json. */
+export function toArchiveDay(input: { planning: PlanningFile; hoursPerWeek: number }): ArchiveDay {
 	return {
-		date: input.date,
-		generatedAt: input.planning.generatedAt,
-		source: input.planning.source,
+		at: input.planning.generatedAt,
 		hoursPerWeek: input.hoursPerWeek,
 		milestones: input.planning.milestones.map((milestone) => ({
 			id: milestone.id,
-			listName: milestone.listName,
 			date: milestone.date,
-			burndown: milestone.burndown,
-			hidden: milestone.hidden,
-			totalHours: milestone.totalHours,
-			remainingHours: milestone.remainingHours,
-			doneHours: milestone.doneHours,
-			taskCount: milestone.taskCount,
-			missingHoursCount: milestone.missingHoursCount,
+			hours: { ...milestone.hours },
+			tasks: { ...milestone.tasks },
 		})),
-		trackedLists: input.planning.trackedLists.map((list) => ({
-			listName: list.listName,
-			totalHours: list.totalHours,
-			remainingHours: list.remainingHours,
-			doneHours: list.doneHours,
-			taskCount: list.taskCount,
-			missingHoursCount: list.missingHoursCount,
-		})),
-		totals: { ...input.planning.totals },
+		backlog: input.planning.backlog === null ? null : cloneAggregateStats(input.planning.backlog),
+		bugs: cloneAggregateStats(input.planning.bugs),
 	};
 }
 
-/** Rebuild a PlanningFile shell from archive numbers (empty tasks). */
-export function planningFromDashboardArchiveDay(day: DashboardArchiveDay): PlanningFile {
+type MilestoneFlags = Pick<MilestoneDateConfig, 'id' | 'label' | 'burndown' | 'hidden'>;
+
+/** Rebuild a PlanningFile shell from archive numbers; label/burndown/hidden from current settings. */
+export function planningFromArchiveDay(
+	day: ArchiveDay,
+	settingsMilestones: ReadonlyArray<MilestoneFlags>,
+): PlanningFile {
+	const flagsById = new Map(settingsMilestones.map((milestone) => [milestone.id, milestone]));
 	return {
-		generatedAt: day.generatedAt,
-		source: day.source,
+		generatedAt: day.at,
 		tasks: [],
-		milestones: day.milestones.map((milestone) => ({ ...milestone })),
-		trackedLists: day.trackedLists.map((list) => ({ ...list })),
-		totals: { ...day.totals },
+		milestones: day.milestones.map((milestone) => {
+			const flags = flagsById.get(milestone.id);
+			return {
+				id: milestone.id,
+				list: flags?.label ?? milestone.id,
+				date: milestone.date,
+				burndown: flags?.burndown !== false,
+				hidden: flags?.hidden === true,
+				hours: { ...milestone.hours },
+				tasks: { ...milestone.tasks },
+			};
+		}),
+		backlog: day.backlog === null ? null : cloneAggregateStats(day.backlog),
+		bugs: cloneAggregateStats(day.bugs),
 	};
 }
 
-export function historyThroughDate(history: HistoryFile, date: string): HistoryFile {
+export function archiveDaysThroughDate(archive: ArchiveFile, date: string): ArchiveFile {
 	return {
-		snapshots: history.snapshots.filter((snapshot) => snapshot.date <= date),
+		days: archive.days.filter((day) => archiveDayDate(day) <= date),
 	};
 }
 
@@ -474,19 +433,28 @@ function isFiniteNumber(value: unknown): value is number {
 	return typeof value === 'number' && Number.isFinite(value);
 }
 
-function readFiniteNumbers<K extends string>(
-	raw: Record<string, unknown>,
-	keys: readonly K[],
-): Record<K, number> | null {
-	const out = {} as Record<K, number>;
-	for (const key of keys) {
-		const value = raw[key];
-		if (!isFiniteNumber(value)) {
-			return null;
-		}
-		out[key] = value;
+function parseProgress(raw: unknown): Progress | null {
+	if (!isRecord(raw) || !isFiniteNumber(raw.open) || !isFiniteNumber(raw.total)) {
+		return null;
 	}
-	return out;
+	return { open: raw.open, total: raw.total };
+}
+
+function parseTaskStats(raw: unknown): TaskStats | null {
+	const progress = parseProgress(raw);
+	if (progress === null || !isRecord(raw) || !isFiniteNumber(raw.missing)) {
+		return null;
+	}
+	return { ...progress, missing: raw.missing };
+}
+
+function parseAggregateStats(raw: Record<string, unknown>): AggregateStats | null {
+	const hours = parseProgress(raw.hours);
+	const tasks = parseTaskStats(raw.tasks);
+	if (hours === null || tasks === null) {
+		return null;
+	}
+	return { hours, tasks };
 }
 
 function mapArchiveArray<T>(raw: unknown, parse: (entry: unknown) => T | null): T[] | null {
@@ -504,124 +472,88 @@ function mapArchiveArray<T>(raw: unknown, parse: (entry: unknown) => T | null): 
 	return items;
 }
 
-const ARCHIVE_TOTAL_KEYS = ['totalHours', 'remainingHours', 'doneHours', 'missingHoursCount'] as const;
-const ARCHIVE_LIST_NUMBER_KEYS = [
-	'totalHours',
-	'remainingHours',
-	'doneHours',
-	'taskCount',
-	'missingHoursCount',
-] as const;
-
-function parseArchiveTotals(raw: unknown): DashboardArchiveTotals | null {
-	if (!isRecord(raw)) {
-		return null;
-	}
-	return readFiniteNumbers(raw, ARCHIVE_TOTAL_KEYS);
-}
-
-function parseArchiveMilestone(raw: unknown): DashboardArchiveMilestone | null {
-	if (!isRecord(raw) || typeof raw.id !== 'string' || typeof raw.listName !== 'string') {
+function parseArchiveMilestone(raw: unknown): ArchiveMilestone | null {
+	if (!isRecord(raw) || typeof raw.id !== 'string') {
 		return null;
 	}
 	if (raw.date !== null && typeof raw.date !== 'string') {
 		return null;
 	}
-	if (typeof raw.burndown !== 'boolean' || typeof raw.hidden !== 'boolean') {
-		return null;
-	}
-	const numbers = readFiniteNumbers(raw, ARCHIVE_LIST_NUMBER_KEYS);
-	if (numbers === null) {
+	const stats = parseAggregateStats(raw);
+	if (stats === null) {
 		return null;
 	}
 	return {
 		id: raw.id,
-		listName: raw.listName,
 		date: raw.date,
-		burndown: raw.burndown,
-		hidden: raw.hidden,
-		...numbers,
+		...stats,
 	};
 }
 
-function parseArchiveTrackedList(raw: unknown): DashboardArchiveTrackedList | null {
-	if (!isRecord(raw) || typeof raw.listName !== 'string') {
+function parseArchiveOptionalStats(raw: unknown): AggregateStats | null | undefined {
+	if (raw === undefined || raw === null) {
 		return null;
 	}
-	const numbers = readFiniteNumbers(raw, ARCHIVE_LIST_NUMBER_KEYS);
-	if (numbers === null) {
-		return null;
+	if (!isRecord(raw)) {
+		return undefined;
 	}
-	return {
-		listName: raw.listName,
-		...numbers,
-	};
+	return parseAggregateStats(raw) ?? undefined;
 }
 
-function parseArchiveDayHeader(
-	raw: Record<string, unknown>,
-): Pick<DashboardArchiveDay, 'date' | 'generatedAt' | 'source' | 'hoursPerWeek'> | null {
-	if (
-		typeof raw.date !== 'string' ||
-		typeof raw.generatedAt !== 'string' ||
-		typeof raw.source !== 'string' ||
-		!isFiniteNumber(raw.hoursPerWeek) ||
-		!(raw.hoursPerWeek > 0)
-	) {
-		return null;
-	}
-	return {
-		date: raw.date,
-		generatedAt: raw.generatedAt,
-		source: raw.source,
-		hoursPerWeek: raw.hoursPerWeek,
-	};
-}
-
-function parseDashboardArchiveDay(raw: unknown): DashboardArchiveDay | null {
+function parseArchiveRequiredStats(raw: unknown): AggregateStats | null {
 	if (!isRecord(raw)) {
 		return null;
 	}
-	const header = parseArchiveDayHeader(raw);
-	const totals = parseArchiveTotals(raw.totals);
+	return parseAggregateStats(raw);
+}
+
+function parseArchiveDay(raw: unknown): ArchiveDay | null {
+	if (!isRecord(raw)) {
+		return null;
+	}
+	if (typeof raw.at !== 'string' || !isFiniteNumber(raw.hoursPerWeek) || !(raw.hoursPerWeek > 0)) {
+		return null;
+	}
 	const milestones = mapArchiveArray(raw.milestones, parseArchiveMilestone);
-	const trackedLists = mapArchiveArray(raw.trackedLists, parseArchiveTrackedList);
-	if (header === null || totals === null || milestones === null || trackedLists === null) {
+	const backlog = parseArchiveOptionalStats(raw.backlog);
+	const bugs = parseArchiveRequiredStats(raw.bugs);
+	if (milestones === null || backlog === undefined || bugs === null) {
 		return null;
 	}
 	return {
-		...header,
+		at: raw.at,
+		hoursPerWeek: raw.hoursPerWeek,
 		milestones,
-		trackedLists,
-		totals,
+		backlog,
+		bugs,
 	};
 }
 
-export function parseDashboardArchiveFile(data: unknown): DashboardArchiveFile {
+export function parseArchiveFile(data: unknown): ArchiveFile {
 	if (data === null || data === undefined) {
 		return { days: [] };
 	}
 	if (!isRecord(data) || !Array.isArray(data.days)) {
-		throw new Error('archives.json must contain days[]');
+		throw new Error('archive.json must contain days[]');
 	}
-	const days: DashboardArchiveDay[] = [];
+	const days: ArchiveDay[] = [];
 	for (const raw of data.days) {
-		const day = parseDashboardArchiveDay(raw);
+		const day = parseArchiveDay(raw);
 		if (day === null) {
-			throw new Error('Invalid dashboard archive day');
+			throw new Error('Invalid archive day');
 		}
 		days.push(day);
 	}
-	return { days: days.sort((a, b) => a.date.localeCompare(b.date, 'en')) };
+	return {
+		days: days.sort((a, b) => archiveDayDate(a).localeCompare(archiveDayDate(b), 'en')),
+	};
 }
 
-/** Keep one entry per UTC date; same-day generate replaces that day. */
-export function upsertDashboardArchiveDay(
-	archive: DashboardArchiveFile,
-	day: DashboardArchiveDay,
-): DashboardArchiveFile {
-	const withoutSameDay = archive.days.filter((entry) => entry.date !== day.date);
+/** Keep one entry per UTC date from `at`; same-day generate replaces that day. */
+export function upsertArchiveDay(archive: ArchiveFile, day: ArchiveDay): ArchiveFile {
+	const dayDate = archiveDayDate(day);
+	const withoutSameDay = archive.days.filter((entry) => archiveDayDate(entry) !== dayDate);
 	return {
-		days: [...withoutSameDay, day].sort((a, b) => a.date.localeCompare(b.date, 'en')),
+		days: [...withoutSameDay, day].sort((a, b) => archiveDayDate(a).localeCompare(archiveDayDate(b), 'en')),
 	};
 }
