@@ -34,29 +34,24 @@ Never: `// fallow-ignore`, `_`-prefix hacks, or config edits to pass — see
 When collapsing a clone group:
 
 * **Two or more** production call sites → extract a shared module / helper and update all callers.
-* **Would be only one caller** after “extract” → do **not** create a new file. Keep a **named function in the calling file** (see `no-single-caller-modules.mdc` / [`review.md`](review.md) §4).
+* **Would be only one caller** after “extract” → do **not** create a new file. Keep a **named function in the calling file** (see `no-single-caller-modules.mdc` / [`single-caller.md`](single-caller.md)).
 * Do **not** leave a re-export stub after moving code.
 
 Same rule when splitting for CRAP: a helper used by one module stays local in that module.
 
 ## Complexity / CRAP quality bar
 
-CRAP = complexity × low coverage. Lowering CRAP is allowed **only** via a genuine fix: real refactoring and/or **behavior-asserting tests** (see `.cursor/rules/tests.mdc` — no coverage theater).
+CRAP = complexity × low coverage. Lowering CRAP is allowed **only** via a genuine fix: real refactoring and/or **behavior-asserting tests** (see `.cursor/rules/tests.mdc` and [`test-theater.md`](test-theater.md) — no coverage theater).
 
 When cyclomatic/cognitive complexity is high: split real responsibilities; extract helpers that encode non-trivial rules (validation, branched mapping, domain logic) — not wrappers around one expression. Prefer **local named functions in the same file** unless a second caller needs the helper.
 
 **Smell check:** *If I inlined this helper back into the caller, would the test still be worth keeping?* If no → do not extract; refactor or test at the right layer.
 
-## Test theater (extra scrutiny)
+## Test theater (do not use to green Fallow)
 
-Do **not** silence Fallow with weak tests. Forbidden examples (also in [`review.md`](review.md) / `.cursor/rules/tests.mdc`):
-
-* Asserting only Tailwind/CSS class strings
-* Identity / passthrough / constant-return / boolean-rename tests
-* **Lookup-table / string-catalog dumps** (`code→copy`, `mode→path`, `key→label` for every `Record` entry) with no rule beyond the table
-* **Allowlist round-trips** (`'light'→'light'`, `'dark'→'dark'`, …) and full pin/follow ternary tables
-* Exporting a tiny resolver/`*Helpers` only so those catalog expects can exist
-* New tiny helper + trivial test instead of a real split
+Do **not** silence Fallow with weak tests. Full reject list + mandatory finalize
+scan: [`test-theater.md`](test-theater.md) (step 8 — after gates, `single-caller`,
+and `no-legacy`, before `comments` / `review`).
 
 **CRAP playbook:** simplify the flagged function (fewer branches, `Set` membership, inline) **before** considering a test. A test is allowed only if it locks a non-obvious rule that survives inlining.
 

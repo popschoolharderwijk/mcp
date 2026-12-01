@@ -148,6 +148,21 @@ supabase gen types typescript --remote=<development-project-ref> --schema public
 
 ---
 
+## Planning (Trello)
+
+Internal capacity dashboard from a local Trello board export. Lives entirely under `planning/`.
+
+```bash
+# 1. Save Trello board JSON as planning/trello.json (gitignored)
+# 2. Edit hoursPerWeek, burndownEnd, bugs (required), backlog (optional), milestone dates in planning/settings.json
+bun run planning
+# Writes planning/archive.json, planning/dashboard.html
+```
+
+Open `planning/dashboard.html` in a browser. Click the generated date to switch daily snapshots. Commit `settings.json` and `archive.json`. Local-only under `planning/`: `dashboard.html` and `trello.json` (gitignored — do not commit the Trello export).
+
+---
+
 ## User Management
 
 ```bash

@@ -1,0 +1,5 @@
+*.json
+!settings.json
+!archive.json
+*.html
+*.Identifier

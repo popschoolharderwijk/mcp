@@ -1,0 +1,136 @@
+{
+	"days": [
+		{
+			"at": "2026-12-01T22:57:49.213Z",
+			"hoursPerWeek": 12,
+			"milestones": [
+				{
+					"id": "1.6.3",
+					"date": "2026-12-01",
+					"hours": {
+						"open": 0,
+						"total": 0
+					},
+					"tasks": {
+						"open": 0,
+						"total": 0,
+						"missing": 0
+					}
+				},
+				{
+					"id": "1.7.0",
+					"date": "2026-12-08",
+					"hours": {
+						"open": 15,
+						"total": 17
+					},
+					"tasks": {
+						"open": 11,
+						"total": 13,
+						"missing": 0
+					}
+				},
+				{
+					"id": "1.8.0",
+					"date": "2026-12-15",
+					"hours": {
+						"open": 16,
+						"total": 16
+					},
+					"tasks": {
+						"open": 8,
+						"total": 9,
+						"missing": 0
+					}
+				},
+				{
+					"id": "2.0.0",
+					"date": "2027-01-12",
+					"hours": {
+						"open": 32,
+						"total": 32
+					},
+					"tasks": {
+						"open": 9,
+						"total": 9,
+						"missing": 0
+					}
+				},
+				{
+					"id": "3.0.0",
+					"date": "2027-01-26",
+					"hours": {
+						"open": 28,
+						"total": 28
+					},
+					"tasks": {
+						"open": 4,
+						"total": 6,
+						"missing": 0
+					}
+				},
+				{
+					"id": "4.0.0",
+					"date": "2027-02-01",
+					"hours": {
+						"open": 13,
+						"total": 13
+					},
+					"tasks": {
+						"open": 9,
+						"total": 9,
+						"missing": 0
+					}
+				},
+				{
+					"id": "test",
+					"date": "2027-03-01",
+					"hours": {
+						"open": 0,
+						"total": 0
+					},
+					"tasks": {
+						"open": 0,
+						"total": 0,
+						"missing": 0
+					}
+				},
+				{
+					"id": "release",
+					"date": "2027-03-31",
+					"hours": {
+						"open": 5,
+						"total": 5
+					},
+					"tasks": {
+						"open": 2,
+						"total": 5,
+						"missing": 0
+					}
+				}
+			],
+			"backlog": {
+				"hours": {
+					"open": 18,
+					"total": 26
+				},
+				"tasks": {
+					"open": 13,
+					"total": 15,
+					"missing": 6
+				}
+			},
+			"bugs": {
+				"hours": {
+					"open": 3,
+					"total": 3
+				},
+				"tasks": {
+					"open": 3,
+					"total": 7,
+					"missing": 0
+				}
+			}
+		}
+	]
+}

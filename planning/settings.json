@@ -1,0 +1,19 @@
+{
+	"hoursPerWeek": 12,
+	"backlog": "Backlog",
+	"bugs": "Bugs / requests",
+	"burndownEnd": "test",
+	"listMilestones": {
+		"Release backlog": "release"
+	},
+	"milestones": [
+		{ "id": "1.6.3", "date": "2026-12-01", "label": "Aanmelden", "hidden": true },
+		{ "id": "1.7.0", "date": "2026-12-08", "label": "Proeflessen flow" },
+		{ "id": "1.8.0", "date": "2026-12-15", "label": "Stripe integratie" },
+		{ "id": "2.0.0", "date": "2027-01-12", "label": "Groep / Duo support" },
+		{ "id": "3.0.0", "date": "2027-01-26", "label": "Multiuser login" },
+		{ "id": "4.0.0", "date": "2027-02-01", "label": "Site functioneel en live" },
+		{ "id": "test", "date": "2027-03-01", "label": "Test fase" },
+		{ "id": "release", "date": "2027-03-31", "label": "Release" }
+	]
+}
