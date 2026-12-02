@@ -1,20 +1,38 @@
 # Planning (Trello → dashboard)
 
-Internal tooling: turn a local Trello board export into sanitized planning data and a Chart.js dashboard.
+Internal tooling: turn a Trello board into sanitized planning data and a Chart.js dashboard.
 
 ## Workflow
 
-1. Export the board from Trello as JSON and save it as `planning/trello.json` (gitignored).
-2. Set `hoursPerWeek`, `burndownEnd` (milestone id for the main burndown end), required `bugs` (Trello list name), optional `backlog`, optional `listMilestones` (e.g. Release backlog → release), and milestone dates in `planning/settings.json`.
-3. Generate:
+1. Set `hoursPerWeek`, `burndownEnd` (milestone id for the main burndown end), required `bugs` (Trello list name), optional `backlog`, optional `listMilestones` (e.g. Release backlog → release), and milestone dates in `planning/settings.json`.
+2. Load the board (default = Trello API login):
 
 ```bash
+# Default / explicit: TRELLO_KEY, TRELLO_TOKEN, TRELLO_BOARD_ID under $SECRETS_PATH/.env
+# Board id may be the short link (e.g. P6oOOIEK) or the full id.
 bun run planning
+bun run planning --login
+
+# Manual board export (path required; gitignored if under planning/)
+bun run planning --json trello.json
+bun run planning --json path/to/export.json
 ```
 
-4. Open `planning/dashboard.html` in a browser.
-5. Click the generated date to open older daily snapshots (one entry per UTC day; same-day regenerate overwrites that day).
-6. Commit `settings.json`, `archive.json`, and the TypeScript under `planning/`. Local-only (gitignored): `dashboard.html`. **Do not commit** `trello.json` (emails and other board metadata).
+3. Open `planning/dashboard.html` in a browser.
+4. Use the generated-date dropdown to switch older daily snapshots (one entry per UTC day; same-day regenerate overwrites that day).
+5. Commit `settings.json`, `archive.json`, and the TypeScript under `planning/`. Local-only (gitignored): `dashboard.html`. **Do not commit** `trello.json` (emails and other board metadata).
+
+### `--login` credentials
+
+Put these in `$SECRETS_PATH/.env` (Bun preload via root `.env` → `SECRETS_PATH`):
+
+| Variable          | Source                                                                 |
+| ----------------- | ---------------------------------------------------------------------- |
+| `TRELLO_KEY`      | Trello Power-Up / app API key page                                     |
+| `TRELLO_TOKEN`    | “Generate a token” on that same page (read access is enough)           |
+| `TRELLO_BOARD_ID` | Board short link from the URL (`trello.com/b/P6oOOIEK/…`) or full `id` |
+
+You do **not** need OAuth 2.0 Public/Confidential app settings for this script.
 
 ## Rules
 
@@ -24,7 +42,7 @@ bun run planning
 - Dashboard shows total burndown plus a separate burndown chart per milestone with `burndown: true` (default). Set `"burndown": false` to hide only that chart. Set `"hidden": true` to omit a milestone from tables/charts while still using its date as a window/annotation anchor (e.g. finished `1.6.0`).
 - Settings milestones without a matching list still appear (0 hours) so roadmap dates show up.
 - Main burndown ends at `burndownEnd` from settings (fallback: latest dated milestone); all milestone dates are marked on the main chart.
-- Burndown “Resterend” is a straight solid line burning `hoursPerWeek` (total and per milestone). “Gewenst” is a dashed line from current remaining to 0 at that chart’s end milestone. Actual snapshots are “Werkelijk” points. If capacity remaining is still above 0 at the burndown end, the end date is not feasible.
+- Capacity remaining burns `hoursPerWeek` from the latest actual point once that chart’s period has started (main: always; per milestone: only if the latest snapshot is on/after the window start — otherwise from the window start). Desired is the optimal path from the first snapshot (main) or milestone window start to 0 at that chart’s end. Actual is the yellow line of daily snapshots. If capacity remaining is still above 0 at the burndown end, the end date is not feasible.
 - Only milestones + required `bugs` + optional `backlog` + `listMilestones` from settings count; other open lists are ignored.
 - `bugs` (e.g. `"Bugs / requests"`) is a separate table / `archive.json` row and **does** count toward open hours, capacity totals, and the main burndown.
 - `backlog` (e.g. `"Backlog"`) is optional; it shows as a separate muted row and does **not** count toward capacity or burndown.
@@ -36,7 +54,7 @@ bun run planning
 
 | File             | Commit? | Role                                                                                                            |
 | ---------------- | ------- | --------------------------------------------------------------------------------------------------------------- |
-| `trello.json`    | No      | Raw Trello export                                                                                               |
+| `trello.json`    | No      | Optional raw Trello export for `--json`                                                                         |
 | `settings.json`  | Yes     | Capacity, burndown end, required bugs + optional backlog list names, milestone dates / labels / burndown+hidden |
 | `archive.json`   | Yes     | Daily aggregates by milestone id (tables + burndown); one entry per UTC day from `at`                           |
 | `dashboard.html` | No      | Chart.js pie / bar / burndown + day picker                                                                      |
