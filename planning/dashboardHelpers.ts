@@ -278,7 +278,7 @@ function buildMilestoneActualBurndownPoints(archive: ArchiveFile, milestoneId: s
 	return points;
 }
 
-/** Burn total open hours at hoursPerWeek; extends past target when capacity is too low to finish in time. */
+/** Burn total open hours at hoursPerWeek from the latest actual point; extends past target when too slow. */
 export function buildCapacityBurndownPoints(input: {
 	archive: ArchiveFile;
 	targetDate: string | null;
@@ -291,15 +291,15 @@ export function buildCapacityBurndownPoints(input: {
 		return [];
 	}
 
-	const first = days[0];
-	if (!first) {
+	const last = days[days.length - 1];
+	if (!last) {
 		return [];
 	}
 
 	return buildScopedCapacityBurndownPoints({
-		startDate: archiveDayDate(first),
+		startDate: archiveDayDate(last),
 		endDate: input.targetDate,
-		startRemaining: sumCapacityStats({ milestones: first.milestones, bugs: first.bugs }).hours.open,
+		startRemaining: sumCapacityStats({ milestones: last.milestones, bugs: last.bugs }).hours.open,
 		hoursPerWeek: input.hoursPerWeek,
 		today: input.today,
 		extraDates: [...days.map((day) => archiveDayDate(day)), ...(input.milestoneDates ?? [])],
@@ -330,35 +330,31 @@ function fillMilestoneSeries(input: {
 	const milestoneActualPoints: Record<string, ActualBurndownPoint[]> = {};
 	const dayDates = input.archive.days.map((day) => archiveDayDate(day));
 	for (const window of input.windows) {
-		const firstWithMilestone = input.archive.days.find((day) =>
-			day.milestones.some((milestone) => milestone.id === window.id),
-		);
-		const startRemaining = firstWithMilestone?.milestones.find((milestone) => milestone.id === window.id)?.hours
-			.open;
-		if (
-			!firstWithMilestone ||
-			startRemaining === undefined ||
-			archiveDayDate(firstWithMilestone) > window.endDate
-		) {
+		const actualPoints = buildMilestoneActualBurndownPoints(input.archive, window.id);
+		milestoneActualPoints[window.id] = actualPoints;
+		const firstActual = actualPoints[0];
+		const lastActual = actualPoints[actualPoints.length - 1];
+		if (!firstActual || !lastActual || lastActual.date > window.endDate) {
 			milestoneCapacityPoints[window.id] = [];
 			milestoneDesiredPoints[window.id] = [];
-			milestoneActualPoints[window.id] = [];
 			continue;
 		}
+		/** Only anchor capacity remaining to actual once this milestone window has started. */
+		const capacityStartDate = maxIsoDate([lastActual.date, window.startDate]) ?? window.startDate;
 		milestoneCapacityPoints[window.id] = buildScopedCapacityBurndownPoints({
-			startDate: window.startDate,
+			startDate: capacityStartDate,
 			endDate: window.endDate,
-			startRemaining,
+			startRemaining: lastActual.openHours,
 			hoursPerWeek: input.hoursPerWeek,
 			today: input.today,
 			extraDates: dayDates,
 		});
+		/** Optimal path: from milestone window start (first actual remaining) to 0 at the deadline. */
 		milestoneDesiredPoints[window.id] = buildDesiredBurndownPoints({
 			startDate: window.startDate,
 			endDate: window.endDate,
-			startRemaining,
+			startRemaining: firstActual.openHours,
 		});
-		milestoneActualPoints[window.id] = buildMilestoneActualBurndownPoints(input.archive, window.id);
 	}
 	return { milestoneCapacityPoints, milestoneDesiredPoints, milestoneActualPoints };
 }
@@ -1051,9 +1047,9 @@ ${selected.milestoneBurndownHtml}
               borderWidth: 2,
               spanGaps: true,
               tension: 0,
-              pointRadius: 5,
+              pointRadius: 4,
               pointHoverRadius: 6,
-              showLine: false,
+              showLine: true,
             },
           ]
         },
@@ -1093,8 +1089,8 @@ ${selected.milestoneBurndownHtml}
         if (!canvas) return;
         const window = windowsById.get(milestone.id);
         const axis = DATA.milestoneXAxes?.[milestone.id] || null;
-        const windowStartMs = axis ? toMs(axis.min) : (window ? toMs(window.startDate) : null);
-        const endMs = axis ? toMs(axis.max) : (window ? toMs(window.endDate) : (milestone.date ? toMs(milestone.date) : null));
+        const windowStartMs = window ? toMs(window.startDate) : (axis ? toMs(axis.min) : null);
+        const endMs = window ? toMs(window.endDate) : (axis ? toMs(axis.max) : (milestone.date ? toMs(milestone.date) : null));
         const series = (DATA.milestoneActualPoints?.[milestone.id] || [])
           .map((point) => {
             const x = toMs(point.date);
@@ -1141,9 +1137,9 @@ ${selected.milestoneBurndownHtml}
                 borderWidth: 2,
                 spanGaps: true,
                 tension: 0,
-                pointRadius: 5,
+                pointRadius: 4,
                 pointHoverRadius: 6,
-                showLine: false,
+                showLine: true,
               },
             ],
           },

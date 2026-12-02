@@ -207,7 +207,7 @@ describe('buildDashboardChartPayload', () => {
 		expect(payload.weeksNeeded).toBe(3.1);
 		expect(payload.calendarWeeksLeft).toBe(17.1);
 		expect(payload.xAxis).toEqual({ min: '2026-11-24', max: '2027-03-31' });
-		expect(payload.milestoneXAxes['1.7.0']).toEqual({ min: '2026-11-25', max: '2026-12-08' });
+		expect(payload.milestoneXAxes['1.7.0']).toEqual({ min: '2026-11-25', max: '2026-12-10' });
 	});
 
 	it('hides hidden milestones and totals only visible capacity', () => {
@@ -291,6 +291,53 @@ describe('buildCapacityBurndownPoints', () => {
 		expect(points).toEqual([
 			{ date: '2026-12-01', capacityRemaining: 200 },
 			{ date: '2027-05-25', capacityRemaining: 0 },
+		]);
+	});
+
+	it('starts capacity remaining at the latest actual day, not the first archive day', () => {
+		const archive: ArchiveFile = {
+			days: [
+				{
+					at: '2026-12-01T12:00:00.000Z',
+					hoursPerWeek: 12,
+					milestones: [
+						{
+							id: 'release',
+							date: '2027-03-31',
+							hours: { open: 100, total: 100 },
+							tasks: { open: 1, total: 1, missing: 0 },
+						},
+					],
+					backlog: null,
+					bugs: emptyStats,
+				},
+				{
+					at: '2026-12-02T12:00:00.000Z',
+					hoursPerWeek: 12,
+					milestones: [
+						{
+							id: 'release',
+							date: '2027-03-31',
+							hours: { open: 88, total: 100 },
+							tasks: { open: 1, total: 1, missing: 0 },
+						},
+					],
+					backlog: null,
+					bugs: emptyStats,
+				},
+			],
+		};
+
+		expect(
+			buildCapacityBurndownPoints({
+				archive,
+				targetDate: '2027-03-31',
+				today: '2026-12-02',
+				hoursPerWeek: 12,
+			}),
+		).toEqual([
+			{ date: '2026-12-02', capacityRemaining: 88 },
+			{ date: '2027-01-22', capacityRemaining: 0 },
 		]);
 	});
 });
