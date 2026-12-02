@@ -19,7 +19,7 @@ bun run planning --json path/to/export.json
 ```
 
 3. Open `planning/dashboard.html` in a browser.
-4. Click the generated date to open older daily snapshots (one entry per UTC day; same-day regenerate overwrites that day).
+4. Use the generated-date dropdown to switch older daily snapshots (one entry per UTC day; same-day regenerate overwrites that day).
 5. Commit `settings.json`, `archive.json`, and the TypeScript under `planning/`. Local-only (gitignored): `dashboard.html`. **Do not commit** `trello.json` (emails and other board metadata).
 
 ### `--login` credentials

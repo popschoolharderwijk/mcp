@@ -649,56 +649,51 @@ export function renderDashboardHtml(input: {
     h1 { margin: 0 0 8px; font-size: 1.6rem; }
     .meta { color: var(--muted); margin-bottom: 24px; }
     .meta-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: baseline; margin-bottom: 24px; color: var(--muted); }
-    .generated-btn {
-      appearance: none;
-      border: none;
-      background: transparent;
-      color: var(--accent);
+    .day-select {
       font: inherit;
+      color: var(--accent);
+      background: transparent;
+      border: none;
       padding: 0;
+      margin: 0;
       text-decoration: underline;
       text-underline-offset: 3px;
       cursor: pointer;
+      max-inline-size: min(100%, 28rem);
+      field-sizing: content;
     }
-    .generated-btn:focus-visible {
+    .day-select:focus-visible {
       outline: 2px solid var(--accent);
       outline-offset: 3px;
       border-radius: 4px;
     }
-    dialog {
-      border: 1px solid var(--border);
-      border-radius: 12px;
-      padding: 20px;
-      background: var(--panel);
-      color: var(--text);
-      max-width: min(420px, calc(100vw - 32px));
-    }
-    dialog::backdrop { background: rgb(0 0 0 / 0.45); }
-    dialog h2 { margin: 0 0 12px; font-size: 1.1rem; }
-    dialog .actions { display: flex; gap: 8px; justify-content: flex-end; margin-top: 16px; }
-    dialog select {
-      width: 100%;
-      margin-top: 8px;
-      padding: 8px 10px;
-      border-radius: 8px;
-      border: 1px solid var(--border);
-      background: var(--bg);
-      color: var(--text);
-      font: inherit;
-    }
-    dialog button {
-      font: inherit;
-      padding: 8px 12px;
-      border-radius: 8px;
-      border: 1px solid var(--border);
-      background: var(--bg);
-      color: var(--text);
-      cursor: pointer;
-    }
-    dialog button.primary {
-      background: var(--accent);
-      border-color: var(--accent);
-      color: #fff;
+    @supports (appearance: base-select) {
+      .day-select,
+      .day-select::picker(select) {
+        appearance: base-select;
+      }
+      .day-select::picker(select) {
+        background: var(--panel);
+        color: var(--text);
+        border: 1px solid var(--border);
+        border-radius: 8px;
+        padding: 4px;
+      }
+      .day-select::picker-icon {
+        color: var(--accent);
+      }
+      .day-select option {
+        padding: 8px 10px;
+        border-radius: 6px;
+        color: var(--text);
+        cursor: pointer;
+      }
+      .day-select option:hover {
+        background: var(--bg);
+      }
+      .day-select option::checkmark {
+        color: var(--accent);
+      }
     }
     .grid { display: grid; gap: 16px; grid-template-columns: 1fr; }
     @media (min-width: 900px) {
@@ -793,11 +788,12 @@ export function renderDashboardHtml(input: {
       h1 { font-size: 1.35rem; margin-bottom: 4px; }
       h1, h2 { break-after: avoid; page-break-after: avoid; }
       .meta, .meta-row { margin-bottom: 12px; font-size: 0.85rem; }
-      .generated-btn { color: inherit; text-decoration: none; }
-      dialog,
-      dialog[open] {
-        display: none;
+      .day-select {
+        color: inherit;
+        text-decoration: none;
+        pointer-events: none;
       }
+      .day-select::picker-icon { display: none; }
       .stats {
         grid-template-columns: repeat(4, minmax(0, 1fr));
         gap: 8px;
@@ -837,23 +833,11 @@ export function renderDashboardHtml(input: {
   <main>
     <h1>Planning Mplifi Livegang</h1>
     <p class="meta-row">
-      <span>Gegenereerd:</span>
-      <button type="button" class="generated-btn" id="openDayPicker" aria-haspopup="dialog" aria-controls="dayPickerDialog">${escapeHtml(selected.generatedLabel)}</button>
-    </p>
-    <dialog id="dayPickerDialog" aria-labelledby="dayPickerTitle" closedby="any">
-      <h2 id="dayPickerTitle">Dashboard van dag</h2>
-      <p class="meta" style="margin: 0">Kies een eerdere generate (één snapshot per dag).</p>
-      <form method="dialog" id="dayPickerForm">
-        <label for="daySelect">Datum</label>
-        <select id="daySelect" name="day" autofocus>
+      <label for="daySelect">Gegenereerd:</label>
+      <select id="daySelect" class="day-select" name="day" aria-label="Dashboard van dag">
 ${dayOptions}
-        </select>
-        <div class="actions">
-          <button type="button" id="cancelDayBtn">Annuleren</button>
-          <button type="submit" class="primary" value="apply">Tonen</button>
-        </div>
-      </form>
-    </dialog>
+      </select>
+    </p>
     <div class="stats">
       <div class="stat"><div class="label">Resterend</div><div class="value" id="statRemaining">${selected.openHours}u</div></div>
       <div class="stat"><div class="label">Weken tot eindpunt</div><div class="value" id="statWeeksLeft">${escapeHtml(selected.calendarWeeksLeftLabel)}</div></div>
@@ -1164,37 +1148,24 @@ ${selected.milestoneBurndownHtml}
         }));
       });
     }
+    const daySelect = document.getElementById('daySelect');
     function applyDay(date) {
       const day = DAYS.find((entry) => entry.date === date) || DAYS[DAYS.length - 1];
       if (!day) return;
       currentDate = day.date;
-      document.getElementById('openDayPicker').textContent = day.generatedLabel;
+      daySelect.value = day.date;
       document.getElementById('statRemaining').textContent = day.openHours + 'u';
       document.getElementById('statWeeksLeft').textContent = day.calendarWeeksLeftLabel;
       document.getElementById('statHoursPerWeek').textContent = day.hoursPerWeek + 'u';
       document.getElementById('statWeeksNeeded').textContent = day.weeksNeeded + 'w';
       document.getElementById('milestonesBody').innerHTML = day.milestonesBodyHtml;
       document.getElementById('milestoneBurndownGrid').innerHTML = day.milestoneBurndownHtml;
-      document.getElementById('daySelect').value = day.date;
       destroyCharts();
       mountCharts(day.chart);
       history.replaceState(null, '', '#' + day.date);
     }
-    const dayPickerDialog = document.getElementById('dayPickerDialog');
-    document.getElementById('openDayPicker').addEventListener('click', () => {
-      document.getElementById('daySelect').value = currentDate;
-      dayPickerDialog.showModal();
-    });
-    document.getElementById('cancelDayBtn').addEventListener('click', () => {
-      dayPickerDialog.close('cancel');
-    });
-    dayPickerDialog.addEventListener('close', () => {
-      if (dayPickerDialog.returnValue !== 'apply') {
-        dayPickerDialog.returnValue = '';
-        return;
-      }
-      applyDay(document.getElementById('daySelect').value);
-      dayPickerDialog.returnValue = '';
+    daySelect.addEventListener('change', () => {
+      applyDay(daySelect.value);
     });
     function resizeChartsForPrint() {
       for (const chart of charts) {
