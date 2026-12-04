@@ -7,6 +7,7 @@ ENV BUN_VERSION=1.4.5
 ENV SUPABASE_CLI_VERSION=3.4.0
 ENV STRIPE_CLI_VERSION=1.55.14
 ENV CURSOR_AGENT_VERSION=2026.11.22-e9042b2
+ENV OPENCODE_VERSION=2.4.4
 
 COPY docker/install-cli-tools.sh /tmp/install-cli-tools.sh
 RUN chmod +x /tmp/install-cli-tools.sh \

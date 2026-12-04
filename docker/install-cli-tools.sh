@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Install Bun, the Supabase CLI, Stripe CLI, Cursor agent, and socat into the image.
+# Install Bun, the Supabase CLI, Stripe CLI, Cursor agent, OpenCode, and socat into the image.
 # Local Supabase is the CLI native runtime. socat proxies Docker publishes to
 # loopback-only native listeners. Image has no Docker CLI or dockerd.
 # Cursor publishes no checksum sidecar; SHA-256 values are pinned at bump time.
@@ -10,6 +10,7 @@ set -euo pipefail
 : "${SUPABASE_CLI_VERSION:?}"
 : "${STRIPE_CLI_VERSION:?}"
 : "${CURSOR_AGENT_VERSION:?}"
+: "${OPENCODE_VERSION:?}"
 
 case "${TARGETARCH}" in
 	amd64)
@@ -20,6 +21,8 @@ case "${TARGETARCH}" in
 		SUPABASE_SHA256=d82f8fc8a1611c45b9422b10378f61df614325f7e25624acda3704544513d6ac
 		STRIPE_SHA256=cfc9af47378a0331334b16da910812046957695244807e92706ed137b897a520
 		CURSOR_AGENT_SHA256=7663b1c5d1b56e095ef8e23bef38d66df6cfd665c4873470214e0e411f0f97b3
+		OPENCODE_ARCH=x64
+		OPENCODE_SHA256=199f7fedf5d86784d2143a1d2315a38dd1f1f98431acac2caf96e01391fed251
 		;;
 	arm64)
 		BUN_ARCH=aarch64
@@ -29,6 +32,8 @@ case "${TARGETARCH}" in
 		SUPABASE_SHA256=35f211ede3b4b6ae479cb6aaf6f323dbf56f7268dab503cf4f549b2973580402
 		STRIPE_SHA256=57c2e6a9647291d475ab011fa7c133a9eb8b3b1fa6f589ca1ae3fe7395b79694
 		CURSOR_AGENT_SHA256=7b7dd0020fb9a2a9e1e7e3f39e2f9f512d1dd9577174ecda8aa82ac31dbc9565
+		OPENCODE_ARCH=arm64
+		OPENCODE_SHA256=442f7da51e81ce8e56a3006452e5a1dd6d9cfdf0057e094023bbc0c978c04d45
 		;;
 	*)
 		echo "unsupported TARGETARCH=${TARGETARCH}" >&2
@@ -83,5 +88,15 @@ rm -f /tmp/cursor-agent.tar.gz
 ln -sfn "${CURSOR_AGENT_DIR}/cursor-agent" /usr/local/bin/agent
 ln -sfn "${CURSOR_AGENT_DIR}/cursor-agent" /usr/local/bin/cursor-agent
 agent --version
+
+OPENCODE_DIR="/opt/opencode/versions/${OPENCODE_VERSION}"
+curl -fsSL -o /tmp/opencode.tgz \
+	"https://registry.npmjs.org/@opencode/cli-linux-${OPENCODE_ARCH}/-/cli-linux-${OPENCODE_ARCH}-${OPENCODE_VERSION}.tgz"
+echo "${OPENCODE_SHA256}  /tmp/opencode.tgz" | sha256sum -c -
+mkdir -p "${OPENCODE_DIR}"
+tar --strip-components=2 -xzf /tmp/opencode.tgz -C "${OPENCODE_DIR}" package/bin/opencode
+rm -f /tmp/opencode.tgz
+ln -sfn "${OPENCODE_DIR}/opencode" /usr/local/bin/opencode
+opencode --version
 
 rm -rf /var/lib/apt/lists/*

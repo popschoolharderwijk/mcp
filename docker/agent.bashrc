@@ -1,7 +1,7 @@
 # Interactive shell defaults for the container `agent` user.
 # Sourced from ~/.bashrc (seeded by docker/seed-agent-home.sh).
 
-export PATH="${HOME}/.local/bin:${PATH}"
+export PATH="${HOME}/.local/bin:/usr/local/bin:${PATH}"
 
 case $- in
 	*i*) ;;
