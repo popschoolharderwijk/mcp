@@ -28,7 +28,13 @@ const mockAgreement: LessonAgreementWithTeacher = {
 	duration_minutes: 45,
 	frequency: 'weekly',
 	price_per_lesson: 30,
-	teacher: { first_name: 'Piet', last_name: 'Docent', avatar_url: null },
+	teacher: {
+		first_name: 'Piet',
+		last_name: 'Docent',
+		avatar_url: null,
+		email: 'piet@example.com',
+		phone_number: null,
+	},
 	lesson_type: { id: 'lt-1', name: 'Piano', icon: 'piano', color: '#000000' },
 };
 

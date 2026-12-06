@@ -28,7 +28,7 @@ type StudentAgreementRaw = {
 	end_date: string | null;
 	is_active: boolean;
 	notes: string | null;
-	teacher: { first_name: string | null; last_name: string | null; avatar_url: string | null };
+	teacher: Pick<User, 'first_name' | 'last_name' | 'avatar_url' | 'email' | 'phone_number'>;
 	lesson_type: {
 		id: string;
 		name: string;
@@ -50,12 +50,19 @@ export type StudentWithAgreementsRaw = StudentRow & {
 
 /** Transform raw agreement to LessonAgreementWithTeacher (lift duration/frequency/price from lesson_type). */
 function transformAgreement(a: StudentAgreementRaw): LessonAgreementWithTeacher {
-	const { lesson_type, ...rest } = a;
+	const { lesson_type, teacher, ...rest } = a;
 	return {
 		...rest,
 		duration_minutes: lesson_type.duration_minutes,
 		frequency: lesson_type.frequency,
 		price_per_lesson: lesson_type.price_per_lesson,
+		teacher: {
+			first_name: teacher.first_name,
+			last_name: teacher.last_name,
+			avatar_url: teacher.avatar_url,
+			email: teacher.email ?? '',
+			phone_number: teacher.phone_number,
+		},
 		lesson_type: {
 			id: lesson_type.id,
 			name: lesson_type.name,

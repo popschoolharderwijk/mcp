@@ -3,8 +3,8 @@ import { buildSidebarMainNavItems } from '@/components/layout/sidebarMainNavHelp
 
 interface SidebarMainNavProps {
 	collapsed: boolean;
-	isStudent: boolean;
 	isTeacher: boolean;
+	showMyTrialNav: boolean;
 	showTeachersNav: boolean;
 	showStudentsNav: boolean;
 	showReportsNav: boolean;
@@ -14,8 +14,8 @@ interface SidebarMainNavProps {
 
 export function SidebarMainNav({
 	collapsed,
-	isStudent,
 	isTeacher,
+	showMyTrialNav,
 	showTeachersNav,
 	showStudentsNav,
 	showReportsNav,
@@ -24,8 +24,8 @@ export function SidebarMainNav({
 }: SidebarMainNavProps) {
 	const items = buildSidebarMainNavItems({
 		collapsed,
-		isStudent,
 		isTeacher,
+		showMyTrialNav,
 		showTeachersNav,
 		showStudentsNav,
 		showReportsNav,

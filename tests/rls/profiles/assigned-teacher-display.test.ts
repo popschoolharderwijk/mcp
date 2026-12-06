@@ -1,77 +1,39 @@
 /**
- * Students / trial students may only see name+avatar of assigned teachers
- * via assigned_teacher_display — not full profiles rows.
+ * Students / trial students may see name/avatar/email/phone of assigned teachers
+ * via assigned_teacher_display — not full profiles rows (no address/DOB).
  */
 import { afterAll, beforeAll, describe, expect, it } from 'bun:test';
-import { createClientAs, createClientBypassRLS } from '../../db';
-import type { LessonSignupRequestInsert, TrialLessonInsert } from '../../types';
+import { createClientAs } from '../../db';
 import { unwrap, unwrapSingleRow } from '../../utils';
 import { type DatabaseState, setupDatabaseStateVerification } from '../db-state';
 import { fixtures } from '../fixtures';
 import { TEACHER_VIEWED_BY_STUDENT } from '../seed-data-constants';
+import { createTempTrialKit } from '../temp-trial';
 import { TestUsers } from '../test-users';
 
 let initialState: DatabaseState;
 const { setupState, verifyState } = setupDatabaseStateVerification();
-const dbNoRLS = createClientBypassRLS();
+const { dbNoRLS, insertTempTrial, cleanupTempTrials } = createTempTrialKit();
 
 const student001Id = () => fixtures.requireUserId(TestUsers.STUDENT_001);
 const aliceId = () => fixtures.requireUserId(TestUsers.TEACHER_ALICE);
 const eveId = () => fixtures.requireUserId(TestUsers.TEACHER_EVE);
 const gitaarId = () => fixtures.requireLessonTypeId('Gitaarles');
 
-const tempTrialIds: string[] = [];
-const tempSignupIds: string[] = [];
-let tempSignupCounter = 0;
-const CLEANUP_SENTINEL_ID = '00000000-0000-0000-0000-000000000000';
-
-async function insertTempTrial(options: {
-	cancelled_at?: string;
-	signup_status?: 'trial_scheduled' | 'agreement_requested' | 'agreement_declined';
-}): Promise<string> {
-	tempSignupCounter += 1;
-	const signupPayload: LessonSignupRequestInsert = {
-		first_name: 'Temp',
-		last_name: 'Trial',
-		email: `temp-trial-${tempSignupCounter}@student-001.test.nl`,
-		lesson_type_id: gitaarId(),
-		status: options.signup_status ?? 'trial_scheduled',
-	};
-	const [signup] = unwrap(await dbNoRLS.from('lesson_signup_requests').insert(signupPayload).select('id'));
-	tempSignupIds.push(signup.id);
-
-	const trialPayload: TrialLessonInsert = {
-		signup_request_id: signup.id,
-		student_user_id: student001Id(),
-		teacher_user_id: aliceId(),
-		lesson_type_id: gitaarId(),
-		scheduled_date: '2031-01-10',
-		scheduled_start_time: '10:00:00',
-		duration_minutes: 30,
+async function insertAliceStudent001Trial(
+	options: {
+		cancelled_at?: string;
+		signup_status?: 'trial_scheduled' | 'agreement_requested' | 'agreement_declined';
+	} = {},
+): Promise<string> {
+	return insertTempTrial({
+		studentUserId: student001Id(),
+		teacherUserId: aliceId(),
+		lessonTypeId: gitaarId(),
+		emailPrefix: 'temp-trial',
 		cancelled_at: options.cancelled_at ?? null,
-	};
-	const [created] = unwrap(await dbNoRLS.from('trial_lessons').insert(trialPayload).select('id'));
-	tempTrialIds.push(created.id);
-	return created.id;
-}
-
-async function cleanupTempTrials() {
-	unwrap(
-		await dbNoRLS
-			.from('trial_lessons')
-			.delete()
-			.in('id', [CLEANUP_SENTINEL_ID, ...tempTrialIds])
-			.select('id'),
-	);
-	tempTrialIds.length = 0;
-	unwrap(
-		await dbNoRLS
-			.from('lesson_signup_requests')
-			.delete()
-			.in('id', [CLEANUP_SENTINEL_ID, ...tempSignupIds])
-			.select('id'),
-	);
-	tempSignupIds.length = 0;
+		signup_status: options.signup_status,
+	});
 }
 
 beforeAll(async () => {
@@ -90,7 +52,16 @@ describe('assigned_teacher_display', () => {
 
 		expect(data).toHaveLength(TEACHER_VIEWED_BY_STUDENT.STUDENT_001);
 		expect(data[0]?.user_id).toBe(eveId());
-		expect(Object.keys(data[0] ?? {}).sort()).toEqual(['avatar_url', 'first_name', 'last_name', 'user_id']);
+		expect(Object.keys(data[0] ?? {}).sort()).toEqual([
+			'avatar_url',
+			'email',
+			'first_name',
+			'last_name',
+			'phone_number',
+			'user_id',
+		]);
+		expect(data[0]?.email).toBe(TestUsers.TEACHER_EVE);
+		expect(data[0]?.phone_number).toBe(fixtures.requireProfile(TestUsers.TEACHER_EVE).phone_number);
 	});
 
 	it('student cannot read full profile of their assigned teacher', async () => {
@@ -99,16 +70,21 @@ describe('assigned_teacher_display', () => {
 		expect(data).toHaveLength(0);
 	});
 
-	it('student with an active trial (no agreement) sees that trial teacher on the display view', async () => {
-		await insertTempTrial({});
+	it('student with an active trial (no agreement) sees that trial teacher with email and phone', async () => {
+		await insertAliceStudent001Trial({});
 		const db = await createClientAs(TestUsers.STUDENT_001);
-		const data = unwrap(await db.from('assigned_teacher_display').select('user_id'));
-		expect(data.some((row) => row.user_id === aliceId())).toBe(true);
+		const data = unwrap(await db.from('assigned_teacher_display').select('*'));
+		const alice = data.find((row) => row.user_id === aliceId());
+		expect(alice).toBeDefined();
+		expect(alice?.email).toBe(TestUsers.TEACHER_ALICE);
+		expect(alice?.phone_number).toBe(fixtures.requireProfile(TestUsers.TEACHER_ALICE).phone_number);
+		const profiles = unwrap(await db.from('profiles').select('user_id').eq('user_id', aliceId()));
+		expect(profiles).toHaveLength(0);
 		await cleanupTempTrials();
 	});
 
 	it('cancelled trial alone does not expose the teacher on the display view', async () => {
-		await insertTempTrial({ cancelled_at: '2031-01-11T10:00:00.000Z' });
+		await insertAliceStudent001Trial({ cancelled_at: '2031-01-11T10:00:00.000Z' });
 		const db = await createClientAs(TestUsers.STUDENT_001);
 		const data = unwrap(await db.from('assigned_teacher_display').select('user_id'));
 		expect(data.some((row) => row.user_id === aliceId())).toBe(false);
@@ -116,13 +92,13 @@ describe('assigned_teacher_display', () => {
 	});
 
 	it('student still sees the trial teacher when signup is agreement_requested or agreement_declined', async () => {
-		await insertTempTrial({ signup_status: 'agreement_requested' });
+		await insertAliceStudent001Trial({ signup_status: 'agreement_requested' });
 		const dbRequested = await createClientAs(TestUsers.STUDENT_001);
 		const requested = unwrap(await dbRequested.from('assigned_teacher_display').select('user_id'));
 		expect(requested.some((row) => row.user_id === aliceId())).toBe(true);
 		await cleanupTempTrials();
 
-		await insertTempTrial({ signup_status: 'agreement_declined' });
+		await insertAliceStudent001Trial({ signup_status: 'agreement_declined' });
 		const dbDeclined = await createClientAs(TestUsers.STUDENT_001);
 		const declined = unwrap(await dbDeclined.from('assigned_teacher_display').select('user_id'));
 		expect(declined.some((row) => row.user_id === aliceId())).toBe(true);

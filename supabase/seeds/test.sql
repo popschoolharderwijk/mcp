@@ -69,8 +69,9 @@
 --   40000000-0009-0000-0000-000000000000 (Teacher Iris - has students, no VOG)
 --   40000000-0010-0000-0000-000000000000 (Teacher Jack - NO students, no VOG)
 --
--- students (60)
---   50000000-0001 t/m 50000000-0060
+-- students (62)
+--   50000000-0001 t/m 50000000-0060 — agreement students
+--   50000000-0061 t/m 50000000-0062 — trial-only (no lesson_agreement)
 --
 -- users without any role (10)
 --   60000000-0001 t/m 60000000-0010
@@ -93,8 +94,8 @@ BEGIN
   -- INSERT USERS INTO TEMP TABLE
   -- -------------------------------------------------------------------------
   -- Logic: Insert all users with new UUID structure
-  -- - 1 site_admin, 2 admins, 5 staff, 10 teachers, 60 students, 10 users (no role)
-  -- - Total: 88 users
+  -- - 1 site_admin, 2 admins, 5 staff, 10 teachers, 62 students, 10 users (no role)
+  -- - Total: 90 users
   -- -------------------------------------------------------------------------
   INSERT INTO new_users (id, email, first_name, last_name, phone_number)
   VALUES
@@ -124,7 +125,7 @@ BEGIN
     (UUID '40000000-0009-0000-0000-000000000000', 'teacher-iris@test.nl', 'Iris', 'van Leeuwen', '0645678908'),
     (UUID '40000000-0010-0000-0000-000000000000', 'teacher-jack@test.nl', 'Jacques', 'van der Wal', '0645678909'),
 
-    -- Students (60)
+    -- Students (62)
     (UUID '50000000-0001-0000-0000-000000000000', 'student-001@test.nl', 'Lucas', 'van der Berg', '0656789012'),
     (UUID '50000000-0002-0000-0000-000000000000', 'student-002@test.nl', 'Noah', 'de Jong', NULL),
     (UUID '50000000-0003-0000-0000-000000000000', 'student-003@test.nl', 'Sem', 'Bakker', '0656789013'),
@@ -185,6 +186,9 @@ BEGIN
     (UUID '50000000-0058-0000-0000-000000000000', 'student-058@test.nl', 'Lina', 'van den Berg', '0656789067'),
     (UUID '50000000-0059-0000-0000-000000000000', 'student-059@test.nl', 'Zoë', 'van den Broek', '0656789068'),
     (UUID '50000000-0060-0000-0000-000000000000', 'student-060@test.nl', 'Lara', 'van den Heuvel', '0656789069'),
+    -- Trial-only students (no lesson_agreement; student row via ensure_student_exists)
+    (UUID '50000000-0061-0000-0000-000000000000', 'student-061@test.nl', 'Otto', 'Peters', '0656789070'),
+    (UUID '50000000-0062-0000-0000-000000000000', 'student-062@test.nl', 'Pip', 'Vos', '0656789071'),
 
     -- Users without any role (10)
     (UUID '60000000-0001-0000-0000-000000000000', 'user-001@test.nl', 'Koen', 'van der Berg', '0667890123'),
@@ -1028,10 +1032,17 @@ FROM (
     ('50000000-0057-0000-0000-000000000000'::uuid, '2006-07-06'::date), -- ~20
     ('50000000-0058-0000-0000-000000000000'::uuid, '2002-11-29'::date), -- ~24
     ('50000000-0059-0000-0000-000000000000'::uuid, '2016-01-04'::date), -- ~10
-    ('50000000-0060-0000-0000-000000000000'::uuid, '1994-09-21'::date)  -- ~32
+    ('50000000-0060-0000-0000-000000000000'::uuid, '1994-09-21'::date), -- ~32
+    -- 061–062 trial-only
+    ('50000000-0061-0000-0000-000000000000'::uuid, '2012-05-16'::date), -- ~14
+    ('50000000-0062-0000-0000-000000000000'::uuid, '2009-09-08'::date)  -- ~17
   ) AS t(user_id, date_of_birth)
 ) dob
 WHERE p.user_id = dob.user_id;
+
+-- Trial-only students have no lesson_agreement trigger; create student rows explicitly.
+SELECT public.ensure_student_exists('50000000-0061-0000-0000-000000000000');
+SELECT public.ensure_student_exists('50000000-0062-0000-0000-000000000000');
 
 -- -----------------------------------------------------------------------------
 -- MANUAL AGENDA EVENTS (for dev menu users)
@@ -1061,6 +1072,7 @@ WITH
     SELECT user_id FROM public.profiles WHERE email IN (
       'site-admin@test.nl', 'admin-one@test.nl', 'staff-one@test.nl',
       'student-001@test.nl', 'student-009@test.nl', 'student-010@test.nl',
+      'student-061@test.nl', 'student-062@test.nl',
       'user-001@test.nl', 'user-002@test.nl', 'user-003@test.nl'
     )
   ),
@@ -1534,9 +1546,9 @@ END $$;
 -- SIGNUP REQUESTS
 -- -----------------------------------------------------------------------------
 -- Every signup_request_status appears at least once. Trial-linked rows (0002,
--- 0011–0013) own the corresponding trial_lessons rows. rejected (0004) uses a
--- non-profile email (reject before user create). RLS email-match tests seed
--- their own rows.
+-- 0011–0015) own the corresponding trial_lessons rows. 0014–0015 are trial-only
+-- students (061–062, no lesson_agreement). rejected (0004) uses a non-profile
+-- email (reject before user create). RLS email-match tests seed their own rows.
 -- -----------------------------------------------------------------------------
 INSERT INTO public.lesson_signup_requests (
   id, lesson_type_id, first_name, last_name, email, phone_number,
@@ -1835,6 +1847,48 @@ FROM (VALUES
     '10000000-0001-0000-0000-000000000000'::uuid,
     now() - interval '25 days',
     now() - interval '35 days'
+  ),
+  -- trial_scheduled trial-only student-061 (linked to trial 75000000-0005)
+  (
+    '74000000-0014-0000-0000-000000000000'::uuid,
+    'Gitaarles',
+    'Otto',
+    'Peters',
+    'student-061@test.nl',
+    '0656789070',
+    '2012-05-16'::date,
+    'Marieke Peters',
+    'marieke.peters@example.nl',
+    '0612340061',
+    'Proefles Gitaar — alleen proefles, geen overeenkomst.',
+    'trial_scheduled',
+    NULL::text,
+    NULL::timestamptz,
+    NULL::timestamptz,
+    NULL::uuid,
+    NULL::timestamptz,
+    now() - interval '3 days'
+  ),
+  -- trial_given trial-only student-062 (linked to trial 75000000-0006)
+  (
+    '74000000-0015-0000-0000-000000000000'::uuid,
+    'Bandcoaching',
+    'Pip',
+    'Vos',
+    'student-062@test.nl',
+    '0656789071',
+    '2009-09-08'::date,
+    'Helen Vos',
+    'helen.vos@example.nl',
+    '0612340062',
+    'Proefles Bandcoaching gegeven — alleen proefles, geen overeenkomst.',
+    'trial_given',
+    NULL::text,
+    NULL::timestamptz,
+    NULL::timestamptz,
+    NULL::uuid,
+    NULL::timestamptz,
+    now() - interval '12 days'
   )
 ) AS v(
   id, lesson_type_name, first_name, last_name, email, phone_number,
@@ -1848,7 +1902,8 @@ JOIN public.lesson_types lt ON lt.name = v.lesson_type_name;
 -- TRIAL LESSONS
 -- -----------------------------------------------------------------------------
 -- Every trial row has a signup_request_id. Active trials use cancelled_at NULL;
--- given/cancelled use given_at / cancelled_at. /my-trial reads 0001 (student-001).
+-- given/cancelled use given_at / cancelled_at. /my-trial reads 0001 (student-001)
+-- and trial-only 0005/0006 (student-061/062).
 -- -----------------------------------------------------------------------------
 INSERT INTO public.trial_lessons (
   id, signup_request_id, student_user_id, teacher_user_id, lesson_type_id,
@@ -1920,6 +1975,34 @@ FROM (VALUES
     now() - interval '28 days',
     NULL::timestamptz,
     NULL
+  ),
+  -- Trial-only: Otto Peters ↔ Alice (Gitaarles), upcoming
+  (
+    '75000000-0005-0000-0000-000000000000'::uuid,
+    '74000000-0014-0000-0000-000000000000'::uuid,
+    '50000000-0061-0000-0000-000000000000'::uuid,
+    '40000000-0001-0000-0000-000000000000'::uuid,
+    'Gitaarles',
+    CURRENT_DATE + 5,
+    '10:00'::time,
+    30,
+    NULL::timestamptz,
+    NULL::timestamptz,
+    'Trial-only student; no lesson_agreement.'
+  ),
+  -- Trial-only: Pip Vos ↔ Eve (Bandcoaching), given — can decide on /my-trial
+  (
+    '75000000-0006-0000-0000-000000000000'::uuid,
+    '74000000-0015-0000-0000-000000000000'::uuid,
+    '50000000-0062-0000-0000-000000000000'::uuid,
+    '40000000-0005-0000-0000-000000000000'::uuid,
+    'Bandcoaching',
+    CURRENT_DATE - 5,
+    '16:00'::time,
+    60,
+    now() - interval '5 days',
+    NULL::timestamptz,
+    'Trial-only student; no lesson_agreement.'
   )
 ) AS v(
   id, signup_request_id, student_user_id, teacher_user_id, lesson_type_name,
@@ -2005,6 +2088,18 @@ UPDATE public.students SET
   parent_email = 'tom.janssen@example.nl',
   parent_phone_number = '0612340015'
 WHERE user_id = '50000000-0015-0000-0000-000000000000';
+
+UPDATE public.students SET
+  parent_name = 'Marieke Peters',
+  parent_email = 'marieke.peters@example.nl',
+  parent_phone_number = '0612340061'
+WHERE user_id = '50000000-0061-0000-0000-000000000000';
+
+UPDATE public.students SET
+  parent_name = 'Helen Vos',
+  parent_email = 'helen.vos@example.nl',
+  parent_phone_number = '0612340062'
+WHERE user_id = '50000000-0062-0000-0000-000000000000';
 
 -- =============================================================================
 -- END SEED

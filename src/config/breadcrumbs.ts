@@ -5,6 +5,7 @@
  * are defined here; the page adds the last item via setBreadcrumbSuffix().
  */
 
+import { isStudentDetailPath } from '@/lib/students/studentRouteHelpers';
 import { NAV_LABELS } from './nav-items';
 
 export interface BreadcrumbItem {
@@ -128,9 +129,6 @@ const ROUTE_BREADCRUMBS: RouteBreadcrumb[] = [
 	{ pattern: '/manual', items: [{ label: NAV_LABELS.manual, href: '/manual' }] },
 ];
 
-/** Student detail `/students/:userId(/:tab)` — not the list routes. */
-const STUDENT_DETAIL_PATH = /^\/students\/[^/]+(?:\/[^/]+)?$/;
-
 interface BreadcrumbAccess {
 	isPrivileged: boolean;
 }
@@ -151,7 +149,7 @@ function resolveStudentsRouteBreadcrumb(pathname: string, isPrivileged: boolean)
 		}
 		return [{ label: NAV_LABELS.myStudents, href: '/students/my-students' }];
 	}
-	if (pathname !== '/students' && STUDENT_DETAIL_PATH.test(pathname)) {
+	if (isStudentDetailPath(pathname)) {
 		return [resolveStudentsOverviewBreadcrumb(isPrivileged)];
 	}
 	return null;

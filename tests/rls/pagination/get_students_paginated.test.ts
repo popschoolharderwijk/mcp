@@ -3,8 +3,25 @@ import { createClientAs } from '../../db';
 import { unwrap } from '../../utils';
 import { type DatabaseState, setupDatabaseStateVerification } from '../db-state';
 import { fixtures } from '../fixtures';
-import { LESSON_AGREEMENTS, PAGINATION, STUDENTS } from '../seed-data-constants';
+import { LESSON_AGREEMENTS, PAGINATION, STUDENTS, TEACHER_LINKED_STUDENTS } from '../seed-data-constants';
+import { createTempTrialKit } from '../temp-trial';
 import { TestUsers } from '../test-users';
+
+const { insertTempTrial, cancelTempTrial, cleanupTempTrials } = createTempTrialKit();
+const student001Id = () => fixtures.requireUserId(TestUsers.STUDENT_001);
+const jackId = () => fixtures.requireUserId(TestUsers.TEACHER_JACK);
+const gitaarId = () => fixtures.requireLessonTypeId('Gitaarles');
+
+async function insertTempTrialForJack(): Promise<string> {
+	return insertTempTrial({
+		studentUserId: student001Id(),
+		teacherUserId: jackId(),
+		lessonTypeId: gitaarId(),
+		emailPrefix: 'temp-students-paginated',
+		scheduled_date: '2031-02-18',
+		scheduled_start_time: '14:00:00',
+	});
+}
 
 interface PaginatedStudentsResponse {
 	data: Array<{
@@ -50,6 +67,7 @@ describe('RLS: get_students_paginated', () => {
 	});
 
 	afterAll(async () => {
+		await cleanupTempTrials();
 		await verifyState(initialState);
 	});
 
@@ -112,6 +130,7 @@ describe('RLS: get_students_paginated', () => {
 
 	it('teacher can see their own students (automatically determined from logged-in user)', async () => {
 		const db = await createClientAs(TestUsers.TEACHER_ALICE);
+		const trialOnlyStudentId = fixtures.requireUserId(TestUsers.STUDENT_061);
 
 		const result = unwrap(
 			await db.rpc('get_students_paginated', {
@@ -121,21 +140,31 @@ describe('RLS: get_students_paginated', () => {
 			}),
 		) as unknown as PaginatedStudentsResponse;
 		expect(result.data).toBeInstanceOf(Array);
-		// Teachers automatically see their own students (teacher_user_id is determined from logged-in user)
-		// Teacher Alice has LESSON_AGREEMENTS.TEACHER_ALICE students in seed
-		expect(result.total_count).toBe(LESSON_AGREEMENTS.TEACHER_ALICE);
-		expect(result.data).toHaveLength(LESSON_AGREEMENTS.TEACHER_ALICE);
-		// All returned students should have agreements with Teacher Alice
-		result.data.forEach((student) => {
-			const hasAgreementWithAlice = student.agreements.some(
-				(agreement) => agreement.teacher.first_name === 'Alice',
-			);
-			expect(hasAgreementWithAlice).toBe(true);
-		});
+		expect(result.total_count).toBe(TEACHER_LINKED_STUDENTS.TEACHER_ALICE);
+		expect(result.data).toHaveLength(TEACHER_LINKED_STUDENTS.TEACHER_ALICE);
+
+		const trialOnly = result.data.find((student) => student.user_id === trialOnlyStudentId);
+		expect(trialOnly).toBeDefined();
+		expect(trialOnly?.agreements).toEqual([]);
+		expect(trialOnly?.agreements_count).toBe(0);
+
+		const agreementStudents = result.data.filter((student) => student.user_id !== trialOnlyStudentId);
+		expect(agreementStudents).toHaveLength(LESSON_AGREEMENTS.TEACHER_ALICE);
+		for (const student of agreementStudents) {
+			expect(student.agreements.some((agreement) => agreement.teacher.first_name === 'Alice')).toBe(true);
+		}
 	});
 
 	it('teacher cannot see other teachers students (security: teacher_user_id is automatically determined)', async () => {
 		const db = await createClientAs(TestUsers.TEACHER_ALICE);
+		const trialOnlyStudentId = fixtures.requireUserId(TestUsers.STUDENT_061);
+		const aliceTeacherUserId = fixtures.requireTeacherId(TestUsers.TEACHER_ALICE);
+		const allowedStudentUserIds = new Set(
+			fixtures.allLessonAgreements
+				.filter((a) => a.teacher_user_id === aliceTeacherUserId)
+				.map((a) => a.student_user_id),
+		);
+		allowedStudentUserIds.add(trialOnlyStudentId);
 
 		const result = unwrap(
 			await db.rpc('get_students_paginated', {
@@ -145,15 +174,10 @@ describe('RLS: get_students_paginated', () => {
 			}),
 		) as unknown as PaginatedStudentsResponse;
 		expect(result.data).toBeInstanceOf(Array);
-		// Teacher Alice should only see her own students, not Teacher Bob's students
-		// Security: teacher_user_id is automatically determined from logged-in user, cannot be spoofed
-		result.data.forEach((student) => {
-			const hasAgreementWithAlice = student.agreements.some(
-				(agreement) => agreement.teacher.first_name === 'Alice',
-			);
-			// All students returned must have at least one agreement with Teacher Alice
-			expect(hasAgreementWithAlice).toBe(true);
-		});
+		expect(result.data).toHaveLength(TEACHER_LINKED_STUDENTS.TEACHER_ALICE);
+		for (const student of result.data) {
+			expect(allowedStudentUserIds.has(student.user_id)).toBe(true);
+		}
 	});
 
 	it('teacher without students sees empty list', async () => {
@@ -294,5 +318,37 @@ describe('RLS: get_students_paginated', () => {
 			}),
 		) as unknown as PaginatedStudentsResponse;
 		expect(descResult.data.map((s) => s.profile.email)).toEqual([...emails].reverse());
+	});
+
+	it('teacher with only an active trial sees that student with empty agreements under status all', async () => {
+		const trialId = await insertTempTrialForJack();
+		const db = await createClientAs(TestUsers.TEACHER_JACK);
+
+		const result = unwrap(
+			await db.rpc('get_students_paginated', {
+				p_limit: 100,
+				p_offset: 0,
+				p_status: 'all',
+				p_include_agreements: true,
+			}),
+		) as unknown as PaginatedStudentsResponse;
+		expect(result.total_count).toBe(1);
+		expect(result.data).toHaveLength(1);
+		expect(result.data[0]?.user_id).toBe(student001Id());
+		expect(result.data[0]?.agreements).toEqual([]);
+		expect(result.data[0]?.agreements_count).toBe(0);
+		expect(result.data[0]?.active_agreements_count).toBe(0);
+
+		await cancelTempTrial(trialId, '2031-02-19T10:00:00.000Z');
+		const afterCancel = unwrap(
+			await db.rpc('get_students_paginated', {
+				p_limit: 100,
+				p_offset: 0,
+				p_status: 'all',
+			}),
+		) as unknown as PaginatedStudentsResponse;
+		expect(afterCancel.total_count).toBe(0);
+		expect(afterCancel.data).toHaveLength(0);
+		await cleanupTempTrials();
 	});
 });

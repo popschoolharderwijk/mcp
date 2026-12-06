@@ -59,6 +59,8 @@ describe('enrichTrialLessons', () => {
 					first_name: 'Piet',
 					last_name: 'Docent',
 					avatar_url: 'https://example.com/piet.png',
+					email: 'piet@example.com',
+					phone_number: '0612345678',
 				},
 			],
 			error: null,
@@ -76,7 +78,8 @@ describe('enrichTrialLessons', () => {
 			user_id: 'tea-1',
 			first_name: 'Piet',
 			last_name: 'Docent',
-			email: '',
+			email: 'piet@example.com',
+			phone_number: '0612345678',
 			avatar_url: 'https://example.com/piet.png',
 		});
 		expect(result[0]?.lesson_type_name).toBe('Piano');
@@ -92,12 +95,16 @@ describe('enrichTrialLessons', () => {
 					first_name: 'Piet',
 					last_name: 'Docent',
 					avatar_url: null,
+					email: 'piet@example.com',
+					phone_number: '0612345678',
 				},
 				{
 					user_id: 'admin-1',
 					first_name: 'Ada',
 					last_name: 'Admin',
 					avatar_url: 'https://example.com/ada.png',
+					email: 'ada@example.com',
+					phone_number: null,
 				},
 			],
 			error: null,
@@ -107,7 +114,8 @@ describe('enrichTrialLessons', () => {
 			user_id: 'admin-1',
 			first_name: 'Ada',
 			last_name: 'Admin',
-			email: '',
+			email: 'ada@example.com',
+			phone_number: null,
 			avatar_url: 'https://example.com/ada.png',
 		});
 	});
@@ -122,6 +130,7 @@ describe('enrichTrialLessons', () => {
 			last_name: null,
 			avatar_url: null,
 			email: '',
+			phone_number: null,
 		});
 	});
 
@@ -135,6 +144,7 @@ describe('enrichTrialLessons', () => {
 			last_name: null,
 			avatar_url: null,
 			email: '',
+			phone_number: null,
 		});
 		expect(result[0]?.lesson_type_name).toBeNull();
 	});

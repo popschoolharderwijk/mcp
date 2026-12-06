@@ -313,7 +313,43 @@ GRANT EXECUTE ON FUNCTION public.submit_trial_decision(uuid, text) TO authentica
 COMMENT ON TABLE public.trial_lessons IS
   'Trial lesson schedule/agenda rows; funnel status lives on lesson_signup_requests.';
 
--- Name/avatar only for teachers assigned via agreement or active trial.
+-- Shared link: agreement OR active (non-cancelled) trial between teacher and student.
+CREATE OR REPLACE FUNCTION private.teacher_has_student_link(
+  _teacher_user_id uuid,
+  _student_user_id uuid
+)
+RETURNS boolean
+LANGUAGE plpgsql
+STABLE
+SECURITY DEFINER
+SET search_path = ''
+SET row_security = off
+AS $$
+BEGIN
+  IF _teacher_user_id IS NULL OR _student_user_id IS NULL THEN
+    RETURN FALSE;
+  END IF;
+  RETURN EXISTS (
+    SELECT 1
+    FROM public.lesson_agreements la
+    WHERE la.teacher_user_id = _teacher_user_id
+      AND la.student_user_id = _student_user_id
+  ) OR EXISTS (
+    SELECT 1
+    FROM public.trial_lessons tl
+    WHERE tl.teacher_user_id = _teacher_user_id
+      AND tl.student_user_id = _student_user_id
+      AND tl.cancelled_at IS NULL
+  );
+END;
+$$;
+
+REVOKE ALL ON FUNCTION private.teacher_has_student_link(uuid, uuid) FROM PUBLIC;
+REVOKE ALL ON FUNCTION private.teacher_has_student_link(uuid, uuid) FROM anon;
+GRANT EXECUTE ON FUNCTION private.teacher_has_student_link(uuid, uuid) TO authenticated;
+ALTER FUNCTION private.teacher_has_student_link(uuid, uuid) OWNER TO postgres;
+
+-- Name/avatar/email/phone for teachers assigned via agreement or active trial.
 -- security_invoker=false: owner reads profiles; WHERE enforces caller relationship.
 CREATE OR REPLACE VIEW public.assigned_teacher_display
 WITH (security_invoker = false) AS
@@ -321,31 +357,20 @@ SELECT
   p.user_id,
   p.first_name,
   p.last_name,
-  p.avatar_url
+  p.avatar_url,
+  p.email,
+  p.phone_number
 FROM public.profiles p
-WHERE
-  EXISTS (
-    SELECT 1
-    FROM public.teachers t
-    INNER JOIN public.lesson_agreements la ON la.teacher_user_id = t.user_id
-    WHERE t.user_id = p.user_id
-      AND la.student_user_id = public.current_user_id()
-  )
-  OR EXISTS (
-    SELECT 1
-    FROM public.trial_lessons tl
-    WHERE tl.teacher_user_id = p.user_id
-      AND tl.student_user_id = public.current_user_id()
-      AND tl.cancelled_at IS NULL
-  );
+INNER JOIN public.teachers t ON t.user_id = p.user_id
+WHERE private.teacher_has_student_link(t.user_id, public.current_user_id());
 
 GRANT SELECT ON public.assigned_teacher_display TO authenticated;
 REVOKE ALL ON TABLE public.assigned_teacher_display FROM anon;
 
 COMMENT ON VIEW public.assigned_teacher_display IS
-  'Display-only teacher fields (name/avatar) for the caller''s agreement or non-cancelled trial teachers. No email/phone.';
+  'Display-only teacher fields (name, avatar, email, phone) for the caller''s agreement or non-cancelled trial teachers. Address and date of birth stay hidden.';
 
--- Teacher→student profiles SELECT only. Students read teacher name/avatar via assigned_teacher_display.
+-- Teacher→student profiles SELECT only. Students read teacher contact via assigned_teacher_display.
 DROP POLICY IF EXISTS profiles_select ON public.profiles;
 
 CREATE POLICY profiles_select
@@ -353,12 +378,583 @@ ON public.profiles FOR SELECT TO authenticated
 USING (
   public.current_user_id() = user_id
   OR public.is_privileged()
-  OR EXISTS (
-    SELECT 1 FROM public.lesson_agreements la
-    WHERE la.student_user_id = profiles.user_id
-      AND la.teacher_user_id = private.get_teacher_user_id(public.current_user_id())
+  OR private.teacher_has_student_link(
+    private.get_teacher_user_id(public.current_user_id()),
+    profiles.user_id
   )
 );
+
+DROP POLICY IF EXISTS students_select ON public.students;
+
+CREATE POLICY students_select
+ON public.students FOR SELECT TO authenticated
+USING (
+  user_id = public.current_user_id()
+  OR public.is_privileged()
+  OR private.teacher_has_student_link(
+    private.get_teacher_user_id(public.current_user_id()),
+    students.user_id
+  )
+);
+
+DROP POLICY IF EXISTS teachers_select ON public.teachers;
+
+CREATE POLICY teachers_select
+ON public.teachers FOR SELECT TO authenticated
+USING (
+  user_id = public.current_user_id()
+  OR public.is_privileged()
+  OR private.teacher_has_student_link(teachers.user_id, public.current_user_id())
+);
+
+-- Pagination RPCs: same access gate as students_select / teachers_select (agreement OR active trial).
+CREATE OR REPLACE FUNCTION get_students_paginated(
+  p_limit INT DEFAULT 20,
+  p_offset INT DEFAULT 0,
+  p_search TEXT DEFAULT NULL,
+  p_status TEXT DEFAULT 'all',
+  p_lesson_type_id UUID DEFAULT NULL,
+  p_sort_column TEXT DEFAULT 'name',
+  p_sort_direction TEXT DEFAULT 'asc',
+  p_include_agreements BOOLEAN DEFAULT false
+)
+RETURNS JSON
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public
+AS $$
+DECLARE
+  v_result JSON;
+  v_search_pattern TEXT;
+  v_sort_column TEXT;
+  v_sort_direction TEXT;
+  v_query TEXT;
+  v_needs_pre_counts BOOLEAN;
+  v_is_privileged BOOLEAN;
+  v_caller_id UUID;
+  v_teacher_id UUID;
+BEGIN
+  v_sort_column := CASE p_sort_column
+    WHEN 'name' THEN 'display_name'
+    WHEN 'phone_number' THEN 'phone_number'
+    WHEN 'status' THEN 'active_agreements_count'
+    WHEN 'agreements' THEN 'agreements_count'
+    WHEN 'created_at' THEN 'created_at'
+    ELSE 'display_name'
+  END;
+
+  v_sort_direction := CASE LOWER(p_sort_direction)
+    WHEN 'desc' THEN 'DESC'
+    ELSE 'ASC'
+  END;
+
+  v_search_pattern := CASE
+    WHEN p_search IS NOT NULL AND p_search != ''
+    THEN '%' || LOWER(p_search) || '%'
+    ELSE NULL
+  END;
+
+  v_is_privileged := public.is_privileged();
+  v_caller_id := public.current_user_id();
+  v_teacher_id := private.get_teacher_user_id(v_caller_id);
+
+  v_needs_pre_counts :=
+    COALESCE(p_status, 'all') IN ('active', 'inactive')
+    OR COALESCE(p_sort_column, 'name') IN ('status', 'agreements');
+
+  IF v_needs_pre_counts THEN
+    v_query := format($q$
+      WITH student_base AS (
+        SELECT
+          s.user_id, s.parent_name, s.parent_email, s.parent_phone_number,
+          s.created_at, s.updated_at,
+          p.email, p.first_name, p.last_name, p.phone_number, p.avatar_url, p.display_name
+        FROM students s
+        INNER JOIN view_profiles_with_display_name p ON s.user_id = p.user_id
+        WHERE (
+          $7 IS TRUE
+          OR s.user_id = $8
+          OR (
+            $9 IS NOT NULL
+            AND private.teacher_has_student_link($9, s.user_id)
+          )
+        )
+        AND (
+          $1 IS NULL
+          OR LOWER(p.email) LIKE $1
+          OR LOWER(COALESCE(p.first_name, '')) LIKE $1
+          OR LOWER(COALESCE(p.last_name, '')) LIKE $1
+          OR LOWER(COALESCE(p.phone_number, '')) LIKE $1
+          OR LOWER(p.display_name) LIKE $1
+        )
+      ),
+      student_counts AS (
+        SELECT
+          la.student_user_id,
+          COUNT(*) FILTER (WHERE la.is_active = TRUE)::INT AS active_count,
+          COUNT(*)::INT AS agreements_count
+        FROM lesson_agreements la
+        INNER JOIN student_base sb ON la.student_user_id = sb.user_id
+        WHERE (
+          $7 IS TRUE
+          OR la.student_user_id = $8
+          OR ($9 IS NOT NULL AND la.teacher_user_id = $9)
+        )
+        GROUP BY la.student_user_id
+      ),
+      filtered_students AS (
+        SELECT
+          sb.*,
+          COALESCE(sc.active_count, 0)::INT AS active_agreements_count,
+          COALESCE(sc.agreements_count, 0)::INT AS agreements_count
+        FROM student_base sb
+        LEFT JOIN student_counts sc ON sb.user_id = sc.student_user_id
+        WHERE (
+          $2 = 'all'
+          OR ($2 = 'active' AND COALESCE(sc.active_count, 0) > 0)
+          OR ($2 = 'inactive' AND COALESCE(sc.active_count, 0) = 0)
+        )
+        AND (
+          $3 IS NULL
+          OR EXISTS (
+            SELECT 1 FROM lesson_agreements la
+            WHERE la.student_user_id = sb.user_id
+              AND la.lesson_type_id = $3
+              AND (
+                $7 IS TRUE
+                OR la.student_user_id = $8
+                OR ($9 IS NOT NULL AND la.teacher_user_id = $9)
+              )
+          )
+          OR EXISTS (
+            SELECT 1 FROM trial_lessons tl
+            WHERE tl.student_user_id = sb.user_id
+              AND tl.lesson_type_id = $3
+              AND tl.cancelled_at IS NULL
+              AND (
+                $7 IS TRUE
+                OR tl.student_user_id = $8
+                OR ($9 IS NOT NULL AND tl.teacher_user_id = $9)
+              )
+          )
+        )
+      ),
+      filtered_total AS (
+        SELECT COUNT(*)::INT AS total_count FROM filtered_students
+      ),
+      paginated_students AS (
+        SELECT fs.*, (SELECT total_count FROM filtered_total) AS total_count
+        FROM filtered_students fs
+        ORDER BY %I %s NULLS LAST, display_name ASC, user_id ASC
+        LIMIT $4 OFFSET $5
+      ),
+      page_agreements AS (
+        SELECT
+          la.student_user_id, la.id AS agreement_id, la.day_of_week, la.start_time,
+          la.start_date, la.end_date, la.is_active, la.notes, la.duration_minutes,
+          la.frequency, la.price_per_lesson,
+          lt.id AS lesson_type_id, lt.name AS lesson_type_name,
+          lt.icon AS lesson_type_icon, lt.color AS lesson_type_color,
+          tp.first_name AS teacher_first_name, tp.last_name AS teacher_last_name,
+          tp.avatar_url AS teacher_avatar_url,
+          tp.email AS teacher_email, tp.phone_number AS teacher_phone_number
+        FROM lesson_agreements la
+        INNER JOIN paginated_students ps ON la.student_user_id = ps.user_id
+        INNER JOIN teachers t ON la.teacher_user_id = t.user_id
+        INNER JOIN view_profiles_with_display_name tp ON t.user_id = tp.user_id
+        INNER JOIN lesson_types lt ON la.lesson_type_id = lt.id
+        WHERE $6 IS TRUE
+          AND (
+            $7 IS TRUE
+            OR la.student_user_id = $8
+            OR ($9 IS NOT NULL AND la.teacher_user_id = $9)
+          )
+      )
+      SELECT JSON_BUILD_OBJECT(
+        'data', COALESCE(
+          (SELECT JSON_AGG(
+            JSON_BUILD_OBJECT(
+              'id', ps.user_id, 'user_id', ps.user_id,
+              'parent_name', ps.parent_name, 'parent_email', ps.parent_email,
+              'parent_phone_number', ps.parent_phone_number,
+              'created_at', ps.created_at, 'updated_at', ps.updated_at,
+              'active_agreements_count', ps.active_agreements_count,
+              'agreements_count', ps.agreements_count,
+              'profile', JSON_BUILD_OBJECT(
+                'email', ps.email, 'first_name', ps.first_name, 'last_name', ps.last_name,
+                'phone_number', ps.phone_number, 'avatar_url', ps.avatar_url
+              ),
+              'agreements', CASE
+                WHEN $6 IS TRUE THEN COALESCE(
+                  (SELECT JSON_AGG(
+                    JSON_BUILD_OBJECT(
+                      'id', pa.agreement_id, 'day_of_week', pa.day_of_week,
+                      'start_time', pa.start_time, 'start_date', pa.start_date,
+                      'end_date', pa.end_date, 'is_active', pa.is_active, 'notes', pa.notes,
+                      'teacher', JSON_BUILD_OBJECT(
+                        'first_name', pa.teacher_first_name, 'last_name', pa.teacher_last_name,
+                        'avatar_url', pa.teacher_avatar_url,
+                        'email', pa.teacher_email, 'phone_number', pa.teacher_phone_number
+                      ),
+                      'lesson_type', JSON_BUILD_OBJECT(
+                        'id', pa.lesson_type_id, 'name', pa.lesson_type_name,
+                        'icon', pa.lesson_type_icon, 'color', pa.lesson_type_color,
+                        'duration_minutes', pa.duration_minutes, 'frequency', pa.frequency,
+                        'price_per_lesson', pa.price_per_lesson
+                      )
+                    )
+                    ORDER BY pa.day_of_week, pa.start_time
+                  ) FROM page_agreements pa WHERE pa.student_user_id = ps.user_id),
+                  '[]'::JSON
+                )
+                ELSE '[]'::JSON
+              END
+            )
+            ORDER BY %I %s NULLS LAST, ps.display_name ASC, ps.user_id ASC
+          ) FROM paginated_students ps),
+          '[]'::JSON
+        ),
+        'total_count', COALESCE((SELECT total_count FROM filtered_total), 0),
+        'limit', $4, 'offset', $5
+      )
+    $q$, v_sort_column, v_sort_direction, v_sort_column, v_sort_direction);
+  ELSE
+    v_query := format($q$
+      WITH student_base AS (
+        SELECT
+          s.user_id, s.parent_name, s.parent_email, s.parent_phone_number,
+          s.created_at, s.updated_at,
+          p.email, p.first_name, p.last_name, p.phone_number, p.avatar_url, p.display_name
+        FROM students s
+        INNER JOIN view_profiles_with_display_name p ON s.user_id = p.user_id
+        WHERE (
+          $7 IS TRUE
+          OR s.user_id = $8
+          OR (
+            $9 IS NOT NULL
+            AND private.teacher_has_student_link($9, s.user_id)
+          )
+        )
+        AND (
+          $1 IS NULL
+          OR LOWER(p.email) LIKE $1
+          OR LOWER(COALESCE(p.first_name, '')) LIKE $1
+          OR LOWER(COALESCE(p.last_name, '')) LIKE $1
+          OR LOWER(COALESCE(p.phone_number, '')) LIKE $1
+          OR LOWER(p.display_name) LIKE $1
+        )
+        AND (
+          $3 IS NULL
+          OR EXISTS (
+            SELECT 1 FROM lesson_agreements la
+            WHERE la.student_user_id = s.user_id
+              AND la.lesson_type_id = $3
+              AND (
+                $7 IS TRUE
+                OR la.student_user_id = $8
+                OR ($9 IS NOT NULL AND la.teacher_user_id = $9)
+              )
+          )
+          OR EXISTS (
+            SELECT 1 FROM trial_lessons tl
+            WHERE tl.student_user_id = s.user_id
+              AND tl.lesson_type_id = $3
+              AND tl.cancelled_at IS NULL
+              AND (
+                $7 IS TRUE
+                OR tl.student_user_id = $8
+                OR ($9 IS NOT NULL AND tl.teacher_user_id = $9)
+              )
+          )
+        )
+      ),
+      filtered_total AS (
+        SELECT COUNT(*)::INT AS total_count FROM student_base
+      ),
+      paginated_students AS (
+        SELECT sb.*, (SELECT total_count FROM filtered_total) AS total_count
+        FROM student_base sb
+        ORDER BY %I %s NULLS LAST, display_name ASC, user_id ASC
+        LIMIT $4 OFFSET $5
+      ),
+      page_counts AS (
+        SELECT
+          la.student_user_id,
+          COUNT(*) FILTER (WHERE la.is_active = TRUE)::INT AS active_count,
+          COUNT(*)::INT AS agreements_count
+        FROM lesson_agreements la
+        INNER JOIN paginated_students ps ON la.student_user_id = ps.user_id
+        WHERE (
+          $7 IS TRUE
+          OR la.student_user_id = $8
+          OR ($9 IS NOT NULL AND la.teacher_user_id = $9)
+        )
+        GROUP BY la.student_user_id
+      ),
+      page_agreements AS (
+        SELECT
+          la.student_user_id, la.id AS agreement_id, la.day_of_week, la.start_time,
+          la.start_date, la.end_date, la.is_active, la.notes, la.duration_minutes,
+          la.frequency, la.price_per_lesson,
+          lt.id AS lesson_type_id, lt.name AS lesson_type_name,
+          lt.icon AS lesson_type_icon, lt.color AS lesson_type_color,
+          tp.first_name AS teacher_first_name, tp.last_name AS teacher_last_name,
+          tp.avatar_url AS teacher_avatar_url,
+          tp.email AS teacher_email, tp.phone_number AS teacher_phone_number
+        FROM lesson_agreements la
+        INNER JOIN paginated_students ps ON la.student_user_id = ps.user_id
+        INNER JOIN teachers t ON la.teacher_user_id = t.user_id
+        INNER JOIN view_profiles_with_display_name tp ON t.user_id = tp.user_id
+        INNER JOIN lesson_types lt ON la.lesson_type_id = lt.id
+        WHERE $6 IS TRUE
+          AND (
+            $7 IS TRUE
+            OR la.student_user_id = $8
+            OR ($9 IS NOT NULL AND la.teacher_user_id = $9)
+          )
+      )
+      SELECT JSON_BUILD_OBJECT(
+        'data', COALESCE(
+          (SELECT JSON_AGG(
+            JSON_BUILD_OBJECT(
+              'id', ps.user_id, 'user_id', ps.user_id,
+              'parent_name', ps.parent_name, 'parent_email', ps.parent_email,
+              'parent_phone_number', ps.parent_phone_number,
+              'created_at', ps.created_at, 'updated_at', ps.updated_at,
+              'active_agreements_count', COALESCE(pc.active_count, 0),
+              'agreements_count', COALESCE(pc.agreements_count, 0),
+              'profile', JSON_BUILD_OBJECT(
+                'email', ps.email, 'first_name', ps.first_name, 'last_name', ps.last_name,
+                'phone_number', ps.phone_number, 'avatar_url', ps.avatar_url
+              ),
+              'agreements', CASE
+                WHEN $6 IS TRUE THEN COALESCE(
+                  (SELECT JSON_AGG(
+                    JSON_BUILD_OBJECT(
+                      'id', pa.agreement_id, 'day_of_week', pa.day_of_week,
+                      'start_time', pa.start_time, 'start_date', pa.start_date,
+                      'end_date', pa.end_date, 'is_active', pa.is_active, 'notes', pa.notes,
+                      'teacher', JSON_BUILD_OBJECT(
+                        'first_name', pa.teacher_first_name, 'last_name', pa.teacher_last_name,
+                        'avatar_url', pa.teacher_avatar_url,
+                        'email', pa.teacher_email, 'phone_number', pa.teacher_phone_number
+                      ),
+                      'lesson_type', JSON_BUILD_OBJECT(
+                        'id', pa.lesson_type_id, 'name', pa.lesson_type_name,
+                        'icon', pa.lesson_type_icon, 'color', pa.lesson_type_color,
+                        'duration_minutes', pa.duration_minutes, 'frequency', pa.frequency,
+                        'price_per_lesson', pa.price_per_lesson
+                      )
+                    )
+                    ORDER BY pa.day_of_week, pa.start_time
+                  ) FROM page_agreements pa WHERE pa.student_user_id = ps.user_id),
+                  '[]'::JSON
+                )
+                ELSE '[]'::JSON
+              END
+            )
+            ORDER BY %I %s NULLS LAST, ps.display_name ASC, ps.user_id ASC
+          ) FROM paginated_students ps
+          LEFT JOIN page_counts pc ON pc.student_user_id = ps.user_id),
+          '[]'::JSON
+        ),
+        'total_count', COALESCE((SELECT total_count FROM filtered_total), 0),
+        'limit', $4, 'offset', $5
+      )
+    $q$, v_sort_column, v_sort_direction, v_sort_column, v_sort_direction);
+  END IF;
+
+  EXECUTE v_query
+  INTO v_result
+  USING
+    v_search_pattern,
+    p_status,
+    p_lesson_type_id,
+    p_limit,
+    p_offset,
+    p_include_agreements,
+    v_is_privileged,
+    v_caller_id,
+    v_teacher_id;
+  RETURN v_result;
+END;
+$$;
+
+REVOKE ALL ON FUNCTION public.get_students_paginated(integer, integer, text, text, uuid, text, text, boolean) FROM PUBLIC;
+REVOKE ALL ON FUNCTION public.get_students_paginated(integer, integer, text, text, uuid, text, text, boolean) FROM anon;
+GRANT EXECUTE ON FUNCTION public.get_students_paginated(integer, integer, text, text, uuid, text, text, boolean) TO authenticated;
+
+COMMENT ON FUNCTION get_students_paginated IS 'Get paginated students with profile and optional agreements. SECURITY DEFINER so list scans skip FORCE RLS; access matches students_select via is_privileged()/current_user_id()/private.teacher_has_student_link() in the query body. Verified by tests/rls/pagination/get_students_paginated.test.ts.';
+
+CREATE OR REPLACE FUNCTION get_teachers_paginated(
+  p_limit INT DEFAULT 20,
+  p_offset INT DEFAULT 0,
+  p_search TEXT DEFAULT NULL,
+  p_status TEXT DEFAULT 'all',
+  p_lesson_type_id UUID DEFAULT NULL,
+  p_sort_column TEXT DEFAULT 'name',
+  p_sort_direction TEXT DEFAULT 'asc'
+)
+RETURNS JSON
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public
+AS $$
+DECLARE
+  v_result JSON;
+  v_search_pattern TEXT;
+  v_sort_column TEXT;
+  v_sort_direction TEXT;
+  v_query TEXT;
+  v_is_privileged BOOLEAN;
+  v_caller_id UUID;
+BEGIN
+  v_sort_column := CASE p_sort_column
+    WHEN 'name' THEN 'display_name'
+    WHEN 'phone_number' THEN 'phone_number'
+    WHEN 'status' THEN 'is_active'
+    WHEN 'created_at' THEN 'created_at'
+    ELSE 'display_name'
+  END;
+
+  v_sort_direction := CASE LOWER(p_sort_direction)
+    WHEN 'desc' THEN 'DESC'
+    ELSE 'ASC'
+  END;
+
+  v_search_pattern := CASE
+    WHEN p_search IS NOT NULL AND p_search != ''
+    THEN '%' || LOWER(p_search) || '%'
+    ELSE NULL
+  END;
+
+  v_is_privileged := public.is_privileged();
+  v_caller_id := public.current_user_id();
+
+  v_query := format($q$
+    WITH teacher_base AS (
+      SELECT
+        t.user_id,
+        t.bio,
+        t.coc_issued_on,
+        t.is_active,
+        t.created_at,
+        t.updated_at,
+        p.email,
+        p.first_name,
+        p.last_name,
+        p.phone_number,
+        p.avatar_url,
+        p.display_name
+      FROM teachers t
+      INNER JOIN view_profiles_with_display_name p ON t.user_id = p.user_id
+      WHERE (
+        $6 IS TRUE
+        OR t.user_id = $7
+        OR private.teacher_has_student_link(t.user_id, $7)
+      )
+      AND (
+        $1 IS NULL
+        OR LOWER(p.email) LIKE $1
+        OR LOWER(COALESCE(p.first_name, '')) LIKE $1
+        OR LOWER(COALESCE(p.last_name, '')) LIKE $1
+        OR LOWER(COALESCE(p.phone_number, '')) LIKE $1
+        OR LOWER(p.display_name) LIKE $1
+      )
+      AND (
+        $2 = 'all'
+        OR ($2 = 'active' AND t.is_active = TRUE)
+        OR ($2 = 'inactive' AND t.is_active = FALSE)
+      )
+      AND (
+        $3 IS NULL
+        OR EXISTS (
+          SELECT 1 FROM teacher_lesson_types tlt2
+          WHERE tlt2.teacher_user_id = t.user_id
+          AND tlt2.lesson_type_id = $3
+        )
+      )
+    ),
+    filtered_total AS (
+      SELECT COUNT(*)::INT AS total_count FROM teacher_base
+    ),
+    paginated_teachers AS (
+      SELECT
+        tb.*,
+        (SELECT total_count FROM filtered_total) AS total_count
+      FROM teacher_base tb
+      ORDER BY %I %s NULLS LAST, display_name ASC, user_id ASC
+      LIMIT $4
+      OFFSET $5
+    ),
+    teacher_lesson_types_data AS (
+      SELECT
+        tlt.teacher_user_id,
+        JSON_AGG(
+          JSON_BUILD_OBJECT(
+            'id', lt.id,
+            'name', lt.name,
+            'icon', lt.icon,
+            'color', lt.color
+          )
+          ORDER BY lt.name
+        ) AS lesson_types
+      FROM teacher_lesson_types tlt
+      INNER JOIN lesson_types lt ON tlt.lesson_type_id = lt.id
+      INNER JOIN paginated_teachers pt ON tlt.teacher_user_id = pt.user_id
+      GROUP BY tlt.teacher_user_id
+    )
+    SELECT JSON_BUILD_OBJECT(
+      'data', COALESCE(
+        (SELECT JSON_AGG(
+          JSON_BUILD_OBJECT(
+            'id', pt.user_id,
+            'user_id', pt.user_id,
+            'bio', pt.bio,
+            'coc_issued_on', pt.coc_issued_on,
+            'is_active', pt.is_active,
+            'created_at', pt.created_at,
+            'updated_at', pt.updated_at,
+            'profile', JSON_BUILD_OBJECT(
+              'email', pt.email,
+              'first_name', pt.first_name,
+              'last_name', pt.last_name,
+              'phone_number', pt.phone_number,
+              'avatar_url', pt.avatar_url
+            ),
+            'lesson_types', COALESCE(tlt.lesson_types, '[]'::JSON)
+          )
+          ORDER BY %I %s NULLS LAST, pt.display_name ASC, pt.user_id ASC
+        ) FROM paginated_teachers pt
+        LEFT JOIN teacher_lesson_types_data tlt ON tlt.teacher_user_id = pt.user_id),
+        '[]'::JSON
+      ),
+      'total_count', COALESCE((SELECT total_count FROM filtered_total), 0),
+      'limit', $4,
+      'offset', $5
+    )
+  $q$, v_sort_column, v_sort_direction, v_sort_column, v_sort_direction);
+
+  EXECUTE v_query
+  INTO v_result
+  USING
+    v_search_pattern,
+    p_status,
+    p_lesson_type_id,
+    p_limit,
+    p_offset,
+    v_is_privileged,
+    v_caller_id;
+
+  RETURN v_result;
+END;
+$$;
+
+REVOKE ALL ON FUNCTION public.get_teachers_paginated(integer, integer, text, text, uuid, text, text) FROM PUBLIC;
+REVOKE ALL ON FUNCTION public.get_teachers_paginated(integer, integer, text, text, uuid, text, text) FROM anon;
+GRANT EXECUTE ON FUNCTION public.get_teachers_paginated(integer, integer, text, text, uuid, text, text) TO authenticated;
+
+COMMENT ON FUNCTION get_teachers_paginated IS 'Get paginated teachers with profile and lesson types. SECURITY DEFINER so list scans skip FORCE RLS; access matches teachers_select via is_privileged()/current_user_id()/private.teacher_has_student_link() in the query body. Verified by tests/rls/pagination/get_teachers_paginated.test.ts.';
 
 GRANT SELECT, INSERT, UPDATE, DELETE ON public.trial_lessons TO authenticated;
 REVOKE ALL ON TABLE public.trial_lessons FROM anon;

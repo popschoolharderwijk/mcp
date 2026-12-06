@@ -1577,23 +1577,13 @@ export type Database = {
 			assigned_teacher_display: {
 				Row: {
 					avatar_url: string | null;
+					email: string;
 					first_name: string | null;
 					last_name: string | null;
+					phone_number: string | null;
 					user_id: string;
 				};
 				ComputedFields: never;
-				Insert: {
-					avatar_url?: string | null;
-					first_name?: string | null;
-					last_name?: string | null;
-					user_id?: string | null;
-				};
-				Update: {
-					avatar_url?: string | null;
-					first_name?: string | null;
-					last_name?: string | null;
-					user_id?: string | null;
-				};
 				Relationships: [];
 			};
 			view_profiles_with_display_name: {

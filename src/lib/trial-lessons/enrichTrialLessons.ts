@@ -5,7 +5,10 @@ import type { User } from '@/types/users';
 
 type TrialLessonRow = Tables<'trial_lessons'>;
 
-type TrialLessonDisplayProfile = Pick<User, 'user_id' | 'first_name' | 'last_name' | 'avatar_url' | 'email'>;
+type TrialLessonDisplayProfile = Pick<
+	User,
+	'user_id' | 'first_name' | 'last_name' | 'avatar_url' | 'email' | 'phone_number'
+>;
 
 type TrialLessonProfileRow = TrialLessonDisplayProfile;
 
@@ -17,6 +20,7 @@ function toDisplayProfile(userId: string, profile: TrialLessonProfileRow | undef
 			last_name: null,
 			avatar_url: null,
 			email: '',
+			phone_number: null,
 		};
 	}
 	return {
@@ -25,6 +29,7 @@ function toDisplayProfile(userId: string, profile: TrialLessonProfileRow | undef
 		last_name: profile.last_name,
 		avatar_url: profile.avatar_url,
 		email: profile.email ?? '',
+		phone_number: profile.phone_number ?? null,
 	};
 }
 
@@ -69,7 +74,7 @@ export async function enrichTrialLessons<T extends TrialLessonRow>(
 			? Promise.resolve({ data: [], error: null })
 			: supabase
 					.from('assigned_teacher_display')
-					.select('user_id, first_name, last_name, avatar_url')
+					.select('user_id, first_name, last_name, avatar_url, email, phone_number')
 					.in('user_id', userIds),
 		lessonTypeIds.length > 0
 			? supabase.from('lesson_types').select('id, name').in('id', lessonTypeIds)
@@ -77,19 +82,13 @@ export async function enrichTrialLessons<T extends TrialLessonRow>(
 	]);
 
 	const profileMap = indexByUserId(
-		(
-			(profilesRes.data ?? []) as Array<{
-				user_id: string;
-				first_name: string | null;
-				last_name: string | null;
-				avatar_url: string | null;
-			}>
-		).map((row) => ({
+		(profilesRes.data ?? []).map((row) => ({
 			user_id: row.user_id,
 			first_name: row.first_name,
 			last_name: row.last_name,
 			avatar_url: row.avatar_url,
-			email: '',
+			email: row.email ?? '',
+			phone_number: row.phone_number,
 		})),
 	);
 	const lessonTypeMap = new Map((lessonTypesRes.data ?? []).map((lt) => [lt.id, lt.name] as const));

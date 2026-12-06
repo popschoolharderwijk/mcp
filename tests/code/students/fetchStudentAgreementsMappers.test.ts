@@ -19,7 +19,16 @@ const baseRow: AgreementRow = {
 describe('mapAgreementRow', () => {
 	it('maps teacher and lesson type relations when both are present', () => {
 		const teacherById = new Map([
-			['teacher-1', { first_name: 'Jan', last_name: 'Jansen', avatar_url: 'https://example.com/jan.png' }],
+			[
+				'teacher-1',
+				{
+					first_name: 'Jan',
+					last_name: 'Jansen',
+					avatar_url: 'https://example.com/jan.png',
+					email: 'jan@example.com',
+					phone_number: '0612345678',
+				},
+			],
 		]);
 		const lessonTypeById = new Map([
 			['lesson-type-1', { id: 'lesson-type-1', name: 'Piano', icon: 'piano', color: '#ff0000' }],
@@ -40,6 +49,8 @@ describe('mapAgreementRow', () => {
 				first_name: 'Jan',
 				last_name: 'Jansen',
 				avatar_url: 'https://example.com/jan.png',
+				email: 'jan@example.com',
+				phone_number: '0612345678',
 			},
 			lesson_type: {
 				id: 'lesson-type-1',
@@ -59,11 +70,18 @@ describe('mapAgreementRow', () => {
 			first_name: null,
 			last_name: null,
 			avatar_url: null,
+			email: '',
+			phone_number: null,
 		});
 	});
 
 	it('falls back to row lesson type id and empty name when lesson type is missing', () => {
-		const teacherById = new Map([['teacher-1', { first_name: 'Jan', last_name: 'Jansen', avatar_url: null }]]);
+		const teacherById = new Map([
+			[
+				'teacher-1',
+				{ first_name: 'Jan', last_name: 'Jansen', avatar_url: null, email: null, phone_number: null },
+			],
+		]);
 
 		expect(mapAgreementRow(baseRow, teacherById, new Map()).lesson_type).toEqual({
 			id: 'lesson-type-1',

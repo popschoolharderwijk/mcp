@@ -42,8 +42,8 @@ export function Sidebar({ collapsed = false, onToggle }: SidebarProps) {
 							<nav className="flex flex-col w-full" style={{ gap: NAV_GAP } as React.CSSProperties}>
 								<SidebarMainNav
 									collapsed={collapsed}
-									isStudent={visibility.isStudent}
 									isTeacher={visibility.isTeacher}
+									showMyTrialNav={visibility.showMyTrialNav}
 									showTeachersNav={visibility.showTeachersNav}
 									showStudentsNav={visibility.showStudentsNav}
 									showReportsNav={visibility.showReportsNav}

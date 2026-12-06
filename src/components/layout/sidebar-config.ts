@@ -1,4 +1,5 @@
 import { NAV_ICONS, NAV_LABELS } from '@/config/nav-items';
+import { isStudentDetailPath } from '@/lib/students/studentRouteHelpers';
 
 export const NAV_GAP = '0.375rem';
 
@@ -39,7 +40,10 @@ export function isSidebarParentActive(
 ): boolean {
 	if (!href || isPathInGroup(pathname, childHrefs)) return false;
 	if (href === '/') return pathname === '/';
-	return isPathInGroup(pathname, [href]);
+	if (isPathInGroup(pathname, [href])) return true;
+	// Teacher "Mijn leerlingen" lists at /students/my-students; details live at /students/:userId.
+	if (href === '/students/my-students') return isStudentDetailPath(pathname);
+	return false;
 }
 
 export function sidebarNavItemStateClass(isActive: boolean): string {

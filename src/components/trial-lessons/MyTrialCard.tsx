@@ -1,5 +1,6 @@
 import { LuCheck, LuX } from 'react-icons/lu';
 import { Button } from '@/components/ui/button';
+import { TelTextLink } from '@/components/ui/mailto-email-field';
 import { StatusIndicator } from '@/components/ui/status-indicator';
 import { UserDisplayStatic } from '@/components/ui/user-display';
 import type { MyTrialRow } from '@/hooks/useMyTrialPage';
@@ -24,7 +25,8 @@ export function MyTrialCard({ trial, busyId, onDecide }: MyTrialCardProps) {
 			<div className="flex items-start justify-between gap-3">
 				<div className="space-y-2 min-w-0">
 					<div className="text-lg font-semibold">{trial.lesson_type_name ?? 'Proefles'}</div>
-					<UserDisplayStatic profile={trial.teacher} />
+					<UserDisplayStatic profile={trial.teacher} showEmail />
+					<TelTextLink phoneNumber={trial.teacher.phone_number} />
 				</div>
 				<StatusIndicator
 					tone={getSignupRequestStatusTone(trial.signup_status)}

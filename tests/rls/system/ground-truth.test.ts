@@ -17,7 +17,7 @@ afterAll(async () => {
 const { allProfiles, allUserRoles } = fixtures;
 
 describe('RLS: verify ground truth', () => {
-	it('should have exactly 88 profiles', () => {
+	it('should have exactly 90 profiles', () => {
 		expect(allProfiles).toHaveLength(USERS.TOTAL);
 	});
 
@@ -49,7 +49,7 @@ describe('RLS: verify ground truth', () => {
 		}
 	});
 
-	it('should have 80 users without explicit roles', () => {
+	it('should have 82 users without explicit roles', () => {
 		const userIdsWithRoles = new Set(allUserRoles.map((ur) => ur.user_id));
 		const profilesWithoutRoles = allProfiles.filter((p) => !userIdsWithRoles.has(p.user_id));
 		expect(profilesWithoutRoles).toHaveLength(USERS.WITHOUT_ROLE);

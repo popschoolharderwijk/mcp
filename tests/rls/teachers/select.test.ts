@@ -3,16 +3,34 @@ import { createClientAs } from '../../db';
 import { unwrap } from '../../utils';
 import { type DatabaseState, setupDatabaseStateVerification } from '../db-state';
 import { fixtures } from '../fixtures';
+import { createTempTrialKit } from '../temp-trial';
 import { TestUsers } from '../test-users';
 
 let initialState: DatabaseState;
 const { setupState, verifyState } = setupDatabaseStateVerification();
+const { insertTempTrial, cancelTempTrial, cleanupTempTrials } = createTempTrialKit();
+
+const student001Id = () => fixtures.requireUserId(TestUsers.STUDENT_001);
+const aliceId = () => fixtures.requireUserId(TestUsers.TEACHER_ALICE);
+const gitaarId = () => fixtures.requireLessonTypeId('Gitaarles');
+
+async function insertAliceStudent001Trial(): Promise<string> {
+	return insertTempTrial({
+		studentUserId: student001Id(),
+		teacherUserId: aliceId(),
+		lessonTypeId: gitaarId(),
+		emailPrefix: 'temp-teacher-select',
+		scheduled_date: '2031-02-16',
+		scheduled_start_time: '13:00:00',
+	});
+}
 
 beforeAll(async () => {
 	initialState = await setupState();
 });
 
 afterAll(async () => {
+	await cleanupTempTrials();
 	await verifyState(initialState);
 });
 
@@ -23,7 +41,7 @@ afterAll(async () => {
  * - Can view their own teacher record only
  *
  * STUDENTS:
- * - Can view teachers they have a lesson_agreement with
+ * - Can view teachers they have a lesson_agreement or active trial with
  *
  * STAFF/ADMIN/SITE_ADMIN:
  * - Can view all teacher records
@@ -87,6 +105,19 @@ describe('RLS: teachers SELECT', () => {
 		const teacherUserIds = data.map((t) => t.user_id);
 		const eveUserId = fixtures.requireUserId(TestUsers.TEACHER_EVE);
 		expect(teacherUserIds).toContain(eveUserId);
+	});
+
+	it('student with an active trial sees that teacher on teachers and loses access after cancel', async () => {
+		const trialId = await insertAliceStudent001Trial();
+		const db = await createClientAs(TestUsers.STUDENT_001);
+
+		const withTrial = unwrap(await db.from('teachers').select('user_id'));
+		expect(withTrial.some((row) => row.user_id === aliceId())).toBe(true);
+
+		await cancelTempTrial(trialId, '2031-02-17T10:00:00.000Z');
+		const afterCancel = unwrap(await db.from('teachers').select('user_id'));
+		expect(afterCancel.some((row) => row.user_id === aliceId())).toBe(false);
+		await cleanupTempTrials();
 	});
 
 	it('user without role cannot see any teachers', async () => {
