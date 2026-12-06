@@ -1574,33 +1574,14 @@ export type Database = {
 			};
 		};
 		Views: {
-			assigned_teacher_availability_display: {
-				Row: {
-					day_of_week: number;
-					end_time: string;
-					room_name: string | null;
-					start_time: string;
-					teacher_user_id: string;
-				};
-				ComputedFields: never;
-				Relationships: [
-					{
-						foreignKeyName: 'teacher_availability_teacher_user_id_fkey';
-						columns: ['teacher_user_id'];
-						isOneToOne: false;
-						referencedRelation: 'teachers';
-						referencedColumns: ['user_id'];
-					},
-				];
-			};
 			assigned_teacher_display: {
 				Row: {
 					avatar_url: string | null;
-					email: string;
-					first_name: string;
-					last_name: string;
+					email: string | null;
+					first_name: string | null;
+					last_name: string | null;
 					phone_number: string | null;
-					user_id: string;
+					user_id: string | null;
 				};
 				ComputedFields: never;
 				Relationships: [];
