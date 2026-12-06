@@ -14,7 +14,7 @@ When making an implementation plan, apply these constraints **in this order**:
    - Only add new types to `./src/types` if the type will be reused; base new types on Supabase types where applicable.
 
 2. **Database / Supabase types**
-   - After **any database changes** (migrations, schema): the plan must tell the **user** to reset the DB and regenerate types (never run it yourself). Local: `supabase db reset` then `bun run db:types`. Remote: `bun run db:reset <dev|test|prod>` and/or `bun run db:types <env>` (CLI v3 `--remote=<ref>`).
+   - After **any database changes** (migrations, schema): the plan must tell the **user** to reset the DB and regenerate types (never run it yourself). Local: `bun run db:reset` then `bun run db:types`. Remote: `bun run db:reset <dev|test|prod>` and/or `bun run db:types <env>` (CLI v3 `--remote=<ref>`).
    - **Never** edit `./src/integrations/supabase/types.ts` by hand; it is generated.
 
 3. **UI components**
