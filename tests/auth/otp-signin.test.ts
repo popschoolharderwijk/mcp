@@ -113,12 +113,13 @@ describe('OTP sign-in flow (shouldCreateUser: false)', () => {
 			options: {
 				shouldCreateUser: true,
 				data: {
-					display_name: 'New Registration',
+					first_name: 'New',
+					last_name: 'Registration',
 				},
 			},
 		});
 
-		// Should succeed - user will be created on OTP verification
+		// Should succeed - handle_new_user inserts profiles with required first/last name
 		expect(error).toBeNull();
 
 		// Clean up: find and delete the pending user if created
