@@ -5,10 +5,12 @@ import type { SignupRequestStatus } from '@/lib/signup-requests/signupRequestSta
 import { unwrapRelation } from '@/lib/supabase/unwrapRelationHelpers';
 import { type EnrichedTrialLessonStudent, enrichTrialLessons } from '@/lib/trial-lessons/enrichTrialLessons';
 import {
+	applyTrialCancelToList,
 	applyTrialDecisionToList,
 	resolveLatestTrial,
 	resolveTrialDecisionSuccessToast,
 	type TrialDecision,
+	type TrialDecisionOrCancel,
 } from '@/lib/trial-lessons/myTrialHelpers';
 
 export type MyTrialRow = EnrichedTrialLessonStudent & {
@@ -29,6 +31,11 @@ function toMyTrialRow(trial: EnrichedTrialLessonStudent, join: SignupDecisionJoi
 		signup_status: signup.status,
 		student_decision_at: signup.student_decision_at,
 	};
+}
+
+function applyTrialActionToList(prev: MyTrialRow[], trialId: string, decision: TrialDecisionOrCancel): MyTrialRow[] {
+	if (decision === 'cancel') return applyTrialCancelToList(prev, trialId);
+	return applyTrialDecisionToList(prev, trialId, decision);
 }
 
 export function useMyTrialPage(userId: string | undefined) {
@@ -60,7 +67,7 @@ export function useMyTrialPage(userId: string | undefined) {
 		};
 	}, [userId]);
 
-	const decide = useCallback(async (trialId: string, decision: TrialDecision) => {
+	const submitDecision = useCallback(async (trialId: string, decision: TrialDecisionOrCancel) => {
 		setBusyId(trialId);
 		const { error } = await supabase.rpc('submit_trial_decision', {
 			p_trial_id: trialId,
@@ -69,13 +76,31 @@ export function useMyTrialPage(userId: string | undefined) {
 		setBusyId(null);
 		if (error) {
 			toast.error(error.message);
-			return;
+			throw error;
 		}
 		toast.success(resolveTrialDecisionSuccessToast(decision));
-		setTrials((prev) => applyTrialDecisionToList(prev, trialId, decision));
+		setTrials((prev) => applyTrialActionToList(prev, trialId, decision));
 	}, []);
+
+	const decide = useCallback(
+		async (trialId: string, decision: TrialDecision) => {
+			try {
+				await submitDecision(trialId, decision);
+			} catch {
+				// Error toast already shown by submitDecision.
+			}
+		},
+		[submitDecision],
+	);
+
+	const cancel = useCallback(
+		async (trialId: string) => {
+			await submitDecision(trialId, 'cancel');
+		},
+		[submitDecision],
+	);
 
 	const latest = resolveLatestTrial(trials);
 
-	return { loading, latest, busyId, decide };
+	return { loading, latest, busyId, decide, cancel };
 }

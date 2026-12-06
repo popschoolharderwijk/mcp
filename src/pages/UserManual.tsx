@@ -103,8 +103,8 @@ const sections: ManualSection[] = [
 			'Plannen: vanuit Aanmeldingen of Proeflessen — kies slots (vandaag t/m horizon) bij een beschikbare docent voor de lessoort.',
 			'Beschikbaarheid: houdt rekening met docentbeschikbaarheid, lessen, andere proeflessen en lesvrije periodes.',
 			'Mailbevestiging: leerling/aanmelder en docent krijgen trial_scheduled / trial_scheduled_teacher (Instellingen → E-mailtemplates).',
-			'Vervolg: markeer gegeven, laat de leerling kiezen (wil doorgaan / stopt), of maak direct een overeenkomst.',
-			'Mijn proefles: leerlingen zien hun actieve proefles en kunnen daar hun beslissing doorgeven.',
+			'Vervolg: markeer gegeven, laat de leerling daarna kiezen (wil doorgaan / stopt), of maak direct een overeenkomst.',
+			'Mijn proefles: vóór de les kan de leerling proefles en aanmelding annuleren; na markeren als gegeven volgt de doorgaan-vraag.',
 		],
 	},
 	{

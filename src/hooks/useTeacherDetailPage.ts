@@ -4,7 +4,11 @@ import { useBreadcrumb } from '@/contexts/BreadcrumbContext';
 import { useAuth } from '@/hooks/useAuth';
 import { countLessonAgreementsByTeacherUserId } from '@/lib/agreements/countLessonAgreements';
 import { getDisplayName } from '@/lib/display-name';
-import { type PersonDetailTabId, resolvePersonDetailTabRoute } from '@/lib/profile/personDetailTabsHelpers';
+import {
+	isOwnProfileBasePath,
+	type PersonDetailTabId,
+	resolvePersonDetailTabRoute,
+} from '@/lib/profile/personDetailTabsHelpers';
 import { fetchTeacherProfile } from '@/lib/teachers/fetchTeacherProfile';
 import { countTeacherAvailabilityByTeacherUserId } from '@/lib/teachers/teacherAvailabilityApi';
 import { canAccessTeacherProfile } from '@/lib/teachers/teacherDetailHelpers';
@@ -54,13 +58,13 @@ export function useTeacherDetailPage() {
 
 	const { setBreadcrumbSuffix } = useBreadcrumb();
 	useEffect(() => {
-		if (!teacherProfile) {
+		if (!teacherProfile || isOwnProfileBasePath(basePath)) {
 			setBreadcrumbSuffix([]);
 			return;
 		}
 		setBreadcrumbSuffix([{ label: getDisplayName(teacherProfile) }]);
 		return () => setBreadcrumbSuffix([]);
-	}, [teacherProfile, setBreadcrumbSuffix]);
+	}, [teacherProfile, basePath, setBreadcrumbSuffix]);
 
 	const canAccess = canAccessTeacherProfile({
 		targetTeacherUserId,

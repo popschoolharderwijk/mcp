@@ -1904,6 +1904,11 @@ JOIN public.lesson_types lt ON lt.name = v.lesson_type_name;
 -- Every trial row has a signup_request_id. Active trials use cancelled_at NULL;
 -- given/cancelled use given_at / cancelled_at. /my-trial reads 0001 (student-001)
 -- and trial-only 0005/0006 (student-061/062).
+--
+-- Dates use ISO week Monday (date_trunc('week')) so each slot lands on a
+-- teacher_availability day that has a room (not an "extra" NULL-room block):
+--   Eve Mon Studio, Bob Tue Oefenruimte, Charlie Mon Opnameruimte,
+--   Diana Tue Productieruimte, Alice Mon Drumlokaal.
 -- -----------------------------------------------------------------------------
 INSERT INTO public.trial_lessons (
   id, signup_request_id, student_user_id, teacher_user_id, lesson_type_id,
@@ -1924,80 +1929,84 @@ SELECT
   v.notes,
   '10000000-0001-0000-0000-000000000000'
 FROM (VALUES
+  -- Eve Mon Studio 09:00–17:00 — next Monday
   (
     '75000000-0001-0000-0000-000000000000'::uuid,
     '74000000-0002-0000-0000-000000000000'::uuid,
     '50000000-0001-0000-0000-000000000000'::uuid,
     '40000000-0005-0000-0000-000000000000'::uuid,
     'Bandcoaching',
-    CURRENT_DATE + 7,
+    (date_trunc('week', CURRENT_DATE)::date + 7),
     '16:00'::time,
     60,
     NULL::timestamptz,
     NULL::timestamptz,
     'Proefles na aanmelding.'
   ),
+  -- Bob Tue Oefenruimte 09:00–18:00 — Tuesday two weeks ago
   (
     '75000000-0002-0000-0000-000000000000'::uuid,
     '74000000-0011-0000-0000-000000000000'::uuid,
     '50000000-0021-0000-0000-000000000000'::uuid,
     '40000000-0002-0000-0000-000000000000'::uuid,
     'Basles',
-    CURRENT_DATE - 14,
+    (date_trunc('week', CURRENT_DATE)::date - 13),
     '11:00'::time,
     30,
     now() - interval '14 days',
     NULL::timestamptz,
     NULL
   ),
+  -- Charlie Mon Opnameruimte 12:00–19:00 — last Monday
   (
     '75000000-0003-0000-0000-000000000000'::uuid,
     '74000000-0012-0000-0000-000000000000'::uuid,
     '50000000-0033-0000-0000-000000000000'::uuid,
     '40000000-0003-0000-0000-000000000000'::uuid,
     'Saxofoonles',
-    CURRENT_DATE - 3,
+    (date_trunc('week', CURRENT_DATE)::date - 7),
     '15:00'::time,
     30,
     NULL::timestamptz,
     now() - interval '2 days',
     'Leerling afgemeld.'
   ),
+  -- Diana Tue Productieruimte 10:00–20:00 — Tuesday four weeks ago
   (
     '75000000-0004-0000-0000-000000000000'::uuid,
     '74000000-0013-0000-0000-000000000000'::uuid,
     '50000000-0045-0000-0000-000000000000'::uuid,
     '40000000-0004-0000-0000-000000000000'::uuid,
     'DJ / Beats',
-    CURRENT_DATE - 30,
+    (date_trunc('week', CURRENT_DATE)::date - 27),
     '18:00'::time,
     45,
     now() - interval '28 days',
     NULL::timestamptz,
     NULL
   ),
-  -- Trial-only: Otto Peters ↔ Alice (Gitaarles), upcoming
+  -- Trial-only: Otto Peters ↔ Alice Mon Drumlokaal 08:00–18:00 — next Monday
   (
     '75000000-0005-0000-0000-000000000000'::uuid,
     '74000000-0014-0000-0000-000000000000'::uuid,
     '50000000-0061-0000-0000-000000000000'::uuid,
     '40000000-0001-0000-0000-000000000000'::uuid,
     'Gitaarles',
-    CURRENT_DATE + 5,
+    (date_trunc('week', CURRENT_DATE)::date + 7),
     '10:00'::time,
     30,
     NULL::timestamptz,
     NULL::timestamptz,
     'Trial-only student; no lesson_agreement.'
   ),
-  -- Trial-only: Pip Vos ↔ Eve (Bandcoaching), given — can decide on /my-trial
+  -- Trial-only: Pip Vos ↔ Eve Mon Studio 09:00–17:00 — last Monday (given; decide on /my-trial)
   (
     '75000000-0006-0000-0000-000000000000'::uuid,
     '74000000-0015-0000-0000-000000000000'::uuid,
     '50000000-0062-0000-0000-000000000000'::uuid,
     '40000000-0005-0000-0000-000000000000'::uuid,
     'Bandcoaching',
-    CURRENT_DATE - 5,
+    (date_trunc('week', CURRENT_DATE)::date - 7),
     '16:00'::time,
     60,
     now() - interval '5 days',

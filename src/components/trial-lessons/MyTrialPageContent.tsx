@@ -14,12 +14,18 @@ function resolveMyTrialContentState(loading: boolean, hasLatestTrial: boolean): 
 }
 
 export function MyTrialPageContent({ userId }: MyTrialPageContentProps) {
-	const { loading, latest, busyId, decide } = useMyTrialPage(userId);
+	const { loading, latest, busyId, decide, cancel } = useMyTrialPage(userId);
 	const contentState = resolveMyTrialContentState(loading, latest !== undefined);
 
 	return (
 		<NavPageShell item="myTrial" loading={contentState === 'loading'}>
-			<MyTrialBody contentState={contentState} latest={latest} busyId={busyId} onDecide={decide} />
+			<MyTrialBody
+				contentState={contentState}
+				latest={latest}
+				busyId={busyId}
+				onDecide={decide}
+				onCancel={cancel}
+			/>
 		</NavPageShell>
 	);
 }

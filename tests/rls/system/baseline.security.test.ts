@@ -222,6 +222,8 @@ const EXPECTED_FUNCTIONS = [
 const ALLOWED_SECURITY_DEFINER_VIEWS: string[] = [
 	// Name/avatar/email/phone; WHERE ties rows to caller's agreements or active trials.
 	'assigned_teacher_display',
+	// Availability + room name for linked teachers (students cannot SELECT teacher_availability).
+	'assigned_teacher_availability_display',
 ];
 
 describe('RLS Baseline Security Checks', () => {

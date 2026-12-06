@@ -14,6 +14,7 @@ interface MyTrialBodyProps {
 	latest: MyTrialRow | undefined;
 	busyId: string | null;
 	onDecide: (trialId: string, decision: TrialDecision) => void;
+	onCancel: (trialId: string) => Promise<void>;
 }
 
 function MyTrialLoadingMessage() {
@@ -28,25 +29,13 @@ function MyTrialEmptyMessage() {
 	);
 }
 
-function MyTrialCardSection({
-	latest,
-	busyId,
-	onDecide,
-}: {
-	latest: MyTrialRow;
-	busyId: string | null;
-	onDecide: (trialId: string, decision: TrialDecision) => void;
-}) {
-	return <MyTrialCard trial={latest} busyId={busyId} onDecide={onDecide} />;
-}
-
-export function MyTrialBody({ contentState, latest, busyId, onDecide }: MyTrialBodyProps) {
+export function MyTrialBody({ contentState, latest, busyId, onDecide, onCancel }: MyTrialBodyProps) {
 	return (
-		<div className="mt-6 max-w-xl">
+		<div className="max-w-xl">
 			{contentState === 'loading' && <MyTrialLoadingMessage />}
 			{contentState === 'empty' && <MyTrialEmptyMessage />}
 			{shouldRenderMyTrialCard(contentState, latest) && (
-				<MyTrialCardSection latest={latest} busyId={busyId} onDecide={onDecide} />
+				<MyTrialCard trial={latest} busyId={busyId} onDecide={onDecide} onCancel={onCancel} />
 			)}
 		</div>
 	);

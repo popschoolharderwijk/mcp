@@ -1,6 +1,7 @@
 import { supabase } from '@/integrations/supabase/client';
 import type { Tables } from '@/integrations/supabase/types';
 import { indexByUserId } from '@/lib/collections';
+import { resolveAgreementRoomLabel } from '@/lib/email/sendAgreementCreatedMailsHelpers';
 import type { User } from '@/types/users';
 
 type TrialLessonRow = Tables<'trial_lessons'>;
@@ -11,6 +12,14 @@ type TrialLessonDisplayProfile = Pick<
 >;
 
 type TrialLessonProfileRow = TrialLessonDisplayProfile;
+
+type TeacherAvailabilityRoomRow = {
+	teacher_user_id: string;
+	day_of_week: number;
+	start_time: string;
+	end_time: string;
+	room_name: string | null;
+};
 
 function toDisplayProfile(userId: string, profile: TrialLessonProfileRow | undefined): TrialLessonDisplayProfile {
 	if (!profile) {
@@ -37,6 +46,7 @@ export type EnrichedTrialLessonStudent = TrialLessonRow & {
 	teacher: TrialLessonDisplayProfile;
 	lesson_type_name: string | null;
 	created_by_profile: TrialLessonDisplayProfile | null;
+	room_name: string;
 };
 
 function collectTrialProfileUserIds(trials: TrialLessonRow[]): string[] {
@@ -48,10 +58,44 @@ function collectTrialProfileUserIds(trials: TrialLessonRow[]): string[] {
 	return Array.from(ids);
 }
 
+function collectTrialTeacherUserIds(trials: TrialLessonRow[]): string[] {
+	return Array.from(new Set(trials.map((trial) => trial.teacher_user_id)));
+}
+
+function dayOfWeekFromScheduledDate(scheduledDate: string): number {
+	return new Date(`${scheduledDate}T12:00:00`).getDay();
+}
+
+function groupAvailabilityByTeacher(rows: TeacherAvailabilityRoomRow[]): Map<string, TeacherAvailabilityRoomRow[]> {
+	const map = new Map<string, TeacherAvailabilityRoomRow[]>();
+	for (const row of rows) {
+		const list = map.get(row.teacher_user_id) ?? [];
+		list.push(row);
+		map.set(row.teacher_user_id, list);
+	}
+	return map;
+}
+
+function resolveTrialRoomName(
+	trial: TrialLessonRow,
+	availabilityByTeacher: Map<string, TeacherAvailabilityRoomRow[]>,
+): string {
+	const dayOfWeek = dayOfWeekFromScheduledDate(trial.scheduled_date);
+	const slots = (availabilityByTeacher.get(trial.teacher_user_id) ?? [])
+		.filter((row) => row.day_of_week === dayOfWeek)
+		.map((row) => ({
+			start_time: row.start_time,
+			end_time: row.end_time,
+			room_name: row.room_name,
+		}));
+	return resolveAgreementRoomLabel(slots, trial.scheduled_start_time);
+}
+
 function enrichSingleTrialLesson<T extends TrialLessonRow>(
 	trial: T,
 	profileMap: Map<string, TrialLessonProfileRow>,
 	lessonTypeMap: Map<string, string>,
+	availabilityByTeacher: Map<string, TeacherAvailabilityRoomRow[]>,
 ): T & EnrichedTrialLessonStudent {
 	return {
 		...trial,
@@ -60,6 +104,7 @@ function enrichSingleTrialLesson<T extends TrialLessonRow>(
 		created_by_profile: trial.created_by
 			? toDisplayProfile(trial.created_by, profileMap.get(trial.created_by))
 			: null,
+		room_name: resolveTrialRoomName(trial, availabilityByTeacher),
 	};
 }
 
@@ -67,9 +112,10 @@ export async function enrichTrialLessons<T extends TrialLessonRow>(
 	trials: T[],
 ): Promise<(T & EnrichedTrialLessonStudent)[]> {
 	const userIds = collectTrialProfileUserIds(trials);
+	const teacherIds = collectTrialTeacherUserIds(trials);
 	const lessonTypeIds = Array.from(new Set(trials.map((trial) => trial.lesson_type_id)));
 
-	const [profilesRes, lessonTypesRes] = await Promise.all([
+	const [profilesRes, lessonTypesRes, availabilityRes] = await Promise.all([
 		userIds.length === 0
 			? Promise.resolve({ data: [], error: null })
 			: supabase
@@ -79,6 +125,12 @@ export async function enrichTrialLessons<T extends TrialLessonRow>(
 		lessonTypeIds.length > 0
 			? supabase.from('lesson_types').select('id, name').in('id', lessonTypeIds)
 			: Promise.resolve({ data: [], error: null }),
+		teacherIds.length === 0
+			? Promise.resolve({ data: [] as TeacherAvailabilityRoomRow[], error: null })
+			: supabase
+					.from('assigned_teacher_availability_display')
+					.select('teacher_user_id, day_of_week, start_time, end_time, room_name')
+					.in('teacher_user_id', teacherIds),
 	]);
 
 	const profileMap = indexByUserId(
@@ -92,6 +144,9 @@ export async function enrichTrialLessons<T extends TrialLessonRow>(
 		})),
 	);
 	const lessonTypeMap = new Map((lessonTypesRes.data ?? []).map((lt) => [lt.id, lt.name] as const));
+	const availabilityByTeacher = groupAvailabilityByTeacher(
+		(availabilityRes.data ?? []) as TeacherAvailabilityRoomRow[],
+	);
 
-	return trials.map((trial) => enrichSingleTrialLesson(trial, profileMap, lessonTypeMap));
+	return trials.map((trial) => enrichSingleTrialLesson(trial, profileMap, lessonTypeMap, availabilityByTeacher));
 }

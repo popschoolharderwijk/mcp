@@ -72,12 +72,22 @@ DECLARE
 BEGIN
   IF NEW.cancelled_at IS DISTINCT FROM OLD.cancelled_at THEN
     IF NOT v_privileged THEN
-      RAISE EXCEPTION 'not_authorized' USING ERRCODE = '42501';
+      -- Owning student may cancel an active, not-yet-given trial via submit_trial_decision('cancel').
+      -- Students have no UPDATE RLS on trial_lessons; this path is for the SECURITY DEFINER RPC only.
+      IF NEW.student_user_id IS DISTINCT FROM public.current_user_id()
+         OR OLD.given_at IS NOT NULL
+         OR OLD.cancelled_at IS NOT NULL
+         OR NEW.cancelled_at IS NULL
+      THEN
+        RAISE EXCEPTION 'not_authorized' USING ERRCODE = '42501';
+      END IF;
     END IF;
     IF NEW.cancelled_at IS NOT NULL THEN
       -- Clear FK before AFTER trigger deletes the event (avoids ON DELETE SET NULL re-updating this row).
       NEW.agenda_event_id := NULL;
     END IF;
+    -- Cancel clears agenda_event_id; return before the non-privileged field guard below.
+    RETURN NEW;
   END IF;
 
   IF v_privileged THEN
@@ -256,6 +266,7 @@ RETURNS public.trial_lessons
 LANGUAGE plpgsql
 SECURITY DEFINER
 SET search_path = public
+SET row_security = off
 AS $$
 DECLARE
   v_trial public.trial_lessons%ROWTYPE;
@@ -267,7 +278,7 @@ BEGIN
     RAISE EXCEPTION 'Not authenticated' USING ERRCODE = '42501';
   END IF;
 
-  IF p_decision NOT IN ('confirm', 'decline') THEN
+  IF p_decision NOT IN ('confirm', 'decline', 'cancel') THEN
     RAISE EXCEPTION 'Invalid decision' USING ERRCODE = '22023';
   END IF;
 
@@ -288,7 +299,27 @@ BEGIN
     FROM public.lesson_signup_requests
    WHERE id = v_trial.signup_request_id;
 
-  IF v_signup_status IS NULL OR v_signup_status NOT IN ('trial_scheduled', 'trial_given') THEN
+  IF p_decision = 'cancel' THEN
+    IF v_trial.given_at IS NOT NULL OR v_signup_status IS DISTINCT FROM 'trial_scheduled' THEN
+      RAISE EXCEPTION 'Trial cannot be decided in current status' USING ERRCODE = '22023';
+    END IF;
+
+    UPDATE public.trial_lessons
+       SET cancelled_at = now()
+     WHERE id = p_trial_id;
+
+    -- Cancel trigger resets signup to pending; student withdrawal ends the funnel.
+    UPDATE public.lesson_signup_requests
+       SET status = 'agreement_declined',
+           student_decision_at = now()
+     WHERE id = v_trial.signup_request_id;
+
+    SELECT * INTO v_trial FROM public.trial_lessons WHERE id = p_trial_id;
+    RETURN v_trial;
+  END IF;
+
+  -- confirm / decline only after the trial lesson was given
+  IF v_signup_status IS DISTINCT FROM 'trial_given' THEN
     RAISE EXCEPTION 'Trial cannot be decided in current status' USING ERRCODE = '22023';
   END IF;
 

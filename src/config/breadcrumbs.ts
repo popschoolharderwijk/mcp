@@ -76,6 +76,7 @@ const ROUTE_BREADCRUMBS: RouteBreadcrumb[] = [
 	{ pattern: '/lesson-groups', items: [{ label: NAV_LABELS.lessonGroups, href: '/lesson-groups' }] },
 	{ pattern: '/signup-requests', items: [{ label: NAV_LABELS.signupRequests, href: '/signup-requests' }] },
 	{ pattern: '/trial-lessons', items: [{ label: NAV_LABELS.trialLessons, href: '/trial-lessons' }] },
+	{ pattern: '/my-trial', items: [{ label: NAV_LABELS.myTrial, href: '/my-trial' }] },
 	{
 		pattern: /^\/agreements\/[^/]+$/,
 		items: [{ label: NAV_LABELS.agreements, href: '/agreements' }],
