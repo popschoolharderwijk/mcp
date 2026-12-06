@@ -51,7 +51,7 @@ function TeacherEditFields({
 			<div className="grid grid-cols-2 gap-3">
 				<div className="space-y-1.5">
 					<Label htmlFor="teacher-first-name" className="text-sm">
-						Voornaam
+						Voornaam *
 					</Label>
 					<Input
 						id="teacher-first-name"
@@ -63,7 +63,7 @@ function TeacherEditFields({
 				</div>
 				<div className="space-y-1.5">
 					<Label htmlFor="teacher-last-name" className="text-sm">
-						Achternaam
+						Achternaam *
 					</Label>
 					<Input
 						id="teacher-last-name"

@@ -8,8 +8,8 @@ import type { Student } from '@/types/students';
 export interface StudentProfileData extends ProfileAddressFields {
 	user_id: string;
 	email: string;
-	first_name: string | null;
-	last_name: string | null;
+	first_name: string;
+	last_name: string;
 	phone_number: string | null;
 	avatar_url: string | null;
 	date_of_birth: string | null;

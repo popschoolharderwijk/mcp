@@ -1,3 +1,4 @@
+import { getMissingRequiredProfileNameField } from '@/lib/profile/requiredProfileNamesHelpers';
 import type { TeacherFormState } from '@/lib/teachers/teacherFormDialogHelpers';
 
 interface TeacherFormDialogCopy {
@@ -25,7 +26,9 @@ export function resolveTeacherFormSubmitDisabled(
 	selectedUserId: string | null,
 ): boolean {
 	if (isEditMode) {
-		return !form.email;
+		if (!form.email) return true;
+		if (getMissingRequiredProfileNameField(form.first_name, form.last_name)) return true;
+		return false;
 	}
 	return !selectedUserId;
 }

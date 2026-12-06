@@ -78,7 +78,7 @@ describe('mapLoadedAgreementRow', () => {
 	it('unwraps array lesson type joins', () => {
 		const profileMap = new Map<
 			string,
-			{ first_name: string | null; last_name: string | null; email: string; avatar_url: string | null }
+			{ first_name: string; last_name: string; email: string; avatar_url: string | null }
 		>();
 		const result = mapLoadedAgreementRow(
 			rawAgreement({

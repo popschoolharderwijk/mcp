@@ -7,10 +7,25 @@ import {
 	resolveStudentProfileSaveValidationError,
 } from '../../../src/components/students/studentFormValidation';
 
+const namedStudentForm = {
+	...emptyStudentForm,
+	first_name: 'Anna',
+	last_name: 'Bakker',
+};
+
 describe('getStudentProfileTabValidationError', () => {
+	it('requires first and last name', () => {
+		expect(getStudentProfileTabValidationError({ ...emptyStudentForm, last_name: 'Bakker' })).toBe(
+			'Voornaam is verplicht',
+		);
+		expect(getStudentProfileTabValidationError({ ...emptyStudentForm, first_name: 'Anna' })).toBe(
+			'Achternaam is verplicht',
+		);
+	});
+
 	it('validates personal email and phone fields', () => {
 		const error = getStudentProfileTabValidationError({
-			...emptyStudentForm,
+			...namedStudentForm,
 			email: 'invalid-email',
 			phone_number: '123',
 		});
@@ -19,7 +34,7 @@ describe('getStudentProfileTabValidationError', () => {
 
 	it('ignores invalid parent phone on the profile tab', () => {
 		const error = getStudentProfileTabValidationError({
-			...emptyStudentForm,
+			...namedStudentForm,
 			email: 'student@example.com',
 			parent_phone_number: '123',
 		});
@@ -28,7 +43,7 @@ describe('getStudentProfileTabValidationError', () => {
 
 	it('returns null for a valid profile form', () => {
 		const error = getStudentProfileTabValidationError({
-			...emptyStudentForm,
+			...namedStudentForm,
 			email: 'student@example.com',
 			phone_number: '0612345678',
 		});
@@ -73,7 +88,7 @@ describe('resolveStudentProfileSaveValidationError', () => {
 	it('blocks profile save when date of birth draft is not synced', () => {
 		expect(
 			resolveStudentProfileSaveValidationError({
-				form: { ...emptyStudentForm, email: 'student@example.com' },
+				form: { ...namedStudentForm, email: 'student@example.com' },
 				scope: 'profile',
 				dateOfBirthDraftSynced: false,
 			}),

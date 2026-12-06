@@ -116,7 +116,7 @@ describe('agreementBreadcrumbItems', () => {
 
 	it('falls back to lesson type name when student name is missing', () => {
 		const agreement = mockRow({
-			student: { first_name: null, last_name: null, avatar_url: null, email: '' },
+			student: { first_name: '', last_name: '', avatar_url: null, email: '' },
 		});
 		expect(agreementBreadcrumbItems(false, true, agreement, 'agr-1')).toEqual([
 			{ label: 'Piano', href: '/agreements/agr-1' },

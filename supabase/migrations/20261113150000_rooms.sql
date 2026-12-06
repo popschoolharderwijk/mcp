@@ -50,3 +50,20 @@ USING (public.is_admin() OR public.is_site_admin());
 GRANT SELECT, INSERT, UPDATE, DELETE ON public.rooms TO authenticated;
 GRANT ALL ON public.rooms TO service_role;
 REVOKE ALL ON TABLE public.rooms FROM anon;
+
+-- Optional room on a teacher availability slot (lesson location for that window).
+ALTER TABLE public.teacher_availability
+	ADD COLUMN room_id uuid REFERENCES public.rooms (id) ON DELETE SET NULL;
+
+CREATE INDEX teacher_availability_room_id_idx ON public.teacher_availability (room_id);
+
+-- Customized agreement mails stay as stored. Only the default day-and-time line gains a room line.
+UPDATE public.email_templates
+SET body_markdown = replace(
+	body_markdown,
+	'- **Dag & tijd:** {{dag}} om {{tijd}}',
+	'- **Dag & tijd:** {{dag}} om {{tijd}}' || E'\n- **Lokaal:** {{lokaal}}'
+)
+WHERE event_key IN ('agreement_created_teacher', 'agreement_created')
+	AND body_markdown NOT LIKE '%{{lokaal}}%'
+	AND body_markdown LIKE '%- **Dag & tijd:** {{dag}} om {{tijd}}%';

@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'bun:test';
 import {
 	canAssignCreateUserRole,
+	getRequiredProfileNamesError,
 	isDuplicateCreateUserError,
 	isValidCreateUserEmail,
 } from '../../../supabase/functions/_shared/create-user-validation';
@@ -12,6 +13,22 @@ describe('isValidCreateUserEmail', () => {
 
 	it('rejects invalid email addresses', () => {
 		expect(isValidCreateUserEmail('not-an-email')).toBe(false);
+	});
+});
+
+describe('getRequiredProfileNamesError', () => {
+	it('returns null when both names are present', () => {
+		expect(getRequiredProfileNamesError('Anna', 'Jansen')).toBeNull();
+	});
+
+	it('rejects blank first name', () => {
+		expect(getRequiredProfileNamesError('  ', 'Jansen')).toBe('Voornaam is verplicht');
+		expect(getRequiredProfileNamesError(null, 'Jansen')).toBe('Voornaam is verplicht');
+	});
+
+	it('rejects blank last name', () => {
+		expect(getRequiredProfileNamesError('Anna', '')).toBe('Achternaam is verplicht');
+		expect(getRequiredProfileNamesError('Anna', undefined)).toBe('Achternaam is verplicht');
 	});
 });
 

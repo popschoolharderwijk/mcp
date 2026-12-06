@@ -130,9 +130,9 @@ describe('teacherFormDialogActions', () => {
 	it('returns profile update error message', async () => {
 		tableResults['profiles:update'] = { error: { message: 'profile failed' } };
 		const error = await actions.updateTeacherProfileFields('teacher-1', {
-			email: '',
-			first_name: '',
-			last_name: '',
+			email: 'piet@example.com',
+			first_name: 'Piet',
+			last_name: 'Docent',
 			phone_number: '',
 			bio: '',
 			lesson_type_ids: [],

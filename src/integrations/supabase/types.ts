@@ -816,9 +816,9 @@ export type Database = {
 					created_by: string | null;
 					date_of_birth: string | null;
 					email: string;
-					first_name: string | null;
+					first_name: string;
 					house_number: string | null;
-					last_name: string | null;
+					last_name: string;
 					phone_number: string | null;
 					postal_code: string | null;
 					street_name: string | null;
@@ -835,9 +835,9 @@ export type Database = {
 					created_by?: string | null;
 					date_of_birth?: string | null;
 					email: string;
-					first_name?: string | null;
+					first_name: string;
 					house_number?: string | null;
-					last_name?: string | null;
+					last_name: string;
 					phone_number?: string | null;
 					postal_code?: string | null;
 					street_name?: string | null;
@@ -853,9 +853,9 @@ export type Database = {
 					created_by?: string | null;
 					date_of_birth?: string | null;
 					email?: string;
-					first_name?: string | null;
+					first_name?: string;
 					house_number?: string | null;
-					last_name?: string | null;
+					last_name?: string;
 					phone_number?: string | null;
 					postal_code?: string | null;
 					street_name?: string | null;
@@ -1578,8 +1578,8 @@ export type Database = {
 				Row: {
 					avatar_url: string | null;
 					email: string;
-					first_name: string | null;
-					last_name: string | null;
+					first_name: string;
+					last_name: string;
 					phone_number: string | null;
 					user_id: string;
 				};
@@ -1592,8 +1592,8 @@ export type Database = {
 					created_at: string;
 					display_name: string | null;
 					email: string;
-					first_name: string | null;
-					last_name: string | null;
+					first_name: string;
+					last_name: string;
 					phone_number: string | null;
 					user_id: string;
 				};

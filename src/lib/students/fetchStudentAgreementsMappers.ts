@@ -43,8 +43,8 @@ export function mapAgreementRow(
 		frequency: row.frequency,
 		price_per_lesson: row.price_per_lesson,
 		teacher: {
-			first_name: teacher?.first_name ?? null,
-			last_name: teacher?.last_name ?? null,
+			first_name: teacher?.first_name ?? '',
+			last_name: teacher?.last_name ?? '',
 			avatar_url: teacher?.avatar_url ?? null,
 			email: teacher?.email ?? '',
 			phone_number: teacher?.phone_number ?? null,

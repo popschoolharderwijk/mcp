@@ -3,12 +3,7 @@ import { studentParentFields, studentProfilePersonalFields } from '@/components/
 import type { StudentFormSaveScope } from '@/components/students/studentFormValidation';
 import { deepEqual } from '@/lib/deepEqual';
 import { buildProfileAddressUpdateFields } from '@/lib/profile/profileAddressHelpers';
-import {
-	normalizeCompactText,
-	normalizeCompactTextOrNull,
-	normalizeTrimmedText,
-	normalizeTrimmedTextOrNull,
-} from '@/lib/text/normalizeText';
+import { normalizeCompactText, normalizeTrimmedText, normalizeTrimmedTextOrNull } from '@/lib/text/normalizeText';
 
 export type StudentSubmitError = { ok: false; title: string; description?: string };
 type StudentSubmitSuccess = { ok: true; userId?: string };
@@ -23,8 +18,8 @@ export function buildStudentProfileUpdateFields(form: StudentFormState, scope: S
 		return null;
 	}
 	return {
-		first_name: normalizeCompactTextOrNull(form.first_name),
-		last_name: normalizeCompactTextOrNull(form.last_name),
+		first_name: normalizeCompactText(form.first_name),
+		last_name: normalizeCompactText(form.last_name),
 		phone_number: normalizeTrimmedTextOrNull(form.phone_number),
 		...studentProfilePersonalFields(form),
 	};

@@ -238,10 +238,10 @@ CREATE TABLE IF NOT EXISTS public.profiles (
   user_id UUID PRIMARY KEY REFERENCES auth.users(id) ON DELETE CASCADE,
   email TEXT NOT NULL UNIQUE
     CHECK (email = public.normalize_trim_text(email)),
-  first_name TEXT
-    CHECK (first_name IS NULL OR first_name = public.normalize_compact_text(first_name)),
-  last_name TEXT
-    CHECK (last_name IS NULL OR last_name = public.normalize_compact_text(last_name)),
+  first_name TEXT NOT NULL
+    CHECK (first_name = public.normalize_compact_text(first_name)),
+  last_name TEXT NOT NULL
+    CHECK (last_name = public.normalize_compact_text(last_name)),
   phone_number TEXT
     CHECK (public.is_valid_phone_number(phone_number))
     CHECK (phone_number IS NULL OR phone_number = public.normalize_trim_text(phone_number)),
@@ -667,8 +667,16 @@ BEGIN
     RAISE EXCEPTION 'profiles.email cannot be blank';
   END IF;
 
-  NEW.first_name := public.normalize_compact_text(NEW.first_name);
-  NEW.last_name := public.normalize_compact_text(NEW.last_name);
+  NEW.first_name := coalesce(public.normalize_compact_text(NEW.first_name), '');
+  IF NEW.first_name = '' THEN
+    RAISE EXCEPTION 'profiles.first_name cannot be blank';
+  END IF;
+
+  NEW.last_name := coalesce(public.normalize_compact_text(NEW.last_name), '');
+  IF NEW.last_name = '' THEN
+    RAISE EXCEPTION 'profiles.last_name cannot be blank';
+  END IF;
+
   NEW.phone_number := public.normalize_trim_text(NEW.phone_number);
   NEW.street_name := public.normalize_compact_text(NEW.street_name);
   NEW.house_number := public.normalize_compact_text(NEW.house_number);
@@ -766,8 +774,8 @@ SET search_path = public
 SET row_security = off
 AS $$
 BEGIN
-  -- use raw_user_meta_data.first_name and last_name (can be NULL) for atomic setting of profile name
-  -- profiles.normalize_profiles_text_fields trims/nullifies these on insert
+  -- use raw_user_meta_data.first_name and last_name for atomic setting of profile name
+  -- profiles.normalize_profiles_text_fields trims these on insert; blank names are rejected
   INSERT INTO public.profiles (user_id, email, first_name, last_name)
   VALUES (NEW.id, NEW.email, NEW.raw_user_meta_data->>'first_name', NEW.raw_user_meta_data->>'last_name')
   ON CONFLICT (user_id) DO NOTHING;

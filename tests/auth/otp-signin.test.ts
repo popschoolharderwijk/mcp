@@ -50,7 +50,7 @@ describe('OTP sign-in flow (shouldCreateUser: false)', () => {
 		const { data: createData, error: createError } = await adminClient.auth.admin.createUser({
 			email: registeredEmail,
 			email_confirm: true, // Mark as confirmed
-			user_metadata: { display_name: 'Test User' },
+			user_metadata: { first_name: 'Test', last_name: 'User' },
 		});
 
 		expect(createError).toBeNull();
@@ -81,7 +81,7 @@ describe('OTP sign-in flow (shouldCreateUser: false)', () => {
 		const { data: createData, error: createError } = await adminClient.auth.admin.createUser({
 			email: unconfirmedEmail,
 			email_confirm: false, // NOT confirmed
-			user_metadata: { display_name: 'Unconfirmed User' },
+			user_metadata: { first_name: 'Unconfirmed', last_name: 'User' },
 		});
 
 		expect(createError).toBeNull();

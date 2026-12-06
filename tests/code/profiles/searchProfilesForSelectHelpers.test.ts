@@ -9,8 +9,8 @@ import type { User } from '@/types/users';
 
 function user(partial: Partial<User> & Pick<User, 'user_id' | 'email'>): User {
 	return {
-		first_name: null,
-		last_name: null,
+		first_name: '',
+		last_name: '',
 		avatar_url: null,
 		phone_number: null,
 		...partial,
@@ -94,7 +94,7 @@ describe('rankProfilesBySearch', () => {
 		user_id: '3',
 		email: 'other@example.com',
 		first_name: 'test',
-		last_name: null,
+		last_name: '',
 	});
 
 	it('ranks exact and name matches above email-only matches', () => {

@@ -32,8 +32,8 @@ function unwrapJoined<T>(value: T | T[] | null | undefined): T | null {
 }
 
 const EMPTY_PROFILE: AgreementProfile = {
-	first_name: null,
-	last_name: null,
+	first_name: '',
+	last_name: '',
 	avatar_url: null,
 	email: '',
 };

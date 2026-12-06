@@ -126,8 +126,8 @@ describe('enrichTrialLessons', () => {
 		const result = await enrichTrialLessons([scheduled]);
 		expect(result[0]?.created_by_profile).toEqual({
 			user_id: 'admin-missing',
-			first_name: null,
-			last_name: null,
+			first_name: '',
+			last_name: '',
 			avatar_url: null,
 			email: '',
 			phone_number: null,
@@ -140,8 +140,8 @@ describe('enrichTrialLessons', () => {
 		const result = await enrichTrialLessons([trial]);
 		expect(result[0]?.teacher).toEqual({
 			user_id: 'tea-1',
-			first_name: null,
-			last_name: null,
+			first_name: '',
+			last_name: '',
 			avatar_url: null,
 			email: '',
 			phone_number: null,

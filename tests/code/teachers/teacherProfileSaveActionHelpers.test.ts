@@ -134,6 +134,30 @@ describe('runTeacherProfileSave', () => {
 		expect(result).toEqual({ saved: false });
 	});
 
+	it('returns validation error when first name is blank', async () => {
+		const result = await runTeacherProfileSave({
+			supabase: {} as never,
+			teacherUserId: 'teacher-1',
+			userId: 'user-1',
+			canEdit: true,
+			hasUser: true,
+			form: { ...form, firstName: '  ' },
+		});
+		expect(result).toEqual({ saved: false, validation: 'first_name' });
+	});
+
+	it('returns validation error when last name is blank', async () => {
+		const result = await runTeacherProfileSave({
+			supabase: {} as never,
+			teacherUserId: 'teacher-1',
+			userId: 'user-1',
+			canEdit: true,
+			hasUser: true,
+			form: { ...form, lastName: '' },
+		});
+		expect(result).toEqual({ saved: false, validation: 'last_name' });
+	});
+
 	it('returns validation error when VOG is on without issue date', async () => {
 		const result = await runTeacherProfileSave({
 			supabase: {} as never,

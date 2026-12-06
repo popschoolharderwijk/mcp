@@ -239,7 +239,7 @@ describe('RLS: profiles UPDATE - other profiles', () => {
 			unwrap(
 				await db
 					.from('profiles')
-					.update({ first_name: 'Hacked', last_name: null })
+					.update({ first_name: 'Hacked', last_name: 'Hacker' })
 					.eq('user_id', targetUserId)
 					.select(),
 			),
@@ -254,7 +254,7 @@ describe('RLS: profiles UPDATE - other profiles', () => {
 			unwrap(
 				await db
 					.from('profiles')
-					.update({ first_name: 'Hacked', last_name: null })
+					.update({ first_name: 'Hacked', last_name: 'Hacker' })
 					.eq('user_id', targetUserId)
 					.select(),
 			),
@@ -269,7 +269,7 @@ describe('RLS: profiles UPDATE - other profiles', () => {
 			unwrap(
 				await db
 					.from('profiles')
-					.update({ first_name: 'Hacked', last_name: null })
+					.update({ first_name: 'Hacked', last_name: 'Hacker' })
 					.eq('user_id', teacherUserId)
 					.select(),
 			),

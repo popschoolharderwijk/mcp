@@ -119,6 +119,7 @@ describe('User deletion', () => {
 			const { data: secondData } = await adminClient.auth.admin.createUser({
 				email: secondAdminEmail,
 				email_confirm: true,
+				user_metadata: { first_name: 'Second', last_name: 'Admin' },
 			});
 			const secondAdminId = requireUser(secondData).id;
 			createdUserIds.push(secondAdminId);

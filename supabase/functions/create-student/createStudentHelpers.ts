@@ -1,4 +1,4 @@
-import { isValidCreateUserEmail } from '../_shared/create-user-validation.ts';
+import { getRequiredProfileNamesError, isValidCreateUserEmail } from '../_shared/create-user-validation.ts';
 import { UUID_RE } from '../_shared/http.ts';
 import { compactOrNull, trimOrNull } from '../_shared/normalizeTextHelpers.ts';
 
@@ -26,6 +26,10 @@ export function validateCreateStudentBody(body: CreateStudentRequestBody): strin
 		if (!body.existing_user_id) return 'Selecteer een gebruiker';
 		if (!UUID_RE.test(body.existing_user_id)) return 'Ongeldige gebruiker';
 	}
+	if (body.mode === 'new-user') {
+		const namesError = getRequiredProfileNamesError(body.first_name, body.last_name);
+		if (namesError) return namesError;
+	}
 	return null;
 }
 
@@ -38,9 +42,11 @@ export function buildStudentRowFields(body: CreateStudentRequestBody) {
 }
 
 export function buildStudentProfileFields(body: CreateStudentRequestBody) {
+	const firstName = compactOrNull(body.first_name);
+	const lastName = compactOrNull(body.last_name);
 	return {
-		first_name: compactOrNull(body.first_name),
-		last_name: compactOrNull(body.last_name),
+		...(firstName ? { first_name: firstName } : {}),
+		...(lastName ? { last_name: lastName } : {}),
 		phone_number: trimOrNull(body.phone_number),
 		date_of_birth: body.date_of_birth ?? null,
 	};
@@ -51,8 +57,8 @@ export function buildStudentAuthCreatePayload(body: CreateStudentRequestBody) {
 		email: body.email.trim(),
 		email_confirm: true,
 		user_metadata: {
-			first_name: compactOrNull(body.first_name),
-			last_name: compactOrNull(body.last_name),
+			first_name: compactOrNull(body.first_name) ?? '',
+			last_name: compactOrNull(body.last_name) ?? '',
 		},
 	};
 }

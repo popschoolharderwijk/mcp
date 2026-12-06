@@ -41,9 +41,9 @@ describe('buildCreateStudentPayload', () => {
 });
 
 describe('buildStudentProfileUpdateFields', () => {
-	it('maps empty strings to null on profile scope without address fields', () => {
+	it('keeps names as compact strings on profile scope without address fields', () => {
 		expect(buildStudentProfileUpdateFields({ ...emptyStudentForm, last_name: 'Bakker' }, 'profile')).toEqual({
-			first_name: null,
+			first_name: '',
 			last_name: 'Bakker',
 			phone_number: null,
 			date_of_birth: null,

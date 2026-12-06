@@ -44,6 +44,16 @@ export function parseCreateUsersFromEnv(env: {
 		throw new Error(`DEV_LOGIN_EMAIL entry at index ${emptyEmailIndex} is empty`);
 	}
 
+	const emptyFirstNameIndex = firstNames.indexOf('');
+	if (emptyFirstNameIndex !== -1) {
+		throw new Error(`DEV_LOGIN_FIRST_NAME entry at index ${emptyFirstNameIndex} is empty`);
+	}
+
+	const emptyLastNameIndex = lastNames.indexOf('');
+	if (emptyLastNameIndex !== -1) {
+		throw new Error(`DEV_LOGIN_LAST_NAME entry at index ${emptyLastNameIndex} is empty`);
+	}
+
 	return emails.map((email, index) => ({
 		email,
 		firstName: firstNames[index] ?? '',

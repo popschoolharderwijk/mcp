@@ -1,3 +1,4 @@
+import { getRequiredProfileNamesError } from '@/lib/profile/requiredProfileNamesHelpers';
 import type { AppRole } from '@/lib/roles';
 import { allRoles, roleLabels } from '@/lib/roles';
 import { normalizeCompactText, normalizeTrimmedText } from '@/lib/text/normalizeText';
@@ -48,6 +49,10 @@ export function validateUserFormSubmit(form: UserFormState, isSiteAdmin: boolean
 	if (!trimmed.email) {
 		return { ok: false, message: 'Email is verplicht' };
 	}
+	const namesError = getRequiredProfileNamesError(trimmed.first_name, trimmed.last_name);
+	if (namesError) {
+		return { ok: false, message: namesError };
+	}
 	if (trimmed.role === 'site_admin' && !isSiteAdmin) {
 		return {
 			ok: false,
@@ -62,8 +67,8 @@ export function buildProfileUpdatePayload(form: UserFormState) {
 	const trimmed = trimUserFormState(form);
 	return {
 		email: trimmed.email,
-		first_name: trimmed.first_name || null,
-		last_name: trimmed.last_name || null,
+		first_name: trimmed.first_name,
+		last_name: trimmed.last_name,
 		phone_number: trimmed.phone_number || null,
 		date_of_birth: trimmed.date_of_birth,
 	};
@@ -73,8 +78,8 @@ export function buildCreateUserPayload(form: UserFormState) {
 	const trimmed = trimUserFormState(form);
 	return {
 		email: trimmed.email,
-		first_name: trimmed.first_name || undefined,
-		last_name: trimmed.last_name || undefined,
+		first_name: trimmed.first_name,
+		last_name: trimmed.last_name,
 		phone_number: trimmed.phone_number || undefined,
 		date_of_birth: trimmed.date_of_birth || undefined,
 		role: trimmed.role || undefined,
@@ -86,8 +91,8 @@ export function buildCreatedUserInfo(form: UserFormState, data: { user_id: strin
 	return {
 		user_id: data.user_id,
 		email: data.email ?? trimmed.email,
-		first_name: trimmed.first_name || null,
-		last_name: trimmed.last_name || null,
+		first_name: trimmed.first_name,
+		last_name: trimmed.last_name,
 		avatar_url: null,
 		phone_number: trimmed.phone_number || null,
 		date_of_birth: trimmed.date_of_birth,
@@ -152,7 +157,8 @@ export function resolveUserFormSubmitDisabled(
 	initialForm: UserFormState,
 	dateOfBirthDraftSynced = true,
 ): boolean {
-	if (!trimUserFormState(form).email) return true;
+	const trimmed = trimUserFormState(form);
+	if (!trimmed.email || !trimmed.first_name || !trimmed.last_name) return true;
 	if (!dateOfBirthDraftSynced) return true;
 	if (isEditMode && !hasUserFormChanges(initialForm, form)) return true;
 	return false;

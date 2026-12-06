@@ -151,6 +151,12 @@ describe('Password policy enforcement', () => {
 		const { data, error } = await supabase.auth.signUp({
 			email: testEmail,
 			password: validPassword,
+			options: {
+				data: {
+					first_name: 'Test',
+					last_name: 'User',
+				},
+			},
 		});
 
 		// Track user for cleanup if created

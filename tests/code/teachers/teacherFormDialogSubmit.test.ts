@@ -99,7 +99,12 @@ describe('executeTeacherFormDialogSubmit', () => {
 			isEditMode: true,
 			teacher: createTeacher(),
 			selectedUserId: null,
-			form: { ...EMPTY_TEACHER_FORM, bio: 'Updated bio' },
+			form: {
+				...EMPTY_TEACHER_FORM,
+				first_name: 'Piet',
+				last_name: 'Docent',
+				bio: 'Updated bio',
+			},
 		});
 
 		expect(outcome).toEqual({ kind: 'action-failed' });
@@ -107,5 +112,24 @@ describe('executeTeacherFormDialogSubmit', () => {
 		expect(toastCalls).toEqual([
 			{ kind: 'error', message: 'Fout bij bijwerken docent', description: 'bio failed' },
 		]);
+	});
+
+	it('returns action-failed when first name is blank before bio update', async () => {
+		const outcome = await executeTeacherFormDialogSubmit({
+			isEditMode: true,
+			teacher: createTeacher(),
+			selectedUserId: null,
+			form: {
+				...EMPTY_TEACHER_FORM,
+				first_name: '  ',
+				last_name: 'Docent',
+				bio: 'Updated bio',
+			},
+		});
+
+		expect(outcome).toEqual({ kind: 'action-failed' });
+		expect(updateTeacherBioSpy).toHaveBeenCalledTimes(0);
+		expect(updateTeacherProfileFieldsSpy).toHaveBeenCalledTimes(0);
+		expect(toastCalls).toEqual([{ kind: 'error', message: 'Voornaam is verplicht' }]);
 	});
 });

@@ -5,8 +5,8 @@ export function buildParticipantInfo(profile: UserOptional | null | undefined, u
 	if (!profile?.email) return undefined;
 	return {
 		user_id: userId,
-		first_name: profile.first_name ?? null,
-		last_name: profile.last_name ?? null,
+		first_name: profile.first_name ?? '',
+		last_name: profile.last_name ?? '',
 		email: profile.email,
 		avatar_url: profile.avatar_url ?? null,
 		phone_number: profile.phone_number ?? null,

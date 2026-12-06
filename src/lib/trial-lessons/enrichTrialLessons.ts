@@ -16,8 +16,8 @@ function toDisplayProfile(userId: string, profile: TrialLessonProfileRow | undef
 	if (!profile) {
 		return {
 			user_id: userId,
-			first_name: null,
-			last_name: null,
+			first_name: '',
+			last_name: '',
 			avatar_url: null,
 			email: '',
 			phone_number: null,

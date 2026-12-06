@@ -25,7 +25,7 @@ export function StudentFormPersonalSection({
 		<div className="min-w-0 flex-1 space-y-3">
 			<div className="grid grid-cols-2 gap-4">
 				<div className="space-y-1.5">
-					<Label htmlFor="student-first-name">Voornaam</Label>
+					<Label htmlFor="student-first-name">Voornaam *</Label>
 					<Input
 						id="student-first-name"
 						value={form.first_name}
@@ -34,7 +34,7 @@ export function StudentFormPersonalSection({
 					/>
 				</div>
 				<div className="space-y-1.5">
-					<Label htmlFor="student-last-name">Achternaam</Label>
+					<Label htmlFor="student-last-name">Achternaam *</Label>
 					<Input
 						id="student-last-name"
 						value={form.last_name}

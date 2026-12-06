@@ -97,8 +97,8 @@ export interface WizardLessonTypeInfo {
 
 /** Simplified teacher for wizard confirmation step */
 interface WizardAgreementTeacher {
-	first_name: string | null;
-	last_name: string | null;
+	first_name: string;
+	last_name: string;
 	email: string | null;
 	avatar_url: string | null;
 }
@@ -189,8 +189,8 @@ export type AgreementTableRow = LessonAgreementTableFields & {
 type PaginatedAgreementProfile = {
 	user_id: string;
 	email: string | null;
-	first_name: string | null;
-	last_name: string | null;
+	first_name: string;
+	last_name: string;
 	avatar_url: string | null;
 	display_name: string;
 };

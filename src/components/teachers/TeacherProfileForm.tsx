@@ -51,7 +51,7 @@ export function TeacherProfileForm({
 		<div className="min-w-0 flex-1 space-y-4">
 			<div className="grid gap-4 sm:grid-cols-2">
 				<div className="space-y-2">
-					<Label htmlFor="first-name">Voornaam</Label>
+					<Label htmlFor="first-name">Voornaam *</Label>
 					<Input
 						id="first-name"
 						value={form.firstName}
@@ -60,7 +60,7 @@ export function TeacherProfileForm({
 					/>
 				</div>
 				<div className="space-y-2">
-					<Label htmlFor="last-name">Achternaam</Label>
+					<Label htmlFor="last-name">Achternaam *</Label>
 					<Input
 						id="last-name"
 						value={form.lastName}
