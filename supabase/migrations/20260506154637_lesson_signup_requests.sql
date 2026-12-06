@@ -9,13 +9,17 @@ CREATE INDEX IF NOT EXISTS idx_lesson_agreements_lesson_group_id
 
 -- 2. Enum + table lesson_signup_requests
 -- Public signup writes only via service_role edge (submit/confirm); double-opt-in uses awaiting_confirmation.
+-- Status is the single source of truth for the signup→trial→agreement funnel (trial_lessons is planning only).
 DO $$ BEGIN
   CREATE TYPE public.signup_request_status AS ENUM (
     'awaiting_confirmation',
     'pending',
-    'approved',
-    'rejected',
-    'trial_scheduled'
+    'trial_scheduled',
+    'trial_given',
+    'agreement_requested',
+    'agreement_declined',
+    'agreement_created',
+    'rejected'
   );
 EXCEPTION WHEN duplicate_object THEN NULL; END $$;
 
@@ -36,7 +40,10 @@ CREATE TABLE IF NOT EXISTS public.lesson_signup_requests (
   status public.signup_request_status NOT NULL DEFAULT 'pending',
   confirmation_token_hash text NULL,
   confirmation_expires_at timestamptz NULL,
+  student_decision_at timestamptz NULL,
   created_agreement_id uuid NULL REFERENCES public.lesson_agreements(id) ON DELETE SET NULL,
+  -- Funnel origin for later agreements: public_form | staff
+  signup_source text NULL,
   processed_by uuid NULL,
   processed_at timestamptz NULL
 );

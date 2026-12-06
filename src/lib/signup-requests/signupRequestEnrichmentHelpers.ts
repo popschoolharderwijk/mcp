@@ -1,6 +1,10 @@
 import type { PersonProfileKind } from '@/components/profile/personProfileContext';
 import { formatLessonOptionSummary } from '@/lib/frequencies';
-import type { SignupRequestRowBase } from '@/lib/signup-requests/signupRequestsPageHelpers';
+import type {
+	SignupRequestRowBase,
+	SignupRequestTrialFields,
+	SignupRequestTrialOverlay,
+} from '@/lib/signup-requests/signupRequestsPageHelpers';
 import type { LessonFrequency } from '@/types/lesson-agreements';
 import type { User } from '@/types/users';
 
@@ -29,21 +33,34 @@ function formatTeacherDisplayName(firstName: string | null, lastName: string | n
 	return `${firstName ?? ''} ${lastName ?? ''}`.trim() || 'Docent';
 }
 
+export function resolveSignupTrialOverlayFields(
+	signupRequestId: string,
+	trialMap: Map<string, SignupRequestTrialOverlay>,
+	teacherNames: Map<string, string>,
+): SignupRequestTrialFields {
+	const trial = trialMap.get(signupRequestId);
+	return {
+		trial_id: trial?.id ?? null,
+		trial_scheduled_date: trial?.scheduled_date ?? null,
+		trial_scheduled_time: trial?.scheduled_start_time ?? null,
+		trial_duration_minutes: trial?.duration_minutes ?? null,
+		trial_teacher_name: trial ? (teacherNames.get(trial.teacher_user_id) ?? null) : null,
+		trial_given_at: trial?.given_at ?? null,
+		trial_cancelled_at: trial?.cancelled_at ?? null,
+	};
+}
+
 export function enrichSignupRequestRow(
 	row: SignupRequestRowBase,
 	optionMap: Map<string, string>,
-	trialMap: Map<string, { date: string; time: string; teacher_user_id: string }>,
+	trialMap: Map<string, SignupRequestTrialOverlay>,
 	teacherNames: Map<string, string>,
 ): SignupRequestRowBase {
-	const trial = trialMap.get(row.id);
 	const optionLabel = row.lesson_type_option_id ? (optionMap.get(row.lesson_type_option_id) ?? null) : null;
-	const trialTeacherName = trial ? (teacherNames.get(trial.teacher_user_id) ?? null) : null;
 	return {
 		...row,
 		option_label: optionLabel,
-		trial_scheduled_date: trial?.date ?? null,
-		trial_scheduled_time: trial?.time ?? null,
-		trial_teacher_name: trialTeacherName,
+		...resolveSignupTrialOverlayFields(row.id, trialMap, teacherNames),
 	};
 }
 
@@ -66,21 +83,32 @@ export function buildOptionLabelMap(
 	return optionMap;
 }
 
-export function buildTrialMap(
-	trials: Array<{
-		signup_request_id: string | null;
-		scheduled_date: string;
-		scheduled_start_time: string;
-		teacher_user_id: string;
-	}> | null,
-): Map<string, { date: string; time: string; teacher_user_id: string }> {
-	const trialMap = new Map<string, { date: string; time: string; teacher_user_id: string }>();
+type TrialMapRow = {
+	id: string;
+	signup_request_id: string;
+	scheduled_date: string;
+	scheduled_start_time: string;
+	duration_minutes: number;
+	teacher_user_id: string;
+	given_at: string | null;
+	cancelled_at: string | null;
+};
+
+/** Prefer the active (non-cancelled) trial; otherwise keep the first (most recent by query order). */
+export function buildTrialMap(trials: TrialMapRow[] | null): Map<string, SignupRequestTrialOverlay> {
+	const trialMap = new Map<string, SignupRequestTrialOverlay>();
 	for (const trial of trials ?? []) {
-		if (!trial.signup_request_id) continue;
+		const existing = trialMap.get(trial.signup_request_id);
+		if (existing && existing.cancelled_at == null) continue;
+		if (existing && trial.cancelled_at != null) continue;
 		trialMap.set(trial.signup_request_id, {
-			date: trial.scheduled_date,
-			time: trial.scheduled_start_time,
+			id: trial.id,
+			scheduled_date: trial.scheduled_date,
+			scheduled_start_time: trial.scheduled_start_time,
+			duration_minutes: trial.duration_minutes,
 			teacher_user_id: trial.teacher_user_id,
+			given_at: trial.given_at,
+			cancelled_at: trial.cancelled_at,
 		});
 	}
 	return trialMap;
@@ -149,8 +177,6 @@ export function signupApplicantDisplayProfile(row: {
 	};
 }
 
-export function collectTeacherUserIds(
-	trialMap: Map<string, { date: string; time: string; teacher_user_id: string }>,
-): string[] {
+export function collectTeacherUserIds(trialMap: Map<string, { teacher_user_id: string }>): string[] {
 	return [...new Set([...trialMap.values()].map((v) => v.teacher_user_id))];
 }

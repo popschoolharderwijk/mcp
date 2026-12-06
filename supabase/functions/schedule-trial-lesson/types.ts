@@ -30,6 +30,7 @@ export interface ResolvedStudentData {
 	parentPhone: string | null;
 	lessonTypeId: string;
 	lessonTypeOptionId: string | null;
+	notes: string | null;
 	signupReq: { id: string; status: string } | null;
 }
 

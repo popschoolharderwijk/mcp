@@ -55,7 +55,7 @@ const studentDashboard: StudentDashboardData = {
 		activeAgreements: 1,
 		inactiveAgreements: 0,
 		trialCount: 1,
-		trialStatus: 'scheduled',
+		trialStatus: 'trial_scheduled',
 	},
 	agreements: [],
 };

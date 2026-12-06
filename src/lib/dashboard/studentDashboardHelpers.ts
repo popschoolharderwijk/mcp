@@ -1,10 +1,11 @@
 import type { LessonAgreement } from '@/components/students/LessonAgreementItem';
 import { NAV_LABELS } from '@/config/nav-items';
-import type { Enums } from '@/integrations/supabase/types';
 import { type DashboardStatItem, inactiveCountDescription } from '@/lib/dashboard/dashboardStatsGridHelpers';
-import { getTrialStatusLabel } from '@/lib/trial-lessons/statusLabels';
-
-type TrialLessonStatus = Enums<'trial_lesson_status'>;
+import {
+	isOpenSignupRequestStatus,
+	SIGNUP_REQUEST_STATUS_LABELS,
+	type SignupRequestStatus,
+} from '@/lib/signup-requests/signupRequestStatuses';
 
 export const STUDENT_DASHBOARD_STAT_COUNT = 2;
 const DASHBOARD_LIST_LIMIT = 5;
@@ -13,7 +14,7 @@ interface StudentDashboardStats {
 	activeAgreements: number;
 	inactiveAgreements: number;
 	trialCount: number;
-	trialStatus: TrialLessonStatus | null;
+	trialStatus: SignupRequestStatus | null;
 }
 
 export interface StudentDashboardData {
@@ -21,28 +22,25 @@ export interface StudentDashboardData {
 	agreements: LessonAgreement[];
 }
 
-function isOpenStudentTrialStatus(status: TrialLessonStatus): boolean {
-	return status === 'scheduled' || status === 'given';
-}
-
 function countActiveAgreements(agreements: { is_active: boolean }[]): number {
 	return agreements.filter((agreement) => agreement.is_active).length;
 }
 
-function resolveStudentTrialCount(status: TrialLessonStatus | null): number {
+function resolveStudentTrialCount(status: SignupRequestStatus | null): number {
 	if (!status) return 0;
-	if (!isOpenStudentTrialStatus(status)) return 0;
+	if (!isOpenSignupRequestStatus(status)) return 0;
+	if (status === 'pending' || status === 'agreement_requested') return 0;
 	return 1;
 }
 
-function trialStatusDescription(status: TrialLessonStatus | null): string | undefined {
+function trialStatusDescription(status: SignupRequestStatus | null): string | undefined {
 	if (!status) return undefined;
-	return getTrialStatusLabel(status, 'student');
+	return SIGNUP_REQUEST_STATUS_LABELS[status];
 }
 
 function assembleStudentDashboardData(params: {
 	agreements: LessonAgreement[];
-	latestTrialStatus: TrialLessonStatus | null;
+	latestTrialStatus: SignupRequestStatus | null;
 }): StudentDashboardData {
 	const activeAgreements = countActiveAgreements(params.agreements);
 	return {
@@ -58,11 +56,11 @@ function assembleStudentDashboardData(params: {
 
 export function mapStudentDashboardQueryResults(params: {
 	agreements: LessonAgreement[];
-	latestTrial: { status: TrialLessonStatus } | null;
+	latestTrial: { signup_status: SignupRequestStatus } | null;
 }): StudentDashboardData {
 	return assembleStudentDashboardData({
 		agreements: params.agreements,
-		latestTrialStatus: params.latestTrial?.status ?? null,
+		latestTrialStatus: params.latestTrial?.signup_status ?? null,
 	});
 }
 

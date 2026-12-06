@@ -1,45 +1,162 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import type { NavigateFunction } from 'react-router-dom';
+import { useSearchParams } from 'react-router-dom';
 import { toast } from 'sonner';
 import { supabase } from '@/integrations/supabase/client';
-import { deleteSignupRequest, processSignupRequest } from '@/lib/signup-requests/signupRequestsPageControllerHelpers';
+import type { SignupRequestsView } from '@/lib/signup-requests/signupRequestStatuses';
+import {
+	cancelSignupTrial,
+	deleteSignupRequest,
+	markSignupTrialGiven,
+	processSignupRequest,
+	rejectSignupRequest,
+} from '@/lib/signup-requests/signupRequestsPageControllerHelpers';
 import {
 	enrichSignupRequestRows,
 	mapSignupRequestBaseRow,
 	type SignupRequestRowBase,
 } from '@/lib/signup-requests/signupRequestsPageHelpers';
+import { filterSignupRowsForView } from '@/lib/signup-requests/signupRequestsPageShellHelpers';
 import { buildSignupRequestColumns } from '@/lib/signup-requests/signupRequestsTableColumns';
 
 interface UseSignupRequestsPageControllerParams {
+	view: SignupRequestsView;
 	isPrivileged: boolean;
 	navigate: NavigateFunction;
+}
+
+function shouldConsumeSignupDeepLink(
+	requestId: string | null,
+	trialId: string | null,
+	loading: boolean,
+	rowCount: number,
+): boolean {
+	if (requestId == null && trialId == null) return false;
+	return !loading && rowCount > 0;
+}
+
+function findSignupRowByDeepLink(
+	rows: SignupRequestRowBase[],
+	requestId: string | null,
+	trialId: string | null,
+): SignupRequestRowBase | undefined {
+	if (requestId != null) {
+		const byRequest = rows.find((row) => row.id === requestId);
+		if (byRequest) return byRequest;
+	}
+	if (trialId == null) return undefined;
+	return rows.find((row) => row.trial_id === trialId);
+}
+
+async function loadEnrichedSignupRequestRows(): Promise<SignupRequestRowBase[] | null> {
+	const { data, error } = await supabase
+		.from('lesson_signup_requests')
+		.select('*, lesson_types(id, name, is_group_lesson), lesson_groups(id, name)')
+		.order('created_at', { ascending: false });
+	if (error) {
+		toast.error('Fout bij laden aanmeldingen');
+		return null;
+	}
+	return enrichSignupRequestRows((data ?? []).map(mapSignupRequestBaseRow));
+}
+
+function useSignupRequestDeepLinkSelection(
+	viewRows: SignupRequestRowBase[],
+	loading: boolean,
+	setSelected: (row: SignupRequestRowBase | null) => void,
+) {
+	const [searchParams, setSearchParams] = useSearchParams();
+
+	useEffect(() => {
+		const requestId = searchParams.get('request');
+		const trialId = searchParams.get('trial');
+		if (!shouldConsumeSignupDeepLink(requestId, trialId, loading, viewRows.length)) return;
+
+		const match = findSignupRowByDeepLink(viewRows, requestId, trialId);
+		if (match) setSelected(match);
+
+		const next = new URLSearchParams(searchParams);
+		next.delete('request');
+		next.delete('trial');
+		setSearchParams(next, { replace: true });
+	}, [loading, searchParams, setSearchParams, setSelected, viewRows]);
+}
+
+function useSignupRequestSelectedActions(
+	selected: SignupRequestRowBase | null,
+	setSelected: (row: SignupRequestRowBase | null) => void,
+	loadSignupRequests: () => void,
+	navigate: NavigateFunction,
+	returnTo: '/signup-requests' | '/trial-lessons',
+) {
+	const [busyId, setBusyId] = useState<string | null>(null);
+
+	const runBusySelected = useCallback(
+		async (action: (row: SignupRequestRowBase) => Promise<void>) => {
+			if (!selected) return;
+			setBusyId(selected.id);
+			try {
+				await action(selected);
+				setSelected(null);
+				loadSignupRequests();
+			} finally {
+				setBusyId(null);
+			}
+		},
+		[loadSignupRequests, selected, setSelected],
+	);
+
+	const processSelected = useCallback(async () => {
+		if (!selected) return;
+		setBusyId(selected.id);
+		try {
+			await processSignupRequest({
+				row: selected,
+				navigate,
+				reload: loadSignupRequests,
+				returnTo,
+			});
+			setSelected(null);
+		} finally {
+			setBusyId(null);
+		}
+	}, [loadSignupRequests, navigate, returnTo, selected, setSelected]);
+
+	const deleteSelected = useCallback(async () => {
+		if (!selected) return;
+		await deleteSignupRequest(selected);
+		setSelected(null);
+		loadSignupRequests();
+	}, [loadSignupRequests, selected, setSelected]);
+
+	const rejectSelected = useCallback(() => runBusySelected(rejectSignupRequest), [runBusySelected]);
+	const cancelTrialSelected = useCallback(() => runBusySelected(cancelSignupTrial), [runBusySelected]);
+	const markGivenSelected = useCallback(() => runBusySelected(markSignupTrialGiven), [runBusySelected]);
+
+	return {
+		busyId,
+		processSelected,
+		deleteSelected,
+		rejectSelected,
+		cancelTrialSelected,
+		markGivenSelected,
+	};
 }
 
 export function useSignupRequestsPageController(params: UseSignupRequestsPageControllerParams) {
 	const [rows, setRows] = useState<SignupRequestRowBase[]>([]);
 	const [loading, setLoading] = useState(true);
-	const [busyId, setBusyId] = useState<string | null>(null);
 	const [selected, setSelected] = useState<SignupRequestRowBase | null>(null);
 	const [trialFor, setTrialFor] = useState<SignupRequestRowBase | null>(null);
+	const [openLooseSchedule, setOpenLooseSchedule] = useState(false);
+
+	const returnTo = params.view === 'trials' ? '/trial-lessons' : '/signup-requests';
 
 	const loadSignupRequests = useCallback(() => {
 		if (!params.isPrivileged) return;
-
 		setLoading(true);
-		const query = supabase
-			.from('lesson_signup_requests')
-			.select('*, lesson_types(id, name, is_group_lesson), lesson_groups(id, name)')
-			.order('created_at', { ascending: false });
-
-		void query.then(async ({ data, error }) => {
-			if (error) {
-				setLoading(false);
-				toast.error('Fout bij laden aanmeldingen');
-				return;
-			}
-
-			const baseRows = (data ?? []).map(mapSignupRequestBaseRow);
-			setRows(await enrichSignupRequestRows(baseRows));
+		void loadEnrichedSignupRequestRows().then((nextRows) => {
+			if (nextRows) setRows(nextRows);
 			setLoading(false);
 		});
 	}, [params.isPrivileged]);
@@ -48,38 +165,36 @@ export function useSignupRequestsPageController(params: UseSignupRequestsPageCon
 		loadSignupRequests();
 	}, [loadSignupRequests]);
 
-	const processSelected = useCallback(async () => {
-		if (!selected) return;
-		setBusyId(selected.id);
-		await processSignupRequest({
-			row: selected,
-			navigate: params.navigate,
-			reload: loadSignupRequests,
-		});
-		setBusyId(null);
-		setSelected(null);
-	}, [loadSignupRequests, params.navigate, selected]);
+	const viewRows = useMemo(() => filterSignupRowsForView(rows, params.view), [rows, params.view]);
+	const columns = useMemo(() => buildSignupRequestColumns(params.view), [params.view]);
+	useSignupRequestDeepLinkSelection(viewRows, loading, setSelected);
 
-	const deleteSelected = useCallback(async () => {
-		if (!selected) return;
-		await deleteSignupRequest(selected);
-		setSelected(null);
-		loadSignupRequests();
-	}, [loadSignupRequests, selected]);
-
-	const columns = buildSignupRequestColumns();
-
-	return {
-		rows,
-		loading,
-		busyId,
+	const selectedActions = useSignupRequestSelectedActions(
 		selected,
 		setSelected,
-		processSelected,
-		deleteSelected,
+		loadSignupRequests,
+		params.navigate,
+		returnTo,
+	);
+
+	return {
+		view: params.view,
+		rows: viewRows,
+		loading,
+		busyId: selectedActions.busyId,
+		selected,
+		setSelected,
+		processSelected: selectedActions.processSelected,
+		deleteSelected: selectedActions.deleteSelected,
+		rejectSelected: selectedActions.rejectSelected,
+		cancelTrialSelected: selectedActions.cancelTrialSelected,
+		markGivenSelected: selectedActions.markGivenSelected,
 		trialFor,
 		setTrialFor,
+		openLooseSchedule,
+		setOpenLooseSchedule,
 		loadSignupRequests,
 		columns,
+		returnTo,
 	};
 }

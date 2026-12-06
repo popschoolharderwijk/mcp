@@ -16,7 +16,7 @@ export function useAgreementWizard() {
 		() => ({
 			id,
 			fromRequestId: searchParams.get('fromRequest'),
-			fromTrialId: searchParams.get('fromTrial'),
+			returnTo: searchParams.get('returnTo'),
 			prefillStudentUserId: searchParams.get('studentUserId'),
 			prefillLessonTypeId: searchParams.get('lessonTypeId'),
 			prefillOptionId: searchParams.get('optionId'),

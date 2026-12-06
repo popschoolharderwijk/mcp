@@ -1,5 +1,5 @@
 import { afterEach, beforeAll, beforeEach, describe, expect, it, mock, spyOn } from 'bun:test';
-import type { SignupRequestDetail } from '../../../src/components/students/SignupRequestDialog';
+import type { SignupRequestDetailWithTrial } from '../../../src/lib/signup-requests/signupRequestMappers';
 import * as signupRequestMappers from '../../../src/lib/signup-requests/signupRequestMappers';
 import type { LessonAgreementWithTeacher } from '../../../src/types/lesson-agreements';
 
@@ -32,7 +32,7 @@ const mockAgreement: LessonAgreementWithTeacher = {
 	lesson_type: { id: 'lt-1', name: 'Piano', icon: 'piano', color: '#000000' },
 };
 
-const mockSignupRequest: SignupRequestDetail = {
+const mockSignupRequest: SignupRequestDetailWithTrial = {
 	id: 'signup-1',
 	first_name: 'Anna',
 	last_name: 'Bakker',
@@ -48,6 +48,13 @@ const mockSignupRequest: SignupRequestDetail = {
 	processed_at: null,
 	lesson_type_name: 'Piano',
 	lesson_group_name: null,
+	trial_id: null,
+	trial_scheduled_date: null,
+	trial_scheduled_time: null,
+	trial_duration_minutes: null,
+	trial_teacher_name: null,
+	trial_given_at: null,
+	trial_cancelled_at: null,
 };
 
 const tableMaybeSingle: Record<string, () => Promise<{ data: unknown; error: unknown }>> = {

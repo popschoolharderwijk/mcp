@@ -51,7 +51,7 @@ export async function syncTrialLessonScheduleFromSlot(params: {
 }
 
 /**
- * Cancel a linked trial lesson (status=cancelled hard-deletes the agenda event via trigger).
+ * Cancel a linked trial lesson (cancelled_at hard-deletes the agenda event via trigger).
  * `handled: false` when the event is not a trial; otherwise `error` is set on failure.
  */
 export async function cancelLinkedTrialLesson(params: {
@@ -60,7 +60,10 @@ export async function cancelLinkedTrialLesson(params: {
 }): Promise<{ handled: false } | { handled: true; error: string | null }> {
 	if (params.sourceType !== 'trial_lesson' || !params.sourceId) return { handled: false };
 
-	const { error } = await supabase.from('trial_lessons').update({ status: 'cancelled' }).eq('id', params.sourceId);
+	const { error } = await supabase
+		.from('trial_lessons')
+		.update({ cancelled_at: new Date().toISOString() })
+		.eq('id', params.sourceId);
 
 	return { handled: true, error: error ? 'Proefles annuleren mislukt' : null };
 }

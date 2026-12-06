@@ -1,4 +1,4 @@
-import type { SupabaseClient } from 'https://esm.sh/@supabase/supabase-js@2';
+import type { SupabaseClient } from '@supabase/supabase-js';
 import { jsonResponse } from '../_shared/http.ts';
 import { checkTeacherSlotConflictResponse } from './checkTeacherSlotConflict.ts';
 import {
@@ -7,7 +7,7 @@ import {
 	resolveTrialLessonTypeMeta,
 } from './createTrialScheduleHelpers.ts';
 import { buildTrialAgendaEventInsertRow, buildTrialLessonInsertRow } from './trialSchedulePayloadHelpers.ts';
-import type { Body } from './types.ts';
+import type { Body, ResolvedStudentData } from './types.ts';
 
 interface TrialScheduleResult {
 	trialId: string;
@@ -16,6 +16,7 @@ interface TrialScheduleResult {
 }
 
 interface CreateTrialScheduleArgs {
+	signupRequestId: string;
 	studentUserId: string;
 	lessonTypeId: string;
 	lessonTypeOptionId: string | null;
@@ -34,6 +35,7 @@ async function insertTrialLesson(
 		.from('trial_lessons')
 		.insert(
 			buildTrialLessonInsertRow(body, {
+				signupRequestId: args.signupRequestId,
 				studentUserId: args.studentUserId,
 				lessonTypeId: args.lessonTypeId,
 				lessonTypeOptionId: args.lessonTypeOptionId,
@@ -133,7 +135,96 @@ export async function createTrialSchedule(
 	};
 }
 
-export async function markSignupScheduled(admin: SupabaseClient, signupReq: { id: string } | null): Promise<void> {
+export async function markSignupScheduled(
+	admin: SupabaseClient,
+	signupReq: { id: string } | null,
+	notes: string | null = null,
+): Promise<void> {
 	if (!signupReq) return;
-	await admin.from('lesson_signup_requests').update({ status: 'trial_scheduled' }).eq('id', signupReq.id);
+	const update: { status: 'trial_scheduled'; notes?: string } = { status: 'trial_scheduled' };
+	if (notes != null) update.notes = notes;
+	await admin.from('lesson_signup_requests').update(update).eq('id', signupReq.id);
+}
+
+async function hasActiveTrialForSignup(admin: SupabaseClient, signupRequestId: string): Promise<boolean> {
+	const { data } = await admin
+		.from('trial_lessons')
+		.select('id')
+		.eq('signup_request_id', signupRequestId)
+		.is('cancelled_at', null)
+		.maybeSingle();
+	return data != null;
+}
+
+async function createSignupRequestForLooseTrial(
+	admin: SupabaseClient,
+	resolved: ResolvedStudentData,
+): Promise<{ ok: true; signupRequestId: string } | { ok: false; response: Response }> {
+	const { data, error } = await admin
+		.from('lesson_signup_requests')
+		.insert({
+			lesson_type_id: resolved.lessonTypeId,
+			lesson_type_option_id: resolved.lessonTypeOptionId,
+			first_name: resolved.studentFirstName,
+			last_name: resolved.studentLastName,
+			email: resolved.studentEmail.trim().toLowerCase(),
+			phone_number: resolved.studentPhone,
+			date_of_birth: resolved.studentDob,
+			parent_name: resolved.parentName,
+			parent_email: resolved.parentEmail,
+			parent_phone_number: resolved.parentPhone,
+			notes: resolved.notes,
+			status: 'trial_scheduled',
+			signup_source: 'staff',
+		})
+		.select('id')
+		.single();
+
+	if (error || !data) {
+		console.error('signup insert for loose trial', error);
+		return { ok: false, response: jsonResponse(500, { error: 'Kon aanmelding voor proefles niet aanmaken' }) };
+	}
+
+	return { ok: true, signupRequestId: data.id };
+}
+
+export async function resolveSignupRequestIdForTrial(
+	admin: SupabaseClient,
+	resolved: ResolvedStudentData,
+): Promise<{ ok: true; signupRequestId: string } | { ok: false; response: Response }> {
+	if (resolved.signupReq) {
+		const active = await hasActiveTrialForSignup(admin, resolved.signupReq.id);
+		if (active) {
+			return {
+				ok: false,
+				response: jsonResponse(409, { error: 'Er is al een actieve proefles voor deze aanmelding' }),
+			};
+		}
+		return { ok: true, signupRequestId: resolved.signupReq.id };
+	}
+
+	return createSignupRequestForLooseTrial(admin, resolved);
+}
+
+/** Deletes a staff-created loose signup when trial scheduling fails after insert. */
+export async function rollbackLooseSignupIfNeeded(
+	admin: SupabaseClient,
+	hadExistingSignup: boolean,
+	signupRequestId: string,
+): Promise<void> {
+	if (hadExistingSignup) return;
+	await admin.from('lesson_signup_requests').delete().eq('id', signupRequestId);
+}
+
+export async function createTrialScheduleOrRollbackLooseSignup(
+	admin: SupabaseClient,
+	body: Body,
+	args: CreateTrialScheduleArgs,
+	hadExistingSignup: boolean,
+): Promise<{ ok: true; result: TrialScheduleResult } | { ok: false; response: Response }> {
+	const scheduled = await createTrialSchedule(admin, body, args);
+	if (!scheduled.ok) {
+		await rollbackLooseSignupIfNeeded(admin, hadExistingSignup, args.signupRequestId);
+	}
+	return scheduled;
 }

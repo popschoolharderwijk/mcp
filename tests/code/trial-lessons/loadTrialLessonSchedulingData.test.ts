@@ -11,6 +11,7 @@ function thenableResult(table: string) {
 		select: () => thenableResult(table),
 		eq: () => thenableResult(table),
 		in: () => thenableResult(table),
+		is: () => thenableResult(table),
 		lte: () => thenableResult(table),
 		gte: () => thenableResult(table),
 	});
@@ -77,7 +78,6 @@ describe('loadTrialLessonSchedulingData', () => {
 					scheduled_date: '2026-09-07',
 					scheduled_start_time: '14:00',
 					duration_minutes: 30,
-					status: 'scheduled',
 				},
 			],
 			error: null,

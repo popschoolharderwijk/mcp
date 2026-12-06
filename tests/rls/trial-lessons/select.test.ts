@@ -5,7 +5,7 @@
  */
 import { afterAll, beforeAll, describe, expect, it } from 'bun:test';
 import { createClientAs, createClientBypassRLS } from '../../db';
-import type { TrialLessonInsert } from '../../types';
+import type { LessonSignupRequestInsert, TrialLessonInsert } from '../../types';
 import { unwrap } from '../../utils';
 import { type DatabaseState, setupDatabaseStateVerification } from '../db-state';
 import { fixtures } from '../fixtures';
@@ -22,20 +22,35 @@ const studentBUserId = fixtures.requireUserId(TestUsers.STUDENT_010);
 const teacherAliceUserId = fixtures.requireUserId(TestUsers.TEACHER_ALICE);
 const teacherBobUserId = fixtures.requireUserId(TestUsers.TEACHER_BOB);
 
-const seededIds: string[] = [];
+const seededTrialIds: string[] = [];
+const seededSignupIds: string[] = [];
 
-async function seedTrial(studentUserId: string, teacherUserId: string): Promise<string> {
+async function seedSignupRequest(suffix: string): Promise<string> {
+	const payload: LessonSignupRequestInsert = {
+		first_name: 'Trial',
+		last_name: 'Select',
+		email: `trial-select-${suffix}@popschoolharderwijk.nl`,
+		lesson_type_id: lessonTypeId,
+		status: 'trial_scheduled',
+	};
+	const [row] = unwrap(await dbNoRLS.from('lesson_signup_requests').insert(payload).select('id'));
+	seededSignupIds.push(row.id);
+	return row.id;
+}
+
+async function seedTrial(studentUserId: string, teacherUserId: string, suffix: string): Promise<string> {
+	const signupRequestId = await seedSignupRequest(suffix);
 	const payload: TrialLessonInsert = {
+		signup_request_id: signupRequestId,
 		student_user_id: studentUserId,
 		teacher_user_id: teacherUserId,
 		lesson_type_id: lessonTypeId,
 		scheduled_date: '2030-01-15',
 		scheduled_start_time: '15:00:00',
 		duration_minutes: 30,
-		status: 'scheduled',
 	};
 	const [row] = unwrap(await dbNoRLS.from('trial_lessons').insert(payload).select('id'));
-	seededIds.push(row.id);
+	seededTrialIds.push(row.id);
 	return row.id;
 }
 
@@ -44,12 +59,13 @@ let trialB: string;
 
 beforeAll(async () => {
 	initialState = await setupState();
-	trialA = await seedTrial(studentAUserId, teacherAliceUserId);
-	trialB = await seedTrial(studentBUserId, teacherBobUserId);
+	trialA = await seedTrial(studentAUserId, teacherAliceUserId, 'a');
+	trialB = await seedTrial(studentBUserId, teacherBobUserId, 'b');
 });
 
 afterAll(async () => {
-	unwrap(await dbNoRLS.from('trial_lessons').delete().in('id', seededIds).select('id'));
+	unwrap(await dbNoRLS.from('trial_lessons').delete().in('id', seededTrialIds).select('id'));
+	unwrap(await dbNoRLS.from('lesson_signup_requests').delete().in('id', seededSignupIds).select('id'));
 	await verifyState(initialState);
 });
 

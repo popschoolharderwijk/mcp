@@ -1,27 +1,30 @@
 import { describe, expect, it } from 'bun:test';
-import type { Enums } from '../../../src/integrations/supabase/types';
+import type { SignupRequestStatus } from '../../../src/lib/signup-requests/signupRequestStatuses';
 import { applyTrialDecisionToList, resolveLatestTrial } from '../../../src/lib/trial-lessons/myTrialHelpers';
 
-type TrialLessonStatus = Enums<'trial_lesson_status'>;
-
-const trial: { id: string; status: TrialLessonStatus; scheduled_date: string; scheduled_start_time: string } = {
+const trial: {
+	id: string;
+	signup_status: SignupRequestStatus;
+	student_decision_at: string | null;
+	scheduled_date: string;
+	scheduled_start_time: string;
+} = {
 	id: 'trial-1',
-	status: 'scheduled',
+	signup_status: 'trial_scheduled',
+	student_decision_at: null,
 	scheduled_date: '2026-09-07',
 	scheduled_start_time: '14:00:00',
 };
 
 describe('applyTrialDecisionToList', () => {
-	it('updates matching trial status to agreement_requested on confirm', () => {
-		expect(applyTrialDecisionToList([trial], 'trial-1', 'confirm').map((row) => row.status)).toEqual([
-			'agreement_requested',
-		]);
+	it('updates matching trial signup status to agreement_requested on confirm', () => {
+		const updated = applyTrialDecisionToList([trial], 'trial-1', 'confirm');
+		expect(updated[0]?.signup_status).toBe('agreement_requested');
+		expect(updated[0]?.student_decision_at).toBeTruthy();
 	});
 
-	it('updates matching trial status to agreement_declined on decline', () => {
-		expect(applyTrialDecisionToList([trial], 'trial-1', 'decline').map((row) => row.status)).toEqual([
-			'agreement_declined',
-		]);
+	it('updates matching trial signup status to agreement_declined on decline', () => {
+		expect(applyTrialDecisionToList([trial], 'trial-1', 'decline')[0]?.signup_status).toBe('agreement_declined');
 	});
 
 	it('leaves other trials unchanged', () => {

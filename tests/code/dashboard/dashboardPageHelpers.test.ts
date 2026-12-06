@@ -6,6 +6,7 @@ import {
 	studentDashboardPanelModel,
 } from '../../../src/lib/dashboard/dashboardPageHelpers';
 import type { StudentDashboardData } from '../../../src/lib/dashboard/studentDashboardHelpers';
+import { SIGNUP_REQUEST_STATUS_LABELS } from '../../../src/lib/signup-requests/signupRequestStatuses';
 
 describe('fetchProfileFirstName', () => {
 	it('returns null when no profile row exists', async () => {
@@ -47,7 +48,7 @@ describe('studentDashboardPanelModel', () => {
 				activeAgreements: 1,
 				inactiveAgreements: 1,
 				trialCount: 1,
-				trialStatus: 'scheduled',
+				trialStatus: 'trial_scheduled',
 			},
 			agreements: [{ is_active: true }] as StudentDashboardData['agreements'],
 		};
@@ -66,7 +67,7 @@ describe('studentDashboardPanelModel', () => {
 					title: NAV_LABELS.myTrial,
 					value: 1,
 					href: '/my-trial',
-					description: 'Ingepland',
+					description: SIGNUP_REQUEST_STATUS_LABELS.trial_scheduled,
 				},
 			],
 			agreements: studentDashboard.agreements,

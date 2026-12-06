@@ -40,7 +40,7 @@ describe('resolveCreatedAgreementId', () => {
 });
 
 describe('buildGroupSignupApprovalUpdate', () => {
-	it('builds approved signup request update payload', () => {
+	it('builds agreement_created signup request update payload', () => {
 		expect(
 			buildGroupSignupApprovalUpdate({
 				processedBy: 'admin-1',
@@ -49,7 +49,7 @@ describe('buildGroupSignupApprovalUpdate', () => {
 				targetGroupId: 'group-1',
 			}),
 		).toEqual({
-			status: 'approved',
+			status: 'agreement_created',
 			processed_by: 'admin-1',
 			processed_at: '2026-07-17T10:00:00.000Z',
 			created_agreement_id: 'agr-1',

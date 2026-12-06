@@ -2,8 +2,9 @@ import { SignupRequestDialogBody } from '@/components/students/SignupRequestDial
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { formatDbDateLong } from '@/lib/date/date-format';
 import type { SignupRequestStatus } from '@/lib/signup-requests/signupRequestStatuses';
+import type { SignupRequestTrialFields } from '@/lib/signup-requests/signupRequestsPageHelpers';
 
-export interface SignupRequestDetail {
+export type SignupRequestDetail = {
 	id: string;
 	first_name: string;
 	last_name: string;
@@ -19,7 +20,7 @@ export interface SignupRequestDetail {
 	processed_at: string | null;
 	lesson_type_name: string | null;
 	lesson_group_name: string | null;
-}
+} & Partial<SignupRequestTrialFields>;
 
 interface SignupRequestDialogProps {
 	open: boolean;

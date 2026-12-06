@@ -62,27 +62,81 @@ describe('buildOptionLabelMap', () => {
 });
 
 describe('buildTrialMap', () => {
-	it('indexes trials by signup request id', () => {
+	it('indexes active trials by signup request id and skips cancelled rows when active exists', () => {
 		const trialMap = buildTrialMap([
 			{
+				id: 'trial-1',
 				signup_request_id: 'req-1',
 				scheduled_date: '2026-09-15',
 				scheduled_start_time: '14:00',
+				duration_minutes: 30,
 				teacher_user_id: 'tea-1',
+				given_at: null,
+				cancelled_at: null,
 			},
 			{
-				signup_request_id: null,
-				scheduled_date: '2026-09-16',
-				scheduled_start_time: '15:00',
+				id: 'trial-old',
+				signup_request_id: 'req-1',
+				scheduled_date: '2026-09-10',
+				scheduled_start_time: '10:00',
+				duration_minutes: 30,
 				teacher_user_id: 'tea-2',
+				given_at: null,
+				cancelled_at: '2026-09-11T10:00:00Z',
 			},
 		]);
 		expect(trialMap.get('req-1')).toEqual({
-			date: '2026-09-15',
-			time: '14:00',
+			id: 'trial-1',
+			scheduled_date: '2026-09-15',
+			scheduled_start_time: '14:00',
+			duration_minutes: 30,
 			teacher_user_id: 'tea-1',
+			given_at: null,
+			cancelled_at: null,
 		});
 		expect(trialMap.size).toBe(1);
+	});
+
+	it('replaces a cancelled trial when a later active trial appears in the list', () => {
+		const trialMap = buildTrialMap([
+			{
+				id: 'trial-cancelled',
+				signup_request_id: 'req-1',
+				scheduled_date: '2026-09-10',
+				scheduled_start_time: '10:00',
+				duration_minutes: 30,
+				teacher_user_id: 'tea-2',
+				given_at: null,
+				cancelled_at: '2026-09-11T10:00:00Z',
+			},
+			{
+				id: 'trial-active',
+				signup_request_id: 'req-1',
+				scheduled_date: '2026-09-15',
+				scheduled_start_time: '14:00',
+				duration_minutes: 30,
+				teacher_user_id: 'tea-1',
+				given_at: null,
+				cancelled_at: null,
+			},
+		]);
+		expect(trialMap.get('req-1')?.id).toBe('trial-active');
+	});
+
+	it('keeps a cancelled trial when no active trial exists', () => {
+		const trialMap = buildTrialMap([
+			{
+				id: 'trial-cancelled',
+				signup_request_id: 'req-1',
+				scheduled_date: '2026-09-10',
+				scheduled_start_time: '10:00',
+				duration_minutes: 30,
+				teacher_user_id: 'tea-2',
+				given_at: null,
+				cancelled_at: '2026-09-11T10:00:00Z',
+			},
+		]);
+		expect(trialMap.get('req-1')?.id).toBe('trial-cancelled');
 	});
 });
 
@@ -102,16 +156,24 @@ describe('collectTeacherUserIds', () => {
 	it('returns unique teacher user ids from trial map values', () => {
 		const trialMap = buildTrialMap([
 			{
+				id: 'trial-1',
 				signup_request_id: 'req-1',
 				scheduled_date: '2026-09-15',
 				scheduled_start_time: '14:00',
+				duration_minutes: 30,
 				teacher_user_id: 'tea-1',
+				given_at: null,
+				cancelled_at: null,
 			},
 			{
+				id: 'trial-2',
 				signup_request_id: 'req-2',
 				scheduled_date: '2026-09-16',
 				scheduled_start_time: '15:00',
+				duration_minutes: 30,
 				teacher_user_id: 'tea-1',
+				given_at: null,
+				cancelled_at: null,
 			},
 		]);
 		expect(collectTeacherUserIds(trialMap)).toEqual(['tea-1']);
@@ -189,15 +251,32 @@ describe('resolveSignupApplicantPeekKind', () => {
 describe('enrichSignupRequestRow', () => {
 	it('adds option label and trial teacher details', () => {
 		const optionMap = new Map([['opt-1', '45 min · Wekelijks · €25']]);
-		const trialMap = new Map([['req-1', { date: '2026-09-15', time: '14:00', teacher_user_id: 'tea-1' }]]);
+		const trialMap = new Map([
+			[
+				'req-1',
+				{
+					id: 'trial-1',
+					scheduled_date: '2026-09-15',
+					scheduled_start_time: '14:00',
+					duration_minutes: 30,
+					teacher_user_id: 'tea-1',
+					given_at: null,
+					cancelled_at: null,
+				},
+			],
+		]);
 		const teacherNames = new Map([['tea-1', 'Piet Docent']]);
 
 		expect(enrichSignupRequestRow(baseRow, optionMap, trialMap, teacherNames)).toEqual({
 			...baseRow,
 			option_label: '45 min · Wekelijks · €25',
+			trial_id: 'trial-1',
 			trial_scheduled_date: '2026-09-15',
 			trial_scheduled_time: '14:00',
+			trial_duration_minutes: 30,
 			trial_teacher_name: 'Piet Docent',
+			trial_given_at: null,
+			trial_cancelled_at: null,
 		});
 	});
 });

@@ -9,6 +9,7 @@ import {
 } from '@/lib/signup-requests/signupRequestEnrichmentHelpers';
 import { getSignupRequestStatusTone, SIGNUP_REQUEST_STATUS_LABELS } from '@/lib/signup-requests/signupRequestStatuses';
 import { hasSignupRequestParentInfo } from '@/lib/students/signupRequestDialogHelpers';
+import { formatTime } from '@/lib/time/time-format';
 
 type SignupRequestDialogRequest = SignupRequestDetail & {
 	applicant?: SignupApplicantProfile | null;
@@ -78,10 +79,50 @@ function SignupRequestNotesSection({ request }: { request: SignupRequestDetail }
 	);
 }
 
+function formatTrialDurationLabel(minutes: number | null | undefined): string | null {
+	return minutes != null ? `${minutes} min` : null;
+}
+
+function SignupRequestTrialTimestampFields({ request }: { request: SignupRequestDialogRequest }) {
+	return (
+		<>
+			{request.trial_given_at ? (
+				<DetailField className="col-span-2" label="Gegeven op">
+					{formatDbDateLong(request.trial_given_at)}
+				</DetailField>
+			) : null}
+			{request.trial_cancelled_at ? (
+				<DetailField className="col-span-2" label="Geannuleerd op">
+					{formatDbDateLong(request.trial_cancelled_at)}
+				</DetailField>
+			) : null}
+		</>
+	);
+}
+
+function SignupRequestTrialSection({ request }: { request: SignupRequestDialogRequest }) {
+	if (!request.trial_id || !request.trial_scheduled_date) return null;
+	return (
+		<div className="border-t pt-4 space-y-4">
+			<p className="text-sm font-medium">Proefles</p>
+			<DetailFields>
+				<DetailField label="Docent">{request.trial_teacher_name}</DetailField>
+				<DetailField label="Datum">{formatDbDateLong(request.trial_scheduled_date)}</DetailField>
+				<DetailField label="Tijd">
+					{request.trial_scheduled_time ? formatTime(request.trial_scheduled_time) : null}
+				</DetailField>
+				<DetailField label="Duur">{formatTrialDurationLabel(request.trial_duration_minutes)}</DetailField>
+				<SignupRequestTrialTimestampFields request={request} />
+			</DetailFields>
+		</div>
+	);
+}
+
 export function SignupRequestDialogBody({ request }: { request: SignupRequestDialogRequest }) {
 	return (
 		<div className="space-y-4 py-2">
 			<SignupRequestMainFields request={request} />
+			<SignupRequestTrialSection request={request} />
 			<SignupRequestParentSection request={request} />
 			<SignupRequestNotesSection request={request} />
 		</div>

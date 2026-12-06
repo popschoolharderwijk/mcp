@@ -21,17 +21,19 @@ export function SignupRequestLessonTypeCell({ row }: SignupLessonTypeCellProps) 
 interface SignupStatusCellProps {
 	row: SignupRequestRowBase;
 	formatDate: (value: string) => string;
+	/** When false, only the status badge is shown (trials view already has date/teacher columns). */
+	showTrialScheduleLine?: boolean;
 }
 
-export function SignupRequestStatusCell({ row, formatDate }: SignupStatusCellProps) {
-	const trialLine = formatSignupTrialScheduledLine(row, formatDate);
+export function SignupRequestStatusCell({ row, formatDate, showTrialScheduleLine = true }: SignupStatusCellProps) {
+	const trialLine = showTrialScheduleLine ? formatSignupTrialScheduledLine(row, formatDate) : null;
 	return (
 		<div className="space-y-1">
 			<StatusIndicator
 				tone={getSignupRequestStatusTone(row.status)}
 				label={SIGNUP_REQUEST_STATUS_LABELS[row.status]}
 			/>
-			{trialLine && <div className="text-xs text-muted-foreground">{trialLine}</div>}
+			{trialLine ? <div className="text-xs text-muted-foreground">{trialLine}</div> : null}
 		</div>
 	);
 }

@@ -21,8 +21,8 @@ describe('resolveTargetGroupId', () => {
 });
 
 describe('resolveApproveSignupStatus', () => {
-	it('returns approved when a target group id exists', () => {
-		expect(resolveApproveSignupStatus(GROUP_ID)).toBe('approved');
+	it('returns agreement_created when a target group id exists', () => {
+		expect(resolveApproveSignupStatus(GROUP_ID)).toBe('agreement_created');
 	});
 
 	it('returns pending when no target group id exists', () => {
@@ -41,7 +41,7 @@ describe('buildApproveSignupSuccessPayload', () => {
 		).toEqual({
 			student_user_id: STUDENT_ID,
 			created_agreement_id: AGREEMENT_ID,
-			status: 'approved',
+			status: 'agreement_created',
 		});
 	});
 

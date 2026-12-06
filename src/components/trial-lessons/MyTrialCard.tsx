@@ -1,9 +1,10 @@
 import { LuCheck, LuX } from 'react-icons/lu';
-import { TrialStatusIndicator } from '@/components/trial-lessons/TrialStatusIndicator';
 import { Button } from '@/components/ui/button';
+import { StatusIndicator } from '@/components/ui/status-indicator';
 import { UserDisplayStatic } from '@/components/ui/user-display';
+import type { MyTrialRow } from '@/hooks/useMyTrialPage';
 import { formatDbDateLong } from '@/lib/date/date-format';
-import type { EnrichedTrialLessonStudent } from '@/lib/trial-lessons/enrichTrialLessons';
+import { getSignupRequestStatusTone, SIGNUP_REQUEST_STATUS_LABELS } from '@/lib/signup-requests/signupRequestStatuses';
 import {
 	formatTrialScheduledTime,
 	shouldShowTrialAgreementRequestedMessage,
@@ -12,7 +13,7 @@ import {
 } from '@/lib/trial-lessons/myTrialHelpers';
 
 interface MyTrialCardProps {
-	trial: EnrichedTrialLessonStudent;
+	trial: MyTrialRow;
 	busyId: string | null;
 	onDecide: (trialId: string, decision: TrialDecision) => void;
 }
@@ -25,7 +26,10 @@ export function MyTrialCard({ trial, busyId, onDecide }: MyTrialCardProps) {
 					<div className="text-lg font-semibold">{trial.lesson_type_name ?? 'Proefles'}</div>
 					<UserDisplayStatic profile={trial.teacher} />
 				</div>
-				<TrialStatusIndicator status={trial.status} audience="student" />
+				<StatusIndicator
+					tone={getSignupRequestStatusTone(trial.signup_status)}
+					label={SIGNUP_REQUEST_STATUS_LABELS[trial.signup_status]}
+				/>
 			</div>
 			<div className="text-sm">
 				<div>
@@ -37,7 +41,7 @@ export function MyTrialCard({ trial, busyId, onDecide }: MyTrialCardProps) {
 				</div>
 			</div>
 
-			{shouldShowTrialDecisionButtons(trial.status) && (
+			{shouldShowTrialDecisionButtons(trial.signup_status) && (
 				<div className="space-y-2 pt-2 border-t">
 					<p className="text-sm font-medium">Wil je doorgaan met lessen?</p>
 					<div className="flex gap-2">
@@ -55,7 +59,7 @@ export function MyTrialCard({ trial, busyId, onDecide }: MyTrialCardProps) {
 				</div>
 			)}
 
-			{shouldShowTrialAgreementRequestedMessage(trial.status) && (
+			{shouldShowTrialAgreementRequestedMessage(trial.signup_status) && (
 				<p className="text-sm text-muted-foreground">
 					Bedankt! De school maakt nu een overeenkomst voor je en stuurt je de betaaluitnodiging.
 				</p>

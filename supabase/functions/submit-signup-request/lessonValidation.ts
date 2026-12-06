@@ -19,6 +19,7 @@ export function buildInsertPayload(
 		parent_phone_number: body.parent_phone_number?.trim() || null,
 		notes: body.notes?.trim() || null,
 		status: 'awaiting_confirmation' as const,
+		signup_source: 'public_form',
 		confirmation_token_hash: confirmation?.tokenHash ?? null,
 		confirmation_expires_at: confirmation?.expiresAt ?? null,
 	};

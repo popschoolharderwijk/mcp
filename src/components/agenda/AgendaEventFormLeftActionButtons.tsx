@@ -2,7 +2,7 @@ import { LuBan, LuCalendarCheck, LuTrash2 } from 'react-icons/lu';
 import { Button } from '@/components/ui/button';
 import { STATUS_TONE_OUTLINE_CLASS } from '@/components/ui/status-indicator';
 import { getAsyncActionLabel } from '@/lib/agenda/agendaEventFormFooterHelpers';
-import { getTrialStatusTone } from '@/lib/trial-lessons/statusLabels';
+import { getSignupRequestStatusTone } from '@/lib/signup-requests/signupRequestStatuses';
 
 interface AgendaEventLeftActionButtonProps {
 	disabled: boolean;
@@ -64,7 +64,7 @@ export function AgendaEventMarkTrialGivenAction({
 		<Button
 			type="button"
 			variant="outline"
-			className={STATUS_TONE_OUTLINE_CLASS[getTrialStatusTone('given')]}
+			className={STATUS_TONE_OUTLINE_CLASS[getSignupRequestStatusTone('trial_given')]}
 			onClick={onClick}
 			disabled={disabled}
 		>

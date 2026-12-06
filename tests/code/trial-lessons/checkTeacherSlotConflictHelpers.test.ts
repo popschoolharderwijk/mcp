@@ -64,7 +64,7 @@ describe('isTeacherSlotTaken', () => {
 						scheduled_date: '2026-09-07',
 						scheduled_start_time: '14:15:00',
 						duration_minutes: 30,
-						status: 'scheduled',
+						cancelled_at: null,
 					},
 				],
 			),
@@ -104,7 +104,7 @@ describe('isTeacherSlotTaken', () => {
 						scheduled_date: '2026-09-07',
 						scheduled_start_time: '09:00:00',
 						duration_minutes: 30,
-						status: 'cancelled',
+						cancelled_at: '2026-09-06T12:00:00.000Z',
 					},
 				],
 				[

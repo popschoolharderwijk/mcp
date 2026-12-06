@@ -34,19 +34,10 @@ export type EnrichedTrialLessonStudent = TrialLessonRow & {
 	created_by_profile: TrialLessonDisplayProfile | null;
 };
 
-export type EnrichedTrialLessonStaff = EnrichedTrialLessonStudent & {
-	student: TrialLessonDisplayProfile;
-};
-
-interface EnrichOptions {
-	includeStudent?: boolean;
-}
-
-function collectTrialProfileUserIds(trials: TrialLessonRow[], includeStudent: boolean): string[] {
+function collectTrialProfileUserIds(trials: TrialLessonRow[]): string[] {
 	const ids = new Set<string>();
 	for (const trial of trials) {
 		ids.add(trial.teacher_user_id);
-		if (includeStudent) ids.add(trial.student_user_id);
 		if (trial.created_by) ids.add(trial.created_by);
 	}
 	return Array.from(ids);
@@ -56,9 +47,8 @@ function enrichSingleTrialLesson<T extends TrialLessonRow>(
 	trial: T,
 	profileMap: Map<string, TrialLessonProfileRow>,
 	lessonTypeMap: Map<string, string>,
-	includeStudent: boolean,
-): (T & EnrichedTrialLessonStaff) | (T & EnrichedTrialLessonStudent) {
-	const base = {
+): T & EnrichedTrialLessonStudent {
+	return {
 		...trial,
 		teacher: toDisplayProfile(trial.teacher_user_id, profileMap.get(trial.teacher_user_id)),
 		lesson_type_name: lessonTypeMap.get(trial.lesson_type_id) ?? null,
@@ -66,40 +56,21 @@ function enrichSingleTrialLesson<T extends TrialLessonRow>(
 			? toDisplayProfile(trial.created_by, profileMap.get(trial.created_by))
 			: null,
 	};
-
-	if (!includeStudent) {
-		return base;
-	}
-
-	return {
-		...base,
-		student: toDisplayProfile(trial.student_user_id, profileMap.get(trial.student_user_id)),
-	};
 }
 
 export async function enrichTrialLessons<T extends TrialLessonRow>(
 	trials: T[],
-	options: EnrichOptions = {},
-): Promise<(T & EnrichedTrialLessonStaff)[] | (T & EnrichedTrialLessonStudent)[]> {
-	const includeStudent = options.includeStudent ?? false;
-	const userIds = collectTrialProfileUserIds(trials, includeStudent);
+): Promise<(T & EnrichedTrialLessonStudent)[]> {
+	const userIds = collectTrialProfileUserIds(trials);
 	const lessonTypeIds = Array.from(new Set(trials.map((trial) => trial.lesson_type_id)));
 
-	const profilesQuery =
+	const [profilesRes, lessonTypesRes] = await Promise.all([
 		userIds.length === 0
 			? Promise.resolve({ data: [], error: null })
-			: includeStudent
-				? supabase
-						.from('profiles')
-						.select('user_id, first_name, last_name, email, avatar_url')
-						.in('user_id', userIds)
-				: supabase
-						.from('assigned_teacher_display')
-						.select('user_id, first_name, last_name, avatar_url')
-						.in('user_id', userIds);
-
-	const [profilesRes, lessonTypesRes] = await Promise.all([
-		profilesQuery,
+			: supabase
+					.from('assigned_teacher_display')
+					.select('user_id, first_name, last_name, avatar_url')
+					.in('user_id', userIds),
 		lessonTypeIds.length > 0
 			? supabase.from('lesson_types').select('id, name').in('id', lessonTypeIds)
 			: Promise.resolve({ data: [], error: null }),
@@ -112,22 +83,16 @@ export async function enrichTrialLessons<T extends TrialLessonRow>(
 				first_name: string | null;
 				last_name: string | null;
 				avatar_url: string | null;
-				email?: string | null;
 			}>
 		).map((row) => ({
 			user_id: row.user_id,
 			first_name: row.first_name,
 			last_name: row.last_name,
 			avatar_url: row.avatar_url,
-			// Student path uses assigned_teacher_display (no email); staff keeps profiles.email.
-			email: includeStudent ? (row.email ?? '') : '',
+			email: '',
 		})),
 	);
 	const lessonTypeMap = new Map((lessonTypesRes.data ?? []).map((lt) => [lt.id, lt.name] as const));
 
-	const enriched: ((T & EnrichedTrialLessonStaff) | (T & EnrichedTrialLessonStudent))[] = [];
-	for (const trial of trials) {
-		enriched.push(enrichSingleTrialLesson(trial, profileMap, lessonTypeMap, includeStudent));
-	}
-	return enriched;
+	return trials.map((trial) => enrichSingleTrialLesson(trial, profileMap, lessonTypeMap));
 }

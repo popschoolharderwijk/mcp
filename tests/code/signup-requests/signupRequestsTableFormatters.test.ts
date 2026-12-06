@@ -1,10 +1,9 @@
 import { describe, expect, it } from 'bun:test';
-import { SIGNUP_REQUEST_STATUS_LABELS } from '../../../src/lib/signup-requests/signupRequestStatuses';
 import {
-	canScheduleTrialForSignupRequest,
 	formatSignupTrialScheduledLine,
 	getSignupLessonTypeCellContent,
-	isSignupRequestActionable,
+	getSignupRequestRowActionState,
+	listSignupRequestDialogActions,
 } from '../../../src/lib/signup-requests/signupRequestsTableFormatters';
 
 describe('getSignupLessonTypeCellContent', () => {
@@ -57,26 +56,31 @@ describe('getSignupLessonTypeCellContent', () => {
 	});
 });
 
-describe('SIGNUP_REQUEST_STATUS_LABELS', () => {
-	it('uses Dutch labels for every signup status', () => {
-		expect(SIGNUP_REQUEST_STATUS_LABELS.pending).toBe('In afwachting');
-		expect(SIGNUP_REQUEST_STATUS_LABELS.approved).toBe('Goedgekeurd');
-		expect(SIGNUP_REQUEST_STATUS_LABELS.rejected).toBe('Afgewezen');
-		expect(SIGNUP_REQUEST_STATUS_LABELS.trial_scheduled).toBe('Proefles ingepland');
-	});
-});
-
 describe('formatSignupTrialScheduledLine', () => {
 	const formatDate = (date: string) => `DATE:${date}`;
 
-	it('returns null when status is not trial scheduled', () => {
+	it('returns null when there is no scheduled date', () => {
 		expect(
 			formatSignupTrialScheduledLine(
 				{
-					status: 'pending',
-					trial_scheduled_date: '2026-03-01',
+					trial_scheduled_date: null,
 					trial_scheduled_time: null,
 					trial_teacher_name: null,
+					trial_cancelled_at: null,
+				},
+				formatDate,
+			),
+		).toBeNull();
+	});
+
+	it('returns null when the trial was cancelled', () => {
+		expect(
+			formatSignupTrialScheduledLine(
+				{
+					trial_scheduled_date: '2026-03-01',
+					trial_scheduled_time: '14:30:00',
+					trial_teacher_name: 'Jan Docent',
+					trial_cancelled_at: '2026-03-02T10:00:00Z',
 				},
 				formatDate,
 			),
@@ -87,10 +91,10 @@ describe('formatSignupTrialScheduledLine', () => {
 		expect(
 			formatSignupTrialScheduledLine(
 				{
-					status: 'trial_scheduled',
 					trial_scheduled_date: '2026-03-01',
 					trial_scheduled_time: '14:30:00',
 					trial_teacher_name: 'Jan Docent',
+					trial_cancelled_at: null,
 				},
 				formatDate,
 			),
@@ -98,15 +102,90 @@ describe('formatSignupTrialScheduledLine', () => {
 	});
 });
 
-describe('signup request action visibility', () => {
-	it('allows actions for pending and trial scheduled requests', () => {
-		expect(isSignupRequestActionable('pending')).toBe(true);
-		expect(isSignupRequestActionable('trial_scheduled')).toBe(true);
-		expect(isSignupRequestActionable('approved')).toBe(false);
+describe('getSignupRequestRowActionState', () => {
+	it('shows process, trial schedule, and reject for pending requests without an active trial', () => {
+		expect(getSignupRequestRowActionState('pending', 'req-1', null, false)).toEqual({
+			showProcess: true,
+			showTrialSchedule: true,
+			showTrialCancel: false,
+			showTrialGiven: false,
+			showReject: true,
+			isBusy: false,
+		});
 	});
 
-	it('allows trial scheduling only for pending requests', () => {
-		expect(canScheduleTrialForSignupRequest('pending')).toBe(true);
-		expect(canScheduleTrialForSignupRequest('trial_scheduled')).toBe(false);
+	it('shows cancel and mark_given for trial_scheduled with an active trial', () => {
+		expect(getSignupRequestRowActionState('trial_scheduled', 'req-1', null, true)).toEqual({
+			showProcess: true,
+			showTrialSchedule: false,
+			showTrialCancel: true,
+			showTrialGiven: true,
+			showReject: true,
+			isBusy: false,
+		});
+	});
+
+	it('hides trial schedule when pending but an active trial already exists', () => {
+		expect(getSignupRequestRowActionState('pending', 'req-1', null, true)).toEqual({
+			showProcess: true,
+			showTrialSchedule: false,
+			showTrialCancel: false,
+			showTrialGiven: false,
+			showReject: true,
+			isBusy: false,
+		});
+	});
+
+	it('hides workflow actions for agreement_created requests', () => {
+		expect(getSignupRequestRowActionState('agreement_created', 'req-1', null, false)).toEqual({
+			showProcess: false,
+			showTrialSchedule: false,
+			showTrialCancel: false,
+			showTrialGiven: false,
+			showReject: false,
+			isBusy: false,
+		});
+	});
+
+	it('allows cancelling an active trial after the student declined', () => {
+		expect(getSignupRequestRowActionState('agreement_declined', 'req-1', null, true)).toEqual({
+			showProcess: true,
+			showTrialSchedule: false,
+			showTrialCancel: true,
+			showTrialGiven: false,
+			showReject: true,
+			isBusy: false,
+		});
+	});
+
+	it('marks the matching row as busy', () => {
+		expect(getSignupRequestRowActionState('pending', 'req-1', 'req-1', false)).toEqual({
+			showProcess: true,
+			showTrialSchedule: true,
+			showTrialCancel: false,
+			showTrialGiven: false,
+			showReject: true,
+			isBusy: true,
+		});
+	});
+});
+
+describe('listSignupRequestDialogActions', () => {
+	it('includes reject, trial, cancel_trial, mark_given, and process when allowed', () => {
+		expect(
+			listSignupRequestDialogActions(
+				{
+					id: 'req-1',
+					status: 'trial_scheduled',
+					trial_id: 'trial-1',
+					trial_cancelled_at: null,
+				},
+				null,
+			).map((action) => action.id),
+		).toEqual(['delete', 'reject', 'cancel_trial', 'mark_given', 'process']);
+	});
+
+	it('returns only delete when the row is null', () => {
+		expect(listSignupRequestDialogActions(null, null)).toEqual([{ id: 'delete', disabled: false }]);
 	});
 });

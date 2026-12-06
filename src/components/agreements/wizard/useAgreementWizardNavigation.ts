@@ -19,7 +19,7 @@ interface UseAgreementWizardNavigationParams {
 	agreement: AgreementTableRow | null;
 	isDuoLesson: boolean;
 	fromRequestId: string | null;
-	fromTrialId: string | null;
+	returnTo: string | null;
 	navigate: NavigateFunction;
 	setSaving: (saving: boolean) => void;
 	setForm: Dispatch<SetStateAction<WizardFormState>>;
@@ -42,7 +42,7 @@ export function useAgreementWizardNavigation(params: UseAgreementWizardNavigatio
 				params.agreement,
 				params.isDuoLesson,
 				params.fromRequestId,
-				params.fromTrialId,
+				params.returnTo,
 				params.navigate,
 				params.setSaving,
 			),
@@ -51,7 +51,7 @@ export function useAgreementWizardNavigation(params: UseAgreementWizardNavigatio
 			params.agreement,
 			params.isDuoLesson,
 			params.fromRequestId,
-			params.fromTrialId,
+			params.returnTo,
 			params.navigate,
 			params.setSaving,
 		],

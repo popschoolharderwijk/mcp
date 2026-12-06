@@ -5,21 +5,28 @@ type QueryResult = { data: unknown; error: { message: string } | null };
 let signupRequestsResult: QueryResult = { data: [], error: null };
 
 const supabaseMock = {
-	from: (table: string) => ({
+	from: (fromTable: string) => ({
 		select: () => ({
-			eq: () => ({
+			ilike: () => ({
 				neq: () => ({
 					order: () =>
 						Promise.resolve(
-							table === 'lesson_signup_requests' ? signupRequestsResult : { data: [], error: null },
+							fromTable === 'lesson_signup_requests' ? signupRequestsResult : { data: [], error: null },
 						),
 				}),
+			}),
+			or: () => ({
+				neq: () =>
+					Promise.resolve(
+						fromTable === 'lesson_signup_requests' ? signupRequestsResult : { data: [], error: null },
+					),
 			}),
 			in: () => ({
 				neq: () =>
 					Promise.resolve(
-						table === 'lesson_signup_requests' ? signupRequestsResult : { data: [], error: null },
+						fromTable === 'lesson_signup_requests' ? signupRequestsResult : { data: [], error: null },
 					),
+				order: () => Promise.resolve({ data: [], error: null }),
 			}),
 		}),
 	}),
@@ -81,6 +88,13 @@ describe('fetchSignupRequestsByEmail', () => {
 			processed_at: null,
 			lesson_type_name: 'Piano',
 			lesson_group_name: null,
+			trial_id: null,
+			trial_scheduled_date: null,
+			trial_scheduled_time: null,
+			trial_duration_minutes: null,
+			trial_teacher_name: null,
+			trial_given_at: null,
+			trial_cancelled_at: null,
 		});
 	});
 
@@ -121,7 +135,22 @@ describe('fetchSignupRequestsByEmails', () => {
 		expect(result.size).toBe(0);
 	});
 
-	it('groups mapped signup requests by email', async () => {
+	it('groups mapped signup requests by lowercase email', async () => {
+		signupRequestsResult = {
+			data: [
+				{ ...signupRow, email: 'Anna@Example.com' },
+				{
+					...signupRow,
+					id: 'req-2',
+					email: 'JAN@example.com',
+					first_name: 'Jan',
+					last_name: 'Jansen',
+					lesson_types: [{ name: 'Gitaar', is_group_lesson: false }],
+					lesson_groups: [{ name: 'Groep B' }],
+				},
+			],
+			error: null,
+		};
 		const result = await fetchSignupRequestsByEmails(['anna@example.com', 'jan@example.com']);
 		expect(result.get('anna@example.com')).toHaveLength(1);
 		expect(result.get('jan@example.com')).toHaveLength(1);

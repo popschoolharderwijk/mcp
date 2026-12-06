@@ -26,13 +26,6 @@ Scan added/changed lines in `git diff HEAD` (plus untracked code files) for:
   local `.env*` secrets)
 * Docs (`README.md`, `docs/*.md`) describing deleted files, flags, or commands
 
-## 3. Independent diff review (non-trivial runtime changes)
-
-When `src/**` or `supabase/**` has >50 added/modified lines, spawn a fresh
-read-only subagent (`Task` with `bugbot` or `generalPurpose`) given **only**
-`git diff HEAD` (no chat history) to check logic bugs, missing error handling,
-and auth/RLS leaks. Fix confirmed issues; ignore style preferences.
-
 ## Exit
 
 * If code or tests changed here → full verification from **check** (+ re-run

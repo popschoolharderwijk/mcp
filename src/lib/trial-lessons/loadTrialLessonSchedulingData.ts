@@ -75,8 +75,9 @@ export async function loadTrialLessonSchedulingData(
 			.lte('start_date', toDate),
 		supabase
 			.from('trial_lessons')
-			.select('teacher_user_id, scheduled_date, scheduled_start_time, duration_minutes, status')
+			.select('teacher_user_id, scheduled_date, scheduled_start_time, duration_minutes')
 			.in('teacher_user_id', teacherIds)
+			.is('cancelled_at', null)
 			.gte('scheduled_date', fromDate)
 			.lte('scheduled_date', toDate),
 		supabase.from('agenda_participants').select('event_id, user_id').in('user_id', teacherIds),

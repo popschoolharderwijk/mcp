@@ -156,7 +156,6 @@ describe('groupTrialsByTeacher', () => {
 				scheduled_date: '2026-09-07',
 				scheduled_start_time: '14:00',
 				duration_minutes: 30,
-				status: 'scheduled',
 			},
 		]);
 		expect(map.get('t-1')).toEqual([
@@ -167,19 +166,6 @@ describe('groupTrialsByTeacher', () => {
 				duration_minutes: 30,
 			},
 		]);
-	});
-
-	it('skips cancelled trials', () => {
-		const map = groupTrialsByTeacher([
-			{
-				teacher_user_id: 't-1',
-				scheduled_date: '2026-09-07',
-				scheduled_start_time: '14:00',
-				duration_minutes: 30,
-				status: 'cancelled',
-			},
-		]);
-		expect(map.get('t-1')).toBeUndefined();
 	});
 });
 

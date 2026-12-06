@@ -1531,19 +1531,18 @@ BEGIN
 END $$;
 
 -- -----------------------------------------------------------------------------
--- SIGNUP REQUESTS (~10 rows)
+-- SIGNUP REQUESTS
 -- -----------------------------------------------------------------------------
--- Every signup_request_status appears at least once; remaining rows are pending
--- ("In afwachting"). Different students + staggered created_at for the overview.
--- trial_scheduled (0002) stays on student-001 — trial 75000000-0001 links here.
--- approved (0003) uses student-008. rejected (0004) uses a non-profile email
--- (reject before user create). RLS email-match tests seed their own rows.
+-- Every signup_request_status appears at least once. Trial-linked rows (0002,
+-- 0011–0013) own the corresponding trial_lessons rows. rejected (0004) uses a
+-- non-profile email (reject before user create). RLS email-match tests seed
+-- their own rows.
 -- -----------------------------------------------------------------------------
 INSERT INTO public.lesson_signup_requests (
   id, lesson_type_id, first_name, last_name, email, phone_number,
   date_of_birth, parent_name, parent_email, parent_phone_number,
   notes, status, confirmation_token_hash, confirmation_expires_at,
-  processed_by, processed_at, created_at, created_by
+  student_decision_at, processed_by, processed_at, created_at, created_by
 )
 SELECT
   v.id,
@@ -1560,6 +1559,7 @@ SELECT
   v.status::public.signup_request_status,
   v.confirmation_token_hash,
   v.confirmation_expires_at,
+  v.student_decision_at,
   v.processed_by,
   v.processed_at,
   v.created_at,
@@ -1581,6 +1581,7 @@ FROM (VALUES
     'pending',
     NULL::text,
     NULL::timestamptz,
+    NULL::timestamptz,
     NULL::uuid,
     NULL::timestamptz,
     now() - interval '2 hours'
@@ -1601,11 +1602,12 @@ FROM (VALUES
     'trial_scheduled',
     NULL::text,
     NULL::timestamptz,
+    NULL::timestamptz,
     NULL::uuid,
     NULL::timestamptz,
     now() - interval '5 days'
   ),
-  -- approved
+  -- agreement_created (no active trial)
   (
     '74000000-0003-0000-0000-000000000000'::uuid,
     'Zangles',
@@ -1618,8 +1620,9 @@ FROM (VALUES
     NULL,
     NULL,
     'Akkoord, overeenkomst volgt.',
-    'approved',
+    'agreement_created',
     NULL::text,
+    NULL::timestamptz,
     NULL::timestamptz,
     '10000000-0001-0000-0000-000000000000'::uuid,
     now() - interval '3 days',
@@ -1641,6 +1644,7 @@ FROM (VALUES
     'rejected',
     NULL::text,
     NULL::timestamptz,
+    NULL::timestamptz,
     '20000000-0001-0000-0000-000000000000'::uuid,
     now() - interval '10 days',
     now() - interval '12 days'
@@ -1661,6 +1665,7 @@ FROM (VALUES
     'awaiting_confirmation',
     'seed_awaiting_confirmation_token_0005',
     now() + interval '2 days',
+    NULL::timestamptz,
     NULL::uuid,
     NULL::timestamptz,
     now() - interval '45 minutes'
@@ -1681,6 +1686,7 @@ FROM (VALUES
     'pending',
     NULL::text,
     NULL::timestamptz,
+    NULL::timestamptz,
     NULL::uuid,
     NULL::timestamptz,
     now() - interval '1 day' - interval '3 hours'
@@ -1699,6 +1705,7 @@ FROM (VALUES
     NULL,
     'pending',
     NULL::text,
+    NULL::timestamptz,
     NULL::timestamptz,
     NULL::uuid,
     NULL::timestamptz,
@@ -1719,10 +1726,12 @@ FROM (VALUES
     'pending',
     NULL::text,
     NULL::timestamptz,
+    NULL::timestamptz,
     NULL::uuid,
     NULL::timestamptz,
     now() - interval '4 days' - interval '1 hour'
   ),
+  -- agreement_requested (no trial row — decision after trial path cleared)
   (
     '74000000-0009-0000-0000-000000000000'::uuid,
     'Gitaarles',
@@ -1734,14 +1743,16 @@ FROM (VALUES
     NULL,
     NULL,
     NULL,
-    'Kan ook zaterdag.',
-    'pending',
+    'Wil doorgaan na proefles.',
+    'agreement_requested',
     NULL::text,
     NULL::timestamptz,
+    now() - interval '1 day',
     NULL::uuid,
     NULL::timestamptz,
     now() - interval '6 days' - interval '9 hours'
   ),
+  -- agreement_declined
   (
     '74000000-0010-0000-0000-000000000000'::uuid,
     'Zangles',
@@ -1753,31 +1764,96 @@ FROM (VALUES
     NULL,
     NULL,
     NULL,
-    'Interesse in koor + solo.',
-    'pending',
+    'Stopt na proefles.',
+    'agreement_declined',
     NULL::text,
     NULL::timestamptz,
+    now() - interval '2 days',
     NULL::uuid,
     NULL::timestamptz,
     now() - interval '9 days' - interval '14 hours'
+  ),
+  -- trial_given (linked to trial 75000000-0002)
+  (
+    '74000000-0011-0000-0000-000000000000'::uuid,
+    'Basles',
+    'Gijs',
+    'van der Ven',
+    'student-021@test.nl',
+    '0656789030',
+    '2011-04-03'::date,
+    NULL,
+    NULL,
+    NULL,
+    'Proefles gegeven.',
+    'trial_given',
+    NULL::text,
+    NULL::timestamptz,
+    NULL::timestamptz,
+    NULL::uuid,
+    NULL::timestamptz,
+    now() - interval '20 days'
+  ),
+  -- pending again after cancelled trial (linked to cancelled trial 75000000-0003)
+  (
+    '74000000-0012-0000-0000-000000000000'::uuid,
+    'Saxofoonles',
+    'Emma',
+    'van der Weide',
+    'student-033@test.nl',
+    '0656789042',
+    '2009-02-14'::date,
+    NULL,
+    NULL,
+    NULL,
+    'Proefles geannuleerd; weer in afwachting.',
+    'pending',
+    NULL::text,
+    NULL::timestamptz,
+    NULL::timestamptz,
+    NULL::uuid,
+    NULL::timestamptz,
+    now() - interval '8 days'
+  ),
+  -- agreement_created via trial path (linked to trial 75000000-0004)
+  (
+    '74000000-0013-0000-0000-000000000000'::uuid,
+    'DJ / Beats',
+    'Ivy',
+    'van der Zwartewijk',
+    'student-045@test.nl',
+    '0656789054',
+    '2010-06-19'::date,
+    NULL,
+    NULL,
+    NULL,
+    'Overeenkomst na proefles.',
+    'agreement_created',
+    NULL::text,
+    NULL::timestamptz,
+    NULL::timestamptz,
+    '10000000-0001-0000-0000-000000000000'::uuid,
+    now() - interval '25 days',
+    now() - interval '35 days'
   )
 ) AS v(
   id, lesson_type_name, first_name, last_name, email, phone_number,
   date_of_birth, parent_name, parent_email, parent_phone_number,
   notes, status, confirmation_token_hash, confirmation_expires_at,
-  processed_by, processed_at, created_at
+  student_decision_at, processed_by, processed_at, created_at
 )
 JOIN public.lesson_types lt ON lt.name = v.lesson_type_name;
 
 -- -----------------------------------------------------------------------------
 -- TRIAL LESSONS
 -- -----------------------------------------------------------------------------
--- scheduled is student 001 with Eve, linked to trial_scheduled signup 0002
--- (same email/user). /my-trial reads this row; no agenda event required.
+-- Every trial row has a signup_request_id. Active trials use cancelled_at NULL;
+-- given/cancelled use given_at / cancelled_at. /my-trial reads 0001 (student-001).
 -- -----------------------------------------------------------------------------
 INSERT INTO public.trial_lessons (
   id, signup_request_id, student_user_id, teacher_user_id, lesson_type_id,
-  scheduled_date, scheduled_start_time, duration_minutes, status, notes, created_by
+  scheduled_date, scheduled_start_time, duration_minutes, given_at, cancelled_at,
+  notes, created_by
 )
 SELECT
   v.id,
@@ -1788,7 +1864,8 @@ SELECT
   v.scheduled_date,
   v.scheduled_start_time,
   v.duration_minutes,
-  v.status::public.trial_lesson_status,
+  v.given_at,
+  v.cancelled_at,
   v.notes,
   '10000000-0001-0000-0000-000000000000'
 FROM (VALUES
@@ -1801,48 +1878,52 @@ FROM (VALUES
     CURRENT_DATE + 7,
     '16:00'::time,
     60,
-    'scheduled',
+    NULL::timestamptz,
+    NULL::timestamptz,
     'Proefles na aanmelding.'
   ),
   (
     '75000000-0002-0000-0000-000000000000'::uuid,
-    NULL::uuid,
+    '74000000-0011-0000-0000-000000000000'::uuid,
     '50000000-0021-0000-0000-000000000000'::uuid,
     '40000000-0002-0000-0000-000000000000'::uuid,
     'Basles',
     CURRENT_DATE - 14,
     '11:00'::time,
     30,
-    'given',
+    now() - interval '14 days',
+    NULL::timestamptz,
     NULL
   ),
   (
     '75000000-0003-0000-0000-000000000000'::uuid,
-    NULL::uuid,
+    '74000000-0012-0000-0000-000000000000'::uuid,
     '50000000-0033-0000-0000-000000000000'::uuid,
     '40000000-0003-0000-0000-000000000000'::uuid,
     'Saxofoonles',
     CURRENT_DATE - 3,
     '15:00'::time,
     30,
-    'cancelled',
+    NULL::timestamptz,
+    now() - interval '2 days',
     'Leerling afgemeld.'
   ),
   (
     '75000000-0004-0000-0000-000000000000'::uuid,
-    NULL::uuid,
+    '74000000-0013-0000-0000-000000000000'::uuid,
     '50000000-0045-0000-0000-000000000000'::uuid,
     '40000000-0004-0000-0000-000000000000'::uuid,
     'DJ / Beats',
     CURRENT_DATE - 30,
     '18:00'::time,
     45,
-    'agreement_created',
+    now() - interval '28 days',
+    NULL::timestamptz,
     NULL
   )
 ) AS v(
   id, signup_request_id, student_user_id, teacher_user_id, lesson_type_name,
-  scheduled_date, scheduled_start_time, duration_minutes, status, notes
+  scheduled_date, scheduled_start_time, duration_minutes, given_at, cancelled_at, notes
 )
 JOIN public.lesson_types lt ON lt.name = v.lesson_type_name;
 

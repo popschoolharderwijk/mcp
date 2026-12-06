@@ -2,7 +2,9 @@ import type { SupabaseClient } from '@supabase/supabase-js';
 import type { LessonAgreement } from '@/components/students/LessonAgreementItem';
 import { assertDashboardQueriesOk, DashboardLoadError } from '@/lib/dashboard/dashboardLoadErrorHelpers';
 import { mapStudentDashboardQueryResults, type StudentDashboardData } from '@/lib/dashboard/studentDashboardHelpers';
+import type { SignupRequestStatus } from '@/lib/signup-requests/signupRequestStatuses';
 import { fetchStudentAgreementsForProfile } from '@/lib/students/fetchStudentAgreements';
+import { unwrapRelation } from '@/lib/supabase/unwrapRelationHelpers';
 
 async function loadStudentAgreements(studentUserId: string): Promise<LessonAgreement[]> {
 	try {
@@ -13,25 +15,43 @@ async function loadStudentAgreements(studentUserId: string): Promise<LessonAgree
 	}
 }
 
+async function loadLatestActiveTrialSignupStatus(
+	supabase: SupabaseClient,
+	studentUserId: string,
+): Promise<SignupRequestStatus | null> {
+	const trialRes = await supabase
+		.from('trial_lessons')
+		.select('id, lesson_signup_requests(status)')
+		.eq('student_user_id', studentUserId)
+		.is('cancelled_at', null)
+		.order('scheduled_date', { ascending: false })
+		.limit(1)
+		.maybeSingle();
+
+	assertDashboardQueriesOk([{ label: 'latest trial', error: trialRes.error }]);
+
+	return (
+		unwrapRelation(
+			trialRes.data?.lesson_signup_requests as
+				| { status: SignupRequestStatus }
+				| { status: SignupRequestStatus }[]
+				| null
+				| undefined,
+		)?.status ?? null
+	);
+}
+
 export async function fetchStudentDashboardData(
 	supabase: SupabaseClient,
 	studentUserId: string,
 ): Promise<StudentDashboardData> {
-	const [agreements, trialRes] = await Promise.all([
+	const [agreements, signupStatus] = await Promise.all([
 		loadStudentAgreements(studentUserId),
-		supabase
-			.from('trial_lessons')
-			.select('status')
-			.eq('student_user_id', studentUserId)
-			.order('scheduled_date', { ascending: false })
-			.limit(1)
-			.maybeSingle(),
+		loadLatestActiveTrialSignupStatus(supabase, studentUserId),
 	]);
-
-	assertDashboardQueriesOk([{ label: 'latest trial', error: trialRes.error }]);
 
 	return mapStudentDashboardQueryResults({
 		agreements,
-		latestTrial: trialRes.data,
+		latestTrial: signupStatus ? { signup_status: signupStatus } : null,
 	});
 }

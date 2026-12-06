@@ -1,6 +1,7 @@
+import { normalizeTrialLessonNotes } from './trialSchedulePayloadHelpers.ts';
 import type { Body, ResolvedStudentData, SignupRequestRow } from './types.ts';
 
-const ELIGIBLE_SIGNUP_STATUSES = ['pending', 'trial_scheduled'] as const;
+const ELIGIBLE_SIGNUP_STATUSES = ['pending'] as const;
 
 export function isSignupRequestEligibleForTrialScheduling(status: string): boolean {
 	return ELIGIBLE_SIGNUP_STATUSES.includes(status as (typeof ELIGIBLE_SIGNUP_STATUSES)[number]);
@@ -17,6 +18,7 @@ type PartialResolvedStudentData = {
 	parentPhone: string | null;
 	lessonTypeId: string | null;
 	lessonTypeOptionId: string | null;
+	notes: string | null;
 	signupReq: null;
 };
 
@@ -33,6 +35,7 @@ export function fromSignupRequest(req: SignupRequestRow, body: Body): ResolvedSt
 		lessonTypeId: body.lesson_type_id ?? req.lesson_type_id,
 		lessonTypeOptionId:
 			body.lesson_type_option_id !== undefined ? body.lesson_type_option_id : (req.lesson_type_option_id ?? null),
+		notes: normalizeTrialLessonNotes(body.notes),
 		signupReq: { id: req.id, status: req.status },
 	};
 }
@@ -49,6 +52,7 @@ export function fromRequestBody(body: Body): PartialResolvedStudentData {
 		parentPhone: body.parent_phone_number?.trim() || null,
 		lessonTypeId: body.lesson_type_id ?? null,
 		lessonTypeOptionId: body.lesson_type_option_id ?? null,
+		notes: normalizeTrialLessonNotes(body.notes),
 		signupReq: null,
 	};
 }

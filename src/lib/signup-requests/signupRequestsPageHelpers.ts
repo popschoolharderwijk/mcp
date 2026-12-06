@@ -13,36 +13,62 @@ import {
 	type SignupApplicantProfile,
 	signupApplicantForEmail,
 } from '@/lib/signup-requests/signupRequestEnrichmentHelpers';
-
-function unwrapRelation<T>(value: T | T[] | null | undefined): T | null {
-	if (value == null) return null;
-	return Array.isArray(value) ? (value[0] ?? null) : value;
-}
+import { unwrapRelation } from '@/lib/supabase/unwrapRelationHelpers';
 
 export function buildAgreementWizardUrl(input: {
 	requestId: string;
 	studentUserId: string;
 	lessonTypeId: string;
 	lessonTypeOptionId: string | null;
+	returnTo?: '/signup-requests' | '/trial-lessons';
 }): string {
 	const optionParam = input.lessonTypeOptionId ? `&optionId=${input.lessonTypeOptionId}` : '';
-	return `/agreements/new?fromRequest=${input.requestId}&studentUserId=${input.studentUserId}&lessonTypeId=${input.lessonTypeId}${optionParam}`;
+	const returnParam = input.returnTo ? `&returnTo=${encodeURIComponent(input.returnTo)}` : '';
+	return `/agreements/new?fromRequest=${input.requestId}&studentUserId=${input.studentUserId}&lessonTypeId=${input.lessonTypeId}${optionParam}${returnParam}`;
 }
 
 export function shouldSkipAgreementWizard(isGroupLesson: boolean, lessonGroupId: string | null): boolean {
 	return isGroupLesson && Boolean(lessonGroupId);
 }
 
-export type SignupRequestRowBase = Tables<'lesson_signup_requests'> & {
-	lesson_type_name: string | null;
-	lesson_group_name: string | null;
-	is_group_lesson: boolean;
-	option_label: string | null;
+export type SignupRequestTrialOverlay = {
+	id: string;
+	scheduled_date: string;
+	scheduled_start_time: string;
+	duration_minutes: number;
+	teacher_user_id: string;
+	given_at: string | null;
+	cancelled_at: string | null;
+};
+
+export type SignupRequestTrialFields = {
+	trial_id: string | null;
 	trial_scheduled_date: string | null;
 	trial_scheduled_time: string | null;
+	trial_duration_minutes: number | null;
 	trial_teacher_name: string | null;
-	applicant: SignupApplicantProfile | null;
+	trial_given_at: string | null;
+	trial_cancelled_at: string | null;
 };
+
+export const EMPTY_SIGNUP_REQUEST_TRIAL_FIELDS: SignupRequestTrialFields = {
+	trial_id: null,
+	trial_scheduled_date: null,
+	trial_scheduled_time: null,
+	trial_duration_minutes: null,
+	trial_teacher_name: null,
+	trial_given_at: null,
+	trial_cancelled_at: null,
+};
+
+export type SignupRequestRowBase = Tables<'lesson_signup_requests'> &
+	SignupRequestTrialFields & {
+		lesson_type_name: string | null;
+		lesson_group_name: string | null;
+		is_group_lesson: boolean;
+		option_label: string | null;
+		applicant: SignupApplicantProfile | null;
+	};
 
 export function mapSignupRequestBaseRow(
 	row: Tables<'lesson_signup_requests'> & {
@@ -61,11 +87,38 @@ export function mapSignupRequestBaseRow(
 		lesson_group_name: lessonGroup?.name ?? null,
 		is_group_lesson: lessonType?.is_group_lesson ?? false,
 		option_label: null,
-		trial_scheduled_date: null,
-		trial_scheduled_time: null,
-		trial_teacher_name: null,
+		...EMPTY_SIGNUP_REQUEST_TRIAL_FIELDS,
 		applicant: null,
 	};
+}
+
+export async function loadSignupTrialOverlayMaps(requestIds: string[]): Promise<{
+	trialMap: Map<string, SignupRequestTrialOverlay>;
+	teacherNames: Map<string, string>;
+}> {
+	if (requestIds.length === 0) {
+		return { trialMap: new Map(), teacherNames: new Map() };
+	}
+
+	const { supabase } = await import('@/integrations/supabase/client');
+	const { data: trials } = await supabase
+		.from('trial_lessons')
+		.select(
+			'id, signup_request_id, scheduled_date, scheduled_start_time, duration_minutes, teacher_user_id, given_at, cancelled_at',
+		)
+		.in('signup_request_id', requestIds)
+		.order('scheduled_date', { ascending: false });
+	const trialMap = buildTrialMap(trials);
+	const teacherIds = collectTeacherUserIds(trialMap);
+	if (teacherIds.length === 0) {
+		return { trialMap, teacherNames: new Map() };
+	}
+
+	const { data: profs } = await supabase
+		.from('profiles')
+		.select('user_id, first_name, last_name')
+		.in('user_id', teacherIds);
+	return { trialMap, teacherNames: buildTeacherNameMap(profs) };
 }
 
 export async function enrichSignupRequestRows(baseRows: SignupRequestRowBase[]): Promise<SignupRequestRowBase[]> {
@@ -80,25 +133,7 @@ export async function enrichSignupRequestRows(baseRows: SignupRequestRowBase[]):
 		optionMap = buildOptionLabelMap(opts);
 	}
 
-	const requestIds = baseRows.map((r) => r.id);
-	let trialMap = new Map<string, { date: string; time: string; teacher_user_id: string }>();
-	let teacherNames = new Map<string, string>();
-	if (requestIds.length > 0) {
-		const { data: trials } = await supabase
-			.from('trial_lessons')
-			.select('signup_request_id, scheduled_date, scheduled_start_time, teacher_user_id, status')
-			.in('signup_request_id', requestIds)
-			.eq('status', 'scheduled');
-		trialMap = buildTrialMap(trials);
-		const teacherIds = collectTeacherUserIds(trialMap);
-		if (teacherIds.length > 0) {
-			const { data: profs } = await supabase
-				.from('profiles')
-				.select('user_id, first_name, last_name')
-				.in('user_id', teacherIds);
-			teacherNames = buildTeacherNameMap(profs);
-		}
-	}
+	const { trialMap, teacherNames } = await loadSignupTrialOverlayMaps(baseRows.map((r) => r.id));
 
 	const applicantFilter = buildSignupApplicantEmailOrFilter(baseRows.map((row) => row.email));
 	let applicantMap = new Map<string, SignupApplicantProfile>();

@@ -1,10 +1,8 @@
-import type { Enums } from '@/integrations/supabase/types';
-
-type TrialLessonStatus = Enums<'trial_lesson_status'>;
+import type { SignupRequestStatus } from '@/lib/signup-requests/signupRequestStatuses';
 
 export type TrialDecision = 'confirm' | 'decline';
 
-function resolveTrialDecisionStatus(decision: TrialDecision): TrialLessonStatus {
+function resolveTrialDecisionStatus(decision: TrialDecision): SignupRequestStatus {
 	return decision === 'confirm' ? 'agreement_requested' : 'agreement_declined';
 }
 
@@ -12,21 +10,22 @@ export function resolveTrialDecisionSuccessToast(decision: TrialDecision): strin
 	return decision === 'confirm' ? 'Bedankt! We nemen contact op.' : 'Bedankt voor je terugkoppeling.';
 }
 
-export function shouldShowTrialDecisionButtons(status: TrialLessonStatus): boolean {
-	return status === 'scheduled' || status === 'given';
+export function shouldShowTrialDecisionButtons(status: SignupRequestStatus): boolean {
+	return status === 'trial_scheduled' || status === 'trial_given';
 }
 
-export function shouldShowTrialAgreementRequestedMessage(status: TrialLessonStatus): boolean {
+export function shouldShowTrialAgreementRequestedMessage(status: SignupRequestStatus): boolean {
 	return status === 'agreement_requested';
 }
 
-export function applyTrialDecisionToList<T extends { id: string; status: TrialLessonStatus }>(
-	trials: T[],
-	trialId: string,
-	decision: TrialDecision,
-): T[] {
+export function applyTrialDecisionToList<
+	T extends { id: string; signup_status: SignupRequestStatus; student_decision_at: string | null },
+>(trials: T[], trialId: string, decision: TrialDecision): T[] {
 	const nextStatus = resolveTrialDecisionStatus(decision);
-	return trials.map((trial) => (trial.id === trialId ? { ...trial, status: nextStatus } : trial));
+	const decidedAt = new Date().toISOString();
+	return trials.map((trial) =>
+		trial.id === trialId ? { ...trial, signup_status: nextStatus, student_decision_at: decidedAt } : trial,
+	);
 }
 
 export function resolveLatestTrial<T extends { scheduled_date: string }>(trials: T[]): T | undefined {
