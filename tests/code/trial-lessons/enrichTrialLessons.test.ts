@@ -16,7 +16,7 @@ const supabaseMock = {
 						? profilesResult
 						: table === 'lesson_types'
 							? lessonTypesResult
-							: table === 'assigned_teacher_availability_display'
+							: table === 'teacher_availability'
 								? availabilityResult
 								: { data: [], error: null },
 				),
@@ -80,7 +80,7 @@ describe('enrichTrialLessons', () => {
 					day_of_week: 1,
 					start_time: '13:00:00',
 					end_time: '16:00:00',
-					room_name: 'Studio A',
+					rooms: { name: 'Studio A' },
 				},
 			],
 			error: null,

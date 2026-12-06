@@ -1,7 +1,7 @@
 import { supabase } from '@/integrations/supabase/client';
 import type { Tables } from '@/integrations/supabase/types';
 import { indexByUserId } from '@/lib/collections';
-import { resolveAgreementRoomLabel } from '@/lib/email/sendAgreementCreatedMailsHelpers';
+import { agreementRoomNameFromJoin, resolveAgreementRoomLabel } from '@/lib/email/sendAgreementCreatedMailsHelpers';
 import type { User } from '@/types/users';
 
 type TrialLessonRow = Tables<'trial_lessons'>;
@@ -18,7 +18,7 @@ type TeacherAvailabilityRoomRow = {
 	day_of_week: number;
 	start_time: string;
 	end_time: string;
-	room_name: string | null;
+	rooms: { name: string } | { name: string }[] | null;
 };
 
 function toDisplayProfile(userId: string, profile: TrialLessonProfileRow | undefined): TrialLessonDisplayProfile {
@@ -86,7 +86,7 @@ function resolveTrialRoomName(
 		.map((row) => ({
 			start_time: row.start_time,
 			end_time: row.end_time,
-			room_name: row.room_name,
+			room_name: agreementRoomNameFromJoin(row.rooms),
 		}));
 	return resolveAgreementRoomLabel(slots, trial.scheduled_start_time);
 }
@@ -128,8 +128,8 @@ export async function enrichTrialLessons<T extends TrialLessonRow>(
 		teacherIds.length === 0
 			? Promise.resolve({ data: [] as TeacherAvailabilityRoomRow[], error: null })
 			: supabase
-					.from('assigned_teacher_availability_display')
-					.select('teacher_user_id, day_of_week, start_time, end_time, room_name')
+					.from('teacher_availability')
+					.select('teacher_user_id, day_of_week, start_time, end_time, rooms(name)')
 					.in('teacher_user_id', teacherIds),
 	]);
 

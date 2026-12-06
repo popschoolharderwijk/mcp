@@ -380,20 +380,49 @@ REVOKE ALL ON FUNCTION private.teacher_has_student_link(uuid, uuid) FROM anon;
 GRANT EXECUTE ON FUNCTION private.teacher_has_student_link(uuid, uuid) TO authenticated;
 ALTER FUNCTION private.teacher_has_student_link(uuid, uuid) OWNER TO postgres;
 
--- Name/avatar/email/phone for teachers assigned via agreement or active trial.
--- security_invoker=false: owner reads profiles; WHERE enforces caller relationship.
+-- Display-only teacher contact for linked students. SECURITY DEFINER function reads
+-- profiles; security_invoker view keeps the PostgREST table API without a definer view.
+CREATE OR REPLACE FUNCTION private.assigned_teacher_display_rows()
+RETURNS TABLE (
+  user_id uuid,
+  first_name text,
+  last_name text,
+  avatar_url text,
+  email text,
+  phone_number text
+)
+LANGUAGE sql
+STABLE
+SECURITY DEFINER
+SET search_path = public
+SET row_security = off
+AS $$
+  SELECT
+    p.user_id,
+    p.first_name,
+    p.last_name,
+    p.avatar_url,
+    p.email,
+    p.phone_number
+  FROM public.profiles p
+  INNER JOIN public.teachers t ON t.user_id = p.user_id
+  WHERE private.teacher_has_student_link(t.user_id, public.current_user_id());
+$$;
+
+REVOKE ALL ON FUNCTION private.assigned_teacher_display_rows() FROM PUBLIC;
+REVOKE ALL ON FUNCTION private.assigned_teacher_display_rows() FROM anon;
+GRANT EXECUTE ON FUNCTION private.assigned_teacher_display_rows() TO authenticated;
+
 CREATE OR REPLACE VIEW public.assigned_teacher_display
-WITH (security_invoker = false) AS
+WITH (security_invoker = true) AS
 SELECT
-  p.user_id,
-  p.first_name,
-  p.last_name,
-  p.avatar_url,
-  p.email,
-  p.phone_number
-FROM public.profiles p
-INNER JOIN public.teachers t ON t.user_id = p.user_id
-WHERE private.teacher_has_student_link(t.user_id, public.current_user_id());
+  user_id,
+  first_name,
+  last_name,
+  avatar_url,
+  email,
+  phone_number
+FROM private.assigned_teacher_display_rows();
 
 GRANT SELECT ON public.assigned_teacher_display TO authenticated;
 REVOKE ALL ON TABLE public.assigned_teacher_display FROM anon;

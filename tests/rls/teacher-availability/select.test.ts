@@ -29,7 +29,10 @@ afterAll(async () => {
  * STAFF/ADMIN/SITE_ADMIN:
  * - Can view all availability
  *
- * OTHER USERS (students, users without role):
+ * STUDENTS:
+ * - Can view availability of teachers linked via agreement or active trial
+ *
+ * USERS WITHOUT ROLE:
  * - Cannot view any availability
  */
 describe('RLS: teacher_availability SELECT', () => {
@@ -82,12 +85,14 @@ describe('RLS: teacher_availability SELECT', () => {
 		expect(data).toHaveLength(0);
 	});
 
-	it('student cannot see any availability', async () => {
+	it('student sees only linked teacher availability', async () => {
 		const db = await createClientAs(TestUsers.STUDENT_001);
+		const eveTeacherUserId = fixtures.requireTeacherId(TestUsers.TEACHER_EVE);
 
 		const data = unwrap(await db.from('teacher_availability').select('*'));
 
-		expect(data).toHaveLength(0);
+		expect(data).toHaveLength(TEACHER_AVAILABILITY.TEACHER_EVE);
+		expect(data.every((row) => row.teacher_user_id === eveTeacherUserId)).toBe(true);
 	});
 
 	it('user without role cannot see any availability', async () => {

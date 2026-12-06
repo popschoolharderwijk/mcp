@@ -57,25 +57,16 @@ ALTER TABLE public.teacher_availability
 
 CREATE INDEX teacher_availability_room_id_idx ON public.teacher_availability (room_id);
 
--- Students cannot SELECT teacher_availability (RLS). This view exposes linked teachers'
--- availability + room name for /my-trial location, same relationship gate as assigned_teacher_display.
-CREATE OR REPLACE VIEW public.assigned_teacher_availability_display
-WITH (security_invoker = false) AS
-SELECT
-	ta.teacher_user_id,
-	ta.day_of_week,
-	ta.start_time,
-	ta.end_time,
-	r.name AS room_name
-FROM public.teacher_availability ta
-LEFT JOIN public.rooms r ON r.id = ta.room_id
-WHERE private.teacher_has_student_link(ta.teacher_user_id, public.current_user_id());
-
-GRANT SELECT ON public.assigned_teacher_availability_display TO authenticated;
-REVOKE ALL ON TABLE public.assigned_teacher_availability_display FROM anon;
-
-COMMENT ON VIEW public.assigned_teacher_availability_display IS
-	'Availability slots (day, time, room name) for teachers linked to the caller via agreement or active trial.';
+-- Linked students may read their teachers' availability (for /my-trial room labels).
+-- rooms are already SELECT-able by authenticated; no security-definer view needed.
+DROP POLICY IF EXISTS teacher_availability_select ON public.teacher_availability;
+CREATE POLICY teacher_availability_select
+ON public.teacher_availability FOR SELECT TO authenticated
+USING (
+	teacher_user_id = private.get_teacher_user_id(public.current_user_id())
+	OR public.is_privileged()
+	OR private.teacher_has_student_link(teacher_user_id, public.current_user_id())
+);
 
 -- Customized agreement mails stay as stored. Only the default day-and-time line gains a room line.
 UPDATE public.email_templates
