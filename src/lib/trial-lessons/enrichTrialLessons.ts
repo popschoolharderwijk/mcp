@@ -1,7 +1,7 @@
 import { supabase } from '@/integrations/supabase/client';
 import type { Tables } from '@/integrations/supabase/types';
-import { indexByUserId } from '@/lib/collections';
 import { agreementRoomNameFromJoin, resolveAgreementRoomLabel } from '@/lib/email/sendAgreementCreatedMailsHelpers';
+import { indexAssignedTeacherDisplayRows } from '@/lib/profiles/fetchTeacherProfilesByUserIds';
 import type { User } from '@/types/users';
 
 type TrialLessonRow = Tables<'trial_lessons'>;
@@ -133,16 +133,7 @@ export async function enrichTrialLessons<T extends TrialLessonRow>(
 					.in('teacher_user_id', teacherIds),
 	]);
 
-	const profileMap = indexByUserId(
-		(profilesRes.data ?? []).map((row) => ({
-			user_id: row.user_id,
-			first_name: row.first_name,
-			last_name: row.last_name,
-			avatar_url: row.avatar_url,
-			email: row.email ?? '',
-			phone_number: row.phone_number,
-		})),
-	);
+	const profileMap = indexAssignedTeacherDisplayRows(profilesRes.data ?? []);
 	const lessonTypeMap = new Map((lessonTypesRes.data ?? []).map((lt) => [lt.id, lt.name] as const));
 	const availabilityByTeacher = groupAvailabilityByTeacher(
 		(availabilityRes.data ?? []) as TeacherAvailabilityRoomRow[],

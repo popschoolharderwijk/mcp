@@ -4,6 +4,7 @@ import type { LessonGroupInfo, TrialLessonInfo } from '@/lib/agenda/enrichAgenda
 import type { NoLessonPeriod } from '@/lib/agenda/noLessonPeriod';
 import { pushToMapArray } from '@/lib/collections';
 import { getDisplayName } from '@/lib/display-name';
+import { indexAssignedTeacherDisplayRows } from '@/lib/profiles/fetchTeacherProfilesByUserIds';
 import type { AgendaEventDeviationRow, AgendaEventRow } from '@/types/agenda-events';
 import type { AgendaLessonAgreement, LessonAgreementQuery } from '@/types/lesson-agreements';
 import type { ProjectInfo } from '@/types/projects';
@@ -381,17 +382,7 @@ export async function fetchAgendaProfiles(userIds: string[]): Promise<Map<string
 			.in('user_id', userIds),
 	]);
 
-	const profileMap = new Map<string, User>();
-	for (const row of teacherDisplayRes.data ?? []) {
-		profileMap.set(row.user_id, {
-			user_id: row.user_id,
-			first_name: row.first_name,
-			last_name: row.last_name,
-			avatar_url: row.avatar_url,
-			email: row.email ?? '',
-			phone_number: row.phone_number,
-		});
-	}
+	const profileMap = new Map<string, User>(indexAssignedTeacherDisplayRows(teacherDisplayRes.data ?? []));
 	for (const profile of profilesRes.data ?? []) {
 		profileMap.set(profile.user_id, profile);
 	}
