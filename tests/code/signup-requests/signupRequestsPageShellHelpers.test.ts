@@ -1,6 +1,9 @@
 import { describe, expect, it } from 'bun:test';
 import { signupRequestMatchesStatusFilter } from '../../../src/lib/signup-requests/signupRequestStatuses';
-import { buildScheduleTrialSignupRequestPayload } from '../../../src/lib/signup-requests/signupRequestsPageShellHelpers';
+import {
+	buildScheduleTrialSignupRequestPayload,
+	filterSignupRowsForView,
+} from '../../../src/lib/signup-requests/signupRequestsPageShellHelpers';
 
 const signupRow = {
 	id: 'req-1',
@@ -39,10 +42,12 @@ const signupRow = {
 };
 
 describe('signupRequestMatchesStatusFilter', () => {
-	it('treats open as pending and trial scheduled only', () => {
+	it('treats open as staff-action funnel statuses', () => {
 		expect(signupRequestMatchesStatusFilter('pending', 'open')).toBe(true);
 		expect(signupRequestMatchesStatusFilter('trial_scheduled', 'open')).toBe(true);
-		expect(signupRequestMatchesStatusFilter('approved', 'open')).toBe(false);
+		expect(signupRequestMatchesStatusFilter('trial_given', 'open')).toBe(true);
+		expect(signupRequestMatchesStatusFilter('agreement_requested', 'open')).toBe(true);
+		expect(signupRequestMatchesStatusFilter('agreement_created', 'open')).toBe(false);
 		expect(signupRequestMatchesStatusFilter('rejected', null)).toBe(true);
 	});
 });
@@ -54,5 +59,18 @@ describe('buildScheduleTrialSignupRequestPayload', () => {
 			buildScheduleTrialSignupRequestPayload({ ...signupRow, applicant: null } as never)?.student_user_id,
 		).toBeNull();
 		expect(buildScheduleTrialSignupRequestPayload(null)).toBeNull();
+	});
+});
+
+describe('filterSignupRowsForView', () => {
+	it('keeps only active trials on the trials view', () => {
+		const rows = [
+			{ ...signupRow, id: 'active', trial_id: 't-1', trial_cancelled_at: null },
+			{ ...signupRow, id: 'cancelled', trial_id: 't-2', trial_cancelled_at: '2026-01-02T00:00:00Z' },
+			{ ...signupRow, id: 'none', trial_id: null, trial_cancelled_at: null },
+		] as never[];
+
+		expect(filterSignupRowsForView(rows, 'all')).toHaveLength(3);
+		expect(filterSignupRowsForView(rows, 'trials').map((row) => row.id)).toEqual(['active']);
 	});
 });

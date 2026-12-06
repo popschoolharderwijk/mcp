@@ -5,8 +5,8 @@ export function resolveTargetGroupId(
 	return overrideLessonGroupId ?? requestLessonGroupId;
 }
 
-export function resolveApproveSignupStatus(targetGroupId: string | null): 'approved' | 'pending' {
-	return targetGroupId ? 'approved' : 'pending';
+export function resolveApproveSignupStatus(targetGroupId: string | null): 'agreement_created' | 'pending' {
+	return targetGroupId ? 'agreement_created' : 'pending';
 }
 
 export function buildApproveSignupSuccessPayload(args: {

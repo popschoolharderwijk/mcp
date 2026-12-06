@@ -8,6 +8,7 @@ export function normalizeTrialLessonNotes(notes: string | null | undefined): str
 export function buildTrialLessonInsertRow(
 	body: Body,
 	args: {
+		signupRequestId: string;
 		studentUserId: string;
 		lessonTypeId: string;
 		lessonTypeOptionId: string | null;
@@ -15,7 +16,7 @@ export function buildTrialLessonInsertRow(
 	},
 ) {
 	return {
-		signup_request_id: body.signup_request_id ?? null,
+		signup_request_id: args.signupRequestId,
 		student_user_id: args.studentUserId,
 		teacher_user_id: body.teacher_user_id,
 		lesson_type_id: args.lessonTypeId,
@@ -23,7 +24,6 @@ export function buildTrialLessonInsertRow(
 		scheduled_date: body.scheduled_date,
 		scheduled_start_time: body.scheduled_start_time,
 		duration_minutes: body.duration_minutes,
-		status: 'scheduled' as const,
 		notes: normalizeTrialLessonNotes(body.notes),
 		// Service-role insert has no auth.uid(); set_audit_fields only fills created_by when present.
 		created_by: args.createdByUserId,

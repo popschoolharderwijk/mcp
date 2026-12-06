@@ -377,7 +377,7 @@ export async function fetchAgendaProfiles(userIds: string[]): Promise<Map<string
 		supabase.from('profiles').select(PROFILE_SELECT).in('user_id', userIds),
 		supabase
 			.from('assigned_teacher_display')
-			.select('user_id, first_name, last_name, avatar_url')
+			.select('user_id, first_name, last_name, avatar_url, email, phone_number')
 			.in('user_id', userIds),
 	]);
 
@@ -388,8 +388,8 @@ export async function fetchAgendaProfiles(userIds: string[]): Promise<Map<string
 			first_name: row.first_name,
 			last_name: row.last_name,
 			avatar_url: row.avatar_url,
-			email: '',
-			phone_number: null,
+			email: row.email ?? '',
+			phone_number: row.phone_number,
 		});
 	}
 	for (const profile of profilesRes.data ?? []) {

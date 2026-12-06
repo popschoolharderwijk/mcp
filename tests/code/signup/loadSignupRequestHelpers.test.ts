@@ -15,8 +15,12 @@ describe('validateSignupRequestStatus', () => {
 		expect(validateSignupRequestStatus('trial_scheduled')).toBeNull();
 	});
 
-	it('returns conflict for processed requests', async () => {
-		const response = validateSignupRequestStatus('approved');
+	it('returns null for agreement requested requests', () => {
+		expect(validateSignupRequestStatus('agreement_requested')).toBeNull();
+	});
+
+	it('returns conflict for closed requests', async () => {
+		const response = validateSignupRequestStatus('agreement_created');
 		expect(response?.status).toBe(409);
 		expect(await readError(response as Response)).toBe('Aanmelding is al verwerkt');
 	});

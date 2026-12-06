@@ -74,6 +74,7 @@ describe('buildInsertPayload', () => {
 			parent_phone_number: null,
 			notes: 'Voorkeur maandag',
 			status: 'awaiting_confirmation',
+			signup_source: 'public_form',
 			confirmation_token_hash: null,
 			confirmation_expires_at: null,
 		});

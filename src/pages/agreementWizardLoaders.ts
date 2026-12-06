@@ -40,7 +40,7 @@ type SaveParams = {
 	agreement: AgreementTableRow | null;
 	isDuoLesson: boolean;
 	fromRequestId: string | null;
-	fromTrialId: string | null;
+	returnTo: string | null;
 	navigate: NavigateFunction;
 };
 

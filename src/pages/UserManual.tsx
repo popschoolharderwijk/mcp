@@ -85,26 +85,26 @@ const sections: ManualSection[] = [
 		icon: NAV_ICONS.signupRequests,
 		title: NAV_LABELS.signupRequests,
 		description:
-			'Aanmeldingen die binnenkomen via het publieke aanmeldformulier en door staff worden verwerkt tot een lesovereenkomst.',
+			'Aanmeldingen via het publieke formulier of via een losse proefles. Status en afhandeling leven hier; proefles is een optionele planningstap.',
 		details: [
-			'Publiek formulier: leerlingen kiezen op de aanmeldpagina hun lessoort en daarna een optie (frequentie, duur, prijs).',
-			'Verwerken: open een aanmelding en klik "Verwerken" — de overeenkomsten-wizard opent met leerling, lessoort en optie al ingevuld.',
-			'Status: open, proefles ingepland, in behandeling, omgezet of afgewezen.',
-			'Doorklikken: vanaf het leerlingdetail kun je rechtstreeks naar een aanmelding springen.',
-			'Afwijzen: aanmeldingen die niet doorgaan kunnen worden afgewezen en verdwijnen uit de open lijst.',
+			'Publiek formulier: leerlingen kiezen lessoort en optie; na e-mailbevestiging staat de aanmelding op "In afwachting".',
+			'Statusflow: in afwachting → optioneel proefles ingepland/gegeven → wil doorgaan of stopt → overeenkomst gemaakt, of afgewezen.',
+			'Acties: vanuit het detaildialoog kun je een proefles inplannen, als gegeven markeren, annuleren, een overeenkomst maken, afwijzen of verwijderen.',
+			'Overeenkomst maken: opent de wizard met leerling, lessoort en optie voorgevuld; na opslaan wordt de status "Overeenkomst gemaakt".',
+			'Doorklikken: vanaf het leerlingdetail zie je alle aanmeldingen (inclusief losse proeflessen) met eventuele proeflesdetails.',
 		],
 	},
 	{
 		icon: NAV_ICONS.trialLessons,
 		title: NAV_LABELS.trialLessons,
 		description:
-			'Plan een vrijblijvende proefles bij een aanmelding. De aanmelding blijft "Open" tot er een overeenkomst is of de aanmelding wordt afgewezen.',
+			'Zelfde aanmeldingen als hierboven, gefilterd op rijen met een gekoppelde proefles. Losse proefles door staff maakt automatisch een aanmelding aan.',
 		details: [
-			'Plannen: open een aanmelding en klik "Proefles". Kies uit beschikbare slots (vandaag t/m +30 dagen, 30 min per slot) met daarbij de docent.',
-			'Beschikbaarheid: het systeem houdt rekening met de beschikbaarheid van docenten die de gekozen lessoort geven, al ingeplande lessen, bestaande proeflessen én lesvrije periodes.',
-			'Mailbevestiging: leerling/aanmelder en docent ontvangen automatisch een mail (templates trial_scheduled en trial_scheduled_teacher, aanpasbaar via Instellingen → E-mailtemplates).',
-			'Vervolg: na de proefles kan staff "Verwerken" tot lesovereenkomst, of "Afwijzen".',
-			'Mijn proefles: leerlingen zien hun ingeplande proefles via "Mijn proefles" in het portal.',
+			'Plannen: vanuit Aanmeldingen of Proeflessen — kies slots (vandaag t/m horizon) bij een beschikbare docent voor de lessoort.',
+			'Beschikbaarheid: houdt rekening met docentbeschikbaarheid, lessen, andere proeflessen en lesvrije periodes.',
+			'Mailbevestiging: leerling/aanmelder en docent krijgen trial_scheduled / trial_scheduled_teacher (Instellingen → E-mailtemplates).',
+			'Vervolg: markeer gegeven, laat de leerling kiezen (wil doorgaan / stopt), of maak direct een overeenkomst.',
+			'Mijn proefles: leerlingen zien hun actieve proefles en kunnen daar hun beslissing doorgeven.',
 		],
 	},
 	{

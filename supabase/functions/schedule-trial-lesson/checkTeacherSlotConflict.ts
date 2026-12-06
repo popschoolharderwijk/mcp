@@ -23,7 +23,7 @@ interface TrialLessonForConflictCheck {
 	scheduled_date: string;
 	scheduled_start_time: string;
 	duration_minutes: number;
-	status: string;
+	cancelled_at: string | null;
 }
 
 interface AgreementForConflictCheck {
@@ -66,7 +66,7 @@ function trialOverlapsSlot(
 	slotStartMin: number,
 	slotEndMin: number,
 ): boolean {
-	if (trial.status === 'cancelled') return false;
+	if (trial.cancelled_at != null) return false;
 	if (trial.scheduled_date !== dateStr) return false;
 	const trialStart = timeToMinutes(trial.scheduled_start_time);
 	if (trialStart === null) return false;
@@ -165,7 +165,7 @@ async function fetchTeacherTrialsForConflict(
 ): Promise<ConflictLookupResult<TrialLessonForConflictCheck[]>> {
 	const { data, error } = await admin
 		.from('trial_lessons')
-		.select('scheduled_date, scheduled_start_time, duration_minutes, status')
+		.select('scheduled_date, scheduled_start_time, duration_minutes, cancelled_at')
 		.eq('teacher_user_id', teacherUserId)
 		.eq('scheduled_date', scheduledDate);
 	if (error) {

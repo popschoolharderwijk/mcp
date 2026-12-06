@@ -20,7 +20,7 @@ export function buildGroupSignupApprovalUpdate(args: {
 	targetGroupId: string;
 }) {
 	return {
-		status: 'approved' as const,
+		status: 'agreement_created' as const,
 		processed_by: args.processedBy,
 		processed_at: args.processedAt,
 		created_agreement_id: args.createdAgreementId,

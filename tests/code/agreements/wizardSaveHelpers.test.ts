@@ -68,6 +68,9 @@ const supabaseMock = {
 			}),
 		}),
 	}),
+	auth: {
+		getUser: async () => ({ data: { user: { id: 'staff-1' } }, error: null }),
+	},
 	functions: {
 		invoke: (fn: string, body?: { body?: unknown }) => {
 			if (fn === 'send-template-email') return Promise.resolve({ data: null, error: null });
@@ -188,7 +191,7 @@ describe('saveWizardAgreement', () => {
 			agreement: null,
 			isDuoLesson: false,
 			fromRequestId: null,
-			fromTrialId: null,
+			returnTo: null,
 			navigate: recordNavigate,
 		});
 		expect(result).toBe(false);
@@ -202,7 +205,7 @@ describe('saveWizardAgreement', () => {
 			agreement: null,
 			isDuoLesson: false,
 			fromRequestId: null,
-			fromTrialId: null,
+			returnTo: null,
 			navigate: recordNavigate,
 		});
 		expect(result).toBe(false);
@@ -215,7 +218,7 @@ describe('saveWizardAgreement', () => {
 			agreement: null,
 			isDuoLesson: true,
 			fromRequestId: null,
-			fromTrialId: null,
+			returnTo: null,
 			navigate: recordNavigate,
 		});
 		expect(result).toBe(false);
@@ -228,7 +231,7 @@ describe('saveWizardAgreement', () => {
 			agreement: null,
 			isDuoLesson: true,
 			fromRequestId: null,
-			fromTrialId: null,
+			returnTo: null,
 			navigate: recordNavigate,
 		});
 		expect(result).toBe(false);
@@ -241,7 +244,7 @@ describe('saveWizardAgreement', () => {
 			agreement: null,
 			isDuoLesson: false,
 			fromRequestId: null,
-			fromTrialId: null,
+			returnTo: null,
 			navigate: recordNavigate,
 		});
 		expect(result).toBe(true);
@@ -255,7 +258,7 @@ describe('saveWizardAgreement', () => {
 			agreement: mockAgreementRow(),
 			isDuoLesson: false,
 			fromRequestId: null,
-			fromTrialId: null,
+			returnTo: null,
 			navigate: recordNavigate,
 		});
 		expect(result).toBe(true);
@@ -269,24 +272,33 @@ describe('saveWizardAgreement', () => {
 			agreement: null,
 			isDuoLesson: false,
 			fromRequestId: 'req-1',
-			fromTrialId: null,
+			returnTo: null,
 			navigate: recordNavigate,
 		});
 		expect(result).toBe(true);
 		expect(navigateCalls).toEqual(['/signup-requests']);
 	});
 
-	it('navigates to trial lessons after saving from a trial lesson', async () => {
+	it('navigates to returnTo trial-lessons when provided', async () => {
 		const result = await saveWizardAgreement({
 			form: baseForm(),
 			agreement: null,
 			isDuoLesson: false,
-			fromRequestId: null,
-			fromTrialId: 'trial-1',
+			fromRequestId: 'req-1',
+			returnTo: '/trial-lessons',
 			navigate: recordNavigate,
 		});
 		expect(result).toBe(true);
 		expect(navigateCalls).toEqual(['/trial-lessons']);
+		const signupUpdate = recordedCalls.find(
+			(call) => call.table === 'lesson_signup_requests' && call.op === 'update',
+		);
+		expect(signupUpdate?.payload).toEqual(
+			expect.objectContaining({
+				status: 'agreement_created',
+				created_agreement_id: 'agr-new',
+			}),
+		);
 	});
 
 	it('returns false when upsert fails with a unique constraint error', async () => {
@@ -296,7 +308,7 @@ describe('saveWizardAgreement', () => {
 			agreement: null,
 			isDuoLesson: false,
 			fromRequestId: null,
-			fromTrialId: null,
+			returnTo: null,
 			navigate: recordNavigate,
 		});
 		expect(result).toBe(false);
@@ -310,7 +322,7 @@ describe('saveWizardAgreement', () => {
 			agreement: null,
 			isDuoLesson: true,
 			fromRequestId: null,
-			fromTrialId: null,
+			returnTo: null,
 			navigate: recordNavigate,
 		});
 		expect(result).toBe(false);
@@ -329,11 +341,11 @@ describe('saveWizardAgreement', () => {
 			agreement: null,
 			isDuoLesson: true,
 			fromRequestId: 'req-1',
-			fromTrialId: null,
+			returnTo: null,
 			navigate: recordNavigate,
 		});
 		expect(result).toBe(true);
-		expect(navigateCalls).toEqual(['/agreements']);
+		expect(navigateCalls).toEqual(['/signup-requests']);
 		expect(toastMessages).toEqual([
 			{ type: 'success', message: 'Duo-overeenkomsten toegevoegd — betaaluitnodigingen verstuurd' },
 		]);
@@ -364,7 +376,7 @@ describe('saveWizardAgreement', () => {
 			agreement: null,
 			isDuoLesson: true,
 			fromRequestId: null,
-			fromTrialId: null,
+			returnTo: null,
 			navigate: recordNavigate,
 		});
 		expect(result).toBe(true);
@@ -373,6 +385,44 @@ describe('saveWizardAgreement', () => {
 				type: 'warning',
 				message: 'Duo-overeenkomsten opgeslagen, maar 2 betaaluitnodiging(en) konden niet worden verstuurd',
 			},
+		]);
+	});
+
+	it('returns false and skips navigate when marking the signup fails after single save', async () => {
+		tableResults['lesson_signup_requests:update'] = { data: null, error: { message: 'signup update failed' } };
+		const result = await saveWizardAgreement({
+			form: baseForm(),
+			agreement: null,
+			isDuoLesson: false,
+			fromRequestId: 'req-1',
+			returnTo: null,
+			navigate: recordNavigate,
+		});
+		expect(result).toBe(false);
+		expect(navigateCalls).toHaveLength(0);
+		expect(toastMessages).toEqual([
+			{ type: 'error', message: 'Overeenkomst gemaakt, maar aanmelding kon niet worden bijgewerkt' },
+		]);
+	});
+
+	it('returns false and skips navigate when marking the signup fails after duo save', async () => {
+		tableResults['create-duo-agreements'] = {
+			data: { agreement_ids: ['agr-1', 'agr-2'], duo_pair_id: 'pair-1' },
+			error: null,
+		};
+		tableResults['lesson_signup_requests:update'] = { data: null, error: { message: 'signup update failed' } };
+		const result = await saveWizardAgreement({
+			form: duoForm(),
+			agreement: null,
+			isDuoLesson: true,
+			fromRequestId: 'req-1',
+			returnTo: null,
+			navigate: recordNavigate,
+		});
+		expect(result).toBe(false);
+		expect(navigateCalls).toHaveLength(0);
+		expect(toastMessages).toEqual([
+			{ type: 'error', message: 'Overeenkomst gemaakt, maar aanmelding kon niet worden bijgewerkt' },
 		]);
 	});
 });

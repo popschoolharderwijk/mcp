@@ -21,8 +21,8 @@ export interface SidebarNavItemConfig {
 
 interface SidebarMainNavVisibility {
 	collapsed: boolean;
-	isStudent: boolean;
 	isTeacher: boolean;
+	showMyTrialNav: boolean;
 	showTeachersNav: boolean;
 	showStudentsNav: boolean;
 	showReportsNav: boolean;
@@ -48,7 +48,7 @@ export function buildSidebarMainNavItems(visibility: SidebarMainNavVisibility): 
 	items.push({ key: 'agenda', href: '/agenda', label: NAV_LABELS.agenda, icon: NAV_ICONS.agenda });
 	items.push({ key: 'profile', href: '/profile', label: NAV_LABELS.myProfile, icon: NAV_ICONS.myProfile });
 
-	if (visibility.isStudent) {
+	if (visibility.showMyTrialNav) {
 		items.push({ key: 'my-trial', href: '/my-trial', label: NAV_LABELS.myTrial, icon: NAV_ICONS.myTrial });
 	}
 

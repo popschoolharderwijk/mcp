@@ -1,17 +1,17 @@
 import { MyTrialCard } from '@/components/trial-lessons/MyTrialCard';
-import type { EnrichedTrialLessonStudent } from '@/lib/trial-lessons/enrichTrialLessons';
+import type { MyTrialRow } from '@/hooks/useMyTrialPage';
 import type { MyTrialContentState, TrialDecision } from '@/lib/trial-lessons/myTrialHelpers';
 
 function shouldRenderMyTrialCard(
 	contentState: MyTrialContentState,
-	latest: EnrichedTrialLessonStudent | undefined,
-): latest is EnrichedTrialLessonStudent {
+	latest: MyTrialRow | undefined,
+): latest is MyTrialRow {
 	return contentState === 'content' && latest !== undefined;
 }
 
 interface MyTrialBodyProps {
 	contentState: MyTrialContentState;
-	latest: EnrichedTrialLessonStudent | undefined;
+	latest: MyTrialRow | undefined;
 	busyId: string | null;
 	onDecide: (trialId: string, decision: TrialDecision) => void;
 }
@@ -33,7 +33,7 @@ function MyTrialCardSection({
 	busyId,
 	onDecide,
 }: {
-	latest: EnrichedTrialLessonStudent;
+	latest: MyTrialRow;
 	busyId: string | null;
 	onDecide: (trialId: string, decision: TrialDecision) => void;
 }) {

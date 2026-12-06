@@ -108,7 +108,7 @@ export function buildStudentColumns(
 			key: 'signup_requests',
 			label: 'Aanmeldingen',
 			render: (s) => {
-				const count = s.email ? (requestsByEmail.get(s.email)?.length ?? 0) : 0;
+				const count = s.email ? (requestsByEmail.get(s.email.trim().toLowerCase())?.length ?? 0) : 0;
 				return (
 					<button
 						type="button"

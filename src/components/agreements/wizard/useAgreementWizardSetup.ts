@@ -12,7 +12,7 @@ import { useAutofocus } from '@/hooks/useAutofocus';
 export interface AgreementWizardUrlParams {
 	id: string | undefined;
 	fromRequestId: string | null;
-	fromTrialId: string | null;
+	returnTo: string | null;
 	prefillStudentUserId: string | null;
 	prefillLessonTypeId: string | null;
 	prefillOptionId: string | null;
@@ -58,7 +58,7 @@ export function useAgreementWizardSetup(navigate: NavigateFunction, urlParams: A
 		agreement,
 		isDuoLesson: derived.isDuoLesson,
 		fromRequestId: urlParams.fromRequestId,
-		fromTrialId: urlParams.fromTrialId,
+		returnTo: urlParams.returnTo,
 		navigate,
 		setSaving,
 		setForm,

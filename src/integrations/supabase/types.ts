@@ -551,7 +551,9 @@ export type Database = {
 					phone_number: string | null;
 					processed_at: string | null;
 					processed_by: string | null;
+					signup_source: string | null;
 					status: Database['public']['Enums']['signup_request_status'];
+					student_decision_at: string | null;
 					updated_at: string;
 					updated_by: string | null;
 				};
@@ -577,7 +579,9 @@ export type Database = {
 					phone_number?: string | null;
 					processed_at?: string | null;
 					processed_by?: string | null;
+					signup_source?: string | null;
 					status?: Database['public']['Enums']['signup_request_status'];
+					student_decision_at?: string | null;
 					updated_at?: string;
 					updated_by?: string | null;
 				};
@@ -602,7 +606,9 @@ export type Database = {
 					phone_number?: string | null;
 					processed_at?: string | null;
 					processed_by?: string | null;
+					signup_source?: string | null;
 					status?: Database['public']['Enums']['signup_request_status'];
+					student_decision_at?: string | null;
 					updated_at?: string;
 					updated_by?: string | null;
 				};
@@ -1418,22 +1424,19 @@ export type Database = {
 			};
 			trial_lessons: {
 				Row: {
-					admin_processed_at: string | null;
-					admin_processed_by: string | null;
 					agenda_event_id: string | null;
-					created_agreement_id: string | null;
+					cancelled_at: string | null;
 					created_at: string;
 					created_by: string | null;
 					duration_minutes: number;
+					given_at: string | null;
 					id: string;
 					lesson_type_id: string;
 					lesson_type_option_id: string | null;
 					notes: string | null;
 					scheduled_date: string;
 					scheduled_start_time: string;
-					signup_request_id: string | null;
-					status: Database['public']['Enums']['trial_lesson_status'];
-					student_decision_at: string | null;
+					signup_request_id: string;
 					student_user_id: string;
 					teacher_user_id: string;
 					updated_at: string;
@@ -1441,44 +1444,38 @@ export type Database = {
 				};
 				ComputedFields: never;
 				Insert: {
-					admin_processed_at?: string | null;
-					admin_processed_by?: string | null;
 					agenda_event_id?: string | null;
-					created_agreement_id?: string | null;
+					cancelled_at?: string | null;
 					created_at?: string;
 					created_by?: string | null;
 					duration_minutes: number;
+					given_at?: string | null;
 					id?: string;
 					lesson_type_id: string;
 					lesson_type_option_id?: string | null;
 					notes?: string | null;
 					scheduled_date: string;
 					scheduled_start_time: string;
-					signup_request_id?: string | null;
-					status?: Database['public']['Enums']['trial_lesson_status'];
-					student_decision_at?: string | null;
+					signup_request_id: string;
 					student_user_id: string;
 					teacher_user_id: string;
 					updated_at?: string;
 					updated_by?: string | null;
 				};
 				Update: {
-					admin_processed_at?: string | null;
-					admin_processed_by?: string | null;
 					agenda_event_id?: string | null;
-					created_agreement_id?: string | null;
+					cancelled_at?: string | null;
 					created_at?: string;
 					created_by?: string | null;
 					duration_minutes?: number;
+					given_at?: string | null;
 					id?: string;
 					lesson_type_id?: string;
 					lesson_type_option_id?: string | null;
 					notes?: string | null;
 					scheduled_date?: string;
 					scheduled_start_time?: string;
-					signup_request_id?: string | null;
-					status?: Database['public']['Enums']['trial_lesson_status'];
-					student_decision_at?: string | null;
+					signup_request_id?: string;
 					student_user_id?: string;
 					teacher_user_id?: string;
 					updated_at?: string;
@@ -1490,13 +1487,6 @@ export type Database = {
 						columns: ['agenda_event_id'];
 						isOneToOne: false;
 						referencedRelation: 'agenda_events';
-						referencedColumns: ['id'];
-					},
-					{
-						foreignKeyName: 'trial_lessons_created_agreement_id_fkey';
-						columns: ['created_agreement_id'];
-						isOneToOne: false;
-						referencedRelation: 'lesson_agreements';
 						referencedColumns: ['id'];
 					},
 					{
@@ -1587,23 +1577,13 @@ export type Database = {
 			assigned_teacher_display: {
 				Row: {
 					avatar_url: string | null;
+					email: string;
 					first_name: string | null;
 					last_name: string | null;
+					phone_number: string | null;
 					user_id: string;
 				};
 				ComputedFields: never;
-				Insert: {
-					avatar_url?: string | null;
-					first_name?: string | null;
-					last_name?: string | null;
-					user_id?: string | null;
-				};
-				Update: {
-					avatar_url?: string | null;
-					first_name?: string | null;
-					last_name?: string | null;
-					user_id?: string | null;
-				};
 				Relationships: [];
 			};
 			view_profiles_with_display_name: {
@@ -1752,22 +1732,19 @@ export type Database = {
 			submit_trial_decision: {
 				Args: { p_decision: string; p_trial_id: string };
 				Returns: {
-					admin_processed_at: string | null;
-					admin_processed_by: string | null;
 					agenda_event_id: string | null;
-					created_agreement_id: string | null;
+					cancelled_at: string | null;
 					created_at: string;
 					created_by: string | null;
 					duration_minutes: number;
+					given_at: string | null;
 					id: string;
 					lesson_type_id: string;
 					lesson_type_option_id: string | null;
 					notes: string | null;
 					scheduled_date: string;
 					scheduled_start_time: string;
-					signup_request_id: string | null;
-					status: Database['public']['Enums']['trial_lesson_status'];
-					student_decision_at: string | null;
+					signup_request_id: string;
 					student_user_id: string;
 					teacher_user_id: string;
 					updated_at: string;
@@ -1788,14 +1765,15 @@ export type Database = {
 			cancellation_type: 'student' | 'teacher';
 			lesson_frequency: 'daily' | 'weekly' | 'biweekly' | 'monthly';
 			room_visibility: 'public' | 'internal' | 'hidden';
-			signup_request_status: 'awaiting_confirmation' | 'pending' | 'approved' | 'rejected' | 'trial_scheduled';
-			trial_lesson_status:
-				| 'scheduled'
-				| 'given'
-				| 'cancelled'
+			signup_request_status:
+				| 'awaiting_confirmation'
+				| 'pending'
+				| 'trial_scheduled'
+				| 'trial_given'
 				| 'agreement_requested'
 				| 'agreement_declined'
-				| 'agreement_created';
+				| 'agreement_created'
+				| 'rejected';
 		};
 		CompositeTypes: {
 			[_ in never]: never;
@@ -1910,14 +1888,15 @@ export const Constants = {
 			cancellation_type: ['student', 'teacher'],
 			lesson_frequency: ['daily', 'weekly', 'biweekly', 'monthly'],
 			room_visibility: ['public', 'internal', 'hidden'],
-			signup_request_status: ['awaiting_confirmation', 'pending', 'approved', 'rejected', 'trial_scheduled'],
-			trial_lesson_status: [
-				'scheduled',
-				'given',
-				'cancelled',
+			signup_request_status: [
+				'awaiting_confirmation',
+				'pending',
+				'trial_scheduled',
+				'trial_given',
 				'agreement_requested',
 				'agreement_declined',
 				'agreement_created',
+				'rejected',
 			],
 		},
 	},

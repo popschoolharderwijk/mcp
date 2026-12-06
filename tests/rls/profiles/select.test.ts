@@ -1,19 +1,37 @@
 import { afterAll, beforeAll, describe, expect, it } from 'bun:test';
 import { createClientAs } from '../../db';
-import { unwrap } from '../../utils';
+import { unwrap, unwrapSingleRow } from '../../utils';
 import { type DatabaseState, setupDatabaseStateVerification } from '../db-state';
 import { fixtures } from '../fixtures';
-import { LESSON_AGREEMENTS } from '../seed-data-constants';
+import { LESSON_AGREEMENTS, TEACHER_LINKED_STUDENTS } from '../seed-data-constants';
+import { createTempTrialKit } from '../temp-trial';
 import { TestUsers } from '../test-users';
 
 let initialState: DatabaseState;
 const { setupState, verifyState } = setupDatabaseStateVerification();
+const { insertTempTrial, cancelTempTrial, cleanupTempTrials } = createTempTrialKit();
+
+const student001Id = () => fixtures.requireUserId(TestUsers.STUDENT_001);
+const aliceId = () => fixtures.requireUserId(TestUsers.TEACHER_ALICE);
+const gitaarId = () => fixtures.requireLessonTypeId('Gitaarles');
+
+async function insertAliceStudent001Trial(options: { cancelled_at?: string } = {}): Promise<string> {
+	return insertTempTrial({
+		studentUserId: student001Id(),
+		teacherUserId: aliceId(),
+		lessonTypeId: gitaarId(),
+		emailPrefix: 'temp-profile',
+		scheduled_date: '2031-02-10',
+		cancelled_at: options.cancelled_at ?? null,
+	});
+}
 
 beforeAll(async () => {
 	initialState = await setupState();
 });
 
 afterAll(async () => {
+	await cleanupTempTrials();
 	await verifyState(initialState);
 });
 
@@ -49,19 +67,19 @@ describe('RLS: profiles SELECT', () => {
 
 		const data = unwrap(await db.from('profiles').select('*'));
 
-		// Teacher sees own profile + profiles of students they have a lesson_agreement with (seed: Alice has students 009–020)
+		// Own profile + agreement students 009–020 + trial-only student-061
 		const teacherAliceStudentEmails = Array.from(
 			{ length: LESSON_AGREEMENTS.TEACHER_ALICE },
 			(_, i) => `student-${String(i + 9).padStart(3, '0')}@test.nl`,
 		);
-		const allowedEmails = new Set([TestUsers.TEACHER_ALICE, ...teacherAliceStudentEmails]);
+		const allowedEmails = new Set([TestUsers.TEACHER_ALICE, ...teacherAliceStudentEmails, TestUsers.STUDENT_061]);
 
+		expect(data).toHaveLength(TEACHER_LINKED_STUDENTS.TEACHER_ALICE + 1);
 		expect(data).toHaveLength(allowedEmails.size);
 
 		for (const profile of data) {
 			expect(allowedEmails.has(profile.email)).toBe(true);
 		}
-		// No duplicates
 		const emails = data.map((p) => p.email);
 		expect(emails).toHaveLength(new Set(emails).size);
 	});
@@ -98,5 +116,30 @@ describe('RLS: profiles SELECT', () => {
 
 		expect(data).toHaveLength(1);
 		expect(data[0]?.email).toBe(TestUsers.STUDENT_001);
+	});
+
+	it('teacher with only an active trial sees the full student profile', async () => {
+		const trialId = await insertAliceStudent001Trial();
+		const expected = fixtures.requireProfile(TestUsers.STUDENT_001);
+		const db = await createClientAs(TestUsers.TEACHER_ALICE);
+
+		const profile = unwrapSingleRow(
+			await db
+				.from('profiles')
+				.select('user_id, email, phone_number, street_name, postal_code, city, date_of_birth')
+				.eq('user_id', student001Id())
+				.single(),
+		);
+		expect(profile.email).toBe(expected.email);
+		expect(profile.phone_number).toBe(expected.phone_number);
+		expect(profile.street_name).toBe(expected.street_name);
+		expect(profile.postal_code).toBe(expected.postal_code);
+		expect(profile.city).toBe(expected.city);
+		expect(profile.date_of_birth).toBe(expected.date_of_birth);
+
+		await cancelTempTrial(trialId, '2031-02-11T10:00:00.000Z');
+		const afterCancel = unwrap(await db.from('profiles').select('user_id').eq('user_id', student001Id()));
+		expect(afterCancel).toHaveLength(0);
+		await cleanupTempTrials();
 	});
 });

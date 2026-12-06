@@ -1,3 +1,10 @@
+import type { Tables } from '@/integrations/supabase/types';
+import {
+	canCancelTrialForSignupRequest,
+	canMarkTrialGivenForSignupRequest,
+	canProcessSignupRequest,
+	canScheduleTrialForSignupRequest,
+} from '@/lib/signup-requests/signupRequestStatuses';
 import type { SignupRequestRowBase } from '@/lib/signup-requests/signupRequestsPageHelpers';
 
 type SignupLessonTypeSecondary = { kind: 'group'; groupName: string } | { kind: 'waitlist' } | null;
@@ -50,10 +57,13 @@ function appendSignupTrialDetail(line: string, part: string | null): string {
 }
 
 export function formatSignupTrialScheduledLine(
-	row: Pick<SignupRequestRowBase, 'status' | 'trial_scheduled_date' | 'trial_scheduled_time' | 'trial_teacher_name'>,
+	row: Pick<
+		SignupRequestRowBase,
+		'trial_scheduled_date' | 'trial_scheduled_time' | 'trial_teacher_name' | 'trial_cancelled_at'
+	>,
 	formatDate: (date: string) => string,
 ): string | null {
-	if (row.status !== 'trial_scheduled' || !row.trial_scheduled_date) {
+	if (!row.trial_scheduled_date || row.trial_cancelled_at != null) {
 		return null;
 	}
 
@@ -64,10 +74,55 @@ export function formatSignupTrialScheduledLine(
 	return appendSignupTrialDetail(withTime, row.trial_teacher_name);
 }
 
-export function isSignupRequestActionable(status: SignupRequestRowBase['status']): boolean {
-	return status === 'pending' || status === 'trial_scheduled';
+interface SignupRequestRowActionState {
+	showProcess: boolean;
+	showTrialSchedule: boolean;
+	showTrialCancel: boolean;
+	showTrialGiven: boolean;
+	showReject: boolean;
+	isBusy: boolean;
 }
 
-export function canScheduleTrialForSignupRequest(status: SignupRequestRowBase['status']): boolean {
-	return status === 'pending';
+export type SignupRequestDialogActionId = 'delete' | 'reject' | 'trial' | 'cancel_trial' | 'mark_given' | 'process';
+
+interface SignupRequestDialogActionItem {
+	id: SignupRequestDialogActionId;
+	disabled: boolean;
+}
+
+export function getSignupRequestRowActionState(
+	status: Tables<'lesson_signup_requests'>['status'],
+	rowId: string,
+	busyId: string | null,
+	hasActiveTrial: boolean,
+): SignupRequestRowActionState {
+	return {
+		showProcess: canProcessSignupRequest(status),
+		showTrialSchedule: canScheduleTrialForSignupRequest(status) && !hasActiveTrial,
+		showTrialCancel: canCancelTrialForSignupRequest(status) && hasActiveTrial,
+		showTrialGiven: canMarkTrialGivenForSignupRequest(status) && hasActiveTrial,
+		showReject: canProcessSignupRequest(status),
+		isBusy: busyId === rowId,
+	};
+}
+
+export function listSignupRequestDialogActions(
+	row: {
+		status: Tables<'lesson_signup_requests'>['status'];
+		id: string;
+		trial_id: string | null;
+		trial_cancelled_at: string | null;
+	} | null,
+	busyId: string | null,
+): SignupRequestDialogActionItem[] {
+	if (!row) return [{ id: 'delete', disabled: false }];
+	const hasActiveTrial = row.trial_id != null && row.trial_cancelled_at == null;
+	const state = getSignupRequestRowActionState(row.status, row.id, busyId, hasActiveTrial);
+	const actions: SignupRequestDialogActionItem[] = [{ id: 'delete', disabled: state.isBusy }];
+	if (state.showReject) actions.push({ id: 'reject', disabled: state.isBusy });
+	if (state.showTrialSchedule) actions.push({ id: 'trial', disabled: state.isBusy });
+	if (state.showTrialCancel) actions.push({ id: 'cancel_trial', disabled: state.isBusy });
+	if (state.showTrialGiven) actions.push({ id: 'mark_given', disabled: state.isBusy });
+	if (state.showProcess) actions.push({ id: 'process', disabled: state.isBusy });
+	return actions;
 }

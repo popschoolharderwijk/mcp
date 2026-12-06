@@ -29,7 +29,7 @@ export const TestUsers = {
 	TEACHER_IRIS: 'teacher-iris@test.nl',
 	TEACHER_JACK: 'teacher-jack@test.nl',
 
-	// Students (sample - there are 60 total)
+	// Students (sample - there are 62 total; 061–062 are trial-only)
 	STUDENT_001: 'student-001@test.nl',
 	STUDENT_002: 'student-002@test.nl',
 	STUDENT_003: 'student-003@test.nl',
@@ -46,6 +46,8 @@ export const TestUsers = {
 	STUDENT_026: 'student-026@test.nl',
 	STUDENT_033: 'student-033@test.nl',
 	STUDENT_045: 'student-045@test.nl',
+	STUDENT_061: 'student-061@test.nl',
+	STUDENT_062: 'student-062@test.nl',
 
 	// Users without role, teacher, or student
 	USER_001: 'user-001@test.nl',

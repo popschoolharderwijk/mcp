@@ -132,6 +132,15 @@ export const LESSON_AGREEMENTS = {
 } as const;
 
 /**
+ * Students visible to a teacher via lesson_agreement OR active trial (seed).
+ * Trial-only: student-061 → Alice, student-062 → Eve.
+ */
+export const TEACHER_LINKED_STUDENTS = {
+	TEACHER_ALICE: LESSON_AGREEMENTS.TEACHER_ALICE + 1, // + student-061
+	TEACHER_EVE: LESSON_AGREEMENTS.TEACHER_EVE + 1, // + student-062
+} as const;
+
+/**
  * Teacher availability counts
  */
 export const TEACHER_AVAILABILITY = {
@@ -193,7 +202,7 @@ export const TEACHER_VIEWED_BY_STUDENT = {
  */
 export const STUDENTS = {
 	// Total number of students in seed data
-	TOTAL: 60, // students 001-060
+	TOTAL: 62, // students 001-060 (agreements) + 061-062 (trial-only)
 	/** First email when sorted by display_name ASC (Adam van der Wal) */
 	FIRST_EMAIL_BY_DISPLAY_NAME_ASC: 'student-017@test.nl',
 } as const;
@@ -231,8 +240,8 @@ export const TEACHERS = {
  */
 export const AGENDA_EVENTS = {
 	// manual + lesson_agreement + project appointments (4 projects × 3 slots in seed)
-	TOTAL: 146,
-	MANUAL_TOTAL: 42,
+	TOTAL: 150,
+	MANUAL_TOTAL: 46, // includes +4 for trial-only students 061–062 in DevLogin agenda seeds
 	LESSON_AGREEMENT_TOTAL: 92,
 	PROJECT_TOTAL: 12,
 
@@ -241,7 +250,7 @@ export const AGENDA_EVENTS = {
 	STUDENT_012_PARTICIPATIONS: 3, // Wekelijks overleg (manual) + 2 Gitaar (lesson_agreement)
 
 	// Students 002/003 participate in 1 manual event (shared?) + lesson_agreement
-	NON_PARTICIPATING_MANUAL_FOR_STUDENT_002: 41,
+	NON_PARTICIPATING_MANUAL_FOR_STUDENT_002: 45,
 
 	// Teacher Alice owned: lesson_agreement + manual + 3× project (Ballet Beginners owner)
 	TEACHER_ALICE_OWNED: 18,
@@ -267,14 +276,14 @@ export const USER_ROLES = {
  */
 export const USERS = {
 	// Total number of users in seed data
-	TOTAL: 88, // 1 site_admin, 2 admins, 5 staff, 10 teachers, 60 students, 10 users without role
+	TOTAL: 90, // 1 site_admin, 2 admins, 5 staff, 10 teachers, 62 students, 10 users without role
 	// Per role (from seeds/test.sql)
 	SITE_ADMIN: 1,
 	ADMIN: 2,
 	STAFF: 5,
 	// Users without app_role (teachers, students, and regular users)
-	// 10 teachers + 60 students + 10 users without role = 80
-	WITHOUT_ROLE: 80,
+	// 10 teachers + 62 students + 10 users without role = 82
+	WITHOUT_ROLE: 82,
 	/** Profiles matching user-*.test.nl (no teacher/student row, no user_roles) */
 	PLAIN_USERS: 10,
 	/** First email when sorted by display_name ASC (Adam van der Wal) */

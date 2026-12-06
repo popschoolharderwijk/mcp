@@ -5,8 +5,8 @@ import { NAV_ICONS, NAV_LABELS } from '../../../src/config/nav-items';
 describe('buildSidebarMainNavItems', () => {
 	const baseVisibility = {
 		collapsed: false,
-		isStudent: false,
 		isTeacher: false,
+		showMyTrialNav: false,
 		showTeachersNav: false,
 		showStudentsNav: false,
 		showReportsNav: false,
@@ -14,9 +14,14 @@ describe('buildSidebarMainNavItems', () => {
 		showAdminNav: false,
 	};
 
-	it('returns student nav items for students', () => {
-		const items = buildSidebarMainNavItems({ ...baseVisibility, isStudent: true });
+	it('includes my-trial when showMyTrialNav is true', () => {
+		const items = buildSidebarMainNavItems({ ...baseVisibility, showMyTrialNav: true });
 		expect(items.map((item) => item.key)).toEqual(['dashboard', 'agenda', 'profile', 'my-trial']);
+	});
+
+	it('omits my-trial when showMyTrialNav is false', () => {
+		const items = buildSidebarMainNavItems(baseVisibility);
+		expect(items.map((item) => item.key)).toEqual(['dashboard', 'agenda', 'profile']);
 	});
 
 	it('puts agenda above profile for everyone', () => {

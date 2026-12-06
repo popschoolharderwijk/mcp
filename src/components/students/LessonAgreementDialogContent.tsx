@@ -2,6 +2,7 @@ import { LessonAgreementPreviewBlock } from '@/components/students/LessonAgreeme
 import { ActiveStatusIndicator } from '@/components/ui/active-status-indicator';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { LessonTypeBadge } from '@/components/ui/lesson-type-badge';
+import { MailtoTextLink, TelTextLink } from '@/components/ui/mailto-email-field';
 import type { AgreementBillingPreview } from '@/hooks/useAgreementBillingPreview';
 import { frequencyLabels } from '@/lib/frequencies';
 import {
@@ -51,9 +52,11 @@ export function LessonAgreementDialogContent({
 					<AvatarImage src={agreement.teacher.avatar_url ?? undefined} alt={teacherName} />
 					<AvatarFallback className="bg-primary/10 text-primary">{teacherInitials}</AvatarFallback>
 				</Avatar>
-				<div>
+				<div className="min-w-0 space-y-1">
 					<p className="text-sm font-medium text-muted-foreground">Docent</p>
 					<p className="font-semibold">{teacherName}</p>
+					<MailtoTextLink email={agreement.teacher.email} />
+					<TelTextLink phoneNumber={agreement.teacher.phone_number} />
 				</div>
 			</div>
 

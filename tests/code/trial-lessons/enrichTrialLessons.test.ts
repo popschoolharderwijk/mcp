@@ -1,5 +1,4 @@
 import { beforeAll, beforeEach, describe, expect, it, mock } from 'bun:test';
-import type { EnrichedTrialLessonStaff } from '../../../src/lib/trial-lessons/enrichTrialLessons';
 
 type QueryResult = { data: unknown; error: null };
 
@@ -11,7 +10,7 @@ const supabaseMock = {
 		select: () => ({
 			in: () =>
 				Promise.resolve(
-					table === 'profiles' || table === 'assigned_teacher_display'
+					table === 'assigned_teacher_display'
 						? profilesResult
 						: table === 'lesson_types'
 							? lessonTypesResult
@@ -27,6 +26,7 @@ mock.module('../../../src/integrations/supabase/client', () => ({
 
 const trial = {
 	id: 'trial-1',
+	signup_request_id: 'req-1',
 	student_user_id: 'stu-1',
 	teacher_user_id: 'tea-1',
 	lesson_type_id: 'lt-1',
@@ -34,18 +34,14 @@ const trial = {
 	scheduled_date: '2026-09-07',
 	scheduled_start_time: '14:00:00',
 	duration_minutes: 60,
-	status: 'scheduled' as const,
+	agenda_event_id: null,
+	given_at: null,
+	cancelled_at: null,
+	notes: null,
 	created_at: '2026-01-01T00:00:00Z',
 	updated_at: '2026-01-01T00:00:00Z',
 	created_by: null,
 	updated_by: null,
-	notes: null,
-	admin_processed_at: null,
-	admin_processed_by: null,
-	agenda_event_id: null,
-	created_agreement_id: null,
-	signup_request_id: null,
-	student_decision_at: null,
 };
 
 describe('enrichTrialLessons', () => {
@@ -62,8 +58,9 @@ describe('enrichTrialLessons', () => {
 					user_id: 'tea-1',
 					first_name: 'Piet',
 					last_name: 'Docent',
-					email: 'piet@example.com',
 					avatar_url: 'https://example.com/piet.png',
+					email: 'piet@example.com',
+					phone_number: '0612345678',
 				},
 			],
 			error: null,
@@ -74,49 +71,19 @@ describe('enrichTrialLessons', () => {
 		};
 	});
 
-	it('adds teacher profile and lesson type name without student fields by default', async () => {
+	it('adds teacher profile and lesson type name', async () => {
 		const result = await enrichTrialLessons([trial]);
 		expect(result).toHaveLength(1);
 		expect(result[0]?.teacher).toEqual({
 			user_id: 'tea-1',
 			first_name: 'Piet',
 			last_name: 'Docent',
-			email: '',
+			email: 'piet@example.com',
+			phone_number: '0612345678',
 			avatar_url: 'https://example.com/piet.png',
 		});
 		expect(result[0]?.lesson_type_name).toBe('Piano');
 		expect(result[0]?.created_by_profile).toBeNull();
-		expect(Object.hasOwn(result[0] ?? {}, 'student')).toBe(false);
-	});
-
-	it('adds student profile when includeStudent is true', async () => {
-		profilesResult = {
-			data: [
-				{
-					user_id: 'tea-1',
-					first_name: 'Piet',
-					last_name: 'Docent',
-					email: 'piet@example.com',
-					avatar_url: null,
-				},
-				{
-					user_id: 'stu-1',
-					first_name: 'Jan',
-					last_name: 'Jansen',
-					email: 'jan@example.com',
-					avatar_url: 'https://example.com/jan.png',
-				},
-			],
-			error: null,
-		};
-		const result = (await enrichTrialLessons([trial], { includeStudent: true })) as EnrichedTrialLessonStaff[];
-		expect(result[0]?.student).toEqual({
-			user_id: 'stu-1',
-			first_name: 'Jan',
-			last_name: 'Jansen',
-			email: 'jan@example.com',
-			avatar_url: 'https://example.com/jan.png',
-		});
 	});
 
 	it('adds created_by profile when created_by is set', async () => {
@@ -127,15 +94,17 @@ describe('enrichTrialLessons', () => {
 					user_id: 'tea-1',
 					first_name: 'Piet',
 					last_name: 'Docent',
-					email: 'piet@example.com',
 					avatar_url: null,
+					email: 'piet@example.com',
+					phone_number: '0612345678',
 				},
 				{
 					user_id: 'admin-1',
 					first_name: 'Ada',
 					last_name: 'Admin',
-					email: 'ada@example.com',
 					avatar_url: 'https://example.com/ada.png',
+					email: 'ada@example.com',
+					phone_number: null,
 				},
 			],
 			error: null,
@@ -145,7 +114,8 @@ describe('enrichTrialLessons', () => {
 			user_id: 'admin-1',
 			first_name: 'Ada',
 			last_name: 'Admin',
-			email: '',
+			email: 'ada@example.com',
+			phone_number: null,
 			avatar_url: 'https://example.com/ada.png',
 		});
 	});
@@ -160,83 +130,27 @@ describe('enrichTrialLessons', () => {
 			last_name: null,
 			avatar_url: null,
 			email: '',
+			phone_number: null,
 		});
 	});
 
 	it('uses empty profiles when related records are missing', async () => {
 		profilesResult = { data: [], error: null };
 		lessonTypesResult = { data: [], error: null };
-		const result = (await enrichTrialLessons([trial], { includeStudent: true })) as EnrichedTrialLessonStaff[];
+		const result = await enrichTrialLessons([trial]);
 		expect(result[0]?.teacher).toEqual({
 			user_id: 'tea-1',
 			first_name: null,
 			last_name: null,
 			avatar_url: null,
 			email: '',
+			phone_number: null,
 		});
 		expect(result[0]?.lesson_type_name).toBeNull();
-		expect(result[0]?.student).toEqual({
-			user_id: 'stu-1',
-			first_name: null,
-			last_name: null,
-			avatar_url: null,
-			email: '',
-		});
 	});
 
 	it('returns an empty array for no trials', async () => {
 		const result = await enrichTrialLessons([]);
 		expect(result).toEqual([]);
-	});
-
-	it('deduplicates profile and lesson type lookups for multiple trials', async () => {
-		const trialTwo = { ...trial, id: 'trial-2', student_user_id: 'stu-2' };
-		profilesResult = {
-			data: [
-				{
-					user_id: 'tea-1',
-					first_name: 'Piet',
-					last_name: 'Docent',
-					email: 'piet@example.com',
-					avatar_url: null,
-				},
-				{
-					user_id: 'stu-1',
-					first_name: 'Jan',
-					last_name: 'Jansen',
-					email: 'jan@example.com',
-					avatar_url: null,
-				},
-				{
-					user_id: 'stu-2',
-					first_name: 'Anna',
-					last_name: 'Bakker',
-					email: 'anna@example.com',
-					avatar_url: null,
-				},
-			],
-			error: null,
-		};
-
-		const result = (await enrichTrialLessons([trial, trialTwo], {
-			includeStudent: true,
-		})) as EnrichedTrialLessonStaff[];
-		expect(result).toHaveLength(2);
-		expect(result[0]?.student).toEqual({
-			user_id: 'stu-1',
-			first_name: 'Jan',
-			last_name: 'Jansen',
-			email: 'jan@example.com',
-			avatar_url: null,
-		});
-		expect(result[1]?.student).toEqual({
-			user_id: 'stu-2',
-			first_name: 'Anna',
-			last_name: 'Bakker',
-			email: 'anna@example.com',
-			avatar_url: null,
-		});
-		expect(result[0]?.teacher.first_name).toBe('Piet');
-		expect(result[1]?.lesson_type_name).toBe('Piano');
 	});
 });

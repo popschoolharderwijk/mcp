@@ -120,6 +120,32 @@ describe('RLS: lesson_signup_requests SELECT - email-matched access', () => {
 		const data = unwrap(await db.from('lesson_signup_requests').select('id'));
 		expect(data).toHaveLength(0);
 	});
+
+	it('student can read a signup linked via trial_lessons even when emails differ', async () => {
+		const signupId = await seedRequest('different-email-for-trial-link@example.com');
+		const studentUserId = fixtures.requireUserId(TestUsers.STUDENT_010);
+		const teacherUserId = fixtures.requireUserId(TestUsers.TEACHER_ALICE);
+		const [trial] = unwrap(
+			await dbNoRLS
+				.from('trial_lessons')
+				.insert({
+					signup_request_id: signupId,
+					student_user_id: studentUserId,
+					teacher_user_id: teacherUserId,
+					lesson_type_id: lessonTypeId,
+					scheduled_date: '2030-06-01',
+					scheduled_start_time: '10:00:00',
+					duration_minutes: 30,
+				})
+				.select('id'),
+		);
+
+		const db = await createClientAs(TestUsers.STUDENT_010);
+		const data = unwrap(await db.from('lesson_signup_requests').select('id'));
+		expect(data.map((row) => row.id)).toContain(signupId);
+
+		unwrap(await dbNoRLS.from('trial_lessons').delete().eq('id', trial.id).select('id'));
+	});
 });
 
 describe('RLS: lesson_signup_requests anon access', () => {

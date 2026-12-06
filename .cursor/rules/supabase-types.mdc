@@ -14,7 +14,7 @@ After **any** migration or schema change, ask the **user** to regenerate types (
 
 ```bash
 # Local Docker stack
-supabase db reset
+bun run db:reset
 bun run db:types
 
 # Or remote (prefer bun run db:reset <env>)

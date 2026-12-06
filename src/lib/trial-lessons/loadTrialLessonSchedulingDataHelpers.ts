@@ -47,7 +47,6 @@ interface TrialRow {
 	scheduled_date: string;
 	scheduled_start_time: string;
 	duration_minutes: number;
-	status: string;
 }
 
 export function mapTeacherIdsFromLessonTypes(rows: TeacherLessonTypeRow[]): string[] {
@@ -105,7 +104,6 @@ export function groupAgreementsByTeacher(
 export function groupTrialsByTeacher(trials: TrialRow[]): Map<string, ExistingTrialLessonForSlot[]> {
 	const trialsByTeacher = new Map<string, ExistingTrialLessonForSlot[]>();
 	for (const trial of trials) {
-		if (trial.status === 'cancelled') continue;
 		const arr = trialsByTeacher.get(trial.teacher_user_id) ?? [];
 		arr.push({
 			teacher_user_id: trial.teacher_user_id,

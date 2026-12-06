@@ -1,7 +1,11 @@
 import type { SupabaseClient } from 'https://esm.sh/@supabase/supabase-js@2';
 import { beginAuthenticatedPostRequest, jsonResponse } from '../_shared/http.ts';
-import { createTrialSchedule, markSignupScheduled } from './createTrialSchedule.ts';
-import { ensureStudentUser } from './ensureStudentUser.ts';
+import { ensureStudentUser } from '../_shared/signup/ensureStudentUser.ts';
+import {
+	createTrialScheduleOrRollbackLooseSignup,
+	markSignupScheduled,
+	resolveSignupRequestIdForTrial,
+} from './createTrialSchedule.ts';
 import { resolveStudentData } from './resolveStudentData.ts';
 import { requireScheduleTrialLessonAccess, runScheduleTrialLessonSafely } from './scheduleTrialLessonAccess.ts';
 import { buildScheduleTrialLessonSuccessPayload } from './scheduleTrialLessonHelpers.ts';
@@ -9,40 +13,70 @@ import { sendTrialNotifications } from './sendTrialNotifications.ts';
 import type { Body } from './types.ts';
 import { computeEndTime, validateScheduleBody, validateStudentData } from './validation.ts';
 
-async function scheduleTrialLessonForStudent(
+type ResolvedStudent = Extract<Awaited<ReturnType<typeof resolveStudentData>>, { ok: true }>['data'];
+
+async function ensureStudentAndSignupForTrial(
 	admin: SupabaseClient,
-	req: Request,
-	body: Body,
-	resolved: Extract<Awaited<ReturnType<typeof resolveStudentData>>, { ok: true }>['data'],
-	createdByUserId: string,
-): Promise<Response> {
-	const ensured = await ensureStudentUser(admin, {
-		studentEmail: resolved.studentEmail,
-		studentFirstName: resolved.studentFirstName,
-		studentLastName: resolved.studentLastName,
-		studentPhone: resolved.studentPhone,
-		studentPayload: {
+	resolved: ResolvedStudent,
+): Promise<{ ok: true; studentUserId: string; signupRequestId: string } | { ok: false; response: Response }> {
+	const ensured = await ensureStudentUser(
+		admin,
+		{
+			email: resolved.studentEmail,
+			first_name: resolved.studentFirstName,
+			last_name: resolved.studentLastName,
+			phone_number: resolved.studentPhone,
 			date_of_birth: resolved.studentDob,
 			parent_name: resolved.parentName,
 			parent_email: resolved.parentEmail,
 			parent_phone_number: resolved.parentPhone,
 		},
-	});
-	if (!ensured.ok) return ensured.response;
+		{ requireExistingStudent: true },
+	);
+	if (!ensured.ok) return ensured;
+
+	const signupResolved = await resolveSignupRequestIdForTrial(admin, resolved);
+	if (!signupResolved.ok) return signupResolved;
+
+	return {
+		ok: true,
+		studentUserId: ensured.studentUserId,
+		signupRequestId: signupResolved.signupRequestId,
+	};
+}
+
+async function scheduleTrialLessonForStudent(
+	admin: SupabaseClient,
+	req: Request,
+	body: Body,
+	resolved: ResolvedStudent,
+	createdByUserId: string,
+): Promise<Response> {
+	const prepared = await ensureStudentAndSignupForTrial(admin, resolved);
+	if (!prepared.ok) return prepared.response;
 
 	const endTime = computeEndTime(body.scheduled_start_time, body.duration_minutes);
-	const scheduled = await createTrialSchedule(admin, body, {
-		studentUserId: ensured.studentUserId,
-		lessonTypeId: resolved.lessonTypeId,
-		lessonTypeOptionId: resolved.lessonTypeOptionId,
-		endTime,
-		studentFirstName: resolved.studentFirstName,
-		studentLastName: resolved.studentLastName,
-		createdByUserId,
-	});
+	const scheduled = await createTrialScheduleOrRollbackLooseSignup(
+		admin,
+		body,
+		{
+			signupRequestId: prepared.signupRequestId,
+			studentUserId: prepared.studentUserId,
+			lessonTypeId: resolved.lessonTypeId,
+			lessonTypeOptionId: resolved.lessonTypeOptionId,
+			endTime,
+			studentFirstName: resolved.studentFirstName,
+			studentLastName: resolved.studentLastName,
+			createdByUserId,
+		},
+		Boolean(resolved.signupReq),
+	);
 	if (!scheduled.ok) return scheduled.response;
 
-	await markSignupScheduled(admin, resolved.signupReq);
+	// Loose trials already insert signup as trial_scheduled; existing signups flip here.
+	if (resolved.signupReq) {
+		await markSignupScheduled(admin, { id: prepared.signupRequestId }, resolved.notes);
+	}
 	await sendTrialNotifications(admin, req, body, {
 		studentFirstName: resolved.studentFirstName,
 		studentLastName: resolved.studentLastName,
@@ -56,7 +90,7 @@ async function scheduleTrialLessonForStudent(
 		200,
 		buildScheduleTrialLessonSuccessPayload({
 			trialId: scheduled.result.trialId,
-			studentUserId: ensured.studentUserId,
+			studentUserId: prepared.studentUserId,
 			agendaEventId: scheduled.result.agendaEventId,
 		}),
 	);

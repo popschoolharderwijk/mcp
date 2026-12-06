@@ -86,6 +86,14 @@ describe('isSidebarParentActive', () => {
 	it('marks availability as active on its own href', () => {
 		expect(isSidebarParentActive('/teachers/availability', '/teachers/availability')).toBe(true);
 	});
+
+	it('keeps my-students highlighted on student detail routes', () => {
+		expect(isSidebarParentActive('/students/my-students', '/students/my-students')).toBe(true);
+		expect(isSidebarParentActive('/students/abc-uuid', '/students/my-students')).toBe(true);
+		expect(isSidebarParentActive('/students/abc-uuid/profile', '/students/my-students')).toBe(true);
+		expect(isSidebarParentActive('/students', '/students/my-students')).toBe(false);
+		expect(isSidebarParentActive('/teachers', '/students/my-students')).toBe(false);
+	});
 });
 
 describe('nextSidebarGroupOpen', () => {

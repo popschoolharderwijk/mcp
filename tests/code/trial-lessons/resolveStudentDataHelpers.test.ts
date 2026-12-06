@@ -22,12 +22,12 @@ describe('isSignupRequestEligibleForTrialScheduling', () => {
 		expect(isSignupRequestEligibleForTrialScheduling('pending')).toBe(true);
 	});
 
-	it('allows trial_scheduled status', () => {
-		expect(isSignupRequestEligibleForTrialScheduling('trial_scheduled')).toBe(true);
+	it('rejects trial_scheduled status', () => {
+		expect(isSignupRequestEligibleForTrialScheduling('trial_scheduled')).toBe(false);
 	});
 
-	it('rejects processed status', () => {
-		expect(isSignupRequestEligibleForTrialScheduling('approved')).toBe(false);
+	it('rejects closed status', () => {
+		expect(isSignupRequestEligibleForTrialScheduling('agreement_created')).toBe(false);
 	});
 });
 
@@ -62,6 +62,7 @@ describe('fromSignupRequest', () => {
 			parentPhone: '0687654321',
 			lessonTypeId: '44444444-4444-4444-4444-444444444444',
 			lessonTypeOptionId: OPTION_ID,
+			notes: null,
 			signupReq: { id: REQUEST_ID, status: 'pending' },
 		});
 	});
@@ -120,6 +121,7 @@ describe('fromRequestBody', () => {
 			parentPhone: '0687654321',
 			lessonTypeId: LESSON_TYPE_ID,
 			lessonTypeOptionId: OPTION_ID,
+			notes: null,
 			signupReq: null,
 		});
 	});
@@ -136,7 +138,17 @@ describe('fromRequestBody', () => {
 			parentPhone: null,
 			lessonTypeId: null,
 			lessonTypeOptionId: null,
+			notes: null,
 			signupReq: null,
 		});
+	});
+
+	it('trims and keeps notes from the request body', () => {
+		expect(
+			fromRequestBody({
+				...baseBody,
+				notes: '  Wil graag maandag  ',
+			}).notes,
+		).toBe('Wil graag maandag');
 	});
 });

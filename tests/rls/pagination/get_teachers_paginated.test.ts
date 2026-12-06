@@ -4,7 +4,24 @@ import { unwrap } from '../../utils';
 import { type DatabaseState, setupDatabaseStateVerification } from '../db-state';
 import { fixtures } from '../fixtures';
 import { TEACHER_VIEWED_BY_STUDENT, TEACHERS } from '../seed-data-constants';
+import { createTempTrialKit } from '../temp-trial';
 import { TestUsers } from '../test-users';
+
+const { insertTempTrial, cancelTempTrial, cleanupTempTrials } = createTempTrialKit();
+const student001Id = () => fixtures.requireUserId(TestUsers.STUDENT_001);
+const jackId = () => fixtures.requireUserId(TestUsers.TEACHER_JACK);
+const gitaarId = () => fixtures.requireLessonTypeId('Gitaarles');
+
+async function insertTempTrialForJack(): Promise<string> {
+	return insertTempTrial({
+		studentUserId: student001Id(),
+		teacherUserId: jackId(),
+		lessonTypeId: gitaarId(),
+		emailPrefix: 'temp-teachers-paginated',
+		scheduled_date: '2031-02-20',
+		scheduled_start_time: '15:00:00',
+	});
+}
 
 interface PaginatedTeachersResponse {
 	data: Array<{
@@ -27,12 +44,12 @@ interface PaginatedTeachersResponse {
  *
  * RLS on teachers does not apply inside the function; access is gated in the
  * query body to match teachers_select (is_privileged / own row / student via
- * lesson_agreement).
+ * lesson_agreement or active trial).
  *
  * Expected behavior:
  * - TEACHERS: Can see only their own teacher record
  * - STAFF/ADMIN/SITE_ADMIN: Can see all teachers (including profile.email)
- * - STUDENTS: Can see only teachers they have a lesson_agreement with (all profile fields)
+ * - STUDENTS: Can see only teachers they have a lesson_agreement or active trial with (all profile fields)
  * - OTHER USERS: Cannot see any teachers
  */
 describe('RLS: get_teachers_paginated', () => {
@@ -44,6 +61,7 @@ describe('RLS: get_teachers_paginated', () => {
 	});
 
 	afterAll(async () => {
+		await cleanupTempTrials();
 		await verifyState(initialState);
 	});
 
@@ -255,5 +273,30 @@ describe('RLS: get_teachers_paginated', () => {
 			}),
 		) as unknown as PaginatedTeachersResponse;
 		expect(result.data.map((t) => t.profile.first_name)).toEqual([...TEACHERS.SORTED_FIRST_NAMES_ASC].reverse());
+	});
+
+	it('student with an active trial sees that teacher and loses access after cancel', async () => {
+		const trialId = await insertTempTrialForJack();
+		const db = await createClientAs(TestUsers.STUDENT_001);
+
+		const withTrial = unwrap(
+			await db.rpc('get_teachers_paginated', {
+				p_limit: 100,
+				p_offset: 0,
+			}),
+		) as unknown as PaginatedTeachersResponse;
+		expect(withTrial.total_count).toBe(TEACHER_VIEWED_BY_STUDENT.STUDENT_001 + 1);
+		expect(withTrial.data.some((row) => row.user_id === jackId())).toBe(true);
+
+		await cancelTempTrial(trialId, '2031-02-21T10:00:00.000Z');
+		const afterCancel = unwrap(
+			await db.rpc('get_teachers_paginated', {
+				p_limit: 100,
+				p_offset: 0,
+			}),
+		) as unknown as PaginatedTeachersResponse;
+		expect(afterCancel.total_count).toBe(TEACHER_VIEWED_BY_STUDENT.STUDENT_001);
+		expect(afterCancel.data.some((row) => row.user_id === jackId())).toBe(false);
+		await cleanupTempTrials();
 	});
 });

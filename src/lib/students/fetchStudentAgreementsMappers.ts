@@ -15,7 +15,13 @@ export type AgreementRow = {
 	lesson_type_id: string;
 };
 
-type TeacherProfile = { first_name: string | null; last_name: string | null; avatar_url: string | null };
+type TeacherProfile = {
+	first_name: string | null;
+	last_name: string | null;
+	avatar_url: string | null;
+	email: string | null;
+	phone_number: string | null;
+};
 type LessonTypeProfile = { id: string; name: string; icon: string | null; color: string | null };
 
 export function mapAgreementRow(
@@ -40,6 +46,8 @@ export function mapAgreementRow(
 			first_name: teacher?.first_name ?? null,
 			last_name: teacher?.last_name ?? null,
 			avatar_url: teacher?.avatar_url ?? null,
+			email: teacher?.email ?? '',
+			phone_number: teacher?.phone_number ?? null,
 		},
 		lesson_type: {
 			id: lessonType?.id ?? row.lesson_type_id,

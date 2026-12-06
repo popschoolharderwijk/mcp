@@ -1,9 +1,5 @@
 import type { QuickFilterGroup } from '@/components/ui/data-table';
-import {
-	SIGNUP_REQUEST_STATUS_FILTER_OPEN,
-	SIGNUP_REQUEST_STATUS_LABELS,
-	type SignupRequestStatus,
-} from '@/lib/signup-requests/signupRequestStatuses';
+import { getSignupRequestsQuickFilters, type SignupRequestsView } from '@/lib/signup-requests/signupRequestStatuses';
 import type { SignupRequestRowBase } from '@/lib/signup-requests/signupRequestsPageHelpers';
 import type { ScheduleTrialLessonSignupRequestPrefill } from '@/lib/trial-lessons/scheduleTrialLessonHelpers';
 
@@ -15,30 +11,21 @@ export function resolveSignupRequestsPageGate(isLoading: boolean, isPrivileged: 
 	return 'ready';
 }
 
-const SIGNUP_STATUS_FILTER_ORDER: SignupRequestStatus[] = [
-	'pending',
-	'trial_scheduled',
-	'approved',
-	'rejected',
-	'awaiting_confirmation',
-];
-
 export function buildSignupRequestStatusQuickFilter(
+	view: SignupRequestsView,
 	value: string | null,
 	onChange: (value: string | null) => void,
 ): QuickFilterGroup {
+	const filters = getSignupRequestsQuickFilters(view);
 	return {
 		label: 'Status',
 		value,
 		showAllOption: true,
 		allOptionLabel: 'Alle',
-		options: [
-			{ id: SIGNUP_REQUEST_STATUS_FILTER_OPEN, label: 'Open' },
-			...SIGNUP_STATUS_FILTER_ORDER.map((status) => ({
-				id: status,
-				label: SIGNUP_REQUEST_STATUS_LABELS[status],
-			})),
-		],
+		options: filters.map((filter) => ({
+			id: filter.value ?? filter.id,
+			label: filter.label,
+		})),
 		onChange,
 	};
 }
@@ -59,4 +46,12 @@ export function buildScheduleTrialSignupRequestPayload(
 		lesson_type_name: trialFor.lesson_type_name,
 		notes: trialFor.notes,
 	};
+}
+
+export function filterSignupRowsForView(
+	rows: SignupRequestRowBase[],
+	view: SignupRequestsView,
+): SignupRequestRowBase[] {
+	if (view === 'all') return rows;
+	return rows.filter((row) => row.trial_id != null && row.trial_cancelled_at == null);
 }

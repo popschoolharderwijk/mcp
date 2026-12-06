@@ -1,11 +1,12 @@
 /**
  * RLS tests for trial_lessons INSERT/UPDATE/DELETE policies.
  * INSERT/DELETE: privileged only.
- * UPDATE: privileged any column (cancel hard-deletes agenda); teacher schedule or scheduled → given.
+ * UPDATE: privileged any column (cancel via cancelled_at); teacher schedule or given_at while active.
  */
 import { afterAll, beforeAll, describe, expect, it } from 'bun:test';
+import { PostgresErrorCodes } from '../../../src/integrations/supabase/errorcodes';
 import { createClientAs, createClientBypassRLS } from '../../db';
-import type { TrialLessonInsert } from '../../types';
+import type { LessonSignupRequestInsert, TrialLessonInsert } from '../../types';
 import { expectInsufficientPrivilege, unwrap, unwrapError, unwrapSingleRow } from '../../utils';
 import { type DatabaseState, setupDatabaseStateVerification } from '../db-state';
 import { fixtures } from '../fixtures';
@@ -20,51 +21,77 @@ const lessonTypeId = fixtures.requireLessonTypeId('Gitaarles');
 const studentUserId = fixtures.requireUserId(TestUsers.STUDENT_009);
 const teacherUserId = fixtures.requireUserId(TestUsers.TEACHER_ALICE);
 
-function makeInsert(): TrialLessonInsert {
+const seededTrialIds: string[] = [];
+const seededSignupIds: string[] = [];
+let signupCounter = 0;
+
+async function seedSignupRequest(status: 'pending' | 'trial_scheduled' = 'trial_scheduled'): Promise<string> {
+	signupCounter += 1;
+	const payload: LessonSignupRequestInsert = {
+		first_name: 'Trial',
+		last_name: 'RLS',
+		email: `trial-rls-${signupCounter}@popschoolharderwijk.nl`,
+		lesson_type_id: lessonTypeId,
+		status,
+	};
+	const [row] = unwrap(await dbNoRLS.from('lesson_signup_requests').insert(payload).select('id'));
+	seededSignupIds.push(row.id);
+	return row.id;
+}
+
+function makeInsert(signupRequestId: string): TrialLessonInsert {
 	return {
+		signup_request_id: signupRequestId,
 		student_user_id: studentUserId,
 		teacher_user_id: teacherUserId,
 		lesson_type_id: lessonTypeId,
 		scheduled_date: '2030-02-15',
 		scheduled_start_time: '15:00:00',
 		duration_minutes: 30,
-		status: 'scheduled',
 	};
 }
 
-const seededIds: string[] = [];
-
-beforeAll(async () => {
-	initialState = await setupState();
-});
-
-afterAll(async () => {
-	unwrap(await dbNoRLS.from('trial_lessons').delete().in('id', seededIds).select('id'));
-	await verifyState(initialState);
-});
-
-async function seedTrial(): Promise<string> {
-	const [created] = unwrap(await dbNoRLS.from('trial_lessons').insert(makeInsert()).select('id'));
-	seededIds.push(created.id);
+async function seedTrial(signupStatus: 'pending' | 'trial_scheduled' = 'trial_scheduled'): Promise<string> {
+	const signupRequestId = await seedSignupRequest(signupStatus);
+	const [created] = unwrap(await dbNoRLS.from('trial_lessons').insert(makeInsert(signupRequestId)).select('id'));
+	seededTrialIds.push(created.id);
 	return created.id;
 }
 
+beforeAll(async () => {
+	initialState = await setupState();
+	await seedTrial();
+});
+
+afterAll(async () => {
+	unwrap(await dbNoRLS.from('trial_lessons').delete().in('id', seededTrialIds).select('id'));
+	unwrap(await dbNoRLS.from('lesson_signup_requests').delete().in('id', seededSignupIds).select('id'));
+	await verifyState(initialState);
+});
+
 describe('trial_lessons INSERT RLS', () => {
 	it('staff can insert', async () => {
+		const signupRequestId = await seedSignupRequest();
 		const db = await createClientAs(TestUsers.STAFF_ONE);
-		const [row] = unwrap(await db.from('trial_lessons').insert(makeInsert()).select('id'));
-		seededIds.push(row.id);
+		const [row] = unwrap(await db.from('trial_lessons').insert(makeInsert(signupRequestId)).select('id'));
+		seededTrialIds.push(row.id);
 		expect(row.id).toBeTruthy();
 	});
 
 	it('teacher cannot insert', async () => {
+		const signupRequestId = await seedSignupRequest();
 		const db = await createClientAs(TestUsers.TEACHER_ALICE);
-		expectInsufficientPrivilege(unwrapError(await db.from('trial_lessons').insert(makeInsert()).select('id')));
+		expectInsufficientPrivilege(
+			unwrapError(await db.from('trial_lessons').insert(makeInsert(signupRequestId)).select('id')),
+		);
 	});
 
 	it('student cannot insert', async () => {
+		const signupRequestId = await seedSignupRequest();
 		const db = await createClientAs(TestUsers.STUDENT_009);
-		expectInsufficientPrivilege(unwrapError(await db.from('trial_lessons').insert(makeInsert()).select('id')));
+		expectInsufficientPrivilege(
+			unwrapError(await db.from('trial_lessons').insert(makeInsert(signupRequestId)).select('id')),
+		);
 	});
 });
 
@@ -104,56 +131,71 @@ describe('trial_lessons UPDATE RLS', () => {
 		).toBeNull();
 	});
 
-	it('teacher can mark scheduled trial as given', async () => {
+	it('teacher can set given_at on an active trial and syncs signup to trial_given', async () => {
+		const id = await seedTrial();
+		const signupId = unwrapSingleRow(
+			await dbNoRLS.from('trial_lessons').select('signup_request_id').eq('id', id).single(),
+		).signup_request_id;
+		const db = await createClientAs(TestUsers.TEACHER_ALICE);
+		unwrap(
+			await db.from('trial_lessons').update({ given_at: '2030-02-16T12:00:00.000Z' }).eq('id', id).select('id'),
+		);
+		const trial = unwrapSingleRow(await dbNoRLS.from('trial_lessons').select('given_at').eq('id', id).single());
+		expect(trial.given_at).toBe('2030-02-16T12:00:00+00:00');
+		const signup = unwrapSingleRow(
+			await dbNoRLS.from('lesson_signup_requests').select('status').eq('id', signupId).single(),
+		);
+		expect(signup.status).toBe('trial_given');
+	});
+
+	it('teacher cannot set cancelled_at', async () => {
 		const id = await seedTrial();
 		const db = await createClientAs(TestUsers.TEACHER_ALICE);
-		unwrap(await db.from('trial_lessons').update({ status: 'given' }).eq('id', id).select('id'));
-		const row = unwrapSingleRow(
-			await dbNoRLS
+		unwrapError(
+			await db
 				.from('trial_lessons')
-				.select('status, admin_processed_at, admin_processed_by')
+				.update({ cancelled_at: '2030-02-16T12:00:00.000Z' })
 				.eq('id', id)
-				.single(),
+				.select('id'),
 		);
-		expect(row.status).toBe('given');
-		expect(row.admin_processed_at).toBeTruthy();
-		expect(row.admin_processed_by).toBe(teacherUserId);
+		expect(
+			unwrapSingleRow(await dbNoRLS.from('trial_lessons').select('cancelled_at').eq('id', id).single())
+				.cancelled_at,
+		).toBeNull();
 	});
 
-	it('teacher cannot cancel via status update', async () => {
-		const id = await seedTrial();
-		const db = await createClientAs(TestUsers.TEACHER_ALICE);
-		unwrapError(await db.from('trial_lessons').update({ status: 'cancelled' }).eq('id', id).select('id'));
-		expect(unwrapSingleRow(await dbNoRLS.from('trial_lessons').select('status').eq('id', id).single()).status).toBe(
-			'scheduled',
-		);
-	});
-
-	it('teacher cannot mark given when trial is not scheduled', async () => {
+	it('teacher cannot update after given_at is set', async () => {
 		const id = await seedTrial();
 		unwrap(
 			await dbNoRLS
 				.from('trial_lessons')
-				.update({ status: 'given', admin_processed_at: new Date().toISOString() })
+				.update({ given_at: '2030-02-16T12:00:00.000Z' })
 				.eq('id', id)
 				.select('id'),
 		);
 		const db = await createClientAs(TestUsers.TEACHER_ALICE);
-		unwrapError(await db.from('trial_lessons').update({ status: 'agreement_requested' }).eq('id', id).select('id'));
-		expect(unwrapSingleRow(await dbNoRLS.from('trial_lessons').select('status').eq('id', id).single()).status).toBe(
-			'given',
-		);
+		unwrapError(await db.from('trial_lessons').update({ scheduled_date: '2030-04-01' }).eq('id', id).select('id'));
+		expect(
+			unwrapSingleRow(await dbNoRLS.from('trial_lessons').select('scheduled_date').eq('id', id).single())
+				.scheduled_date,
+		).toBe('2030-02-15');
 	});
 
-	it('other teacher cannot mark trial as given', async () => {
+	it('other teacher cannot set given_at', async () => {
 		const id = await seedTrial();
 		const db = await createClientAs(TestUsers.TEACHER_BOB);
 		expect(
-			unwrap(await db.from('trial_lessons').update({ status: 'given' }).eq('id', id).select('id')),
+			unwrap(
+				await db
+					.from('trial_lessons')
+					.update({ given_at: '2030-02-16T12:00:00.000Z' })
+					.eq('id', id)
+					.select('id'),
+			),
 		).toHaveLength(0);
-		expect(unwrapSingleRow(await dbNoRLS.from('trial_lessons').select('status').eq('id', id).single()).status).toBe(
-			'scheduled',
-		);
+		expect(
+			unwrapSingleRow(await dbNoRLS.from('trial_lessons').select('given_at').eq('id', id).single()).given_at,
+		).toBeNull();
 	});
 
 	it('student cannot update their own trial', async () => {
@@ -165,7 +207,7 @@ describe('trial_lessons UPDATE RLS', () => {
 		).toBeNull();
 	});
 
-	it('admin can update', async () => {
+	it('admin can update notes', async () => {
 		const id = await seedTrial();
 		const db = await createClientAs(TestUsers.ADMIN_ONE);
 		unwrap(await db.from('trial_lessons').update({ notes: 'updated' }).eq('id', id).select('id'));
@@ -174,17 +216,32 @@ describe('trial_lessons UPDATE RLS', () => {
 		);
 	});
 
-	it('admin can mark scheduled trial as given', async () => {
+	it('teacher cannot set given_at after the signup left trial_scheduled', async () => {
 		const id = await seedTrial();
-		const db = await createClientAs(TestUsers.ADMIN_ONE);
-		unwrap(await db.from('trial_lessons').update({ status: 'given' }).eq('id', id).select('id'));
-		expect(unwrapSingleRow(await dbNoRLS.from('trial_lessons').select('status').eq('id', id).single()).status).toBe(
-			'given',
+		const signupId = unwrapSingleRow(
+			await dbNoRLS.from('trial_lessons').select('signup_request_id').eq('id', id).single(),
+		).signup_request_id;
+		unwrap(
+			await dbNoRLS
+				.from('lesson_signup_requests')
+				.update({ status: 'agreement_requested' })
+				.eq('id', signupId)
+				.select('id'),
 		);
+		const db = await createClientAs(TestUsers.TEACHER_ALICE);
+		unwrapError(
+			await db.from('trial_lessons').update({ given_at: '2030-02-16T12:00:00.000Z' }).eq('id', id).select('id'),
+		);
+		expect(
+			unwrapSingleRow(await dbNoRLS.from('trial_lessons').select('given_at').eq('id', id).single()).given_at,
+		).toBeNull();
 	});
 
-	it('admin can cancel scheduled trial and hard-deletes linked agenda event', async () => {
+	it('admin can cancel an active trial and hard-deletes linked agenda event', async () => {
 		const id = await seedTrial();
+		const signupId = unwrapSingleRow(
+			await dbNoRLS.from('trial_lessons').select('signup_request_id').eq('id', id).single(),
+		).signup_request_id;
 		const [event] = unwrap(
 			await dbNoRLS
 				.from('agenda_events')
@@ -200,39 +257,110 @@ describe('trial_lessons UPDATE RLS', () => {
 		);
 		unwrap(await dbNoRLS.from('trial_lessons').update({ agenda_event_id: event.id }).eq('id', id).select('id'));
 		const db = await createClientAs(TestUsers.ADMIN_ONE);
-		unwrap(await db.from('trial_lessons').update({ status: 'cancelled' }).eq('id', id).select('id'));
+		unwrap(
+			await db
+				.from('trial_lessons')
+				.update({ cancelled_at: '2030-02-16T12:00:00.000Z' })
+				.eq('id', id)
+				.select('id'),
+		);
 		const row = unwrapSingleRow(
+			await dbNoRLS.from('trial_lessons').select('cancelled_at, agenda_event_id').eq('id', id).single(),
+		);
+		expect(row.cancelled_at).toBe('2030-02-16T12:00:00+00:00');
+		expect(row.agenda_event_id).toBeNull();
+		expect(unwrap(await dbNoRLS.from('agenda_events').select('id').eq('id', event.id))).toHaveLength(0);
+		const signup = unwrapSingleRow(
+			await dbNoRLS.from('lesson_signup_requests').select('status').eq('id', signupId).single(),
+		);
+		expect(signup.status).toBe('pending');
+	});
+});
+
+describe('trial_lessons active signup uniqueness', () => {
+	it('blocks a second active trial and allows one after cancel', async () => {
+		const signupRequestId = await seedSignupRequest();
+		const firstId = unwrap(await dbNoRLS.from('trial_lessons').insert(makeInsert(signupRequestId)).select('id'))[0]
+			.id;
+		seededTrialIds.push(firstId);
+
+		const duplicate = unwrapError(
+			await dbNoRLS.from('trial_lessons').insert(makeInsert(signupRequestId)).select('id'),
+		);
+		expect(duplicate.code).toBe(PostgresErrorCodes.UNIQUE_VIOLATION);
+
+		unwrap(
 			await dbNoRLS
 				.from('trial_lessons')
-				.select('status, agenda_event_id, admin_processed_at, admin_processed_by')
-				.eq('id', id)
+				.update({ cancelled_at: '2030-02-16T12:00:00.000Z' })
+				.eq('id', firstId)
+				.select('id'),
+		);
+		const [second] = unwrap(await dbNoRLS.from('trial_lessons').insert(makeInsert(signupRequestId)).select('id'));
+		seededTrialIds.push(second.id);
+		expect(second.id).toBeTruthy();
+	});
+});
+
+describe('submit_trial_decision RPC', () => {
+	it('confirm and decline update signup status, and reject cancelled trials', async () => {
+		const confirmId = await seedTrial();
+		const confirmSignupId = unwrapSingleRow(
+			await dbNoRLS.from('trial_lessons').select('signup_request_id').eq('id', confirmId).single(),
+		).signup_request_id;
+		const studentDb = await createClientAs(TestUsers.STUDENT_009);
+		unwrap(await studentDb.rpc('submit_trial_decision', { p_trial_id: confirmId, p_decision: 'confirm' }));
+		const confirmed = unwrapSingleRow(
+			await dbNoRLS
+				.from('lesson_signup_requests')
+				.select('status, student_decision_at')
+				.eq('id', confirmSignupId)
 				.single(),
 		);
-		expect(row.status).toBe('cancelled');
-		expect(row.agenda_event_id).toBeNull();
-		expect(row.admin_processed_at).toBeTruthy();
-		expect(row.admin_processed_by).toBe(fixtures.requireUserId(TestUsers.ADMIN_ONE));
-		expect(unwrap(await dbNoRLS.from('agenda_events').select('id').eq('id', event.id))).toHaveLength(0);
+		expect(confirmed.status).toBe('agreement_requested');
+		expect(confirmed.student_decision_at).not.toBeNull();
+
+		const declineId = await seedTrial();
+		const declineSignupId = unwrapSingleRow(
+			await dbNoRLS.from('trial_lessons').select('signup_request_id').eq('id', declineId).single(),
+		).signup_request_id;
+		unwrap(await studentDb.rpc('submit_trial_decision', { p_trial_id: declineId, p_decision: 'decline' }));
+		const declined = unwrapSingleRow(
+			await dbNoRLS
+				.from('lesson_signup_requests')
+				.select('status, student_decision_at')
+				.eq('id', declineSignupId)
+				.single(),
+		);
+		expect(declined.status).toBe('agreement_declined');
+		expect(declined.student_decision_at).not.toBeNull();
+
+		const cancelledId = await seedTrial();
+		unwrap(
+			await dbNoRLS
+				.from('trial_lessons')
+				.update({ cancelled_at: '2030-02-16T12:00:00.000Z' })
+				.eq('id', cancelledId)
+				.select('id'),
+		);
+		unwrapError(await studentDb.rpc('submit_trial_decision', { p_trial_id: cancelledId, p_decision: 'confirm' }));
 	});
 
-	it('admin can mark given when trial is not scheduled', async () => {
-		const id = await seedTrial();
-		const db = await createClientAs(TestUsers.ADMIN_ONE);
-		unwrap(await db.from('trial_lessons').update({ status: 'cancelled' }).eq('id', id).select('id'));
-		unwrap(await db.from('trial_lessons').update({ status: 'given' }).eq('id', id).select('id'));
-		expect(unwrapSingleRow(await dbNoRLS.from('trial_lessons').select('status').eq('id', id).single()).status).toBe(
-			'given',
+	it('blocks another student and a second decision after agreement_requested', async () => {
+		const trialId = await seedTrial();
+		const otherStudentDb = await createClientAs(TestUsers.STUDENT_010);
+		expectInsufficientPrivilege(
+			unwrapError(
+				await otherStudentDb.rpc('submit_trial_decision', { p_trial_id: trialId, p_decision: 'confirm' }),
+			),
 		);
-	});
 
-	it('admin can cancel when trial is not scheduled or given', async () => {
-		const id = await seedTrial();
-		const db = await createClientAs(TestUsers.ADMIN_ONE);
-		unwrap(await db.from('trial_lessons').update({ status: 'agreement_requested' }).eq('id', id).select('id'));
-		unwrap(await db.from('trial_lessons').update({ status: 'cancelled' }).eq('id', id).select('id'));
-		expect(unwrapSingleRow(await dbNoRLS.from('trial_lessons').select('status').eq('id', id).single()).status).toBe(
-			'cancelled',
+		const ownerDb = await createClientAs(TestUsers.STUDENT_009);
+		unwrap(await ownerDb.rpc('submit_trial_decision', { p_trial_id: trialId, p_decision: 'confirm' }));
+		const second = unwrapError(
+			await ownerDb.rpc('submit_trial_decision', { p_trial_id: trialId, p_decision: 'decline' }),
 		);
+		expect(second.code).toBe('22023');
 	});
 });
 
@@ -256,6 +384,7 @@ describe('trial_lessons DELETE RLS', () => {
 		const db = await createClientAs(TestUsers.STAFF_ONE);
 		expect(unwrap(await db.from('trial_lessons').delete().eq('id', id).select('id'))).toEqual([{ id }]);
 		expect(unwrap(await dbNoRLS.from('trial_lessons').select('id').eq('id', id))).toHaveLength(0);
+		seededTrialIds.splice(seededTrialIds.indexOf(id), 1);
 	});
 
 	it('admin can delete', async () => {
@@ -263,5 +392,6 @@ describe('trial_lessons DELETE RLS', () => {
 		const db = await createClientAs(TestUsers.ADMIN_ONE);
 		expect(unwrap(await db.from('trial_lessons').delete().eq('id', id).select('id'))).toEqual([{ id }]);
 		expect(unwrap(await dbNoRLS.from('trial_lessons').select('id').eq('id', id))).toHaveLength(0);
+		seededTrialIds.splice(seededTrialIds.indexOf(id), 1);
 	});
 });

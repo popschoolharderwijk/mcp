@@ -14,7 +14,7 @@ export function createWizardSaveHandler(
 	agreement: AgreementTableRow | null,
 	isDuoLesson: boolean,
 	fromRequestId: string | null,
-	fromTrialId: string | null,
+	returnTo: string | null,
 	navigate: NavigateFunction,
 	setSaving: (saving: boolean) => void,
 ) {
@@ -25,7 +25,7 @@ export function createWizardSaveHandler(
 			agreement,
 			isDuoLesson,
 			fromRequestId,
-			fromTrialId,
+			returnTo,
 			navigate,
 		}).finally(() => setSaving(false));
 	};

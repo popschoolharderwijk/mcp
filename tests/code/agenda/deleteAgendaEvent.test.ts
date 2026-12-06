@@ -118,7 +118,7 @@ describe('deleteAgendaEvent', () => {
 		expect(recordedCalls[0]).toEqual({
 			kind: 'update',
 			table: 'trial_lessons',
-			payload: { status: 'cancelled' },
+			payload: { cancelled_at: expect.any(String) },
 			filters: { id: 'trial-1' },
 		});
 	});

@@ -113,7 +113,10 @@ export function buildMarkTrialGivenHandler(ctx: ActionContext, eligible: boolean
 	}
 	const trialId = ui.editingEvent.source_id;
 	return async () => {
-		const { error } = await supabase.from('trial_lessons').update({ status: 'given' }).eq('id', trialId);
+		const { error } = await supabase
+			.from('trial_lessons')
+			.update({ given_at: new Date().toISOString() })
+			.eq('id', trialId);
 		if (error) {
 			toast.error(
 				error.message === 'invalid_status_transition'

@@ -39,6 +39,7 @@ describe('buildTrialLessonInsertRow', () => {
 	it('builds the trial lesson insert payload', () => {
 		expect(
 			buildTrialLessonInsertRow(baseBody, {
+				signupRequestId: SIGNUP_REQUEST_ID,
 				studentUserId: STUDENT_ID,
 				lessonTypeId: LESSON_TYPE_ID,
 				lessonTypeOptionId: LESSON_OPTION_ID,
@@ -53,7 +54,6 @@ describe('buildTrialLessonInsertRow', () => {
 			scheduled_date: '2026-09-01',
 			scheduled_start_time: '14:00:00',
 			duration_minutes: 45,
-			status: 'scheduled',
 			notes: 'Eerste proefles',
 			created_by: CREATED_BY_ID,
 		});

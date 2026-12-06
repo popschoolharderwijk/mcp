@@ -42,12 +42,6 @@ export function formatDbDateYear(dateStr: string) {
 	return format(parsed, 'd MMMM yyyy', { locale: nl });
 }
 
-/** Long Dutch date + time (e.g. maandag 30 november om 16:44). */
-export function formatDateTimeLong(date: Date): string {
-	if (Number.isNaN(date.getTime())) return '-';
-	return format(date, "EEEE d MMMM 'om' HH:mm", { locale: nl });
-}
-
 const NL_DATE_TIME_LONG_YEAR = new Intl.DateTimeFormat('nl-NL', {
 	timeZone: 'Europe/Amsterdam',
 	weekday: 'long',

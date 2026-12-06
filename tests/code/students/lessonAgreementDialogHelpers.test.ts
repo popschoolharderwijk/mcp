@@ -20,7 +20,13 @@ const agreement: LessonAgreementWithTeacher = {
 	duration_minutes: 45,
 	frequency: 'weekly',
 	price_per_lesson: 25,
-	teacher: { first_name: 'Jan', last_name: 'Jansen', avatar_url: null },
+	teacher: {
+		first_name: 'Jan',
+		last_name: 'Jansen',
+		avatar_url: null,
+		email: 'jan@example.com',
+		phone_number: null,
+	},
 	lesson_type: { id: 'lt-1', name: 'Piano', icon: 'piano', color: '#ff0000' },
 };
 

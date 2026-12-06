@@ -39,8 +39,8 @@ const EXPECTED_RLS_TABLES = [
 
 const EXPECTED_POLICIES: Record<string, string[]> = {
 	profiles: [
-		// SELECT: own, privileged, teachers→students via lesson_agreements.
-		// Students see assigned teachers' name/avatar via assigned_teacher_display only.
+		// SELECT: own, privileged, teachers→students via agreement or active trial.
+		// Students see assigned teachers' name/avatar/email/phone via assigned_teacher_display only.
 		'profiles_select',
 		// UPDATE policy - combined: users can update own profile, admins can update any
 		'profiles_update',
@@ -71,7 +71,7 @@ const EXPECTED_POLICIES: Record<string, string[]> = {
 	],
 	teachers: [
 		// SELECT policy - combined: teachers can view own record, privileged users can view all,
-		// students can view teachers they have a lesson_agreement with
+		// students can view teachers they have a lesson_agreement or active trial with
 		'teachers_select',
 		// INSERT policy
 		'teachers_insert_admin',
@@ -117,7 +117,7 @@ const EXPECTED_POLICIES: Record<string, string[]> = {
 	],
 	students: [
 		// SELECT policy - combined: students can view own record, privileged users can view all,
-		// teachers can view students they have a lesson_agreement with
+		// teachers can view students they have a lesson_agreement or active trial with
 		'students_select',
 		// UPDATE policy - admin can update student notes
 		'students_update_admin',
@@ -220,7 +220,7 @@ const EXPECTED_FUNCTIONS = [
 // 2. Explicit authorization checks within the view/function (e.g., auth.uid() checks)
 // 3. Tests verifying that unauthorized users cannot access data through the view
 const ALLOWED_SECURITY_DEFINER_VIEWS: string[] = [
-	// Name/avatar only; WHERE ties rows to caller's agreements or active trials.
+	// Name/avatar/email/phone; WHERE ties rows to caller's agreements or active trials.
 	'assigned_teacher_display',
 ];
 

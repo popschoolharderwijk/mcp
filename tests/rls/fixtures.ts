@@ -110,7 +110,7 @@ export const fixtures = {
 		return role;
 	},
 
-	requireStudentId: (user: TestUser) => {
+	requireStudent: (user: TestUser) => {
 		const profile = profileByEmail.get(user);
 		if (!profile) {
 			throw new Error(`Profile not found for ${user}`);
@@ -119,7 +119,11 @@ export const fixtures = {
 		if (!student) {
 			throw new Error(`Student record not found for ${user}`);
 		}
-		return student.user_id;
+		return student;
+	},
+
+	requireStudentId: (user: TestUser) => {
+		return fixtures.requireStudent(user).user_id;
 	},
 
 	requireTeacherId: (user: TestUser) => {

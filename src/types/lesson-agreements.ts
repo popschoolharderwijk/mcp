@@ -171,7 +171,7 @@ export type LessonAgreementWithTeacher = Pick<
 	| 'frequency'
 	| 'price_per_lesson'
 > & {
-	teacher: Pick<User, 'first_name' | 'last_name' | 'avatar_url'>;
+	teacher: Pick<User, 'first_name' | 'last_name' | 'avatar_url' | 'email' | 'phone_number'>;
 	lesson_type: LessonTypeDisplayFields;
 };
 
