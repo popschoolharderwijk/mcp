@@ -2,6 +2,14 @@ import { useEffect, useState } from 'react';
 import { useAuth } from '@/hooks/useAuth';
 import { supabase } from '@/integrations/supabase/client';
 
+function canQueryActiveTrial(
+	user: { id: string } | null | undefined,
+	isPrivileged: boolean,
+	isTeacher: boolean,
+): user is { id: string } {
+	return user != null && !isPrivileged && !isTeacher;
+}
+
 /**
  * Whether the current student has at least one non-cancelled trial lesson.
  * Used to show/hide "Mijn proefles" in the sidebar.
@@ -12,8 +20,7 @@ export function useHasActiveTrial(): { hasActiveTrial: boolean; isLoading: boole
 	const [isLoading, setIsLoading] = useState(true);
 
 	useEffect(() => {
-		const shouldCheck = Boolean(user) && !isPrivileged && !isTeacher;
-		if (!shouldCheck || !user) {
+		if (!canQueryActiveTrial(user, isPrivileged, isTeacher)) {
 			setHasActiveTrial(false);
 			setIsLoading(false);
 			return;
