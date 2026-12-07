@@ -2115,6 +2115,271 @@ FROM (VALUES
 WHERE tl.id = v.trial_id;
 
 -- -----------------------------------------------------------------------------
+-- DEV LOGIN TEACHER FUNNEL FIXTURES
+-- -----------------------------------------------------------------------------
+-- Teachers 01–09 (Alice–Iris) get 10 signup requests linked via trial_lessons.
+-- Jack is omitted: no lesson types / no students in seed (RLS fixtures rely on that).
+--   slots 1–5: pending + cancelled trial (no active proefles / no agenda)
+--   slots 6–8: trial_scheduled + active trial
+--   slots 9–10: trial_given + given trial
+-- Scheduled on each teacher's free/extra availability day (no lesson_agreements),
+-- with non-overlapping start times within that day. Avoids showcase trials on
+-- teaching days (e.g. Alice Mon / Eve Mon).
+-- Cancelled slots use students 040–059. Active/given slots reuse students the
+-- teacher already teaches (keeps TEACHER_LINKED_STUDENTS + STUDENT_001/012
+-- agenda participation counts stable).
+-- UUIDs: 7410… signup, 7510… trial, 7810… agenda (teacher × slot).
+-- -----------------------------------------------------------------------------
+CREATE TEMP TABLE dev_teacher_funnel AS
+WITH teacher_specs AS (
+  -- free_dow + free_start = roomy availability without regular lessons
+  -- link_student_base: first agreement student number for active/given slots 6–10
+  -- (avoids STUDENT_001 / STUDENT_012 whose agenda participation counts are asserted)
+  SELECT *
+  FROM (VALUES
+    (1, 'teacher-alice@test.nl', 'Gitaarles', 5, '09:00'::time, 30, 15),   -- Fri extra; 015–019
+    (2, 'teacher-bob@test.nl', 'Basles', 6, '10:00'::time, 30, 27),         -- Sat extra; 027–031
+    (3, 'teacher-charlie@test.nl', 'Saxofoonles', 3, '14:00'::time, 30, 39), -- Wed extra; 039–043
+    (4, 'teacher-diana@test.nl', 'DJ / Beats', 6, '09:00'::time, 45, 48),    -- Sat extra; 048–052
+    (5, 'teacher-eve@test.nl', 'Bandcoaching', 4, '14:00'::time, 60, 3),     -- Thu extra; 003–007
+    (6, 'teacher-frank@test.nl', 'Gitaarles', 1, '14:00'::time, 30, 55),     -- Mon extra; 055–059
+    (7, 'teacher-grace@test.nl', 'Drumles', 5, '10:00'::time, 30, 25),       -- Fri extra; 025–029
+    (8, 'teacher-henry@test.nl', 'Zangles', 3, '15:00'::time, 30, 35),       -- Wed extra; 035–039
+    (9, 'teacher-iris@test.nl', 'Basles', 2, '14:00'::time, 30, 48)          -- Tue extra; 048–052
+  ) AS t(teacher_idx, teacher_email, lesson_type_name, free_dow, free_start, duration_minutes, link_student_base)
+),
+person_names AS (
+  SELECT *
+  FROM (VALUES
+    (1, 'Thijs', 'de Groot'),
+    (2, 'Emma', 'van Leeuwen'),
+    (3, 'Lars', 'Bakker'),
+    (4, 'Sofie', 'Jansen'),
+    (5, 'Noah', 'Visser'),
+    (6, 'Fleur', 'Smit'),
+    (7, 'Daan', 'Meijer'),
+    (8, 'Lotte', 'de Vries'),
+    (9, 'Sem', 'Mulder'),
+    (10, 'Isa', 'de Boer')
+  ) AS n(slot_idx, first_name, last_name)
+)
+SELECT
+  ts.teacher_idx,
+  ts.teacher_email,
+  ts.lesson_type_name,
+  ts.free_dow,
+  ts.free_start,
+  ts.duration_minutes,
+  pn.slot_idx,
+  CASE
+    WHEN pn.slot_idx <= 5 THEN 'pending'::public.signup_request_status
+    WHEN pn.slot_idx <= 8 THEN 'trial_scheduled'::public.signup_request_status
+    ELSE 'trial_given'::public.signup_request_status
+  END AS signup_status,
+  -- Same calendar day within a group; restart the clock per group so slots never overlap.
+  CASE
+    WHEN pn.slot_idx <= 5 THEN date_trunc('week', CURRENT_DATE)::date - 14 + (ts.free_dow - 1)
+    WHEN pn.slot_idx <= 8 THEN date_trunc('week', CURRENT_DATE)::date + 7 + (ts.free_dow - 1)
+    ELSE date_trunc('week', CURRENT_DATE)::date - 7 + (ts.free_dow - 1)
+  END AS scheduled_date,
+  (
+    ts.free_start
+    + make_interval(
+      mins => ts.duration_minutes * (
+        CASE
+          WHEN pn.slot_idx <= 5 THEN pn.slot_idx - 1
+          WHEN pn.slot_idx <= 8 THEN pn.slot_idx - 6
+          ELSE pn.slot_idx - 9
+        END
+      )
+    )
+  )::time AS scheduled_start_time,
+  format(
+    '74100000-%s-0000-0000-%s',
+    lpad(ts.teacher_idx::text, 4, '0'),
+    lpad(pn.slot_idx::text, 12, '0')
+  )::uuid AS signup_id,
+  format(
+    '75100000-%s-0000-0000-%s',
+    lpad(ts.teacher_idx::text, 4, '0'),
+    lpad(pn.slot_idx::text, 12, '0')
+  )::uuid AS trial_id,
+  format(
+    '78100000-%s-0000-0000-%s',
+    lpad(ts.teacher_idx::text, 4, '0'),
+    lpad(pn.slot_idx::text, 12, '0')
+  )::uuid AS agenda_event_id,
+  format(
+    '50000000-%s-0000-0000-000000000000',
+    lpad((
+      CASE
+        WHEN pn.slot_idx <= 5 THEN 40 + ((ts.teacher_idx - 1) * 5 + (pn.slot_idx - 1)) % 20
+        ELSE ts.link_student_base + (pn.slot_idx - 6)
+      END
+    )::text, 4, '0')
+  )::uuid AS student_user_id,
+  lower(format(
+    '%s.%s.t%s@example.nl',
+    pn.first_name,
+    replace(pn.last_name, ' ', ''),
+    lpad(ts.teacher_idx::text, 2, '0')
+  )) AS email,
+  pn.first_name,
+  pn.last_name,
+  -- Almost everyone has a phone (~91%); skip roughly 1 in 11.
+  CASE
+    WHEN (ts.teacher_idx + pn.slot_idx) % 11 = 0 THEN NULL
+    ELSE '06' || lpad(((ts.teacher_idx * 17 + pn.slot_idx * 31) % 100000000)::text, 8, '0')
+  END AS phone_number,
+  -- Most have a date of birth (~86%); skip roughly 1 in 7.
+  CASE
+    WHEN (ts.teacher_idx * 3 + pn.slot_idx) % 7 = 0 THEN NULL
+    ELSE (
+      DATE '2010-01-01'
+      + ((ts.teacher_idx * 37 + pn.slot_idx * 11) % 4000)
+    )
+  END AS date_of_birth,
+  -- Some have parent/guardian (~slots 2/4/7, plus ~1 in 5 otherwise).
+  CASE
+    WHEN pn.slot_idx IN (2, 4, 7) OR (ts.teacher_idx + pn.slot_idx) % 5 = 0 THEN
+      format(
+        '%s %s',
+        (ARRAY['Karin', 'Mark', 'Sandra', 'Peter', 'Linda', 'Johan'])[
+          ((ts.teacher_idx + pn.slot_idx) % 6) + 1
+        ],
+        pn.last_name
+      )
+    ELSE NULL
+  END AS parent_name,
+  CASE
+    WHEN pn.slot_idx IN (2, 4, 7) OR (ts.teacher_idx + pn.slot_idx) % 5 = 0 THEN
+      lower(format(
+        'ouder.%s.t%s.n%s@example.nl',
+        replace(pn.last_name, ' ', ''),
+        lpad(ts.teacher_idx::text, 2, '0'),
+        lpad(pn.slot_idx::text, 2, '0')
+      ))
+    ELSE NULL
+  END AS parent_email,
+  CASE
+    WHEN pn.slot_idx IN (2, 4, 7) OR (ts.teacher_idx + pn.slot_idx) % 5 = 0 THEN
+      '06' || lpad(((ts.teacher_idx * 41 + pn.slot_idx * 13 + 7) % 100000000)::text, 8, '0')
+    ELSE NULL
+  END AS parent_phone_number,
+  CASE pn.slot_idx
+    WHEN 1 THEN format('Wil graag beginnen met %s, het liefst in de middag.', lower(ts.lesson_type_name))
+    WHEN 2 THEN format('Heeft al een beetje ervaring; geïnteresseerd in %s.', lower(ts.lesson_type_name))
+    WHEN 3 THEN format('Op zoek naar een rustige instap bij %s.', lower(ts.lesson_type_name))
+    WHEN 4 THEN format('Ouder belt mee: kind wil graag %s proberen.', lower(ts.lesson_type_name))
+    WHEN 5 THEN format('Eerdere proefles ging niet door; opnieuw aanmelden voor %s.', lower(ts.lesson_type_name))
+    WHEN 6 THEN format('Proefles %s ingepland; graag rekening houden met beginnersniveau.', lower(ts.lesson_type_name))
+    WHEN 7 THEN format('Komt voor een kennismaking %s na schooltijd.', lower(ts.lesson_type_name))
+    WHEN 8 THEN format('Wil vooral kijken of %s bij hem/haar past.', lower(ts.lesson_type_name))
+    WHEN 9 THEN format('Proefles %s is gegeven; wacht op keuze om door te gaan.', lower(ts.lesson_type_name))
+    ELSE format('Proefles %s positief verlopen; vervolg volgt.', lower(ts.lesson_type_name))
+  END AS signup_notes,
+  CASE
+    WHEN pn.slot_idx <= 5 THEN 'Proefles geannuleerd door leerling.'
+    WHEN pn.slot_idx <= 8 THEN format('Ingeplande proefles %s.', lower(ts.lesson_type_name))
+    ELSE format('Proefles %s afgerond.', lower(ts.lesson_type_name))
+  END AS trial_notes
+FROM teacher_specs ts
+CROSS JOIN person_names pn;
+
+INSERT INTO public.lesson_signup_requests (
+  id, lesson_type_id, first_name, last_name, email, phone_number,
+  date_of_birth, parent_name, parent_email, parent_phone_number,
+  notes, status, created_at, created_by
+)
+SELECT
+  g.signup_id,
+  lt.id,
+  g.first_name,
+  g.last_name,
+  g.email,
+  g.phone_number,
+  g.date_of_birth,
+  g.parent_name,
+  g.parent_email,
+  g.parent_phone_number,
+  g.signup_notes,
+  g.signup_status,
+  now() - make_interval(days => g.teacher_idx + g.slot_idx),
+  '10000000-0001-0000-0000-000000000000'
+FROM dev_teacher_funnel g
+JOIN public.lesson_types lt ON lt.name = g.lesson_type_name;
+
+INSERT INTO public.trial_lessons (
+  id, signup_request_id, student_user_id, teacher_user_id, lesson_type_id,
+  scheduled_date, scheduled_start_time, duration_minutes, given_at, cancelled_at,
+  notes, created_by
+)
+SELECT
+  g.trial_id,
+  g.signup_id,
+  g.student_user_id,
+  p.user_id,
+  lt.id,
+  g.scheduled_date,
+  g.scheduled_start_time,
+  g.duration_minutes,
+  CASE WHEN g.slot_idx >= 9 THEN now() - make_interval(days => g.slot_idx) ELSE NULL END,
+  CASE WHEN g.slot_idx <= 5 THEN now() - make_interval(days => g.slot_idx + 3) ELSE NULL END,
+  g.trial_notes,
+  '10000000-0001-0000-0000-000000000000'
+FROM dev_teacher_funnel g
+JOIN public.lesson_types lt ON lt.name = g.lesson_type_name
+JOIN public.profiles p ON p.email = g.teacher_email;
+
+INSERT INTO public.agenda_events (
+  id, source_type, source_id, owner_user_id, title, description,
+  start_date, start_time, end_date, end_time,
+  is_all_day, recurring, color, created_by, updated_by
+)
+SELECT
+  g.agenda_event_id,
+  'trial_lesson'::public.agenda_event_source_type,
+  g.trial_id,
+  p.user_id,
+  format('Proefles %s %s', g.first_name, g.last_name),
+  format('Proefles %s voor %s %s', lower(g.lesson_type_name), g.first_name, g.last_name),
+  tl.scheduled_date,
+  tl.scheduled_start_time,
+  tl.scheduled_date,
+  (tl.scheduled_start_time + make_interval(mins => tl.duration_minutes))::time,
+  false,
+  false,
+  lt.color,
+  '10000000-0001-0000-0000-000000000000',
+  '10000000-0001-0000-0000-000000000000'
+FROM dev_teacher_funnel g
+JOIN public.trial_lessons tl ON tl.id = g.trial_id
+JOIN public.lesson_types lt ON lt.id = tl.lesson_type_id
+JOIN public.profiles p ON p.email = g.teacher_email
+WHERE g.slot_idx >= 6;
+
+INSERT INTO public.agenda_participants (event_id, user_id)
+SELECT g.agenda_event_id, p.user_id
+FROM dev_teacher_funnel g
+JOIN public.profiles p ON p.email = g.teacher_email
+WHERE g.slot_idx >= 6
+UNION ALL
+SELECT g.agenda_event_id, g.student_user_id
+FROM dev_teacher_funnel g
+WHERE g.slot_idx >= 6;
+
+UPDATE public.trial_lessons AS tl
+SET agenda_event_id = g.agenda_event_id
+FROM (
+  SELECT trial_id, agenda_event_id
+  FROM dev_teacher_funnel
+  WHERE slot_idx >= 6
+) AS g
+WHERE tl.id = g.trial_id;
+
+DROP TABLE IF EXISTS dev_teacher_funnel;
+
+-- -----------------------------------------------------------------------------
 -- NO-LESSON PERIODS
 -- -----------------------------------------------------------------------------
 INSERT INTO public.no_lesson_periods (id, name, start_date, end_date, description, created_by)

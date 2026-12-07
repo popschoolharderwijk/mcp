@@ -9,7 +9,7 @@ interface SidebarNavVisibilityInput {
 	activeTrialLoading: boolean;
 }
 
-interface SidebarNavVisibilityState {
+export interface SidebarNavVisibilityState {
 	isStudent: boolean;
 	isTeacher: boolean;
 	showAdminNav: boolean;

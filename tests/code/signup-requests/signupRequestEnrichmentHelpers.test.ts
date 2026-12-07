@@ -74,6 +74,7 @@ describe('buildTrialMap', () => {
 				agenda_event_id: 'evt-1',
 				given_at: null,
 				cancelled_at: null,
+				room_name: 'Studio',
 			},
 			{
 				id: 'trial-old',
@@ -85,6 +86,7 @@ describe('buildTrialMap', () => {
 				agenda_event_id: null,
 				given_at: null,
 				cancelled_at: '2026-09-11T10:00:00Z',
+				room_name: 'Studio',
 			},
 		]);
 		expect(trialMap.get('req-1')).toEqual({
@@ -96,6 +98,7 @@ describe('buildTrialMap', () => {
 			agenda_event_id: 'evt-1',
 			given_at: null,
 			cancelled_at: null,
+			room_name: 'Studio',
 		});
 		expect(trialMap.size).toBe(1);
 	});
@@ -112,6 +115,7 @@ describe('buildTrialMap', () => {
 				agenda_event_id: null,
 				given_at: null,
 				cancelled_at: '2026-09-11T10:00:00Z',
+				room_name: 'Studio',
 			},
 			{
 				id: 'trial-active',
@@ -123,6 +127,7 @@ describe('buildTrialMap', () => {
 				agenda_event_id: 'evt-active',
 				given_at: null,
 				cancelled_at: null,
+				room_name: 'Studio',
 			},
 		]);
 		expect(trialMap.get('req-1')?.id).toBe('trial-active');
@@ -140,6 +145,7 @@ describe('buildTrialMap', () => {
 				agenda_event_id: null,
 				given_at: null,
 				cancelled_at: '2026-09-11T10:00:00Z',
+				room_name: 'Studio',
 			},
 		]);
 		expect(trialMap.get('req-1')?.id).toBe('trial-cancelled');
@@ -173,6 +179,7 @@ describe('collectTeacherUserIds', () => {
 				agenda_event_id: null,
 				given_at: null,
 				cancelled_at: null,
+				room_name: 'Studio',
 			},
 			{
 				id: 'trial-2',
@@ -184,6 +191,7 @@ describe('collectTeacherUserIds', () => {
 				agenda_event_id: null,
 				given_at: null,
 				cancelled_at: null,
+				room_name: 'Studio',
 			},
 		]);
 		expect(collectTeacherUserIds(trialMap)).toEqual(['tea-1']);
@@ -276,6 +284,7 @@ describe('enrichSignupRequestRow', () => {
 					agenda_event_id: 'evt-1',
 					given_at: null,
 					cancelled_at: null,
+					room_name: 'Studio',
 				},
 			],
 		]);
@@ -299,6 +308,7 @@ describe('enrichSignupRequestRow', () => {
 			trial_agenda_event_id: 'evt-1',
 			trial_given_at: null,
 			trial_cancelled_at: null,
+			trial_room_name: 'Studio',
 		});
 	});
 });

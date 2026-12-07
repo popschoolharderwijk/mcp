@@ -5,9 +5,16 @@ interface DevUser {
 }
 
 export const DEV_TEACHERS: DevUser[] = [
-	{ email: 'teacher-alice@test.nl', firstName: 'Alice', description: 'Veel leerlingen' },
-	{ email: 'teacher-jack@test.nl', firstName: 'Jacques', description: 'Geen leerlingen' },
+	{ email: 'teacher-alice@test.nl', firstName: 'Alice', description: 'Gitaar, drums, zang' },
+	{ email: 'teacher-bob@test.nl', firstName: 'Bob', description: 'Bas, keyboard' },
+	{ email: 'teacher-charlie@test.nl', firstName: 'Charlotte', description: 'Saxofoon' },
+	{ email: 'teacher-diana@test.nl', firstName: 'Diana', description: 'DJ / Beats' },
 	{ email: 'teacher-eve@test.nl', firstName: 'Eva', description: 'Bandcoaching' },
+	{ email: 'teacher-frank@test.nl', firstName: 'Frank', description: 'Gitaar' },
+	{ email: 'teacher-grace@test.nl', firstName: 'Grace', description: 'Drums' },
+	{ email: 'teacher-henry@test.nl', firstName: 'Hendrik', description: 'Zang' },
+	{ email: 'teacher-iris@test.nl', firstName: 'Iris', description: 'Bas' },
+	{ email: 'teacher-jack@test.nl', firstName: 'Jacques', description: 'Geen lessoort' },
 ];
 
 export const DEV_STUDENTS: DevUser[] = [

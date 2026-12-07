@@ -92,7 +92,7 @@ textarea::-moz-placeholder {
 		}
 
 		.agenda-event-focus-highlight {
-			animation: agenda-event-highlight 1.4s ease-out 1 forwards;
+			animation: agenda-event-highlight 0.7s ease-out 3 forwards;
 			z-index: 8;
 		}
 	}
@@ -276,7 +276,8 @@ textarea::-moz-placeholder {
 	}
 }
 
-/* Soft focus cue for deep-linked agenda appointments (brief glow, then fade). */
+/* Soft focus cue for deep-linked agenda appointments (glow ×3, then fade).
+   Clear timer in useAgendaViewModel must cover 0.7s × iteration-count. */
 @keyframes agenda-event-highlight {
 	0% {
 		box-shadow:

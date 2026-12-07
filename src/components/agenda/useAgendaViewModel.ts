@@ -172,7 +172,8 @@ export function useAgendaViewModel(params: UseAgendaViewModelParams) {
 		);
 		if (!applied) return;
 
-		const clearHighlightTimer = setTimeout(() => setHighlightedEventId(null), 1500);
+		// Matches `.agenda-event-focus-highlight` in index.css (0.7s × 3 iterations).
+		const clearHighlightTimer = setTimeout(() => setHighlightedEventId(null), 2100);
 		return () => clearTimeout(clearHighlightTimer);
 	}, [
 		initialDate,

@@ -1,5 +1,6 @@
 import { adminOperationalNavItems, teacherChildNavItems } from '@/components/layout/sidebar-config';
 import { NAV_ICONS, NAV_LABELS } from '@/config/nav-items';
+import type { SidebarNavVisibilityState } from '@/hooks/sidebarNavVisibilityHelpers';
 
 export const ADMIN_SECTION_KEY = 'admin-section';
 export const ADMINISTRATION_SECTION_KEY = 'administration-section';
@@ -19,17 +20,6 @@ export interface SidebarNavItemConfig {
 	children?: SidebarNavLinkConfig[];
 }
 
-interface SidebarMainNavVisibility {
-	collapsed: boolean;
-	isTeacher: boolean;
-	showMyTrialNav: boolean;
-	showTeachersNav: boolean;
-	showStudentsNav: boolean;
-	showReportsNav: boolean;
-	showProjectsNav: boolean;
-	showAdminNav: boolean;
-}
-
 function toSidebarNavLinks(
 	items: readonly { href: string; label: string; icon: typeof NAV_ICONS.dashboard }[],
 ): SidebarNavLinkConfig[] {
@@ -41,7 +31,7 @@ function toSidebarNavLinks(
 	}));
 }
 
-export function buildSidebarMainNavItems(visibility: SidebarMainNavVisibility): SidebarNavItemConfig[] {
+export function buildSidebarMainNavItems(visibility: SidebarNavVisibilityState): SidebarNavItemConfig[] {
 	const items: SidebarNavItemConfig[] = [];
 
 	items.push({ key: 'dashboard', href: '/', label: NAV_LABELS.dashboard, icon: NAV_ICONS.dashboard });
@@ -68,6 +58,15 @@ export function buildSidebarMainNavItems(visibility: SidebarMainNavVisibility): 
 			href: '/students/my-students',
 			label: NAV_LABELS.myStudents,
 			icon: NAV_ICONS.myStudents,
+		});
+	}
+
+	if (visibility.isTeacher && !visibility.showAdminNav) {
+		items.push({
+			key: 'trial-lessons',
+			href: '/trial-lessons',
+			label: NAV_LABELS.trialLessons,
+			icon: NAV_ICONS.trialLessons,
 		});
 	}
 

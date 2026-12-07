@@ -98,6 +98,8 @@ interface SignupRequestRowActionState {
 
 export type SignupRequestDialogActionId = 'delete' | 'reject' | 'trial' | 'cancel_trial' | 'mark_given' | 'process';
 
+export type SignupRequestAudience = 'staff' | 'teacher';
+
 interface SignupRequestDialogActionItem {
 	id: SignupRequestDialogActionId;
 	disabled: boolean;
@@ -135,8 +137,9 @@ function signupRequestDialogActionState(row: SignupRequestDialogActionRow, busyI
 export function listSignupRequestDialogActions(
 	row: SignupRequestDialogActionRow | null,
 	busyId: string | null,
+	audience: SignupRequestAudience = 'staff',
 ): SignupRequestDialogActionItem[] {
-	if (!row) return [];
+	if (!row || audience === 'teacher') return [];
 	const state = signupRequestDialogActionState(row, busyId);
 	const actions: SignupRequestDialogActionItem[] = [];
 	// Reject while the funnel is open; delete cleans up closed statuses.
@@ -151,11 +154,14 @@ export function listSignupRequestDialogActions(
 export function listSignupRequestDialogTrialActions(
 	row: SignupRequestDialogActionRow | null,
 	busyId: string | null,
+	audience: SignupRequestAudience = 'staff',
 ): SignupRequestDialogActionItem[] {
 	if (!row) return [];
 	const state = signupRequestDialogActionState(row, busyId);
 	const actions: SignupRequestDialogActionItem[] = [];
-	if (state.showTrialCancel) actions.push({ id: 'cancel_trial', disabled: state.isBusy });
+	if (audience === 'staff' && state.showTrialCancel) {
+		actions.push({ id: 'cancel_trial', disabled: state.isBusy });
+	}
 	if (state.showTrialGiven) actions.push({ id: 'mark_given', disabled: state.isBusy });
 	return actions;
 }

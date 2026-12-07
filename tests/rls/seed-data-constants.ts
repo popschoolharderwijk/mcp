@@ -252,11 +252,11 @@ export const TEACHERS = {
  */
 export const AGENDA_EVENTS = {
 	// manual + lesson_agreement + project + trial_lesson appointments
-	TOTAL: 155,
+	TOTAL: 200, // +45 active/given trials from DevLogin funnel (teachers 01–09; Jack omitted)
 	MANUAL_TOTAL: 46, // includes +4 for trial-only students 061–062 in DevLogin agenda seeds
 	LESSON_AGREEMENT_TOTAL: 92,
 	PROJECT_TOTAL: 12,
-	TRIAL_LESSON_TOTAL: 5, // active/given trials; cancelled trial 0003 has no calendar row
+	TRIAL_LESSON_TOTAL: 50, // 5 showcase + 45 active/given DevLogin teacher fixtures (cancelled have no agenda)
 
 	// Participations per student (agenda_participants rows)
 	STUDENT_001_PARTICIPATIONS: 5, // prior 4 + Eve trial (78000000-0001)
@@ -265,8 +265,8 @@ export const AGENDA_EVENTS = {
 	// Students 002/003 participate in 1 manual event (shared?) + lesson_agreement
 	NON_PARTICIPATING_MANUAL_FOR_STUDENT_002: 45,
 
-	// Teacher Alice owned: lesson_agreement + manual + 3× project + Otto trial
-	TEACHER_ALICE_OWNED: 19,
+	// Alice-owned rows: agreements + manual + projects + Otto trial + 5 DevLogin funnel trials
+	TEACHER_ALICE_OWNED: 24,
 } as const;
 
 /**

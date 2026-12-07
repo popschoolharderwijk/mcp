@@ -5,10 +5,23 @@ import type { ScheduleTrialLessonSignupRequestPrefill } from '@/lib/trial-lesson
 
 type SignupRequestsPageGate = 'loading' | 'denied' | 'ready';
 
-export function resolveSignupRequestsPageGate(isLoading: boolean, isPrivileged: boolean): SignupRequestsPageGate {
+export function canLoadSignupRequestsPage(
+	isPrivileged: boolean,
+	isTeacher: boolean,
+	view: SignupRequestsView,
+): boolean {
+	if (isPrivileged) return true;
+	return isTeacher && view === 'trials';
+}
+
+export function resolveSignupRequestsPageGate(
+	isLoading: boolean,
+	isPrivileged: boolean,
+	options: { view: SignupRequestsView; isTeacher: boolean },
+): SignupRequestsPageGate {
 	if (isLoading) return 'loading';
-	if (!isPrivileged) return 'denied';
-	return 'ready';
+	if (canLoadSignupRequestsPage(isPrivileged, options.isTeacher, options.view)) return 'ready';
+	return 'denied';
 }
 
 export function buildSignupRequestStatusQuickFilter(
