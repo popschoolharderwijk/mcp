@@ -1,7 +1,7 @@
 import { type ComponentProps, type ReactNode, type Ref, useCallback, useEffect, useRef, useState } from 'react';
 import type { View } from 'react-big-calendar';
 import { Calendar } from 'react-big-calendar';
-import withDragAndDrop from 'react-big-calendar/lib/addons/dragAndDrop';
+import dragAndDropAddon from 'react-big-calendar/lib/addons/dragAndDrop';
 import { AgendaFullscreenProvider } from '@/components/agenda/AgendaFullscreenContext';
 import {
 	type AgendaLessonTypeFilterContextValue,
@@ -15,6 +15,12 @@ import { resolveAgendaNavigateFromKeyboard, shouldToggleAgendaFullscreen } from 
 import type { getCalendarProps } from '@/lib/agenda/calendarProps';
 import { resolveAgendaStepDate } from '@/lib/agenda/calendarToolbarNavigationHelpers';
 import { cn } from '@/lib/utils';
+
+// CJS addon: Vite unwraps `exports.default`; some hosts (e.g. Lovable/Rolldown) leave `{ default: fn }`.
+const withDragAndDrop =
+	typeof dragAndDropAddon === 'function'
+		? dragAndDropAddon
+		: (dragAndDropAddon as unknown as { default: typeof dragAndDropAddon }).default;
 
 const DragAndDropCalendar = withDragAndDrop(Calendar);
 
