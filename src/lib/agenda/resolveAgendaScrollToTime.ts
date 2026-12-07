@@ -31,11 +31,13 @@ type AgendaHourBounds = Pick<AgendaSetting, 'start_hour' | 'end_hour'>;
  * Time-grid window + scroll target for react-big-calendar.
  * Extends min when events start before start_hour: RBC scroll math uses an absolute
  * diff against min, so scrollToTime 08:00 with min 09:00 scrolls like 10:00.
+ * When `preferredScrollStart` is set (e.g. deep-linked highlight), scroll to that time instead of the earliest event.
  */
 export function resolveAgendaTimeGrid(
 	events: ReadonlyArray<{ start?: Date | null }>,
 	now: Date = new Date(),
 	bounds: AgendaHourBounds = APP_SETTINGS_BOOTSTRAP.agenda,
+	preferredScrollStart?: Date | null,
 ): AgendaTimeGrid {
 	let earliestMinutes: number | undefined;
 	for (const event of events) {
@@ -45,17 +47,26 @@ export function resolveAgendaTimeGrid(
 		if (earliestMinutes === undefined || minutes < earliestMinutes) earliestMinutes = minutes;
 	}
 
-	const minHour =
-		earliestMinutes === undefined
-			? bounds.start_hour
-			: Math.min(bounds.start_hour, Math.floor(earliestMinutes / 60));
+	const preferredMinutes =
+		preferredScrollStart instanceof Date && !Number.isNaN(preferredScrollStart.getTime())
+			? minutesSinceMidnight(preferredScrollStart)
+			: undefined;
+
+	const minHour = Math.min(
+		bounds.start_hour,
+		...[earliestMinutes, preferredMinutes]
+			.filter((minutes): minutes is number => minutes !== undefined)
+			.map((minutes) => Math.floor(minutes / 60)),
+	);
 	const minMinutes = minHour * 60;
 	const maxMinutes = bounds.end_hour * 60;
 
 	const scrollMinutes =
-		earliestMinutes === undefined
-			? fallbackScrollMinutes(now, minMinutes, maxMinutes, bounds.end_hour)
-			: clampMinutes(earliestMinutes, minMinutes, maxMinutes);
+		preferredMinutes !== undefined
+			? clampMinutes(preferredMinutes, minMinutes, maxMinutes)
+			: earliestMinutes === undefined
+				? fallbackScrollMinutes(now, minMinutes, maxMinutes, bounds.end_hour)
+				: clampMinutes(earliestMinutes, minMinutes, maxMinutes);
 
 	return {
 		min: timeOfDay(minHour),

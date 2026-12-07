@@ -4,13 +4,14 @@ import {
 	buildOptionLabelMap,
 	buildSignupApplicantEmailOrFilter,
 	buildSignupApplicantMap,
-	buildTeacherNameMap,
+	buildTeacherProfileMap,
 	buildTrialMap,
 	collectSignupApplicantUserIds,
 	collectTeacherUserIds,
 	collectUniqueOptionIds,
 	enrichSignupRequestRow,
 	type SignupApplicantProfile,
+	type SignupTrialTeacherProfile,
 	signupApplicantForEmail,
 } from '@/lib/signup-requests/signupRequestEnrichmentHelpers';
 import { unwrapRelation } from '@/lib/supabase/unwrapRelationHelpers';
@@ -37,6 +38,7 @@ export type SignupRequestTrialOverlay = {
 	scheduled_start_time: string;
 	duration_minutes: number;
 	teacher_user_id: string;
+	agenda_event_id: string | null;
 	given_at: string | null;
 	cancelled_at: string | null;
 };
@@ -46,7 +48,8 @@ export type SignupRequestTrialFields = {
 	trial_scheduled_date: string | null;
 	trial_scheduled_time: string | null;
 	trial_duration_minutes: number | null;
-	trial_teacher_name: string | null;
+	trial_teacher: SignupTrialTeacherProfile | null;
+	trial_agenda_event_id: string | null;
 	trial_given_at: string | null;
 	trial_cancelled_at: string | null;
 };
@@ -56,7 +59,8 @@ export const EMPTY_SIGNUP_REQUEST_TRIAL_FIELDS: SignupRequestTrialFields = {
 	trial_scheduled_date: null,
 	trial_scheduled_time: null,
 	trial_duration_minutes: null,
-	trial_teacher_name: null,
+	trial_teacher: null,
+	trial_agenda_event_id: null,
 	trial_given_at: null,
 	trial_cancelled_at: null,
 };
@@ -94,31 +98,31 @@ export function mapSignupRequestBaseRow(
 
 export async function loadSignupTrialOverlayMaps(requestIds: string[]): Promise<{
 	trialMap: Map<string, SignupRequestTrialOverlay>;
-	teacherNames: Map<string, string>;
+	teacherProfiles: Map<string, SignupTrialTeacherProfile>;
 }> {
 	if (requestIds.length === 0) {
-		return { trialMap: new Map(), teacherNames: new Map() };
+		return { trialMap: new Map(), teacherProfiles: new Map() };
 	}
 
 	const { supabase } = await import('@/integrations/supabase/client');
 	const { data: trials } = await supabase
 		.from('trial_lessons')
 		.select(
-			'id, signup_request_id, scheduled_date, scheduled_start_time, duration_minutes, teacher_user_id, given_at, cancelled_at',
+			'id, signup_request_id, scheduled_date, scheduled_start_time, duration_minutes, teacher_user_id, agenda_event_id, given_at, cancelled_at',
 		)
 		.in('signup_request_id', requestIds)
 		.order('scheduled_date', { ascending: false });
 	const trialMap = buildTrialMap(trials);
 	const teacherIds = collectTeacherUserIds(trialMap);
 	if (teacherIds.length === 0) {
-		return { trialMap, teacherNames: new Map() };
+		return { trialMap, teacherProfiles: new Map() };
 	}
 
 	const { data: profs } = await supabase
 		.from('profiles')
-		.select('user_id, first_name, last_name')
+		.select('user_id, first_name, last_name, email, avatar_url')
 		.in('user_id', teacherIds);
-	return { trialMap, teacherNames: buildTeacherNameMap(profs) };
+	return { trialMap, teacherProfiles: buildTeacherProfileMap(profs) };
 }
 
 export async function enrichSignupRequestRows(baseRows: SignupRequestRowBase[]): Promise<SignupRequestRowBase[]> {
@@ -133,7 +137,7 @@ export async function enrichSignupRequestRows(baseRows: SignupRequestRowBase[]):
 		optionMap = buildOptionLabelMap(opts);
 	}
 
-	const { trialMap, teacherNames } = await loadSignupTrialOverlayMaps(baseRows.map((r) => r.id));
+	const { trialMap, teacherProfiles } = await loadSignupTrialOverlayMaps(baseRows.map((r) => r.id));
 
 	const applicantFilter = buildSignupApplicantEmailOrFilter(baseRows.map((row) => row.email));
 	let applicantMap = new Map<string, SignupApplicantProfile>();
@@ -157,7 +161,7 @@ export async function enrichSignupRequestRows(baseRows: SignupRequestRowBase[]):
 	}
 
 	return baseRows.map((row) => ({
-		...enrichSignupRequestRow(row, optionMap, trialMap, teacherNames),
+		...enrichSignupRequestRow(row, optionMap, trialMap, teacherProfiles),
 		applicant: signupApplicantForEmail(row.email, applicantMap),
 	}));
 }

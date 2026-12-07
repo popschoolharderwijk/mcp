@@ -43,10 +43,10 @@ async function attachTrialsToSignupDetails(
 	details: SignupRequestDetailWithTrial[],
 ): Promise<SignupRequestDetailWithTrial[]> {
 	if (details.length === 0) return details;
-	const { trialMap, teacherNames } = await loadSignupTrialOverlayMaps(details.map((detail) => detail.id));
+	const { trialMap, teacherProfiles } = await loadSignupTrialOverlayMaps(details.map((detail) => detail.id));
 	return details.map((detail) => ({
 		...detail,
-		...resolveSignupTrialOverlayFields(detail.id, trialMap, teacherNames),
+		...resolveSignupTrialOverlayFields(detail.id, trialMap, teacherProfiles),
 	}));
 }
 

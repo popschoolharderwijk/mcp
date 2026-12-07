@@ -7,13 +7,14 @@ export interface DetailFieldsProps {
 	columns?: 1 | 2;
 }
 
+const DETAIL_FIELDS_COLUMNS_CLASS = {
+	1: 'grid-cols-1',
+	2: 'grid-cols-2',
+} as const;
+
 /** Labeled detail grid for dialogs/sections — fixed label/value and row spacing. */
 export function DetailFields({ children, className, columns = 2 }: DetailFieldsProps) {
-	return (
-		<dl className={cn('grid gap-x-3 gap-y-4', columns === 2 ? 'grid-cols-2' : 'grid-cols-1', className)}>
-			{children}
-		</dl>
-	);
+	return <dl className={cn('grid gap-x-3 gap-y-4', DETAIL_FIELDS_COLUMNS_CLASS[columns], className)}>{children}</dl>;
 }
 
 export interface DetailFieldProps {

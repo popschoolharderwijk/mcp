@@ -1,3 +1,4 @@
+import type { View } from 'react-big-calendar';
 import { AgendaCalendarPanel } from '@/components/agenda/AgendaCalendarPanel';
 import { AgendaViewDialogs } from '@/components/agenda/AgendaViewDialogs';
 import { useAgendaViewController } from '@/components/agenda/useAgendaViewController';
@@ -10,6 +11,18 @@ export interface AgendaViewProps {
 	canEdit?: boolean;
 	/** Parent must supply a bounded height (`h-full` fill chain). */
 	layout?: 'page' | 'embedded';
+	/** Open the calendar on this date (e.g. when deep-linking a trial appointment). */
+	initialDate?: Date;
+	/** Calendar view on first mount (defaults to week). */
+	initialView?: View;
+	/** After load, highlight this agenda_events.id once. */
+	initialEventId?: string | null;
+	/** Fallback when initialEventId is missing: resolve agenda_events via trial_lessons.id. */
+	initialTrialId?: string | null;
+	/** Preferred time-grid scroll target before the focused row is resolved. */
+	initialScrollToTime?: Date | null;
+	/** Fired after a successful agenda mutation reload (drop, save, cancel, …). */
+	onAgendaChanged?: () => void;
 }
 
 export function AgendaView(props: AgendaViewProps = {}) {
@@ -41,6 +54,7 @@ export function AgendaView(props: AgendaViewProps = {}) {
 				lessonTypeFilter={lessonTypeFilter}
 				canEdit={canEdit}
 				onReload={handlers.reloadAgendaWithFeedback}
+				highlightedEventId={ui.highlightedEventId}
 			/>
 			<AgendaViewDialogs
 				ui={ui}

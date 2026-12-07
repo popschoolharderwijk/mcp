@@ -275,6 +275,30 @@ describe('trial_lessons UPDATE RLS', () => {
 		);
 		expect(signup.status).toBe('pending');
 	});
+
+	it('privileged cannot cancel a trial after it was given', async () => {
+		const id = await seedTrial();
+		unwrap(
+			await dbNoRLS
+				.from('trial_lessons')
+				.update({ given_at: '2030-02-16T12:00:00.000Z' })
+				.eq('id', id)
+				.select('id'),
+		);
+		const db = await createClientAs(TestUsers.ADMIN_ONE);
+		const error = unwrapError(
+			await db
+				.from('trial_lessons')
+				.update({ cancelled_at: '2030-02-17T12:00:00.000Z' })
+				.eq('id', id)
+				.select('id'),
+		);
+		expect(error.code).toBe('22023');
+		expect(
+			unwrapSingleRow(await dbNoRLS.from('trial_lessons').select('cancelled_at').eq('id', id).single())
+				.cancelled_at,
+		).toBeNull();
+	});
 });
 
 describe('trial_lessons active signup uniqueness', () => {

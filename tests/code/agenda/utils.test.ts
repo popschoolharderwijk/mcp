@@ -681,4 +681,13 @@ describe('agenda-calendar-config: getEventStyle', () => {
 		const style = getEventStyle(event, 'week');
 		expect(style.style.borderStyle).toBe('solid');
 	});
+
+	it('adds focus highlight class only for the matching event id', () => {
+		const event = mockCalendarEvent({
+			resource: mockCalendarEventResource({ eventId: 'evt-focus' }),
+		});
+		expect(getEventStyle(event, 'week', 'evt-focus').className).toBe('agenda-event-focus-highlight');
+		expect(getEventStyle(event, 'week', 'evt-other').className).toBeUndefined();
+		expect(getEventStyle(event, 'week').className).toBeUndefined();
+	});
 });

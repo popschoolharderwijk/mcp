@@ -22,12 +22,12 @@ interface ActionContext {
 }
 
 export function buildAgendaDeleteHandler(ctx: ActionContext) {
-	const { canManageAgenda, user, reloadAgenda } = ctx;
+	const { canManageAgenda, user } = ctx;
 	if (!canManageAgenda || !user) return undefined;
 	return async (eventId: string, scope: DeleteScope, occurrenceDate?: string) => {
 		await notifyAgendaOpResult(
 			await deleteAgendaEvent({ eventId, scope, occurrenceDate, userId: user.id }),
-			reloadAgenda,
+			undefined,
 			{ throwOnError: true },
 		);
 	};

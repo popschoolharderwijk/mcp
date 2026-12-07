@@ -26,6 +26,7 @@ interface GetCalendarPropsParams {
 	setCurrentView: (view: View) => void;
 	setCurrentDate: (date: Date) => void;
 	noLessonPeriods?: NoLessonPeriod[];
+	highlightedEventId?: string | null;
 }
 
 export function getCalendarProps(params: GetCalendarPropsParams) {
@@ -45,6 +46,7 @@ export function getCalendarProps(params: GetCalendarPropsParams) {
 		setCurrentView,
 		setCurrentDate,
 		noLessonPeriods,
+		highlightedEventId,
 	} = params;
 
 	const dayPropGetter = (date: Date) => {
@@ -74,7 +76,7 @@ export function getCalendarProps(params: GetCalendarPropsParams) {
 		onEventDrop: canEdit ? onEventDrop : undefined,
 		draggableAccessor: () => canEdit,
 		resizableAccessor: () => false,
-		eventPropGetter: (event: unknown) => getEventStyle(event as CalendarEvent, currentView),
+		eventPropGetter: (event: unknown) => getEventStyle(event as CalendarEvent, currentView, highlightedEventId),
 		tooltipAccessor: (event: unknown) => buildTooltipText(event as CalendarEvent),
 		dayPropGetter,
 		slotPropGetter: dayPropGetter,
@@ -86,6 +88,7 @@ export function getCalendarProps(params: GetCalendarPropsParams) {
 		min,
 		max,
 		scrollToTime,
+		enableAutoScroll: true,
 		step,
 		timeslots: 1,
 		messages: agendaMessages,

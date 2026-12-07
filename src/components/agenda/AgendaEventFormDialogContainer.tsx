@@ -48,7 +48,7 @@ export function AgendaEventFormDialogContainer(props: AgendaEventFormDialogConta
 		handleCancelLesson: input.handleCancelLesson,
 	};
 	const selectedResource = input.ui.selectedEvent?.resource;
-	const canMarkTrialGiven = useTrialLessonMarkGivenEligible(input.ui.editingEvent);
+	const trialLessonActionsEligible = useTrialLessonMarkGivenEligible(input.ui.editingEvent);
 
 	return (
 		<AgendaEventFormDialog
@@ -81,7 +81,8 @@ export function AgendaEventFormDialogContainer(props: AgendaEventFormDialogConta
 			cancellationType={selectedResource?.cancellationType}
 			needsReschedule={selectedResource?.needsReschedule}
 			onMarkRescheduled={buildMarkRescheduledHandler(actionCtx)}
-			onMarkTrialGiven={buildMarkTrialGivenHandler(actionCtx, canMarkTrialGiven)}
+			onMarkTrialGiven={buildMarkTrialGivenHandler(actionCtx, trialLessonActionsEligible)}
+			canCancelTrialLesson={trialLessonActionsEligible}
 		/>
 	);
 }

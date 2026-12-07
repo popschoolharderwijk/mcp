@@ -10,10 +10,19 @@ import type { OptimisticMove } from '@/lib/agenda/buildCalendarEvents';
 import { now } from '@/lib/date/date-format';
 import type { AgendaEventRow } from '@/types/agenda-events';
 
-function useAgendaCalendarUiState() {
-	const [currentView, setCurrentView] = useState<View>('week');
-	const [currentDate, setCurrentDate] = useState(() => now());
+function resolveInitialHighlightScrollToTime(initialScrollToTime?: Date | null): Date | null {
+	if (!(initialScrollToTime instanceof Date) || Number.isNaN(initialScrollToTime.getTime())) return null;
+	return initialScrollToTime;
+}
+
+function useAgendaCalendarUiState(initialDate?: Date, initialView?: View, initialScrollToTime?: Date | null) {
+	const [currentView, setCurrentView] = useState<View>(() => initialView ?? 'week');
+	const [currentDate, setCurrentDate] = useState(() => initialDate ?? now());
 	const [isFullscreen, setIsFullscreen] = useState(false);
+	const [highlightedEventId, setHighlightedEventId] = useState<string | null>(null);
+	const [highlightScrollToTime, setHighlightScrollToTime] = useState<Date | null>(() =>
+		resolveInitialHighlightScrollToTime(initialScrollToTime),
+	);
 
 	return {
 		currentView,
@@ -22,6 +31,10 @@ function useAgendaCalendarUiState() {
 		setCurrentDate,
 		isFullscreen,
 		setIsFullscreen,
+		highlightedEventId,
+		setHighlightedEventId,
+		highlightScrollToTime,
+		setHighlightScrollToTime,
 	};
 }
 
@@ -88,9 +101,9 @@ function useAgendaLessonTypeFilterUiState() {
 	};
 }
 
-export function useAgendaUI() {
+export function useAgendaUI(options?: { initialDate?: Date; initialView?: View; initialScrollToTime?: Date | null }) {
 	return {
-		...useAgendaCalendarUiState(),
+		...useAgendaCalendarUiState(options?.initialDate, options?.initialView, options?.initialScrollToTime),
 		...useAgendaFormDialogUiState(),
 		...useAgendaCancelRecurrenceUiState(),
 		...useAgendaMoveModalUiState(),

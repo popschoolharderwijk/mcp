@@ -115,10 +115,5 @@ export function canMarkTrialGivenForSignupRequest(status: SignupRequestStatus): 
 }
 
 export function canCancelTrialForSignupRequest(status: SignupRequestStatus): boolean {
-	return (
-		status === 'trial_scheduled' ||
-		status === 'trial_given' ||
-		status === 'agreement_requested' ||
-		status === 'agreement_declined'
-	);
+	return status === 'trial_scheduled';
 }

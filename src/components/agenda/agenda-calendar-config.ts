@@ -18,9 +18,15 @@ export const agendaMessages = {
 	showMore: (total: number) => `+${total} meer`,
 };
 
-export function getEventStyle(event: CalendarEvent, currentView: View) {
+export function getEventStyle(event: CalendarEvent, currentView: View, highlightedEventId?: string | null) {
+	const isHighlighted =
+		highlightedEventId != null && event.resource.eventId != null && event.resource.eventId === highlightedEventId;
+
 	if (currentView === 'agenda') {
-		return { style: { backgroundColor: 'transparent', border: 'none', color: 'inherit', opacity: 1 } };
+		return {
+			className: isHighlighted ? 'agenda-event-focus-highlight' : undefined,
+			style: { backgroundColor: 'transparent', border: 'none', color: 'inherit', opacity: 1 },
+		};
 	}
 	const isCancelled = event.resource.isCancelled;
 	const isPending = event.resource.isPending;
@@ -48,6 +54,7 @@ export function getEventStyle(event: CalendarEvent, currentView: View) {
 	else if (isPending) opacity = 0.5;
 
 	return {
+		className: isHighlighted ? 'agenda-event-focus-highlight' : undefined,
 		style: {
 			backgroundColor,
 			borderColor,

@@ -35,7 +35,7 @@ export function SignupRequestDialog({ open, onOpenChange, request }: SignupReque
 		<Dialog open={open} onOpenChange={onOpenChange}>
 			<DialogContent className="max-w-xl">
 				<DialogHeader>
-					<DialogTitle>Aanmelding details</DialogTitle>
+					<DialogTitle>Aanmelding</DialogTitle>
 					<DialogDescription>Ontvangen op {formatDbDateLong(request.created_at)}</DialogDescription>
 				</DialogHeader>
 				<SignupRequestDialogBody request={request} />

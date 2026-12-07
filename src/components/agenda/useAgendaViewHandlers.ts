@@ -22,19 +22,22 @@ interface HandlersInput {
 	deviations: AgendaData['deviations'];
 	agreementsMap: AgendaData['agreementsMap'];
 	loadData: AgendaData['loadData'];
+	onAgendaChanged?: () => void;
 }
 
 export function useAgendaViewHandlers(input: HandlersInput) {
-	const { ui, canEdit, user, agendaEvents, deviations, agreementsMap, loadData } = input;
+	const { ui, canEdit, user, agendaEvents, deviations, agreementsMap, loadData, onAgendaChanged } = input;
 
 	const reloadAgenda = useCallback(async () => {
 		await loadData(false);
-	}, [loadData]);
+		onAgendaChanged?.();
+	}, [loadData, onAgendaChanged]);
 
 	const reloadAgendaWithFeedback = useCallback(async () => {
 		const summary = await loadData(false);
 		if (summary) toast.success(formatAgendaReloadToast(summary));
-	}, [loadData]);
+		onAgendaChanged?.();
+	}, [loadData, onAgendaChanged]);
 
 	const handleEventDrop = useCallback(
 		(
@@ -84,9 +87,9 @@ export function useAgendaViewHandlers(input: HandlersInput) {
 			ui.setSelectedEvent(null);
 			ui.setCancelLessonConfirmOpen(false);
 			ui.setIsCancelling(false);
-			loadData(false);
+			await reloadAgenda();
 		},
-		[ui, user, agendaEvents, agreementsMap, loadData],
+		[ui, user, agendaEvents, agreementsMap, reloadAgenda],
 	);
 
 	const handleSelectEvent = useCallback(

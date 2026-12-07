@@ -251,21 +251,22 @@ export const TEACHERS = {
  * Agenda events counts (from seeds/test.sql)
  */
 export const AGENDA_EVENTS = {
-	// manual + lesson_agreement + project appointments (4 projects × 3 slots in seed)
-	TOTAL: 150,
+	// manual + lesson_agreement + project + trial_lesson appointments
+	TOTAL: 155,
 	MANUAL_TOTAL: 46, // includes +4 for trial-only students 061–062 in DevLogin agenda seeds
 	LESSON_AGREEMENT_TOTAL: 92,
 	PROJECT_TOTAL: 12,
+	TRIAL_LESSON_TOTAL: 5, // active/given trials; cancelled trial 0003 has no calendar row
 
 	// Participations per student (agenda_participants rows)
-	STUDENT_001_PARTICIPATIONS: 4,
+	STUDENT_001_PARTICIPATIONS: 5, // prior 4 + Eve trial (78000000-0001)
 	STUDENT_012_PARTICIPATIONS: 3, // Wekelijks overleg (manual) + 2 Gitaar (lesson_agreement)
 
 	// Students 002/003 participate in 1 manual event (shared?) + lesson_agreement
 	NON_PARTICIPATING_MANUAL_FOR_STUDENT_002: 45,
 
-	// Teacher Alice owned: lesson_agreement + manual + 3× project (Ballet Beginners owner)
-	TEACHER_ALICE_OWNED: 18,
+	// Teacher Alice owned: lesson_agreement + manual + 3× project + Otto trial
+	TEACHER_ALICE_OWNED: 19,
 } as const;
 
 /**

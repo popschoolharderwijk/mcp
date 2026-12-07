@@ -1,4 +1,5 @@
 import type { Tables } from '@/integrations/supabase/types';
+import { getDisplayName } from '@/lib/display-name';
 import {
 	canCancelTrialForSignupRequest,
 	canMarkTrialGivenForSignupRequest,
@@ -56,14 +57,26 @@ function appendSignupTrialDetail(line: string, part: string | null): string {
 	return `${line} · ${part}`;
 }
 
+export function formatSignupTrialDateTimeLabel(
+	scheduledDate: string,
+	scheduledTime: string | null | undefined,
+	formatDate: (date: string) => string,
+	formatTimeValue: (time: string) => string,
+): string {
+	if (!scheduledTime) return formatDate(scheduledDate);
+	const timeLabel = formatTimeValue(scheduledTime);
+	if (!timeLabel) return formatDate(scheduledDate);
+	return `${formatDate(scheduledDate)} · ${timeLabel}`;
+}
+
 export function formatSignupTrialScheduledLine(
 	row: Pick<
 		SignupRequestRowBase,
-		'trial_scheduled_date' | 'trial_scheduled_time' | 'trial_teacher_name' | 'trial_cancelled_at'
+		'status' | 'trial_scheduled_date' | 'trial_scheduled_time' | 'trial_teacher' | 'trial_cancelled_at'
 	>,
 	formatDate: (date: string) => string,
 ): string | null {
-	if (!row.trial_scheduled_date || row.trial_cancelled_at != null) {
+	if (row.status !== 'trial_scheduled' || !row.trial_scheduled_date || row.trial_cancelled_at != null) {
 		return null;
 	}
 
@@ -71,7 +84,7 @@ export function formatSignupTrialScheduledLine(
 		formatDate(row.trial_scheduled_date),
 		formatSignupTrialTimePart(row.trial_scheduled_time),
 	);
-	return appendSignupTrialDetail(withTime, row.trial_teacher_name);
+	return appendSignupTrialDetail(withTime, row.trial_teacher ? getDisplayName(row.trial_teacher) : null);
 }
 
 interface SignupRequestRowActionState {
@@ -106,23 +119,43 @@ export function getSignupRequestRowActionState(
 	};
 }
 
+type SignupRequestDialogActionRow = {
+	status: Tables<'lesson_signup_requests'>['status'];
+	id: string;
+	trial_id: string | null;
+	trial_cancelled_at: string | null;
+};
+
+function signupRequestDialogActionState(row: SignupRequestDialogActionRow, busyId: string | null) {
+	const hasActiveTrial = row.trial_id != null && row.trial_cancelled_at == null;
+	return getSignupRequestRowActionState(row.status, row.id, busyId, hasActiveTrial);
+}
+
+/** Footer actions for the signup detail dialog (not trial-section-specific). */
 export function listSignupRequestDialogActions(
-	row: {
-		status: Tables<'lesson_signup_requests'>['status'];
-		id: string;
-		trial_id: string | null;
-		trial_cancelled_at: string | null;
-	} | null,
+	row: SignupRequestDialogActionRow | null,
 	busyId: string | null,
 ): SignupRequestDialogActionItem[] {
-	if (!row) return [{ id: 'delete', disabled: false }];
-	const hasActiveTrial = row.trial_id != null && row.trial_cancelled_at == null;
-	const state = getSignupRequestRowActionState(row.status, row.id, busyId, hasActiveTrial);
-	const actions: SignupRequestDialogActionItem[] = [{ id: 'delete', disabled: state.isBusy }];
+	if (!row) return [];
+	const state = signupRequestDialogActionState(row, busyId);
+	const actions: SignupRequestDialogActionItem[] = [];
+	// Reject while the funnel is open; delete cleans up closed statuses.
 	if (state.showReject) actions.push({ id: 'reject', disabled: state.isBusy });
+	else actions.push({ id: 'delete', disabled: state.isBusy });
 	if (state.showTrialSchedule) actions.push({ id: 'trial', disabled: state.isBusy });
+	if (state.showProcess) actions.push({ id: 'process', disabled: state.isBusy });
+	return actions;
+}
+
+/** Trial-section actions shown under the Proefles block. */
+export function listSignupRequestDialogTrialActions(
+	row: SignupRequestDialogActionRow | null,
+	busyId: string | null,
+): SignupRequestDialogActionItem[] {
+	if (!row) return [];
+	const state = signupRequestDialogActionState(row, busyId);
+	const actions: SignupRequestDialogActionItem[] = [];
 	if (state.showTrialCancel) actions.push({ id: 'cancel_trial', disabled: state.isBusy });
 	if (state.showTrialGiven) actions.push({ id: 'mark_given', disabled: state.isBusy });
-	if (state.showProcess) actions.push({ id: 'process', disabled: state.isBusy });
 	return actions;
 }

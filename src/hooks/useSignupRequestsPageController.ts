@@ -10,6 +10,7 @@ import {
 	markSignupTrialGiven,
 	processSignupRequest,
 	rejectSignupRequest,
+	resolveSelectedSignupRequestAfterRows,
 } from '@/lib/signup-requests/signupRequestsPageControllerHelpers';
 import {
 	enrichSignupRequestRows,
@@ -122,13 +123,7 @@ function useSignupRequestSelectedActions(
 		}
 	}, [loadSignupRequests, navigate, returnTo, selected, setSelected]);
 
-	const deleteSelected = useCallback(async () => {
-		if (!selected) return;
-		await deleteSignupRequest(selected);
-		setSelected(null);
-		loadSignupRequests();
-	}, [loadSignupRequests, selected, setSelected]);
-
+	const deleteSelected = useCallback(() => runBusySelected(deleteSignupRequest), [runBusySelected]);
 	const rejectSelected = useCallback(() => runBusySelected(rejectSignupRequest), [runBusySelected]);
 	const cancelTrialSelected = useCallback(() => runBusySelected(cancelSignupTrial), [runBusySelected]);
 	const markGivenSelected = useCallback(() => runBusySelected(markSignupTrialGiven), [runBusySelected]);
@@ -152,14 +147,27 @@ export function useSignupRequestsPageController(params: UseSignupRequestsPageCon
 
 	const returnTo = params.view === 'trials' ? '/trial-lessons' : '/signup-requests';
 
+	const applySignupRequestRows = useCallback((nextRows: SignupRequestRowBase[]) => {
+		setRows(nextRows);
+		setSelected((prev) => resolveSelectedSignupRequestAfterRows(prev, nextRows));
+	}, []);
+
 	const loadSignupRequests = useCallback(() => {
 		if (!params.isPrivileged) return;
 		setLoading(true);
 		void loadEnrichedSignupRequestRows().then((nextRows) => {
-			if (nextRows) setRows(nextRows);
+			if (nextRows) applySignupRequestRows(nextRows);
 			setLoading(false);
 		});
-	}, [params.isPrivileged]);
+	}, [applySignupRequestRows, params.isPrivileged]);
+
+	/** Soft refresh after embedded agenda edits: keep dialog open, no table skeleton. */
+	const refreshSignupRequestsQuietly = useCallback(() => {
+		if (!params.isPrivileged) return;
+		void loadEnrichedSignupRequestRows().then((nextRows) => {
+			if (nextRows) applySignupRequestRows(nextRows);
+		});
+	}, [applySignupRequestRows, params.isPrivileged]);
 
 	useEffect(() => {
 		loadSignupRequests();
@@ -194,6 +202,7 @@ export function useSignupRequestsPageController(params: UseSignupRequestsPageCon
 		openLooseSchedule,
 		setOpenLooseSchedule,
 		loadSignupRequests,
+		refreshSignupRequestsQuietly,
 		columns,
 		returnTo,
 	};

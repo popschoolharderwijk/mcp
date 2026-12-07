@@ -46,6 +46,8 @@ export interface AgendaEventFormDialogProps
 	onMarkRescheduled?: () => void;
 	onMarkTrialGiven?: () => void | Promise<void>;
 	isMarkingTrialGiven?: boolean;
+	/** When false, hide trial cancel even for privileged users (e.g. already given). */
+	canCancelTrialLesson?: boolean;
 	/** Calendar subject; new events seed this user as participant (may differ from auth user). */
 	agendaUserId?: string;
 }

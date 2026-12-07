@@ -1,5 +1,6 @@
 import type { DataTableColumn } from '@/components/ui/data-table';
 import { NotesClampCell } from '@/components/ui/notes-clamp-cell';
+import { UserDisplayStatic } from '@/components/ui/user-display';
 import { formatDateTimeShort, formatDbDateLong } from '@/lib/date/date-format';
 import type { SignupRequestsView } from '@/lib/signup-requests/signupRequestStatuses';
 import type { SignupRequestRowBase } from '@/lib/signup-requests/signupRequestsPageHelpers';
@@ -8,6 +9,7 @@ import {
 	SignupRequestNameCell,
 	SignupRequestStatusCell,
 } from '@/lib/signup-requests/signupRequestsTableCellRenderers';
+import { formatSignupTrialDateTimeLabel } from '@/lib/signup-requests/signupRequestsTableFormatters';
 import { formatTime } from '@/lib/time/time-format';
 
 function buildCommonColumns(view: SignupRequestsView): DataTableColumn<SignupRequestRowBase>[] {
@@ -60,20 +62,28 @@ function buildTrialsViewLeadColumns(): DataTableColumn<SignupRequestRowBase>[] {
 			className: 'w-44',
 			render: (row) => {
 				if (!row.trial_scheduled_date) return <span className="text-muted-foreground">—</span>;
-				const time = row.trial_scheduled_time ? formatTime(row.trial_scheduled_time) : null;
 				return (
 					<span>
-						{formatDbDateLong(row.trial_scheduled_date)}
-						{time ? ` · ${time}` : ''}
+						{formatSignupTrialDateTimeLabel(
+							row.trial_scheduled_date,
+							row.trial_scheduled_time,
+							formatDbDateLong,
+							formatTime,
+						)}
 					</span>
 				);
 			},
 		},
 		{
-			key: 'trial_teacher_name',
+			key: 'trial_teacher',
 			label: 'Docent',
 			className: 'w-40',
-			render: (row) => row.trial_teacher_name ?? <span className="text-muted-foreground">—</span>,
+			render: (row) =>
+				row.trial_teacher ? (
+					<UserDisplayStatic profile={row.trial_teacher} />
+				) : (
+					<span className="text-muted-foreground">—</span>
+				),
 		},
 	];
 }

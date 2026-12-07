@@ -30,7 +30,7 @@ const signupRow = {
 	option_label: null,
 	trial_scheduled_date: null,
 	trial_scheduled_time: null,
-	trial_teacher_name: null,
+	trial_teacher: null,
 	applicant: {
 		user_id: 'stu-1',
 		first_name: 'Anna',

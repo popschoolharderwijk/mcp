@@ -25,7 +25,7 @@ function dialogActionFooterLayoutClass(hasActions: boolean): string {
 	return cn('flex-wrap gap-2 sm:space-x-0', hasActions ? 'sm:justify-between' : 'sm:justify-end');
 }
 
-function DialogActionFooterButton({ action }: { action: DialogActionFooterItem }) {
+export function DialogActionButton({ action }: { action: DialogActionFooterItem }) {
 	const variant = action.variant ?? 'outline';
 	const Icon = action.icon;
 	const toneClass = variant === 'outline' && action.tone ? STATUS_TONE_OUTLINE_CLASS[action.tone] : undefined;
@@ -51,7 +51,7 @@ export function DialogActionFooter({ actions, onClose, closeLabel = 'Sluiten', c
 			{hasActions ? (
 				<div className="flex flex-wrap gap-2 order-last sm:order-none">
 					{actions.map((action) => (
-						<DialogActionFooterButton key={action.id} action={action} />
+						<DialogActionButton key={action.id} action={action} />
 					))}
 				</div>
 			) : null}

@@ -1,6 +1,9 @@
 import { beforeEach, describe, expect, it, mock } from 'bun:test';
 import type { NavigateFunction } from 'react-router-dom';
-import { processSignupRequest } from '../../../src/lib/signup-requests/signupRequestsPageControllerHelpers';
+import {
+	processSignupRequest,
+	resolveSelectedSignupRequestAfterRows,
+} from '../../../src/lib/signup-requests/signupRequestsPageControllerHelpers';
 import type { SignupRequestRowBase } from '../../../src/lib/signup-requests/signupRequestsPageHelpers';
 
 let invokeResult: { data: unknown; error: { message: string } | null } = { data: null, error: null };
@@ -62,7 +65,8 @@ function mockSignupRequestRow(overrides: Partial<SignupRequestRowBase> = {}): Si
 		trial_scheduled_date: null,
 		trial_scheduled_time: null,
 		trial_duration_minutes: null,
-		trial_teacher_name: null,
+		trial_teacher: null,
+		trial_agenda_event_id: null,
 		trial_given_at: null,
 		trial_cancelled_at: null,
 		signup_source: null,
@@ -132,5 +136,22 @@ describe('processSignupRequest', () => {
 		expect(navigateCalls).toEqual([
 			'/agreements/new?fromRequest=req-1&studentUserId=user-1&lessonTypeId=lt-1&optionId=opt-1',
 		]);
+	});
+});
+
+describe('resolveSelectedSignupRequestAfterRows', () => {
+	it('keeps the dialog closed when nothing was selected', () => {
+		expect(resolveSelectedSignupRequestAfterRows(null, [mockSignupRequestRow()])).toBeNull();
+	});
+
+	it('replaces the selected row with the refreshed copy', () => {
+		const prev = mockSignupRequestRow({ id: 'req-1', notes: 'old' });
+		const next = mockSignupRequestRow({ id: 'req-1', notes: 'new' });
+		expect(resolveSelectedSignupRequestAfterRows(prev, [next])).toEqual(next);
+	});
+
+	it('clears selection when the row was removed', () => {
+		const prev = mockSignupRequestRow({ id: 'req-1' });
+		expect(resolveSelectedSignupRequestAfterRows(prev, [mockSignupRequestRow({ id: 'req-2' })])).toBeNull();
 	});
 });

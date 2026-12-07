@@ -3,7 +3,7 @@ import {
 	buildOptionLabelMap,
 	buildSignupApplicantEmailOrFilter,
 	buildSignupApplicantMap,
-	buildTeacherNameMap,
+	buildTeacherProfileMap,
 	buildTrialMap,
 	collectTeacherUserIds,
 	collectUniqueOptionIds,
@@ -37,7 +37,7 @@ const baseRow = {
 	option_label: null,
 	trial_scheduled_date: null,
 	trial_scheduled_time: null,
-	trial_teacher_name: null,
+	trial_teacher: null,
 } as unknown as SignupRequestRowBase;
 
 describe('collectUniqueOptionIds', () => {
@@ -71,6 +71,7 @@ describe('buildTrialMap', () => {
 				scheduled_start_time: '14:00',
 				duration_minutes: 30,
 				teacher_user_id: 'tea-1',
+				agenda_event_id: 'evt-1',
 				given_at: null,
 				cancelled_at: null,
 			},
@@ -81,6 +82,7 @@ describe('buildTrialMap', () => {
 				scheduled_start_time: '10:00',
 				duration_minutes: 30,
 				teacher_user_id: 'tea-2',
+				agenda_event_id: null,
 				given_at: null,
 				cancelled_at: '2026-09-11T10:00:00Z',
 			},
@@ -91,6 +93,7 @@ describe('buildTrialMap', () => {
 			scheduled_start_time: '14:00',
 			duration_minutes: 30,
 			teacher_user_id: 'tea-1',
+			agenda_event_id: 'evt-1',
 			given_at: null,
 			cancelled_at: null,
 		});
@@ -106,6 +109,7 @@ describe('buildTrialMap', () => {
 				scheduled_start_time: '10:00',
 				duration_minutes: 30,
 				teacher_user_id: 'tea-2',
+				agenda_event_id: null,
 				given_at: null,
 				cancelled_at: '2026-09-11T10:00:00Z',
 			},
@@ -116,6 +120,7 @@ describe('buildTrialMap', () => {
 				scheduled_start_time: '14:00',
 				duration_minutes: 30,
 				teacher_user_id: 'tea-1',
+				agenda_event_id: 'evt-active',
 				given_at: null,
 				cancelled_at: null,
 			},
@@ -132,6 +137,7 @@ describe('buildTrialMap', () => {
 				scheduled_start_time: '10:00',
 				duration_minutes: 30,
 				teacher_user_id: 'tea-2',
+				agenda_event_id: null,
 				given_at: null,
 				cancelled_at: '2026-09-11T10:00:00Z',
 			},
@@ -140,15 +146,17 @@ describe('buildTrialMap', () => {
 	});
 });
 
-describe('buildTeacherNameMap', () => {
-	it('maps teacher user ids to display names', () => {
-		const teacherNames = buildTeacherNameMap([{ user_id: 'tea-1', first_name: 'Piet', last_name: 'Docent' }]);
-		expect(teacherNames.get('tea-1')).toBe('Piet Docent');
-	});
-
-	it('falls back to Docent when names are missing', () => {
-		const teacherNames = buildTeacherNameMap([{ user_id: 'tea-2', first_name: null, last_name: null }]);
-		expect(teacherNames.get('tea-2')).toBe('Docent');
+describe('buildTeacherProfileMap', () => {
+	it('maps teacher user ids to profile rows', () => {
+		const profile = {
+			user_id: 'tea-1',
+			first_name: 'Piet',
+			last_name: 'Docent',
+			email: 'piet@example.com',
+			avatar_url: null,
+		};
+		const teacherProfiles = buildTeacherProfileMap([profile]);
+		expect(teacherProfiles.get('tea-1')).toEqual(profile);
 	});
 });
 
@@ -162,6 +170,7 @@ describe('collectTeacherUserIds', () => {
 				scheduled_start_time: '14:00',
 				duration_minutes: 30,
 				teacher_user_id: 'tea-1',
+				agenda_event_id: null,
 				given_at: null,
 				cancelled_at: null,
 			},
@@ -172,6 +181,7 @@ describe('collectTeacherUserIds', () => {
 				scheduled_start_time: '15:00',
 				duration_minutes: 30,
 				teacher_user_id: 'tea-1',
+				agenda_event_id: null,
 				given_at: null,
 				cancelled_at: null,
 			},
@@ -215,14 +225,16 @@ describe('signup applicants', () => {
 				first_name: 'Form',
 				last_name: 'Name',
 				email: 'anna@example.com',
+				phone_number: '0612345678',
 				applicant: { ...profile, peekKind: 'student' },
 			}),
-		).toEqual(profile);
+		).toEqual({ ...profile, phone_number: '0612345678' });
 		expect(
 			signupApplicantDisplayProfile({
 				first_name: 'Form',
 				last_name: 'Name',
 				email: 'anna@example.com',
+				phone_number: '0612345678',
 				applicant: null,
 			}),
 		).toEqual({
@@ -230,6 +242,7 @@ describe('signup applicants', () => {
 			last_name: 'Name',
 			email: 'anna@example.com',
 			avatar_url: null,
+			phone_number: '0612345678',
 		});
 	});
 });
@@ -260,21 +273,30 @@ describe('enrichSignupRequestRow', () => {
 					scheduled_start_time: '14:00',
 					duration_minutes: 30,
 					teacher_user_id: 'tea-1',
+					agenda_event_id: 'evt-1',
 					given_at: null,
 					cancelled_at: null,
 				},
 			],
 		]);
-		const teacherNames = new Map([['tea-1', 'Piet Docent']]);
+		const teacherProfile = {
+			user_id: 'tea-1',
+			first_name: 'Piet',
+			last_name: 'Docent',
+			email: 'piet@example.com',
+			avatar_url: null,
+		};
+		const teacherProfiles = new Map([['tea-1', teacherProfile]]);
 
-		expect(enrichSignupRequestRow(baseRow, optionMap, trialMap, teacherNames)).toEqual({
+		expect(enrichSignupRequestRow(baseRow, optionMap, trialMap, teacherProfiles)).toEqual({
 			...baseRow,
 			option_label: '45 min · Wekelijks · €25',
 			trial_id: 'trial-1',
 			trial_scheduled_date: '2026-09-15',
 			trial_scheduled_time: '14:00',
 			trial_duration_minutes: 30,
-			trial_teacher_name: 'Piet Docent',
+			trial_teacher: teacherProfile,
+			trial_agenda_event_id: 'evt-1',
 			trial_given_at: null,
 			trial_cancelled_at: null,
 		});
