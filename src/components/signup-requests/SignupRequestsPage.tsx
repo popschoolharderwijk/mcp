@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { LuCalendar, LuCalendarOff, LuCalendarPlus, LuCheck, LuPlus, LuTrash2, LuX } from 'react-icons/lu';
 import { Navigate, useNavigate } from 'react-router-dom';
 import { SignupRequestDialogBody } from '@/components/students/SignupRequestDialogBody';
@@ -6,9 +6,15 @@ import { ScheduleTrialLessonDialog } from '@/components/trial-lessons/ScheduleTr
 import { Button } from '@/components/ui/button';
 import { ConfirmDeleteDialog } from '@/components/ui/confirm-delete-dialog';
 import { DataTable } from '@/components/ui/data-table';
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
-import { DialogActionFooter, type DialogActionFooterItem } from '@/components/ui/dialog-action-footer';
+import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import {
+	DialogActionButton,
+	DialogActionFooter,
+	type DialogActionFooterItem,
+} from '@/components/ui/dialog-action-footer';
+import { Label } from '@/components/ui/label';
 import { NavPageShell } from '@/components/ui/nav-page-shell';
+import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 import { useAuth } from '@/hooks/useAuth';
 import { useSignupRequestsPageController } from '@/hooks/useSignupRequestsPageController';
 import {
@@ -27,17 +33,87 @@ import {
 } from '@/lib/signup-requests/signupRequestsPageShellHelpers';
 import {
 	listSignupRequestDialogActions,
+	listSignupRequestDialogTrialActions,
 	type SignupRequestDialogActionId,
 } from '@/lib/signup-requests/signupRequestsTableFormatters';
+
+type SignupRejectChoice = 'reject' | 'delete';
 
 function signupDeleteDescription(row: SignupRequestRowBase | null): string {
 	if (!row) return '';
 	return `Weet je zeker dat je de aanmelding van ${row.first_name} ${row.last_name} wilt verwijderen?`;
 }
 
+function signupRejectChoiceDescription(row: SignupRequestRowBase | null): string {
+	if (!row) return '';
+	return `Wat wil je doen met de aanmelding van ${row.first_name} ${row.last_name}?`;
+}
+
 function signupCancelTrialDescription(row: SignupRequestRowBase | null): string {
 	if (!row) return '';
 	return `Weet je zeker dat je de proefles van ${row.first_name} ${row.last_name} wilt annuleren?`;
+}
+
+function SignupRejectChoiceDialog({
+	open,
+	onOpenChange,
+	row,
+	onConfirm,
+}: {
+	open: boolean;
+	onOpenChange: (open: boolean) => void;
+	row: SignupRequestRowBase | null;
+	onConfirm: (choice: SignupRejectChoice) => void;
+}) {
+	const [choice, setChoice] = useState<SignupRejectChoice>('reject');
+
+	useEffect(() => {
+		if (open) setChoice('reject');
+	}, [open]);
+
+	return (
+		<Dialog open={open} onOpenChange={onOpenChange}>
+			<DialogContent className="sm:max-w-[400px]">
+				<DialogHeader>
+					<DialogTitle>Aanmelding afwijzen?</DialogTitle>
+				</DialogHeader>
+				<p className="text-sm text-muted-foreground">{signupRejectChoiceDescription(row)}</p>
+				<RadioGroup
+					value={choice}
+					onValueChange={(value) => setChoice(value as SignupRejectChoice)}
+					className="gap-3"
+				>
+					<div className="flex items-center space-x-3">
+						<RadioGroupItem value="reject" id="signup-reject-only" />
+						<Label htmlFor="signup-reject-only" className="font-normal cursor-pointer">
+							Alleen afwijzen
+						</Label>
+					</div>
+					<div className="flex items-center space-x-3">
+						<RadioGroupItem value="delete" id="signup-reject-delete" />
+						<Label htmlFor="signup-reject-delete" className="font-normal cursor-pointer">
+							Alles verwijderen
+						</Label>
+					</div>
+				</RadioGroup>
+				<DialogFooter className="gap-2 sm:gap-0">
+					<Button type="button" variant="ghost" onClick={() => onOpenChange(false)}>
+						Sluiten
+					</Button>
+					<Button
+						type="button"
+						variant={choice === 'delete' ? 'destructive' : 'default'}
+						onClick={() => {
+							onOpenChange(false);
+							onConfirm(choice);
+						}}
+					>
+						{choice === 'delete' ? 'Verwijderen' : 'Afwijzen'}
+					</Button>
+				</DialogFooter>
+			</DialogContent>
+		</Dialog>
+	);
 }
 
 function resolveSignupRequestsEmptyMessage(view: SignupRequestsView, statusFilter: string | null): string {
@@ -68,7 +144,7 @@ const SIGNUP_DIALOG_ACTION_COPY = {
 	reject: { label: 'Afwijzen', variant: 'outline' as const, icon: LuX },
 	trial: { label: 'Proefles inplannen', variant: 'outline' as const, icon: LuCalendarPlus },
 	cancel_trial: { label: 'Proefles annuleren', variant: 'outline' as const, icon: LuCalendarOff },
-	mark_given: { label: 'Markeer als gegeven', variant: 'outline' as const, icon: LuCheck },
+	mark_given: { label: 'Proefles gegeven', variant: 'outline' as const, icon: LuCheck },
 	process: { label: 'Overeenkomst maken', variant: 'default' as const, icon: LuCalendar },
 };
 
@@ -98,33 +174,51 @@ function clickSignupRequestDialogAction(
 	run[id]();
 }
 
+type SignupRequestDialogHandlers = {
+	onDelete: () => void;
+	onReject: () => void;
+	onScheduleTrial: (row: SignupRequestRowBase) => void;
+	onCancelTrial: () => void;
+	onMarkGiven: () => void;
+	onProcess: () => void;
+};
+
+function toSignupRequestDialogActionItem(
+	action: { id: SignupRequestDialogActionId; disabled: boolean },
+	row: SignupRequestRowBase | null,
+	handlers: SignupRequestDialogHandlers,
+): DialogActionFooterItem {
+	const copy = SIGNUP_DIALOG_ACTION_COPY[action.id];
+	return {
+		id: action.id,
+		label: copy.label,
+		icon: copy.icon,
+		variant: copy.variant,
+		tone:
+			copy.variant === 'outline' ? getSignupRequestStatusTone(SIGNUP_DIALOG_ACTION_STATUS[action.id]) : undefined,
+		disabled: action.disabled,
+		onClick: () => clickSignupRequestDialogAction(action.id, row, handlers),
+	};
+}
+
 function buildSignupRequestDialogFooterActions(
 	row: SignupRequestRowBase | null,
 	busyId: string | null,
-	handlers: {
-		onDelete: () => void;
-		onReject: () => void;
-		onScheduleTrial: (row: SignupRequestRowBase) => void;
-		onCancelTrial: () => void;
-		onMarkGiven: () => void;
-		onProcess: () => void;
-	},
+	handlers: SignupRequestDialogHandlers,
 ): DialogActionFooterItem[] {
-	return listSignupRequestDialogActions(row, busyId).map((action) => {
-		const copy = SIGNUP_DIALOG_ACTION_COPY[action.id];
-		return {
-			id: action.id,
-			label: copy.label,
-			icon: copy.icon,
-			variant: copy.variant,
-			tone:
-				copy.variant === 'outline'
-					? getSignupRequestStatusTone(SIGNUP_DIALOG_ACTION_STATUS[action.id])
-					: undefined,
-			disabled: action.disabled,
-			onClick: () => clickSignupRequestDialogAction(action.id, row, handlers),
-		};
-	});
+	return listSignupRequestDialogActions(row, busyId).map((action) =>
+		toSignupRequestDialogActionItem(action, row, handlers),
+	);
+}
+
+function buildSignupRequestDialogTrialActions(
+	row: SignupRequestRowBase | null,
+	busyId: string | null,
+	handlers: SignupRequestDialogHandlers,
+): DialogActionFooterItem[] {
+	return listSignupRequestDialogTrialActions(row, busyId).map((action) =>
+		toSignupRequestDialogActionItem(action, row, handlers),
+	);
 }
 
 function SignupRequestActionsDialog({
@@ -137,6 +231,7 @@ function SignupRequestActionsDialog({
 	onCancelTrial,
 	onMarkGiven,
 	onProcess,
+	onAgendaChanged,
 }: {
 	row: SignupRequestRowBase | null;
 	busyId: string | null;
@@ -147,23 +242,36 @@ function SignupRequestActionsDialog({
 	onCancelTrial: () => void;
 	onMarkGiven: () => void;
 	onProcess: () => void;
+	onAgendaChanged?: () => void;
 }) {
+	const handlers: SignupRequestDialogHandlers = {
+		onDelete,
+		onReject,
+		onScheduleTrial,
+		onCancelTrial,
+		onMarkGiven,
+		onProcess,
+	};
+	const trialActions = buildSignupRequestDialogTrialActions(row, busyId, handlers);
 	return (
 		<Dialog open={row !== null} onOpenChange={onOpenChange}>
 			<DialogContent className="max-w-2xl">
 				<DialogHeader>
 					<DialogTitle>Aanmelding</DialogTitle>
 				</DialogHeader>
-				{row ? <SignupRequestDialogBody request={row} /> : null}
+				{row ? (
+					<SignupRequestDialogBody
+						request={row}
+						onAgendaChanged={onAgendaChanged}
+						trialActions={
+							trialActions.length > 0
+								? trialActions.map((action) => <DialogActionButton key={action.id} action={action} />)
+								: undefined
+						}
+					/>
+				) : null}
 				<DialogActionFooter
-					actions={buildSignupRequestDialogFooterActions(row, busyId, {
-						onDelete,
-						onReject,
-						onScheduleTrial,
-						onCancelTrial,
-						onMarkGiven,
-						onProcess,
-					})}
+					actions={buildSignupRequestDialogFooterActions(row, busyId, handlers)}
 					onClose={() => onOpenChange(false)}
 				/>
 			</DialogContent>
@@ -177,6 +285,7 @@ export function SignupRequestsPage({ view }: { view: SignupRequestsView }) {
 	const [statusFilter, setStatusFilter] = useState<string | null>(() => getDefaultSignupStatusFilter());
 	const [searchQuery, setSearchQuery] = useState('');
 	const [confirmDelete, setConfirmDelete] = useState(false);
+	const [confirmRejectChoice, setConfirmRejectChoice] = useState(false);
 	const [confirmCancelTrial, setConfirmCancelTrial] = useState(false);
 	const controller = useSignupRequestsPageController({ view, isPrivileged, navigate });
 	const scheduleTrialSignupRequest = useMemo(
@@ -217,7 +326,9 @@ export function SignupRequestsPage({ view }: { view: SignupRequestsView }) {
 						(row) => row.applicant?.email,
 						(row) => row.lesson_type_name,
 						(row) => row.option_label,
-						(row) => row.trial_teacher_name,
+						(row) => row.trial_teacher?.first_name,
+						(row) => row.trial_teacher?.last_name,
+						(row) => row.trial_teacher?.email,
 						(row) => SIGNUP_REQUEST_STATUS_LABELS[row.status],
 					]}
 					getRowKey={(row) => row.id}
@@ -235,13 +346,12 @@ export function SignupRequestsPage({ view }: { view: SignupRequestsView }) {
 					if (!open) {
 						controller.setSelected(null);
 						setConfirmDelete(false);
+						setConfirmRejectChoice(false);
 						setConfirmCancelTrial(false);
 					}
 				}}
 				onDelete={() => setConfirmDelete(true)}
-				onReject={() => {
-					void controller.rejectSelected().catch(() => {});
-				}}
+				onReject={() => setConfirmRejectChoice(true)}
 				onScheduleTrial={(row) => {
 					controller.setSelected(null);
 					controller.setTrialFor(row);
@@ -253,6 +363,7 @@ export function SignupRequestsPage({ view }: { view: SignupRequestsView }) {
 				onProcess={() => {
 					void controller.processSelected().catch(() => {});
 				}}
+				onAgendaChanged={controller.refreshSignupRequestsQuietly}
 			/>
 			<ConfirmDeleteDialog
 				open={confirmDelete}
@@ -260,6 +371,18 @@ export function SignupRequestsPage({ view }: { view: SignupRequestsView }) {
 				title="Aanmelding verwijderen"
 				description={signupDeleteDescription(controller.selected)}
 				onConfirm={controller.deleteSelected}
+			/>
+			<SignupRejectChoiceDialog
+				open={confirmRejectChoice}
+				onOpenChange={setConfirmRejectChoice}
+				row={controller.selected}
+				onConfirm={(choice) => {
+					if (choice === 'delete') {
+						void controller.deleteSelected().catch(() => {});
+						return;
+					}
+					void controller.rejectSelected().catch(() => {});
+				}}
 			/>
 			<ConfirmDeleteDialog
 				open={confirmCancelTrial}

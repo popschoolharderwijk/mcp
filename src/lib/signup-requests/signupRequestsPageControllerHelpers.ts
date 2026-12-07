@@ -12,6 +12,15 @@ async function resolveCurrentUserId(): Promise<string | null> {
 	return data.user?.id ?? null;
 }
 
+/** Keep the open dialog row in sync after a quiet/full reload, or clear it when gone. */
+export function resolveSelectedSignupRequestAfterRows<T extends { id: string }>(
+	prev: T | null,
+	nextRows: readonly T[],
+): T | null {
+	if (!prev) return null;
+	return nextRows.find((row) => row.id === prev.id) ?? null;
+}
+
 interface ApproveSignupInvokeResult {
 	student_user_id?: string;
 	error?: string;
@@ -81,7 +90,8 @@ export async function deleteSignupRequest(row: SignupRequestRowBase): Promise<vo
 }
 
 export async function rejectSignupRequest(row: SignupRequestRowBase): Promise<void> {
-	if (row.trial_id != null && row.trial_cancelled_at == null) {
+	// Given trials cannot be cancelled; reject the signup without touching cancelled_at.
+	if (row.trial_id != null && row.trial_cancelled_at == null && row.trial_given_at == null) {
 		const { error: cancelError } = await supabase
 			.from('trial_lessons')
 			.update({ cancelled_at: new Date().toISOString() })

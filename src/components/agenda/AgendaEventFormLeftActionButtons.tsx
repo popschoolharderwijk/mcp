@@ -69,7 +69,7 @@ export function AgendaEventMarkTrialGivenAction({
 			disabled={disabled}
 		>
 			<LuCalendarCheck className="h-4 w-4 mr-2" />
-			{getAsyncActionLabel(isMarkingTrialGiven, 'Markeer als gegeven')}
+			{getAsyncActionLabel(isMarkingTrialGiven, 'Proefles gegeven')}
 		</Button>
 	);
 }

@@ -58,7 +58,8 @@ CREATE POLICY trial_lessons_update ON public.trial_lessons
   );
 
 -- Teacher may edit schedule fields or set given_at while cancelled_at/given_at are still null.
--- Only privileged may set cancelled_at (clears agenda_event_id here; hard-delete in AFTER trigger).
+-- Only privileged may set cancelled_at on a not-yet-given trial (clears agenda_event_id here; hard-delete in AFTER trigger).
+-- A given trial (given_at set) can never be cancelled — for privileged and student paths alike.
 -- No JWT (service_role / seeds) counts as privileged so edge can link agenda_event_id.
 CREATE OR REPLACE FUNCTION public.enforce_trial_lesson_nonprivileged_update()
 RETURNS trigger
@@ -71,11 +72,13 @@ DECLARE
   v_signup_status public.signup_request_status;
 BEGIN
   IF NEW.cancelled_at IS DISTINCT FROM OLD.cancelled_at THEN
+    IF NEW.cancelled_at IS NOT NULL AND OLD.given_at IS NOT NULL THEN
+      RAISE EXCEPTION 'Trial cannot be cancelled after it was given' USING ERRCODE = '22023';
+    END IF;
     IF NOT v_privileged THEN
       -- Owning student may cancel an active, not-yet-given trial via submit_trial_decision('cancel').
       -- Students have no UPDATE RLS on trial_lessons; this path is for the SECURITY DEFINER RPC only.
       IF NEW.student_user_id IS DISTINCT FROM public.current_user_id()
-         OR OLD.given_at IS NOT NULL
          OR OLD.cancelled_at IS NOT NULL
          OR NEW.cancelled_at IS NULL
       THEN
@@ -163,7 +166,8 @@ CREATE TRIGGER trg_sync_signup_status_on_trial_given
   WHEN (NEW.given_at IS NOT NULL AND OLD.given_at IS NULL AND NEW.cancelled_at IS NULL)
   EXECUTE FUNCTION public.sync_signup_status_on_trial_given();
 
--- Hard-delete linked agenda events after cancel, then reset signup status to pending when still in trial phase.
+-- Hard-delete linked agenda events after cancel, then reset signup status to pending when still scheduled.
+-- Cancel is only allowed before given_at; status after trial_given is never reset by this path.
 CREATE OR REPLACE FUNCTION public.sync_signup_and_agenda_on_trial_cancelled()
 RETURNS trigger
 LANGUAGE plpgsql
@@ -182,7 +186,7 @@ BEGIN
   UPDATE public.lesson_signup_requests
      SET status = 'pending'
    WHERE id = NEW.signup_request_id
-     AND status IN ('trial_scheduled', 'trial_given', 'agreement_requested', 'agreement_declined');
+     AND status = 'trial_scheduled';
 
   RETURN NEW;
 END;

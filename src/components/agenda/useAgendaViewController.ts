@@ -3,7 +3,16 @@ import { useAgendaViewModel } from '@/components/agenda/useAgendaViewModel';
 import { useAuth } from '@/hooks/useAuth';
 import { resolveAgendaViewAccess } from '@/lib/agenda/agendaViewAccessHelpers';
 
-export function useAgendaViewController({ userId: viewUserId, canEdit: canEditProp }: AgendaViewProps = {}) {
+export function useAgendaViewController({
+	userId: viewUserId,
+	canEdit: canEditProp,
+	initialDate,
+	initialView,
+	initialEventId,
+	initialTrialId,
+	initialScrollToTime,
+	onAgendaChanged,
+}: AgendaViewProps = {}) {
 	const { user, isPrivileged, isTeacher } = useAuth();
 	const { effectiveUserId, canEdit, canManageAgenda } = resolveAgendaViewAccess({
 		viewUserId,
@@ -20,6 +29,12 @@ export function useAgendaViewController({ userId: viewUserId, canEdit: canEditPr
 		canManageAgenda,
 		isPrivileged,
 		user: user ?? null,
+		initialDate,
+		initialView,
+		initialEventId,
+		initialTrialId,
+		initialScrollToTime,
+		onAgendaChanged,
 	});
 
 	return {

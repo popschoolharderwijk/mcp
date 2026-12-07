@@ -80,7 +80,13 @@ function mockRow(overrides: Partial<SignupRequestRowBase> = {}): SignupRequestRo
 		trial_scheduled_date: '2026-03-01',
 		trial_scheduled_time: '14:00:00',
 		trial_duration_minutes: 30,
-		trial_teacher_name: 'Docent',
+		trial_teacher: {
+			user_id: 'tea-1',
+			first_name: 'Docent',
+			last_name: null,
+			email: 'docent@example.com',
+			avatar_url: null,
+		},
 		trial_given_at: null,
 		trial_cancelled_at: null,
 		applicant: null,
@@ -109,6 +115,21 @@ describe('rejectSignupRequest', () => {
 				payload: { cancelled_at: expect.any(String) },
 				id: 'trial-1',
 			},
+			{
+				table: 'lesson_signup_requests',
+				payload: {
+					status: 'rejected',
+					processed_at: expect.any(String),
+					processed_by: 'staff-1',
+				},
+				id: 'req-1',
+			},
+		]);
+	});
+
+	it('rejects a given trial signup without cancelling the trial', async () => {
+		await rejectSignupRequest(mockRow({ status: 'trial_given', trial_given_at: '2026-03-02T10:00:00Z' }));
+		expect(updates).toEqual([
 			{
 				table: 'lesson_signup_requests',
 				payload: {

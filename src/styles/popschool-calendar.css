@@ -198,6 +198,11 @@
 		overflow: hidden;
 	}
 
+	/* Focus ring paints just outside the event box. */
+	& .rbc-event.agenda-event-focus-highlight {
+		overflow: visible;
+	}
+
 	& .rbc-event-label {
 		@apply block text-[10px] leading-tight opacity-90;
 	}

@@ -1,4 +1,4 @@
-import { format, isAfter, isBefore, isValid, parse, startOfDay } from 'date-fns';
+import { format, isAfter, isBefore, isValid, parse, parseISO, startOfDay } from 'date-fns';
 import { DATE_FORMAT_DB, DATE_FORMAT_UI, formatDateToDb, formatDbDateToUi, now } from '@/lib/date/date-format';
 
 /** Earliest selectable day for past-oriented pickers (DOB, CoC issue date, …). */
@@ -56,8 +56,13 @@ export function isDatePickerDraftSynced(
 }
 
 export function parseDbDateValue(value: string | null): Date | undefined {
-	if (!value) return undefined;
-	const parsed = parse(value, DATE_FORMAT_DB, now());
-	if (!isValid(parsed)) return undefined;
-	return parsed;
+	if (!value?.trim()) return undefined;
+	const trimmed = value.trim();
+	// Prefer local calendar-day parse for plain yyyy-MM-dd (avoids UTC midnight shifting the day).
+	if (/^\d{4}-\d{2}-\d{2}$/.test(trimmed)) {
+		const parsed = parse(trimmed, DATE_FORMAT_DB, now());
+		return isValid(parsed) ? parsed : undefined;
+	}
+	const parsed = parseISO(trimmed);
+	return isValid(parsed) ? parsed : undefined;
 }

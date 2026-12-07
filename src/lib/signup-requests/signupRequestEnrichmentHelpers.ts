@@ -6,13 +6,15 @@ import type {
 	SignupRequestTrialOverlay,
 } from '@/lib/signup-requests/signupRequestsPageHelpers';
 import type { LessonFrequency } from '@/types/lesson-agreements';
-import type { User } from '@/types/users';
+import type { User, UserOptional } from '@/types/users';
 
 type SignupApplicantProfileRow = Pick<User, 'user_id' | 'first_name' | 'last_name' | 'email' | 'avatar_url'>;
 
 export type SignupApplicantProfile = SignupApplicantProfileRow & {
 	peekKind: PersonProfileKind;
 };
+
+export type SignupTrialTeacherProfile = Pick<User, 'user_id' | 'first_name' | 'last_name' | 'email' | 'avatar_url'>;
 
 /** Signup context prefers student when someone is both student and teacher. */
 export function resolveSignupApplicantPeekKind(
@@ -29,14 +31,10 @@ export function collectSignupApplicantUserIds(profiles: SignupApplicantProfileRo
 	return [...new Set((profiles ?? []).map((profile) => profile.user_id))];
 }
 
-function formatTeacherDisplayName(firstName: string | null, lastName: string | null): string {
-	return `${firstName ?? ''} ${lastName ?? ''}`.trim() || 'Docent';
-}
-
 export function resolveSignupTrialOverlayFields(
 	signupRequestId: string,
 	trialMap: Map<string, SignupRequestTrialOverlay>,
-	teacherNames: Map<string, string>,
+	teacherProfiles: Map<string, SignupTrialTeacherProfile>,
 ): SignupRequestTrialFields {
 	const trial = trialMap.get(signupRequestId);
 	return {
@@ -44,7 +42,8 @@ export function resolveSignupTrialOverlayFields(
 		trial_scheduled_date: trial?.scheduled_date ?? null,
 		trial_scheduled_time: trial?.scheduled_start_time ?? null,
 		trial_duration_minutes: trial?.duration_minutes ?? null,
-		trial_teacher_name: trial ? (teacherNames.get(trial.teacher_user_id) ?? null) : null,
+		trial_teacher: trial ? (teacherProfiles.get(trial.teacher_user_id) ?? null) : null,
+		trial_agenda_event_id: trial?.agenda_event_id ?? null,
 		trial_given_at: trial?.given_at ?? null,
 		trial_cancelled_at: trial?.cancelled_at ?? null,
 	};
@@ -54,13 +53,13 @@ export function enrichSignupRequestRow(
 	row: SignupRequestRowBase,
 	optionMap: Map<string, string>,
 	trialMap: Map<string, SignupRequestTrialOverlay>,
-	teacherNames: Map<string, string>,
+	teacherProfiles: Map<string, SignupTrialTeacherProfile>,
 ): SignupRequestRowBase {
 	const optionLabel = row.lesson_type_option_id ? (optionMap.get(row.lesson_type_option_id) ?? null) : null;
 	return {
 		...row,
 		option_label: optionLabel,
-		...resolveSignupTrialOverlayFields(row.id, trialMap, teacherNames),
+		...resolveSignupTrialOverlayFields(row.id, trialMap, teacherProfiles),
 	};
 }
 
@@ -90,6 +89,7 @@ type TrialMapRow = {
 	scheduled_start_time: string;
 	duration_minutes: number;
 	teacher_user_id: string;
+	agenda_event_id: string | null;
 	given_at: string | null;
 	cancelled_at: string | null;
 };
@@ -107,6 +107,7 @@ export function buildTrialMap(trials: TrialMapRow[] | null): Map<string, SignupR
 			scheduled_start_time: trial.scheduled_start_time,
 			duration_minutes: trial.duration_minutes,
 			teacher_user_id: trial.teacher_user_id,
+			agenda_event_id: trial.agenda_event_id,
 			given_at: trial.given_at,
 			cancelled_at: trial.cancelled_at,
 		});
@@ -114,14 +115,14 @@ export function buildTrialMap(trials: TrialMapRow[] | null): Map<string, SignupR
 	return trialMap;
 }
 
-export function buildTeacherNameMap(
-	profiles: Array<{ user_id: string; first_name: string | null; last_name: string | null }> | null,
-): Map<string, string> {
-	const teacherNames = new Map<string, string>();
+export function buildTeacherProfileMap(
+	profiles: SignupTrialTeacherProfile[] | null,
+): Map<string, SignupTrialTeacherProfile> {
+	const teacherProfiles = new Map<string, SignupTrialTeacherProfile>();
 	for (const profile of profiles ?? []) {
-		teacherNames.set(profile.user_id, formatTeacherDisplayName(profile.first_name, profile.last_name));
+		teacherProfiles.set(profile.user_id, profile);
 	}
-	return teacherNames;
+	return teacherProfiles;
 }
 
 export function buildSignupApplicantEmailOrFilter(emails: string[]): string | null {
@@ -158,8 +159,9 @@ export function signupApplicantDisplayProfile(row: {
 	first_name: string;
 	last_name: string;
 	email: string;
+	phone_number?: string | null;
 	applicant?: SignupApplicantProfile | null;
-}): Pick<User, 'first_name' | 'last_name' | 'email' | 'avatar_url'> & { user_id?: string } {
+}): Pick<User, 'first_name' | 'last_name' | 'email' | 'avatar_url' | 'phone_number'> & { user_id?: string } {
 	if (row.applicant) {
 		return {
 			user_id: row.applicant.user_id,
@@ -167,6 +169,7 @@ export function signupApplicantDisplayProfile(row: {
 			last_name: row.applicant.last_name,
 			email: row.applicant.email,
 			avatar_url: row.applicant.avatar_url,
+			phone_number: row.phone_number ?? null,
 		};
 	}
 	return {
@@ -174,6 +177,21 @@ export function signupApplicantDisplayProfile(row: {
 		last_name: row.last_name,
 		email: row.email,
 		avatar_url: null,
+		phone_number: row.phone_number ?? null,
+	};
+}
+
+export function signupParentDisplayProfile(row: {
+	parent_name: string | null;
+	parent_email: string | null;
+	parent_phone_number: string | null;
+}): UserOptional {
+	return {
+		first_name: row.parent_name,
+		last_name: null,
+		email: row.parent_email,
+		avatar_url: null,
+		phone_number: row.parent_phone_number,
 	};
 }
 

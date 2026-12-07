@@ -1,13 +1,19 @@
+import type { ReactNode } from 'react';
+import { AgendaFocusTrigger } from '@/components/agenda/AgendaFocusDialog';
 import type { SignupRequestDetail } from '@/components/students/SignupRequestDialog';
 import { DetailField, DetailFields } from '@/components/ui/detail-field';
+import { MailtoTextLink } from '@/components/ui/mailto-email-field';
+import { PhoneChatLinks } from '@/components/ui/phone-chat-links';
 import { StatusIndicator } from '@/components/ui/status-indicator';
 import { UserDisplay } from '@/components/ui/user-display';
-import { formatDbDateLong } from '@/lib/date/date-format';
+import { formatDbDateLong, formatDbDateYear } from '@/lib/date/date-format';
 import {
 	type SignupApplicantProfile,
 	signupApplicantDisplayProfile,
+	signupParentDisplayProfile,
 } from '@/lib/signup-requests/signupRequestEnrichmentHelpers';
 import { getSignupRequestStatusTone, SIGNUP_REQUEST_STATUS_LABELS } from '@/lib/signup-requests/signupRequestStatuses';
+import { formatSignupTrialDateTimeLabel } from '@/lib/signup-requests/signupRequestsTableFormatters';
 import { hasSignupRequestParentInfo } from '@/lib/students/signupRequestDialogHelpers';
 import { formatTime } from '@/lib/time/time-format';
 
@@ -17,7 +23,7 @@ type SignupRequestDialogRequest = SignupRequestDetail & {
 
 function SignupRequestStatusField({ request }: { request: SignupRequestDetail }) {
 	return (
-		<DetailField className="col-span-2" label="Status">
+		<DetailField label="Status">
 			<div className="flex flex-wrap items-center gap-2">
 				<StatusIndicator
 					tone={getSignupRequestStatusTone(request.status)}
@@ -33,48 +39,89 @@ function SignupRequestStatusField({ request }: { request: SignupRequestDetail })
 	);
 }
 
-function SignupRequestMainFields({ request }: { request: SignupRequestDialogRequest }) {
+function SignupRequestPhoneValue({ phoneNumber }: { phoneNumber: string }) {
 	return (
-		<DetailFields>
-			<SignupRequestStatusField request={request} />
-			<DetailField className="col-span-2" label="Aanmelder">
-				<UserDisplay
-					kind={request.applicant?.peekKind ?? 'user'}
-					profile={signupApplicantDisplayProfile(request)}
-					showEmail
-				/>
+		<span className="inline-flex min-w-0 items-center gap-2">
+			{phoneNumber}
+			<PhoneChatLinks phoneNumber={phoneNumber} />
+		</span>
+	);
+}
+
+function SignupRequestOptionalPhone({ phoneNumber }: { phoneNumber: string | null | undefined }) {
+	if (!phoneNumber) return null;
+	return <SignupRequestPhoneValue phoneNumber={phoneNumber} />;
+}
+
+function SignupRequestPeopleWithoutParent({ request }: { request: SignupRequestDialogRequest }) {
+	const profile = signupApplicantDisplayProfile(request);
+	return (
+		<DetailFields columns={1}>
+			<DetailField label="Aanmelder">
+				<UserDisplay kind={request.applicant?.peekKind ?? 'user'} profile={profile} />
 			</DetailField>
-			<DetailField label="Lessoort">{request.lesson_type_name}</DetailField>
-			<DetailField label="Groep">{request.lesson_group_name}</DetailField>
-			<DetailField label="Telefoon">{request.phone_number}</DetailField>
+			<DetailField label="E-mail">
+				<MailtoTextLink email={profile.email} />
+			</DetailField>
+			<DetailField label="Telefoon">
+				<SignupRequestOptionalPhone phoneNumber={request.phone_number} />
+			</DetailField>
 			<DetailField label="Geboortedatum">
-				{request.date_of_birth ? formatDbDateLong(request.date_of_birth) : null}
+				{request.date_of_birth ? formatDbDateYear(request.date_of_birth) : null}
 			</DetailField>
 		</DetailFields>
 	);
 }
 
-function SignupRequestParentSection({ request }: { request: SignupRequestDetail }) {
-	if (!hasSignupRequestParentInfo(request)) return null;
+function SignupRequestPeopleWithParent({ request }: { request: SignupRequestDialogRequest }) {
+	const profile = signupApplicantDisplayProfile(request);
+	const parentProfile = signupParentDisplayProfile(request);
 	return (
-		<div className="border-t pt-4 space-y-4">
-			<p className="text-sm font-medium">Ouder/voogd</p>
-			<DetailFields>
-				<DetailField label="Naam">{request.parent_name}</DetailField>
-				<DetailField label="Email">{request.parent_email}</DetailField>
-				<DetailField label="Telefoon">{request.parent_phone_number}</DetailField>
-			</DetailFields>
-		</div>
+		<DetailFields>
+			<DetailField className="min-w-0" label="Aanmelder">
+				<UserDisplay kind={request.applicant?.peekKind ?? 'user'} profile={profile} />
+			</DetailField>
+			<DetailField className="min-w-0" label="Ouder/voogd">
+				<UserDisplay kind="user" profile={parentProfile} />
+			</DetailField>
+			<DetailField label="E-mail">
+				<MailtoTextLink email={profile.email} />
+			</DetailField>
+			<DetailField label="E-mail">
+				<MailtoTextLink email={request.parent_email} />
+			</DetailField>
+			<DetailField label="Telefoon">
+				<SignupRequestOptionalPhone phoneNumber={request.phone_number} />
+			</DetailField>
+			<DetailField label="Telefoon">
+				<SignupRequestOptionalPhone phoneNumber={request.parent_phone_number} />
+			</DetailField>
+			<DetailField label="Geboortedatum">
+				{request.date_of_birth ? formatDbDateYear(request.date_of_birth) : null}
+			</DetailField>
+			<div aria-hidden="true" />
+		</DetailFields>
 	);
 }
 
-function SignupRequestNotesSection({ request }: { request: SignupRequestDetail }) {
-	if (!request.notes) return null;
+function SignupRequestPeopleFields({ request }: { request: SignupRequestDialogRequest }) {
+	if (hasSignupRequestParentInfo(request)) {
+		return <SignupRequestPeopleWithParent request={request} />;
+	}
+	return <SignupRequestPeopleWithoutParent request={request} />;
+}
+
+function SignupRequestSignupSection({ request }: { request: SignupRequestDetail }) {
 	return (
-		<div className="border-t pt-4">
-			<DetailField label="Opmerkingen">
-				<span className="whitespace-pre-line">{request.notes}</span>
-			</DetailField>
+		<div className="border-t pt-4 space-y-4">
+			<p className="text-sm font-medium">Aanmelding</p>
+			<DetailFields>
+				<DetailField label="Lessoort">{request.lesson_type_name}</DetailField>
+				<DetailField label="Groep">{request.lesson_group_name}</DetailField>
+				<DetailField label="Opmerkingen">
+					{request.notes ? <span className="whitespace-pre-line">{request.notes}</span> : null}
+				</DetailField>
+			</DetailFields>
 		</div>
 	);
 }
@@ -87,44 +134,103 @@ function SignupRequestTrialTimestampFields({ request }: { request: SignupRequest
 	return (
 		<>
 			{request.trial_given_at ? (
-				<DetailField className="col-span-2" label="Gegeven op">
-					{formatDbDateLong(request.trial_given_at)}
-				</DetailField>
+				<DetailField label="Gemarkeerd als gegeven op">{formatDbDateLong(request.trial_given_at)}</DetailField>
 			) : null}
 			{request.trial_cancelled_at ? (
-				<DetailField className="col-span-2" label="Geannuleerd op">
-					{formatDbDateLong(request.trial_cancelled_at)}
-				</DetailField>
+				<DetailField label="Geannuleerd op">{formatDbDateLong(request.trial_cancelled_at)}</DetailField>
 			) : null}
 		</>
 	);
 }
 
-function SignupRequestTrialSection({ request }: { request: SignupRequestDialogRequest }) {
-	if (!request.trial_id || !request.trial_scheduled_date) return null;
+function SignupRequestTrialDateTimeField({
+	request,
+	onAgendaChanged,
+}: {
+	request: SignupRequestDialogRequest;
+	onAgendaChanged?: () => void;
+}) {
+	if (!request.trial_scheduled_date) return null;
+	const label = formatSignupTrialDateTimeLabel(
+		request.trial_scheduled_date,
+		request.trial_scheduled_time,
+		formatDbDateLong,
+		formatTime,
+	);
+	const teacherUserId = request.trial_teacher?.user_id;
+	if (!teacherUserId) {
+		return <DetailField label="Datum en tijd">{label}</DetailField>;
+	}
+	return (
+		<DetailField label="Datum en tijd">
+			<AgendaFocusTrigger
+				userId={teacherUserId}
+				profile={request.trial_teacher}
+				focusDate={request.trial_scheduled_date}
+				focusStartTime={request.trial_scheduled_time}
+				focusEventId={request.trial_agenda_event_id}
+				focusTrialId={request.trial_id}
+				onAgendaChanged={onAgendaChanged}
+			>
+				{label}
+			</AgendaFocusTrigger>
+		</DetailField>
+	);
+}
+
+function hasSignupRequestTrialSchedule(request: SignupRequestDialogRequest): boolean {
+	return Boolean(request.trial_id && request.trial_scheduled_date);
+}
+
+function SignupRequestTrialSection({
+	request,
+	trialActions,
+	onAgendaChanged,
+}: {
+	request: SignupRequestDialogRequest;
+	trialActions?: ReactNode;
+	onAgendaChanged?: () => void;
+}) {
+	if (!hasSignupRequestTrialSchedule(request)) return null;
 	return (
 		<div className="border-t pt-4 space-y-4">
 			<p className="text-sm font-medium">Proefles</p>
-			<DetailFields>
-				<DetailField label="Docent">{request.trial_teacher_name}</DetailField>
-				<DetailField label="Datum">{formatDbDateLong(request.trial_scheduled_date)}</DetailField>
-				<DetailField label="Tijd">
-					{request.trial_scheduled_time ? formatTime(request.trial_scheduled_time) : null}
+			<div className="space-y-4">
+				<DetailField label="Docent">
+					{request.trial_teacher ? <UserDisplay kind="teacher" profile={request.trial_teacher} /> : null}
 				</DetailField>
-				<DetailField label="Duur">{formatTrialDurationLabel(request.trial_duration_minutes)}</DetailField>
-				<SignupRequestTrialTimestampFields request={request} />
-			</DetailFields>
+				<DetailFields columns={2}>
+					<SignupRequestTrialDateTimeField request={request} onAgendaChanged={onAgendaChanged} />
+					<DetailField label="Duur">{formatTrialDurationLabel(request.trial_duration_minutes)}</DetailField>
+				</DetailFields>
+				<DetailFields columns={1}>
+					<SignupRequestTrialTimestampFields request={request} />
+				</DetailFields>
+			</div>
+			{trialActions ? <div className="flex flex-wrap gap-2">{trialActions}</div> : null}
 		</div>
 	);
 }
 
-export function SignupRequestDialogBody({ request }: { request: SignupRequestDialogRequest }) {
+export function SignupRequestDialogBody({
+	request,
+	trialActions,
+	onAgendaChanged,
+}: {
+	request: SignupRequestDialogRequest;
+	trialActions?: ReactNode;
+	onAgendaChanged?: () => void;
+}) {
 	return (
 		<div className="space-y-4 py-2">
-			<SignupRequestMainFields request={request} />
-			<SignupRequestTrialSection request={request} />
-			<SignupRequestParentSection request={request} />
-			<SignupRequestNotesSection request={request} />
+			<SignupRequestStatusField request={request} />
+			<SignupRequestPeopleFields request={request} />
+			<SignupRequestSignupSection request={request} />
+			<SignupRequestTrialSection
+				request={request}
+				trialActions={trialActions}
+				onAgendaChanged={onAgendaChanged}
+			/>
 		</div>
 	);
 }

@@ -23,7 +23,7 @@ export function buildAgendaEventFormPermissions(
 		onCancelLesson: props.onCancelLesson,
 		onOpenCancelConfirm: props.onOpenCancelConfirm,
 		onMarkTrialGiven: props.onMarkTrialGiven,
-		canCancelTrialLesson: isPrivileged,
+		canCancelTrialLesson: isPrivileged && (props.canCancelTrialLesson ?? true),
 	});
 }
 

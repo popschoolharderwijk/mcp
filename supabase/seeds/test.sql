@@ -28,6 +28,7 @@
 --   73000000 = lesson_group
 --   74000000 = lesson_signup_request
 --   75000000 = trial_lesson
+--   78000000 = trial_lesson agenda_event (linked via trial_lessons.agenda_event_id)
 --   76000000 = no_lesson_period
 --   77000000 = announcement
 --
@@ -2018,6 +2019,100 @@ FROM (VALUES
   scheduled_date, scheduled_start_time, duration_minutes, given_at, cancelled_at, notes
 )
 JOIN public.lesson_types lt ON lt.name = v.lesson_type_name;
+
+-- -----------------------------------------------------------------------------
+-- TRIAL LESSON AGENDA EVENTS
+-- -----------------------------------------------------------------------------
+-- Mirrors schedule-trial-lesson: agenda_events (source_type=trial_lesson) +
+-- teacher/student participants + trial_lessons.agenda_event_id.
+-- Skip cancelled trial 0003 (cancel removes the calendar row).
+-- -----------------------------------------------------------------------------
+INSERT INTO public.agenda_events (
+  id, source_type, source_id, owner_user_id, title, description,
+  start_date, start_time, end_date, end_time,
+  is_all_day, recurring, color, created_by, updated_by
+)
+SELECT
+  v.event_id,
+  'trial_lesson'::public.agenda_event_source_type,
+  v.trial_id,
+  tl.teacher_user_id,
+  v.title,
+  v.description,
+  tl.scheduled_date,
+  tl.scheduled_start_time,
+  tl.scheduled_date,
+  (tl.scheduled_start_time + make_interval(mins => tl.duration_minutes))::time,
+  false,
+  false,
+  lt.color,
+  '10000000-0001-0000-0000-000000000000',
+  '10000000-0001-0000-0000-000000000000'
+FROM (VALUES
+  -- Eve ↔ Lucas (active, next Monday 16:00)
+  (
+    '78000000-0001-0000-0000-000000000000'::uuid,
+    '75000000-0001-0000-0000-000000000000'::uuid,
+    'Proefles Lucas van der Berg',
+    'Proefles voor Lucas van der Berg'
+  ),
+  -- Bob ↔ Gijs (given)
+  (
+    '78000000-0002-0000-0000-000000000000'::uuid,
+    '75000000-0002-0000-0000-000000000000'::uuid,
+    'Proefles Gijs van der Ven',
+    'Proefles voor Gijs van der Ven'
+  ),
+  -- Diana ↔ Ivy (given)
+  (
+    '78000000-0004-0000-0000-000000000000'::uuid,
+    '75000000-0004-0000-0000-000000000000'::uuid,
+    'Proefles Ivy van der Zwartewijk',
+    'Proefles voor Ivy van der Zwartewijk'
+  ),
+  -- Alice ↔ Otto (active, next Monday 10:00)
+  (
+    '78000000-0005-0000-0000-000000000000'::uuid,
+    '75000000-0005-0000-0000-000000000000'::uuid,
+    'Proefles Otto Peters',
+    'Proefles voor Otto Peters'
+  ),
+  -- Eve ↔ Pip (given, last Monday 16:00)
+  (
+    '78000000-0006-0000-0000-000000000000'::uuid,
+    '75000000-0006-0000-0000-000000000000'::uuid,
+    'Proefles Pip Vos',
+    'Proefles voor Pip Vos'
+  )
+) AS v(event_id, trial_id, title, description)
+JOIN public.trial_lessons tl ON tl.id = v.trial_id
+JOIN public.lesson_types lt ON lt.id = tl.lesson_type_id;
+
+INSERT INTO public.agenda_participants (event_id, user_id)
+SELECT *
+FROM (VALUES
+  ('78000000-0001-0000-0000-000000000000'::uuid, '40000000-0005-0000-0000-000000000000'::uuid),
+  ('78000000-0001-0000-0000-000000000000'::uuid, '50000000-0001-0000-0000-000000000000'::uuid),
+  ('78000000-0002-0000-0000-000000000000'::uuid, '40000000-0002-0000-0000-000000000000'::uuid),
+  ('78000000-0002-0000-0000-000000000000'::uuid, '50000000-0021-0000-0000-000000000000'::uuid),
+  ('78000000-0004-0000-0000-000000000000'::uuid, '40000000-0004-0000-0000-000000000000'::uuid),
+  ('78000000-0004-0000-0000-000000000000'::uuid, '50000000-0045-0000-0000-000000000000'::uuid),
+  ('78000000-0005-0000-0000-000000000000'::uuid, '40000000-0001-0000-0000-000000000000'::uuid),
+  ('78000000-0005-0000-0000-000000000000'::uuid, '50000000-0061-0000-0000-000000000000'::uuid),
+  ('78000000-0006-0000-0000-000000000000'::uuid, '40000000-0005-0000-0000-000000000000'::uuid),
+  ('78000000-0006-0000-0000-000000000000'::uuid, '50000000-0062-0000-0000-000000000000'::uuid)
+) AS v(event_id, user_id);
+
+UPDATE public.trial_lessons AS tl
+SET agenda_event_id = v.event_id
+FROM (VALUES
+  ('75000000-0001-0000-0000-000000000000'::uuid, '78000000-0001-0000-0000-000000000000'::uuid),
+  ('75000000-0002-0000-0000-000000000000'::uuid, '78000000-0002-0000-0000-000000000000'::uuid),
+  ('75000000-0004-0000-0000-000000000000'::uuid, '78000000-0004-0000-0000-000000000000'::uuid),
+  ('75000000-0005-0000-0000-000000000000'::uuid, '78000000-0005-0000-0000-000000000000'::uuid),
+  ('75000000-0006-0000-0000-000000000000'::uuid, '78000000-0006-0000-0000-000000000000'::uuid)
+) AS v(trial_id, event_id)
+WHERE tl.id = v.trial_id;
 
 -- -----------------------------------------------------------------------------
 -- NO-LESSON PERIODS

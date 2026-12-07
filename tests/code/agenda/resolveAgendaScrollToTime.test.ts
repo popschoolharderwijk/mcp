@@ -77,4 +77,30 @@ describe('resolveAgendaTimeGrid', () => {
 		expect(result.min.getHours()).toBe(7);
 		expect(result.max.getHours()).toBe(20);
 	});
+
+	it('scrolls to preferredScrollStart instead of the earliest event', () => {
+		const result = resolveAgendaTimeGrid(
+			[{ start: new Date('2026-02-17T10:00:00') }, { start: new Date('2026-02-17T16:00:00') }],
+			new Date(),
+			BOUNDS,
+			new Date('2026-02-17T16:00:00'),
+		);
+
+		expect(result.scrollToTime.getHours()).toBe(16);
+		expect(result.scrollToTime.getMinutes()).toBe(0);
+		expect(result.min.getHours()).toBe(BOUNDS.start_hour);
+	});
+
+	it('extends min for an early preferredScrollStart even when events start later', () => {
+		const result = resolveAgendaTimeGrid(
+			[{ start: new Date('2026-02-17T10:00:00') }],
+			new Date(),
+			BOUNDS,
+			new Date('2026-02-17T07:30:00'),
+		);
+
+		expect(result.min.getHours()).toBe(7);
+		expect(result.scrollToTime.getHours()).toBe(7);
+		expect(result.scrollToTime.getMinutes()).toBe(30);
+	});
 });

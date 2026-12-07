@@ -92,7 +92,8 @@ describe('fetchSignupRequestsByEmail', () => {
 			trial_scheduled_date: null,
 			trial_scheduled_time: null,
 			trial_duration_minutes: null,
-			trial_teacher_name: null,
+			trial_teacher: null,
+			trial_agenda_event_id: null,
 			trial_given_at: null,
 			trial_cancelled_at: null,
 		});

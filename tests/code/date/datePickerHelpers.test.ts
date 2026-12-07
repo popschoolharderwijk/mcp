@@ -3,6 +3,7 @@ import {
 	DATE_PICKER_EARLIEST,
 	formatDbDateForInput,
 	isDatePickerDraftSynced,
+	parseDbDateValue,
 	parseUiDateToDb,
 } from '../../../src/lib/date/datePickerHelpers';
 
@@ -67,5 +68,26 @@ describe('isDatePickerDraftSynced', () => {
 
 	it('keeps invalid text unsynced so blur-before-save still blocks', () => {
 		expect(isDatePickerDraftSynced('abc', '2010-02-14', pastOnlyRange, today)).toBe(false);
+	});
+});
+
+describe('parseDbDateValue', () => {
+	it('parses plain yyyy-MM-dd as a local calendar day', () => {
+		const parsed = parseDbDateValue('2026-03-10');
+		expect(parsed?.getFullYear()).toBe(2026);
+		expect(parsed?.getMonth()).toBe(2);
+		expect(parsed?.getDate()).toBe(10);
+	});
+
+	it('parses ISO timestamps via parseISO', () => {
+		const parsed = parseDbDateValue('2026-03-10T14:30:00.000Z');
+		expect(parsed).toBeDefined();
+		expect(Number.isNaN(parsed?.getTime())).toBe(false);
+	});
+
+	it('returns undefined for empty or invalid values', () => {
+		expect(parseDbDateValue(null)).toBeUndefined();
+		expect(parseDbDateValue('')).toBeUndefined();
+		expect(parseDbDateValue('not-a-date')).toBeUndefined();
 	});
 });

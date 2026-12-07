@@ -1,4 +1,4 @@
-import { type ComponentProps, type ReactNode, useCallback, useEffect, useState } from 'react';
+import { type ComponentProps, type ReactNode, type Ref, useCallback, useEffect, useRef, useState } from 'react';
 import type { View } from 'react-big-calendar';
 import { Calendar } from 'react-big-calendar';
 import withDragAndDrop from 'react-big-calendar/lib/addons/dragAndDrop';
@@ -65,6 +65,19 @@ interface AgendaCalendarPanelProps {
 	lessonTypeFilter: AgendaLessonTypeFilterContextValue;
 	canEdit: boolean;
 	onReload: () => void | Promise<void>;
+	highlightedEventId?: string | null;
+}
+
+/** RBC only applies scrollToTime on mount; pin the highlighted event in `.rbc-time-content` after paint. */
+function scrollTimeContentToHighlightedEvent(root: HTMLElement | null): boolean {
+	if (!root) return false;
+	const content = root.querySelector('.rbc-time-content');
+	const eventEl = root.querySelector('.rbc-event.agenda-event-focus-highlight');
+	if (!(content instanceof HTMLElement) || !(eventEl instanceof HTMLElement)) return false;
+	const nextTop =
+		content.scrollTop + (eventEl.getBoundingClientRect().top - content.getBoundingClientRect().top) - 12;
+	content.scrollTop = Math.max(0, nextTop);
+	return true;
 }
 
 function agendaCalendarShellClass(canEdit: boolean, isFullscreen: boolean) {
@@ -106,16 +119,20 @@ function AgendaCalendarPanelBody({
 	currentView,
 	canEdit,
 	isFullscreen,
+	shellRef,
 }: {
 	calendar: ReactNode;
 	currentView: View;
 	canEdit: boolean;
 	isFullscreen: boolean;
+	shellRef?: Ref<HTMLDivElement>;
 }) {
 	return (
 		<>
 			{/* No ScrollArea: Radix viewport uses display:table and collapses RBC agenda-view height. */}
-			<div className={agendaCalendarShellClass(canEdit, isFullscreen)}>{calendar}</div>
+			<div ref={shellRef} className={agendaCalendarShellClass(canEdit, isFullscreen)}>
+				{calendar}
+			</div>
 			<Legend show={currentView !== 'agenda'} />
 		</>
 	);
@@ -130,8 +147,10 @@ export function AgendaCalendarPanel({
 	lessonTypeFilter,
 	canEdit,
 	onReload,
+	highlightedEventId,
 }: AgendaCalendarPanelProps) {
 	const dndProps = calendarProps as unknown as ComponentProps<typeof DragAndDropCalendar>;
+	const shellRef = useRef<HTMLDivElement>(null);
 	const [reloading, setReloading] = useState(false);
 	const reload = useCallback(() => {
 		if (reloading) return;
@@ -150,6 +169,24 @@ export function AgendaCalendarPanel({
 	// Remount when view or time-grid scroll window changes (RBC applies scrollToTime on mount only).
 	// Do not key on currentDate — full remount each week makes the day header jump one frame.
 	const calendarMountKey = `${currentView}-${calendarProps.min.getTime()}-${calendarProps.scrollToTime.getTime()}`;
+
+	useEffect(() => {
+		// Re-run after RBC remounts for a new scrollToTime/min (calendarMountKey).
+		if (!highlightedEventId || !calendarMountKey) return;
+		let cancelled = false;
+		let frames = 0;
+		const tick = () => {
+			if (cancelled) return;
+			if (scrollTimeContentToHighlightedEvent(shellRef.current) || frames >= 16) return;
+			frames += 1;
+			requestAnimationFrame(tick);
+		};
+		requestAnimationFrame(tick);
+		return () => {
+			cancelled = true;
+		};
+	}, [highlightedEventId, calendarMountKey]);
+
 	const calendar = (
 		<CalendarViewProvider value={currentView}>
 			<DragAndDropCalendar key={calendarMountKey} {...dndProps} />
@@ -161,6 +198,7 @@ export function AgendaCalendarPanel({
 			currentView={currentView}
 			canEdit={canEdit}
 			isFullscreen={isFullscreen}
+			shellRef={shellRef}
 		/>
 	);
 

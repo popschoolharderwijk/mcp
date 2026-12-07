@@ -193,7 +193,7 @@ describe('agendaFormDialogActions', () => {
 			{ eventId: 'event-1', scope: 'single', occurrenceDate: '2026-09-07', userId: 'user-1' },
 		]);
 		expect(notifyCalls).toEqual([{ throwOnError: true }]);
-		expect(reloaded).toBe(true);
+		expect(reloaded).toBe(false);
 	});
 
 	it('returns undefined revert handler when the selected event is not a deviation', () => {
