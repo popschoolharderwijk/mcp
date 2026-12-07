@@ -46,6 +46,7 @@ export function resolveSignupTrialOverlayFields(
 		trial_agenda_event_id: trial?.agenda_event_id ?? null,
 		trial_given_at: trial?.given_at ?? null,
 		trial_cancelled_at: trial?.cancelled_at ?? null,
+		trial_room_name: trial?.room_name ?? null,
 	};
 }
 
@@ -92,6 +93,7 @@ type TrialMapRow = {
 	agenda_event_id: string | null;
 	given_at: string | null;
 	cancelled_at: string | null;
+	room_name: string;
 };
 
 /** Prefer the active (non-cancelled) trial; otherwise keep the first (most recent by query order). */
@@ -110,6 +112,7 @@ export function buildTrialMap(trials: TrialMapRow[] | null): Map<string, SignupR
 			agenda_event_id: trial.agenda_event_id,
 			given_at: trial.given_at,
 			cancelled_at: trial.cancelled_at,
+			room_name: trial.room_name,
 		});
 	}
 	return trialMap;

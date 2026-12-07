@@ -69,6 +69,7 @@ function mockSignupRequestRow(overrides: Partial<SignupRequestRowBase> = {}): Si
 		trial_agenda_event_id: null,
 		trial_given_at: null,
 		trial_cancelled_at: null,
+		trial_room_name: null,
 		signup_source: null,
 		...overrides,
 		applicant: overrides.applicant ?? null,

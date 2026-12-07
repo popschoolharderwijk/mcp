@@ -34,6 +34,7 @@ import {
 import {
 	listSignupRequestDialogActions,
 	listSignupRequestDialogTrialActions,
+	type SignupRequestAudience,
 	type SignupRequestDialogActionId,
 } from '@/lib/signup-requests/signupRequestsTableFormatters';
 
@@ -204,9 +205,10 @@ function toSignupRequestDialogActionItem(
 function buildSignupRequestDialogFooterActions(
 	row: SignupRequestRowBase | null,
 	busyId: string | null,
+	audience: SignupRequestAudience,
 	handlers: SignupRequestDialogHandlers,
 ): DialogActionFooterItem[] {
-	return listSignupRequestDialogActions(row, busyId).map((action) =>
+	return listSignupRequestDialogActions(row, busyId, audience).map((action) =>
 		toSignupRequestDialogActionItem(action, row, handlers),
 	);
 }
@@ -214,9 +216,10 @@ function buildSignupRequestDialogFooterActions(
 function buildSignupRequestDialogTrialActions(
 	row: SignupRequestRowBase | null,
 	busyId: string | null,
+	audience: SignupRequestAudience,
 	handlers: SignupRequestDialogHandlers,
 ): DialogActionFooterItem[] {
-	return listSignupRequestDialogTrialActions(row, busyId).map((action) =>
+	return listSignupRequestDialogTrialActions(row, busyId, audience).map((action) =>
 		toSignupRequestDialogActionItem(action, row, handlers),
 	);
 }
@@ -224,6 +227,7 @@ function buildSignupRequestDialogTrialActions(
 function SignupRequestActionsDialog({
 	row,
 	busyId,
+	audience,
 	onOpenChange,
 	onDelete,
 	onReject,
@@ -235,6 +239,7 @@ function SignupRequestActionsDialog({
 }: {
 	row: SignupRequestRowBase | null;
 	busyId: string | null;
+	audience: SignupRequestAudience;
 	onOpenChange: (open: boolean) => void;
 	onDelete: () => void;
 	onReject: () => void;
@@ -252,7 +257,7 @@ function SignupRequestActionsDialog({
 		onMarkGiven,
 		onProcess,
 	};
-	const trialActions = buildSignupRequestDialogTrialActions(row, busyId, handlers);
+	const trialActions = buildSignupRequestDialogTrialActions(row, busyId, audience, handlers);
 	return (
 		<Dialog open={row !== null} onOpenChange={onOpenChange}>
 			<DialogContent className="max-w-2xl">
@@ -271,7 +276,7 @@ function SignupRequestActionsDialog({
 					/>
 				) : null}
 				<DialogActionFooter
-					actions={buildSignupRequestDialogFooterActions(row, busyId, handlers)}
+					actions={buildSignupRequestDialogFooterActions(row, busyId, audience, handlers)}
 					onClose={() => onOpenChange(false)}
 				/>
 			</DialogContent>
@@ -279,69 +284,55 @@ function SignupRequestActionsDialog({
 	);
 }
 
-export function SignupRequestsPage({ view }: { view: SignupRequestsView }) {
-	const { isPrivileged, isLoading } = useAuth();
-	const navigate = useNavigate();
-	const [statusFilter, setStatusFilter] = useState<string | null>(() => getDefaultSignupStatusFilter());
-	const [searchQuery, setSearchQuery] = useState('');
+function resolveSignupRequestAudience(isPrivileged: boolean): SignupRequestAudience {
+	return isPrivileged ? 'staff' : 'teacher';
+}
+
+function staffLooseScheduleAction(audience: SignupRequestAudience, onClick: () => void) {
+	if (audience !== 'staff') return undefined;
+	return (
+		<Button onClick={onClick}>
+			<LuPlus className="mr-2 h-4 w-4" />
+			Proefles inplannen
+		</Button>
+	);
+}
+
+function runSignupRejectChoice(
+	choice: SignupRejectChoice,
+	deleteSelected: () => Promise<unknown>,
+	rejectSelected: () => Promise<unknown>,
+) {
+	if (choice === 'delete') {
+		void deleteSelected().catch(() => {});
+		return;
+	}
+	void rejectSelected().catch(() => {});
+}
+
+type SignupRequestsPageController = ReturnType<typeof useSignupRequestsPageController>;
+
+function SignupRequestsPageDialogs({
+	audience,
+	controller,
+}: {
+	audience: SignupRequestAudience;
+	controller: SignupRequestsPageController;
+}) {
 	const [confirmDelete, setConfirmDelete] = useState(false);
 	const [confirmRejectChoice, setConfirmRejectChoice] = useState(false);
 	const [confirmCancelTrial, setConfirmCancelTrial] = useState(false);
-	const controller = useSignupRequestsPageController({ view, isPrivileged, navigate });
 	const scheduleTrialSignupRequest = useMemo(
 		() => buildScheduleTrialSignupRequestPayload(controller.trialFor),
 		[controller.trialFor],
 	);
-	const visibleRows = controller.rows.filter((row) => signupRequestMatchesStatusFilter(row.status, statusFilter));
-	const pageGate = resolveSignupRequestsPageGate(isLoading, isPrivileged);
-	const emptyMessage = resolveSignupRequestsEmptyMessage(view, statusFilter);
-
-	if (pageGate === 'loading') return null;
-	if (pageGate === 'denied') return <Navigate to="/" replace />;
 
 	return (
 		<>
-			<NavPageShell
-				item={resolveSignupRequestsNavItem(view)}
-				actions={
-					<Button onClick={() => controller.setOpenLooseSchedule(true)}>
-						<LuPlus className="mr-2 h-4 w-4" />
-						Proefles inplannen
-					</Button>
-				}
-			>
-				<DataTable
-					columns={controller.columns}
-					data={visibleRows}
-					loading={controller.loading}
-					searchQuery={searchQuery}
-					onSearchChange={setSearchQuery}
-					searchPlaceholder="Zoeken op naam, e-mail, lessoort of docent..."
-					searchFields={[
-						(row) => row.first_name,
-						(row) => row.last_name,
-						(row) => row.email,
-						(row) => row.applicant?.first_name,
-						(row) => row.applicant?.last_name,
-						(row) => row.applicant?.email,
-						(row) => row.lesson_type_name,
-						(row) => row.option_label,
-						(row) => row.trial_teacher?.first_name,
-						(row) => row.trial_teacher?.last_name,
-						(row) => row.trial_teacher?.email,
-						(row) => SIGNUP_REQUEST_STATUS_LABELS[row.status],
-					]}
-					getRowKey={(row) => row.id}
-					emptyMessage={emptyMessage}
-					initialSortColumn={resolveSignupRequestsInitialSortColumn(view)}
-					initialSortDirection="desc"
-					quickFilter={[buildSignupRequestStatusQuickFilter(view, statusFilter, setStatusFilter)]}
-					rowActions={{ onEdit: (row) => controller.setSelected(row) }}
-				/>
-			</NavPageShell>
 			<SignupRequestActionsDialog
 				row={controller.selected}
 				busyId={controller.busyId}
+				audience={audience}
 				onOpenChange={(open) => {
 					if (!open) {
 						controller.setSelected(null);
@@ -376,13 +367,9 @@ export function SignupRequestsPage({ view }: { view: SignupRequestsView }) {
 				open={confirmRejectChoice}
 				onOpenChange={setConfirmRejectChoice}
 				row={controller.selected}
-				onConfirm={(choice) => {
-					if (choice === 'delete') {
-						void controller.deleteSelected().catch(() => {});
-						return;
-					}
-					void controller.rejectSelected().catch(() => {});
-				}}
+				onConfirm={(choice) =>
+					runSignupRejectChoice(choice, controller.deleteSelected, controller.rejectSelected)
+				}
 			/>
 			<ConfirmDeleteDialog
 				open={confirmCancelTrial}
@@ -393,21 +380,91 @@ export function SignupRequestsPage({ view }: { view: SignupRequestsView }) {
 				loadingLabel="Annuleren..."
 				onConfirm={controller.cancelTrialSelected}
 			/>
-			<ScheduleTrialLessonDialog
-				open={controller.trialFor !== null || controller.openLooseSchedule}
-				onOpenChange={(open) => {
-					if (!open) {
+			{audience === 'staff' ? (
+				<ScheduleTrialLessonDialog
+					open={controller.trialFor !== null || controller.openLooseSchedule}
+					onOpenChange={(open) => {
+						if (!open) {
+							controller.setTrialFor(null);
+							controller.setOpenLooseSchedule(false);
+						}
+					}}
+					signupRequest={scheduleTrialSignupRequest}
+					onScheduled={() => {
 						controller.setTrialFor(null);
 						controller.setOpenLooseSchedule(false);
+						controller.loadSignupRequests();
+					}}
+				/>
+			) : null}
+		</>
+	);
+}
+
+function buildSignupRequestSearchFields(includeTrialTeacher: boolean) {
+	const fields: Array<(row: SignupRequestRowBase) => string | null | undefined> = [
+		(row) => row.first_name,
+		(row) => row.last_name,
+		(row) => row.email,
+		(row) => row.applicant?.first_name,
+		(row) => row.applicant?.last_name,
+		(row) => row.applicant?.email,
+		(row) => row.lesson_type_name,
+		(row) => row.option_label,
+	];
+	if (includeTrialTeacher) {
+		fields.push(
+			(row) => row.trial_teacher?.first_name,
+			(row) => row.trial_teacher?.last_name,
+			(row) => row.trial_teacher?.email,
+		);
+	}
+	fields.push((row) => SIGNUP_REQUEST_STATUS_LABELS[row.status]);
+	return fields;
+}
+
+export function SignupRequestsPage({ view }: { view: SignupRequestsView }) {
+	const { isPrivileged, isTeacher, isLoading } = useAuth();
+	const navigate = useNavigate();
+	const [statusFilter, setStatusFilter] = useState<string | null>(() => getDefaultSignupStatusFilter());
+	const [searchQuery, setSearchQuery] = useState('');
+	const audience = resolveSignupRequestAudience(isPrivileged);
+	const includeTrialTeacherSearch = audience === 'staff';
+	const controller = useSignupRequestsPageController({ view, isPrivileged, isTeacher, navigate });
+	const visibleRows = controller.rows.filter((row) => signupRequestMatchesStatusFilter(row.status, statusFilter));
+	const pageGate = resolveSignupRequestsPageGate(isLoading, isPrivileged, { view, isTeacher });
+	const emptyMessage = resolveSignupRequestsEmptyMessage(view, statusFilter);
+
+	if (pageGate === 'loading') return null;
+	if (pageGate === 'denied') return <Navigate to="/" replace />;
+
+	return (
+		<>
+			<NavPageShell
+				item={resolveSignupRequestsNavItem(view)}
+				actions={staffLooseScheduleAction(audience, () => controller.setOpenLooseSchedule(true))}
+			>
+				<DataTable
+					columns={controller.columns}
+					data={visibleRows}
+					loading={controller.loading}
+					searchQuery={searchQuery}
+					onSearchChange={setSearchQuery}
+					searchPlaceholder={
+						includeTrialTeacherSearch
+							? 'Zoeken op naam, e-mail, lessoort of docent...'
+							: 'Zoeken op naam, e-mail of lessoort...'
 					}
-				}}
-				signupRequest={scheduleTrialSignupRequest}
-				onScheduled={() => {
-					controller.setTrialFor(null);
-					controller.setOpenLooseSchedule(false);
-					controller.loadSignupRequests();
-				}}
-			/>
+					searchFields={buildSignupRequestSearchFields(includeTrialTeacherSearch)}
+					getRowKey={(row) => row.id}
+					emptyMessage={emptyMessage}
+					initialSortColumn={resolveSignupRequestsInitialSortColumn(view)}
+					initialSortDirection="desc"
+					quickFilter={[buildSignupRequestStatusQuickFilter(view, statusFilter, setStatusFilter)]}
+					rowActions={{ onEdit: (row) => controller.setSelected(row) }}
+				/>
+			</NavPageShell>
+			<SignupRequestsPageDialogs audience={audience} controller={controller} />
 		</>
 	);
 }

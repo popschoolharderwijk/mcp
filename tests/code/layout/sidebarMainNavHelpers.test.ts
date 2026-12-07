@@ -1,10 +1,11 @@
 import { describe, expect, it } from 'bun:test';
 import { buildSidebarMainNavItems } from '../../../src/components/layout/sidebarMainNavHelpers';
 import { NAV_ICONS, NAV_LABELS } from '../../../src/config/nav-items';
+import type { SidebarNavVisibilityState } from '../../../src/hooks/sidebarNavVisibilityHelpers';
 
 describe('buildSidebarMainNavItems', () => {
-	const baseVisibility = {
-		collapsed: false,
+	const baseVisibility: SidebarNavVisibilityState = {
+		isStudent: true,
 		isTeacher: false,
 		showMyTrialNav: false,
 		showTeachersNav: false,
@@ -30,17 +31,29 @@ describe('buildSidebarMainNavItems', () => {
 		expect(items.find((item) => item.key === 'profile')?.href).toBe('/profile');
 	});
 
-	it('includes teacher my-students for teachers without admin teacher nav', () => {
+	it('includes teacher my-students and trial lessons for teachers without admin nav', () => {
 		const items = buildSidebarMainNavItems({
 			...baseVisibility,
+			isStudent: false,
 			isTeacher: true,
 			showReportsNav: true,
 		});
-		expect(items.map((item) => item.key)).toEqual(['dashboard', 'agenda', 'profile', 'my-students', 'reports']);
+		expect(items.map((item) => item.key)).toEqual([
+			'dashboard',
+			'agenda',
+			'profile',
+			'my-students',
+			'trial-lessons',
+			'reports',
+		]);
 	});
 
 	it('includes admin operational items when admin nav is visible', () => {
-		const items = buildSidebarMainNavItems({ ...baseVisibility, showAdminNav: true });
+		const items = buildSidebarMainNavItems({
+			...baseVisibility,
+			isStudent: false,
+			showAdminNav: true,
+		});
 		expect(items.map((item) => item.href)).toEqual([
 			'/',
 			'/agenda',
@@ -50,6 +63,16 @@ describe('buildSidebarMainNavItems', () => {
 			'/signup-requests',
 			'/trial-lessons',
 		]);
+	});
+
+	it('does not duplicate trial-lessons for teachers who already have admin nav', () => {
+		const items = buildSidebarMainNavItems({
+			...baseVisibility,
+			isStudent: false,
+			isTeacher: true,
+			showAdminNav: true,
+		});
+		expect(items.filter((item) => item.href === '/trial-lessons')).toHaveLength(1);
 	});
 
 	it('nests availability under teachers when teacher nav is visible', () => {

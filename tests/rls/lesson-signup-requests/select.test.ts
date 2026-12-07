@@ -51,11 +51,14 @@ afterAll(async () => {
 
 /**
  * lesson_signup_requests SELECT policy:
- *   is_privileged() OR lower(email) = lower(profiles.email of current_user_id())
+ *   is_privileged()
+ *   OR email matches caller profile
+ *   OR linked trial_lessons.student_user_id = caller
+ *   OR linked trial_lessons.teacher_user_id = caller's teacher id
  *
  * → site_admin / admin / staff: see all
- * → teachers / students / plain users: only requests whose email equals their own profile email
- * → anon: SELECT allowed at table level but RLS yields no rows (INSERT-only public form)
+ * → teachers / students / plain users: own email and/or linked trial rows
+ * → anon: privilege-denied on SELECT
  */
 describe('RLS: lesson_signup_requests SELECT - privileged roles see everything', () => {
 	async function expectSeesAll(user: TestUser) {
@@ -94,19 +97,16 @@ describe('RLS: lesson_signup_requests SELECT - email-matched access', () => {
 		expect(ids).not.toContain(externalId);
 	});
 
-	it('teacher only sees signup requests matching their own email', async () => {
+	it('teacher sees own-email signup and not unrelated seeded requests', async () => {
 		const db = await createClientAs(TestUsers.TEACHER_ALICE);
 		const data = unwrap(await db.from('lesson_signup_requests').select('id, email'));
 		const ids = data.map((r) => r.id);
 		expect(ids).toContain(matchingTeacherId);
 		expect(ids).not.toContain(matchingStudentId);
 		expect(ids).not.toContain(externalId);
-		for (const row of data) {
-			expect(row.email.toLowerCase()).toBe(TestUsers.TEACHER_ALICE);
-		}
 	});
 
-	it('teacher without matching email sees nothing extra', async () => {
+	it('other teacher does not see Alice email-matched or unrelated seeded requests', async () => {
 		const db = await createClientAs(TestUsers.TEACHER_BOB);
 		const data = unwrap(await db.from('lesson_signup_requests').select('id'));
 		const ids = data.map((r) => r.id);
@@ -143,6 +143,63 @@ describe('RLS: lesson_signup_requests SELECT - email-matched access', () => {
 		const db = await createClientAs(TestUsers.STUDENT_010);
 		const data = unwrap(await db.from('lesson_signup_requests').select('id'));
 		expect(data.map((row) => row.id)).toContain(signupId);
+
+		unwrap(await dbNoRLS.from('trial_lessons').delete().eq('id', trial.id).select('id'));
+	});
+
+	it('assigned teacher can read a signup linked via trial_lessons; other teacher cannot', async () => {
+		const signupId = await seedRequest('teacher-trial-link@example.com');
+		const studentUserId = fixtures.requireUserId(TestUsers.STUDENT_010);
+		const teacherUserId = fixtures.requireUserId(TestUsers.TEACHER_ALICE);
+		const [trial] = unwrap(
+			await dbNoRLS
+				.from('trial_lessons')
+				.insert({
+					signup_request_id: signupId,
+					student_user_id: studentUserId,
+					teacher_user_id: teacherUserId,
+					lesson_type_id: lessonTypeId,
+					scheduled_date: '2030-06-02',
+					scheduled_start_time: '11:00:00',
+					duration_minutes: 30,
+				})
+				.select('id'),
+		);
+
+		const alice = await createClientAs(TestUsers.TEACHER_ALICE);
+		const aliceIds = unwrap(await alice.from('lesson_signup_requests').select('id')).map((row) => row.id);
+		expect(aliceIds).toContain(signupId);
+
+		const bob = await createClientAs(TestUsers.TEACHER_BOB);
+		const bobIds = unwrap(await bob.from('lesson_signup_requests').select('id')).map((row) => row.id);
+		expect(bobIds).not.toContain(signupId);
+
+		unwrap(await dbNoRLS.from('trial_lessons').delete().eq('id', trial.id).select('id'));
+	});
+
+	it('cancelled trial does not grant the former teacher SELECT on the signup request', async () => {
+		const signupId = await seedRequest('cancelled-teacher-trial-link@example.com');
+		const studentUserId = fixtures.requireUserId(TestUsers.STUDENT_010);
+		const teacherUserId = fixtures.requireUserId(TestUsers.TEACHER_ALICE);
+		const [trial] = unwrap(
+			await dbNoRLS
+				.from('trial_lessons')
+				.insert({
+					signup_request_id: signupId,
+					student_user_id: studentUserId,
+					teacher_user_id: teacherUserId,
+					lesson_type_id: lessonTypeId,
+					scheduled_date: '2030-06-03',
+					scheduled_start_time: '12:00:00',
+					duration_minutes: 30,
+					cancelled_at: '2030-06-03T12:00:00.000Z',
+				})
+				.select('id'),
+		);
+
+		const alice = await createClientAs(TestUsers.TEACHER_ALICE);
+		const aliceIds = unwrap(await alice.from('lesson_signup_requests').select('id')).map((row) => row.id);
+		expect(aliceIds).not.toContain(signupId);
 
 		unwrap(await dbNoRLS.from('trial_lessons').delete().eq('id', trial.id).select('id'));
 	});

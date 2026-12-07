@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.7.1 — 2026-12-07
+
+- Docent: menu **Proeflessen** met eigen ingedeelde proeflessen; alleen als gegeven markeren (geen inplannen, annuleren of afwijzen)
+- Proeflesdetail toont **Locatie**
+- Geannuleerde proefles: oud-docent ziet geen aanmeldgegevens meer
+
 ## 1.7.0 — 2026-12-07
 
 - **Aanmeldingen** en **Proeflessen** één flow: status van in afwachting tot overeenkomst, met filters en acties in één detailvenster

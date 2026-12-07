@@ -272,6 +272,21 @@ describe('listSignupRequestDialogActions', () => {
 		).toEqual(['delete']);
 	});
 
+	it('hides staff footer actions for the teacher audience', () => {
+		expect(
+			listSignupRequestDialogActions(
+				{
+					id: 'req-1',
+					status: 'trial_scheduled',
+					trial_id: 'trial-1',
+					trial_cancelled_at: null,
+				},
+				null,
+				'teacher',
+			),
+		).toEqual([]);
+	});
+
 	it('returns no footer actions when the row is null', () => {
 		expect(listSignupRequestDialogActions(null, null)).toEqual([]);
 	});
@@ -290,6 +305,21 @@ describe('listSignupRequestDialogTrialActions', () => {
 				null,
 			).map((action) => action.id),
 		).toEqual(['cancel_trial', 'mark_given']);
+	});
+
+	it('keeps only mark_given for teachers on an active scheduled trial', () => {
+		expect(
+			listSignupRequestDialogTrialActions(
+				{
+					id: 'req-1',
+					status: 'trial_scheduled',
+					trial_id: 'trial-1',
+					trial_cancelled_at: null,
+				},
+				null,
+				'teacher',
+			).map((action) => action.id),
+		).toEqual(['mark_given']);
 	});
 
 	it('returns no trial actions when the row is null', () => {

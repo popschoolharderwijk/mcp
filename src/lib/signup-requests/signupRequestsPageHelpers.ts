@@ -15,6 +15,11 @@ import {
 	signupApplicantForEmail,
 } from '@/lib/signup-requests/signupRequestEnrichmentHelpers';
 import { unwrapRelation } from '@/lib/supabase/unwrapRelationHelpers';
+import {
+	groupAvailabilityByTeacher,
+	resolveTrialRoomName,
+	type TeacherAvailabilityRoomRow,
+} from '@/lib/trial-lessons/trialLessonRoomHelpers';
 
 export function buildAgreementWizardUrl(input: {
 	requestId: string;
@@ -41,6 +46,7 @@ export type SignupRequestTrialOverlay = {
 	agenda_event_id: string | null;
 	given_at: string | null;
 	cancelled_at: string | null;
+	room_name: string;
 };
 
 export type SignupRequestTrialFields = {
@@ -52,6 +58,7 @@ export type SignupRequestTrialFields = {
 	trial_agenda_event_id: string | null;
 	trial_given_at: string | null;
 	trial_cancelled_at: string | null;
+	trial_room_name: string | null;
 };
 
 export const EMPTY_SIGNUP_REQUEST_TRIAL_FIELDS: SignupRequestTrialFields = {
@@ -63,6 +70,7 @@ export const EMPTY_SIGNUP_REQUEST_TRIAL_FIELDS: SignupRequestTrialFields = {
 	trial_agenda_event_id: null,
 	trial_given_at: null,
 	trial_cancelled_at: null,
+	trial_room_name: null,
 };
 
 export type SignupRequestRowBase = Tables<'lesson_signup_requests'> &
@@ -112,7 +120,21 @@ export async function loadSignupTrialOverlayMaps(requestIds: string[]): Promise<
 		)
 		.in('signup_request_id', requestIds)
 		.order('scheduled_date', { ascending: false });
-	const trialMap = buildTrialMap(trials);
+	const teacherIdsFromTrials = [...new Set((trials ?? []).map((trial) => trial.teacher_user_id))];
+	let availabilityByTeacher = new Map<string, TeacherAvailabilityRoomRow[]>();
+	if (teacherIdsFromTrials.length > 0) {
+		const { data: availabilityRows } = await supabase
+			.from('teacher_availability')
+			.select('teacher_user_id, day_of_week, start_time, end_time, rooms(name)')
+			.in('teacher_user_id', teacherIdsFromTrials);
+		availabilityByTeacher = groupAvailabilityByTeacher((availabilityRows ?? []) as TeacherAvailabilityRoomRow[]);
+	}
+	const trialMap = buildTrialMap(
+		(trials ?? []).map((trial) => ({
+			...trial,
+			room_name: resolveTrialRoomName(trial, availabilityByTeacher),
+		})),
+	);
 	const teacherIds = collectTeacherUserIds(trialMap);
 	if (teacherIds.length === 0) {
 		return { trialMap, teacherProfiles: new Map() };

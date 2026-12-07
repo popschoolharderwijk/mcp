@@ -53,8 +53,8 @@ function buildAllViewLeadColumn(): DataTableColumn<SignupRequestRowBase> {
 	};
 }
 
-function buildTrialsViewLeadColumns(): DataTableColumn<SignupRequestRowBase>[] {
-	return [
+function buildTrialsViewLeadColumns(showTrialTeacher: boolean): DataTableColumn<SignupRequestRowBase>[] {
+	const columns: DataTableColumn<SignupRequestRowBase>[] = [
 		{
 			key: 'trial_scheduled_date',
 			label: 'Proefles',
@@ -74,23 +74,29 @@ function buildTrialsViewLeadColumns(): DataTableColumn<SignupRequestRowBase>[] {
 				);
 			},
 		},
-		{
-			key: 'trial_teacher',
-			label: 'Docent',
-			className: 'w-40',
-			render: (row) =>
-				row.trial_teacher ? (
-					<UserDisplayStatic profile={row.trial_teacher} />
-				) : (
-					<span className="text-muted-foreground">—</span>
-				),
-		},
 	];
+	if (!showTrialTeacher) return columns;
+	columns.push({
+		key: 'trial_teacher',
+		label: 'Docent',
+		className: 'w-40',
+		render: (row) =>
+			row.trial_teacher ? (
+				<UserDisplayStatic profile={row.trial_teacher} />
+			) : (
+				<span className="text-muted-foreground">—</span>
+			),
+	});
+	return columns;
 }
 
-export function buildSignupRequestColumns(view: SignupRequestsView): DataTableColumn<SignupRequestRowBase>[] {
+export function buildSignupRequestColumns(
+	view: SignupRequestsView,
+	options: { showTrialTeacher?: boolean } = {},
+): DataTableColumn<SignupRequestRowBase>[] {
+	const showTrialTeacher = options.showTrialTeacher ?? true;
 	if (view === 'trials') {
-		return [...buildTrialsViewLeadColumns(), ...buildCommonColumns(view)];
+		return [...buildTrialsViewLeadColumns(showTrialTeacher), ...buildCommonColumns(view)];
 	}
 	return [buildAllViewLeadColumn(), ...buildCommonColumns(view)];
 }

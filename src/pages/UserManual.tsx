@@ -98,12 +98,13 @@ const sections: ManualSection[] = [
 		icon: NAV_ICONS.trialLessons,
 		title: NAV_LABELS.trialLessons,
 		description:
-			'Zelfde aanmeldingen als hierboven, gefilterd op rijen met een gekoppelde proefles. Losse proefles door staff maakt automatisch een aanmelding aan.',
+			'Zelfde aanmeldingen als hierboven, gefilterd op rijen met een gekoppelde proefles. Losse proefles door staff maakt automatisch een aanmelding aan. Docenten zien hier hun eigen ingedeelde proefleerlingen.',
 		details: [
 			'Plannen: vanuit Aanmeldingen of Proeflessen — kies slots (vandaag t/m horizon) bij een beschikbare docent voor de lessoort.',
 			'Beschikbaarheid: houdt rekening met docentbeschikbaarheid, lessen, andere proeflessen en lesvrije periodes.',
 			'Mailbevestiging: leerling/aanmelder en docent krijgen trial_scheduled / trial_scheduled_teacher (Instellingen → E-mailtemplates).',
 			'Vervolg: markeer gegeven, laat de leerling daarna kiezen (wil doorgaan / stopt), of maak direct een overeenkomst.',
+			'Docent: ziet alleen proeflessen waar hij/zij als docent is ingedeeld; kan de proefles als gegeven markeren (geen inplannen, annuleren of afwijzen).',
 			'Mijn proefles: vóór de les kan de leerling proefles en aanmelding annuleren; na markeren als gegeven volgt de doorgaan-vraag.',
 		],
 	},

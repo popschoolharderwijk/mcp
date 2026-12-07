@@ -35,4 +35,38 @@ describe('resolveAgendaViewAccess', () => {
 			canManageAgenda: true,
 		});
 	});
+
+	it('lets a teacher manage their own agenda when viewUserId matches', () => {
+		expect(
+			resolveAgendaViewAccess({
+				viewUserId: 'teacher-1',
+				currentUserId: 'teacher-1',
+				canEditProp: true,
+				isPrivileged: false,
+				isTeacher: true,
+				hasUser: true,
+			}),
+		).toEqual({
+			effectiveUserId: 'teacher-1',
+			canEdit: true,
+			canManageAgenda: true,
+		});
+	});
+
+	it('does not let a teacher manage another user agenda without privilege', () => {
+		expect(
+			resolveAgendaViewAccess({
+				viewUserId: 'teacher-2',
+				currentUserId: 'teacher-1',
+				canEditProp: true,
+				isPrivileged: false,
+				isTeacher: true,
+				hasUser: true,
+			}),
+		).toEqual({
+			effectiveUserId: 'teacher-2',
+			canEdit: true,
+			canManageAgenda: false,
+		});
+	});
 });

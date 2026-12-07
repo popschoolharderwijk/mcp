@@ -89,6 +89,7 @@ function mockRow(overrides: Partial<SignupRequestRowBase> = {}): SignupRequestRo
 		},
 		trial_given_at: null,
 		trial_cancelled_at: null,
+		trial_room_name: null,
 		applicant: null,
 		signup_source: null,
 		...overrides,

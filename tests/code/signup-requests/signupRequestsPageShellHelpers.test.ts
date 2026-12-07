@@ -3,6 +3,7 @@ import { signupRequestMatchesStatusFilter } from '../../../src/lib/signup-reques
 import {
 	buildScheduleTrialSignupRequestPayload,
 	filterSignupRowsForView,
+	resolveSignupRequestsPageGate,
 } from '../../../src/lib/signup-requests/signupRequestsPageShellHelpers';
 
 const signupRow = {
@@ -72,5 +73,18 @@ describe('filterSignupRowsForView', () => {
 
 		expect(filterSignupRowsForView(rows, 'all')).toHaveLength(3);
 		expect(filterSignupRowsForView(rows, 'trials').map((row) => row.id)).toEqual(['active']);
+	});
+});
+
+describe('resolveSignupRequestsPageGate', () => {
+	it('allows teachers on the trials view and denies them on all signups', () => {
+		expect(resolveSignupRequestsPageGate(false, false, { view: 'trials', isTeacher: true })).toBe('ready');
+		expect(resolveSignupRequestsPageGate(false, false, { view: 'all', isTeacher: true })).toBe('denied');
+	});
+
+	it('keeps all-signups privileged-only while loading stays loading', () => {
+		expect(resolveSignupRequestsPageGate(true, true, { view: 'all', isTeacher: false })).toBe('loading');
+		expect(resolveSignupRequestsPageGate(false, true, { view: 'all', isTeacher: false })).toBe('ready');
+		expect(resolveSignupRequestsPageGate(false, false, { view: 'all', isTeacher: false })).toBe('denied');
 	});
 });

@@ -206,7 +206,8 @@ CREATE POLICY trial_lessons_delete_staff ON public.trial_lessons
   FOR DELETE TO authenticated
   USING (public.is_privileged());
 
--- Students linked via trial_lessons can read their signup request status (extends email-match policy).
+-- Students and assigned teachers linked via trial_lessons can read signup request status
+-- (extends email-match / privileged policy).
 DROP POLICY IF EXISTS lesson_signup_requests_select ON public.lesson_signup_requests;
 CREATE POLICY lesson_signup_requests_select
   ON public.lesson_signup_requests
@@ -219,7 +220,11 @@ CREATE POLICY lesson_signup_requests_select
       SELECT 1
       FROM public.trial_lessons tl
       WHERE tl.signup_request_id = lesson_signup_requests.id
-        AND tl.student_user_id = current_user_id()
+        AND tl.cancelled_at IS NULL
+        AND (
+          tl.student_user_id = current_user_id()
+          OR tl.teacher_user_id = private.get_teacher_user_id(public.current_user_id())
+        )
     )
   );
 

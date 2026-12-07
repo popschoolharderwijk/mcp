@@ -7,6 +7,12 @@ import { getDisplayName } from '@/lib/display-name';
 import { cn } from '@/lib/utils';
 import type { UserOptional } from '@/types/users';
 
+function agendaFocusDialogTitle(profile: UserOptional | null | undefined): string {
+	const displayName = getDisplayName(profile ?? {});
+	if (!displayName) return 'Agenda';
+	return `Agenda · ${displayName}`;
+}
+
 const agendaFocusLinkClassName =
 	'text-left text-sm text-primary underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 rounded-sm';
 
@@ -45,23 +51,23 @@ function AgendaFocusDialog({
 	focusTrialId,
 	onAgendaChanged,
 }: AgendaFocusDialogProps) {
-	const { isPrivileged } = useAuth();
+	const { user, isPrivileged } = useAuth();
 	const initialDate = parseDbDateValue(focusDate);
 	const initialScrollToTime = resolveFocusScrollToTime(focusDate, focusStartTime);
-	const displayName = getDisplayName(profile ?? {});
+	const canEdit = isPrivileged || user?.id === userId;
 
 	return (
 		<Dialog open={open} onOpenChange={onOpenChange}>
 			<DialogContent className="flex h-[min(90dvh,44rem)] w-full max-w-5xl flex-col gap-4 overflow-hidden">
 				<DialogHeader>
-					<DialogTitle>{displayName ? `Agenda · ${displayName}` : 'Agenda'}</DialogTitle>
+					<DialogTitle>{agendaFocusDialogTitle(profile)}</DialogTitle>
 					<DialogDescription className="sr-only">Agenda van deze gebruiker.</DialogDescription>
 				</DialogHeader>
 				<div className="min-h-0 flex-1 overflow-hidden">
 					{open ? (
 						<AgendaView
 							userId={userId}
-							canEdit={isPrivileged}
+							canEdit={canEdit}
 							layout="embedded"
 							initialDate={initialDate}
 							initialScrollToTime={initialScrollToTime}

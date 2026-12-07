@@ -17,12 +17,16 @@ import {
 	mapSignupRequestBaseRow,
 	type SignupRequestRowBase,
 } from '@/lib/signup-requests/signupRequestsPageHelpers';
-import { filterSignupRowsForView } from '@/lib/signup-requests/signupRequestsPageShellHelpers';
+import {
+	canLoadSignupRequestsPage,
+	filterSignupRowsForView,
+} from '@/lib/signup-requests/signupRequestsPageShellHelpers';
 import { buildSignupRequestColumns } from '@/lib/signup-requests/signupRequestsTableColumns';
 
 interface UseSignupRequestsPageControllerParams {
 	view: SignupRequestsView;
 	isPrivileged: boolean;
+	isTeacher: boolean;
 	navigate: NavigateFunction;
 }
 
@@ -152,29 +156,34 @@ export function useSignupRequestsPageController(params: UseSignupRequestsPageCon
 		setSelected((prev) => resolveSelectedSignupRequestAfterRows(prev, nextRows));
 	}, []);
 
+	const canLoad = canLoadSignupRequestsPage(params.isPrivileged, params.isTeacher, params.view);
+
 	const loadSignupRequests = useCallback(() => {
-		if (!params.isPrivileged) return;
+		if (!canLoad) return;
 		setLoading(true);
 		void loadEnrichedSignupRequestRows().then((nextRows) => {
 			if (nextRows) applySignupRequestRows(nextRows);
 			setLoading(false);
 		});
-	}, [applySignupRequestRows, params.isPrivileged]);
+	}, [applySignupRequestRows, canLoad]);
 
 	/** Soft refresh after embedded agenda edits: keep dialog open, no table skeleton. */
 	const refreshSignupRequestsQuietly = useCallback(() => {
-		if (!params.isPrivileged) return;
+		if (!canLoad) return;
 		void loadEnrichedSignupRequestRows().then((nextRows) => {
 			if (nextRows) applySignupRequestRows(nextRows);
 		});
-	}, [applySignupRequestRows, params.isPrivileged]);
+	}, [applySignupRequestRows, canLoad]);
 
 	useEffect(() => {
 		loadSignupRequests();
 	}, [loadSignupRequests]);
 
 	const viewRows = useMemo(() => filterSignupRowsForView(rows, params.view), [rows, params.view]);
-	const columns = useMemo(() => buildSignupRequestColumns(params.view), [params.view]);
+	const columns = useMemo(
+		() => buildSignupRequestColumns(params.view, { showTrialTeacher: params.isPrivileged }),
+		[params.view, params.isPrivileged],
+	);
 	useSignupRequestDeepLinkSelection(viewRows, loading, setSelected);
 
 	const selectedActions = useSignupRequestSelectedActions(

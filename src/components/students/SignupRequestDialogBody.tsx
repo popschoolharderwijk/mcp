@@ -199,9 +199,10 @@ function SignupRequestTrialSection({
 				<DetailField label="Docent">
 					{request.trial_teacher ? <UserDisplay kind="teacher" profile={request.trial_teacher} /> : null}
 				</DetailField>
-				<DetailFields columns={2}>
+				<DetailFields columns={1} className="sm:grid-cols-3">
 					<SignupRequestTrialDateTimeField request={request} onAgendaChanged={onAgendaChanged} />
 					<DetailField label="Duur">{formatTrialDurationLabel(request.trial_duration_minutes)}</DetailField>
+					<DetailField label="Locatie">{request.trial_room_name}</DetailField>
 				</DetailFields>
 				<DetailFields columns={1}>
 					<SignupRequestTrialTimestampFields request={request} />

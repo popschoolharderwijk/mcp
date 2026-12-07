@@ -96,6 +96,7 @@ describe('fetchSignupRequestsByEmail', () => {
 			trial_agenda_event_id: null,
 			trial_given_at: null,
 			trial_cancelled_at: null,
+			trial_room_name: null,
 		});
 	});
 

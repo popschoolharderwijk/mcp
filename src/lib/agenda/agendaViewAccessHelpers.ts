@@ -14,6 +14,7 @@ export function resolveAgendaViewAccess(params: {
 }): AgendaViewAccess {
 	const effectiveUserId = params.viewUserId ?? params.currentUserId;
 	const canEdit = params.canEditProp ?? (params.hasUser && (params.isPrivileged || params.isTeacher));
-	const canManageAgenda = !params.viewUserId || params.isPrivileged;
+	const viewingOwnAgenda = !params.viewUserId || params.viewUserId === params.currentUserId;
+	const canManageAgenda = viewingOwnAgenda || params.isPrivileged;
 	return { effectiveUserId, canEdit, canManageAgenda };
 }
