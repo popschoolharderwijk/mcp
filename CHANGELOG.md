@@ -1,5 +1,17 @@
 # Changelog
 
+## 1.7.0 — 2026-12-07
+
+- **Aanmeldingen** en **Proeflessen** één flow: status van in afwachting tot overeenkomst, met filters en acties in één detailvenster
+- Aanmelding overzicht verduidelijkt
+- Datum/tijd van een proefles opent de agenda gericht op die afspraak
+- Klik op naam/avatar: snelle persoonsweergave (alleen lezen) zonder de pagina te verlaten
+- Verwijderen van leerlingen, docenten en gebruikers alleen nog via **Gevarenzone** op de detailpagina
+- **Voornaam** en **achternaam** zijn verplicht
+- Leerling ziet contactgegevens van de toegewezen docent bij een actieve proefles (en omgekeerd zichtbaar voor de docent)
+- Proefles niet meer annuleerbaar nadat die als gegeven is gemarkeerd
+- Fix: afspraken verslepen in de agenda werkt weer betrouwbaar
+
 ## 1.6.1 — 2026-11-24
 
 - **Geboortedatum** na invullen alleen nog door admin te wijzigen
