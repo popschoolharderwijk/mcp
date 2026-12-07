@@ -8,7 +8,7 @@ import { useCommandPaletteHotkey, useTopNavProfileData } from '@/hooks/useTopNav
 import { assembleTopNavHookResult, resolveTopNavBreadcrumbItems } from '@/lib/layout/topNavAssembleHelpers';
 
 export function useTopNav() {
-	const { user, signOut, isAdmin, isSiteAdmin, isPrivileged } = useAuth();
+	const { user, signOut, isPrivileged } = useAuth();
 	const { pathname } = useLocation();
 	const { suffix } = useBreadcrumb();
 	const { setTheme, resolvedTheme } = useTheme();
@@ -28,8 +28,7 @@ export function useTopNav() {
 		open,
 		setOpen,
 		breadcrumbItems,
-		isAdmin,
-		isSiteAdmin,
+		isPrivileged,
 		userEmail: user?.email,
 		role,
 		profile,

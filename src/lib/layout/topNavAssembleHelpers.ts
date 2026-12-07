@@ -2,7 +2,6 @@ import type { NavigateFunction } from 'react-router-dom';
 import type { TopNavProfile } from '@/lib/layout/topNavHelpers';
 import {
 	buildTopNavUserInitialsInput,
-	canViewAppVersion,
 	formatTopNavDisplayName,
 	formatTopNavRoleLabel,
 } from '@/lib/layout/topNavHelpers';
@@ -13,8 +12,7 @@ interface TopNavHookInput {
 	open: boolean;
 	setOpen: (open: boolean) => void;
 	breadcrumbItems: { label: string; href?: string }[];
-	isAdmin: boolean;
-	isSiteAdmin: boolean;
+	isPrivileged: boolean;
 	userEmail: string | null | undefined;
 	role: string | null;
 	profile: TopNavProfile | null;
@@ -44,7 +42,7 @@ export function assembleTopNavHookResult(input: TopNavHookInput) {
 			userInitialsInput,
 			avatarUrl: input.profile?.avatar_url,
 			resolvedTheme: input.resolvedTheme,
-			showAppVersion: canViewAppVersion(input.isAdmin, input.isSiteAdmin),
+			showAppVersion: input.isPrivileged,
 		},
 		navigationCallbacks,
 	);
