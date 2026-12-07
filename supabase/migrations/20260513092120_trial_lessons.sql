@@ -72,12 +72,22 @@ DECLARE
 BEGIN
   IF NEW.cancelled_at IS DISTINCT FROM OLD.cancelled_at THEN
     IF NOT v_privileged THEN
-      RAISE EXCEPTION 'not_authorized' USING ERRCODE = '42501';
+      -- Owning student may cancel an active, not-yet-given trial via submit_trial_decision('cancel').
+      -- Students have no UPDATE RLS on trial_lessons; this path is for the SECURITY DEFINER RPC only.
+      IF NEW.student_user_id IS DISTINCT FROM public.current_user_id()
+         OR OLD.given_at IS NOT NULL
+         OR OLD.cancelled_at IS NOT NULL
+         OR NEW.cancelled_at IS NULL
+      THEN
+        RAISE EXCEPTION 'not_authorized' USING ERRCODE = '42501';
+      END IF;
     END IF;
     IF NEW.cancelled_at IS NOT NULL THEN
       -- Clear FK before AFTER trigger deletes the event (avoids ON DELETE SET NULL re-updating this row).
       NEW.agenda_event_id := NULL;
     END IF;
+    -- Cancel clears agenda_event_id; return before the non-privileged field guard below.
+    RETURN NEW;
   END IF;
 
   IF v_privileged THEN
@@ -256,6 +266,7 @@ RETURNS public.trial_lessons
 LANGUAGE plpgsql
 SECURITY DEFINER
 SET search_path = public
+SET row_security = off
 AS $$
 DECLARE
   v_trial public.trial_lessons%ROWTYPE;
@@ -267,7 +278,7 @@ BEGIN
     RAISE EXCEPTION 'Not authenticated' USING ERRCODE = '42501';
   END IF;
 
-  IF p_decision NOT IN ('confirm', 'decline') THEN
+  IF p_decision NOT IN ('confirm', 'decline', 'cancel') THEN
     RAISE EXCEPTION 'Invalid decision' USING ERRCODE = '22023';
   END IF;
 
@@ -288,7 +299,27 @@ BEGIN
     FROM public.lesson_signup_requests
    WHERE id = v_trial.signup_request_id;
 
-  IF v_signup_status IS NULL OR v_signup_status NOT IN ('trial_scheduled', 'trial_given') THEN
+  IF p_decision = 'cancel' THEN
+    IF v_trial.given_at IS NOT NULL OR v_signup_status IS DISTINCT FROM 'trial_scheduled' THEN
+      RAISE EXCEPTION 'Trial cannot be decided in current status' USING ERRCODE = '22023';
+    END IF;
+
+    UPDATE public.trial_lessons
+       SET cancelled_at = now()
+     WHERE id = p_trial_id;
+
+    -- Cancel trigger resets signup to pending; student withdrawal ends the funnel.
+    UPDATE public.lesson_signup_requests
+       SET status = 'agreement_declined',
+           student_decision_at = now()
+     WHERE id = v_trial.signup_request_id;
+
+    SELECT * INTO v_trial FROM public.trial_lessons WHERE id = p_trial_id;
+    RETURN v_trial;
+  END IF;
+
+  -- confirm / decline only after the trial lesson was given
+  IF v_signup_status IS DISTINCT FROM 'trial_given' THEN
     RAISE EXCEPTION 'Trial cannot be decided in current status' USING ERRCODE = '22023';
   END IF;
 
@@ -349,20 +380,49 @@ REVOKE ALL ON FUNCTION private.teacher_has_student_link(uuid, uuid) FROM anon;
 GRANT EXECUTE ON FUNCTION private.teacher_has_student_link(uuid, uuid) TO authenticated;
 ALTER FUNCTION private.teacher_has_student_link(uuid, uuid) OWNER TO postgres;
 
--- Name/avatar/email/phone for teachers assigned via agreement or active trial.
--- security_invoker=false: owner reads profiles; WHERE enforces caller relationship.
+-- Display-only teacher contact for linked students. SECURITY DEFINER function reads
+-- profiles; security_invoker view keeps the PostgREST table API without a definer view.
+CREATE OR REPLACE FUNCTION private.assigned_teacher_display_rows()
+RETURNS TABLE (
+  user_id uuid,
+  first_name text,
+  last_name text,
+  avatar_url text,
+  email text,
+  phone_number text
+)
+LANGUAGE sql
+STABLE
+SECURITY DEFINER
+SET search_path = public
+SET row_security = off
+AS $$
+  SELECT
+    p.user_id,
+    p.first_name,
+    p.last_name,
+    p.avatar_url,
+    p.email,
+    p.phone_number
+  FROM public.profiles p
+  INNER JOIN public.teachers t ON t.user_id = p.user_id
+  WHERE private.teacher_has_student_link(t.user_id, public.current_user_id());
+$$;
+
+REVOKE ALL ON FUNCTION private.assigned_teacher_display_rows() FROM PUBLIC;
+REVOKE ALL ON FUNCTION private.assigned_teacher_display_rows() FROM anon;
+GRANT EXECUTE ON FUNCTION private.assigned_teacher_display_rows() TO authenticated;
+
 CREATE OR REPLACE VIEW public.assigned_teacher_display
-WITH (security_invoker = false) AS
+WITH (security_invoker = true) AS
 SELECT
-  p.user_id,
-  p.first_name,
-  p.last_name,
-  p.avatar_url,
-  p.email,
-  p.phone_number
-FROM public.profiles p
-INNER JOIN public.teachers t ON t.user_id = p.user_id
-WHERE private.teacher_has_student_link(t.user_id, public.current_user_id());
+  user_id,
+  first_name,
+  last_name,
+  avatar_url,
+  email,
+  phone_number
+FROM private.assigned_teacher_display_rows();
 
 GRANT SELECT ON public.assigned_teacher_display TO authenticated;
 REVOKE ALL ON TABLE public.assigned_teacher_display FROM anon;

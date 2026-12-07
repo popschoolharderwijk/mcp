@@ -63,4 +63,26 @@ describe('parseCreateUsersFromEnv', () => {
 			}),
 		).toThrow('DEV_LOGIN_EMAIL entry at index 1 is empty');
 	});
+
+	it('throws when a first name entry is empty', () => {
+		expect(() =>
+			parseCreateUsersFromEnv({
+				email: 'a@example.com,b@example.com',
+				firstName: 'Ada,',
+				lastName: 'Lovelace,Builder',
+				role: 'site_admin,admin',
+			}),
+		).toThrow('DEV_LOGIN_FIRST_NAME entry at index 1 is empty');
+	});
+
+	it('throws when a last name entry is empty', () => {
+		expect(() =>
+			parseCreateUsersFromEnv({
+				email: 'a@example.com,b@example.com',
+				firstName: 'Ada,Bob',
+				lastName: ',Builder',
+				role: 'site_admin,admin',
+			}),
+		).toThrow('DEV_LOGIN_LAST_NAME entry at index 0 is empty');
+	});
 });

@@ -2,6 +2,7 @@ import { createClient, type SupabaseClient } from 'https://esm.sh/@supabase/supa
 import {
 	type CreateUserRequestBody,
 	canAssignCreateUserRole,
+	getRequiredProfileNamesError,
 	isDuplicateCreateUserError,
 	isValidCreateUserEmail,
 } from './create-user-validation.ts';
@@ -14,12 +15,15 @@ import {
 	shouldAssignCreateUserRole,
 } from './createUserHandlersHelpers.ts';
 import { jsonResponse } from './http.ts';
+import { compactOrNull } from './normalizeTextHelpers.ts';
 
 type CreateUserRequest = CreateUserRequestBody;
 
 function validateCreateUserRequest(body: CreateUserRequest): Response | null {
 	if (!body.email) return jsonResponse(400, { error: 'Email is verplicht' });
 	if (!isValidCreateUserEmail(body.email)) return jsonResponse(400, { error: 'Ongeldig e-mailadres' });
+	const namesError = getRequiredProfileNamesError(body.first_name, body.last_name);
+	if (namesError) return jsonResponse(400, { error: namesError });
 	return null;
 }
 
@@ -111,8 +115,8 @@ async function createAuthUserRecord(
 		email: body.email,
 		email_confirm: true,
 		user_metadata: {
-			first_name: body.first_name ?? null,
-			last_name: body.last_name ?? null,
+			first_name: compactOrNull(body.first_name) ?? '',
+			last_name: compactOrNull(body.last_name) ?? '',
 		},
 	});
 

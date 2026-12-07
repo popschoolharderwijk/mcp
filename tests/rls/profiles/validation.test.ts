@@ -18,6 +18,28 @@ afterAll(async () => {
 
 const { requireProfile } = fixtures;
 
+describe('Constraints: required profile names', () => {
+	it('rejects blank first_name', async () => {
+		const db = await createClientAs(TestUsers.STUDENT_001);
+		const profile = requireProfile(TestUsers.STUDENT_001);
+
+		const error = unwrapError(
+			await db.from('profiles').update({ first_name: '' }).eq('user_id', profile.user_id).select(),
+		);
+		expect(error.message).toContain('profiles.first_name cannot be blank');
+	});
+
+	it('rejects whitespace-only last_name', async () => {
+		const db = await createClientAs(TestUsers.STUDENT_001);
+		const profile = requireProfile(TestUsers.STUDENT_001);
+
+		const error = unwrapError(
+			await db.from('profiles').update({ last_name: '   ' }).eq('user_id', profile.user_id).select(),
+		);
+		expect(error.message).toContain('profiles.last_name cannot be blank');
+	});
+});
+
 describe('Constraints: phone_number validation', () => {
 	it('allows valid 10-digit phone number', async () => {
 		const db = await createClientAs(TestUsers.STUDENT_001);

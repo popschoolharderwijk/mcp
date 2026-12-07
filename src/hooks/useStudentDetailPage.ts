@@ -5,6 +5,7 @@ import { useBreadcrumb } from '@/contexts/BreadcrumbContext';
 import { useAuth } from '@/hooks/useAuth';
 import { supabase } from '@/integrations/supabase/client';
 import { getDisplayName } from '@/lib/display-name';
+import { isOwnProfileBasePath } from '@/lib/profile/personDetailTabsHelpers';
 import type { StudentProfileData } from '@/lib/students/studentDetailHelpers';
 import {
 	applyStudentDetailHookLoadOutcome,
@@ -19,16 +20,16 @@ import {
 import type { LessonAgreementWithTeacher } from '@/types/lesson-agreements';
 import type { Student } from '@/types/students';
 
-function useStudentDetailBreadcrumb(profile: StudentProfileData | null) {
+function useStudentDetailBreadcrumb(profile: StudentProfileData | null, basePath: string | null) {
 	const { setBreadcrumbSuffix } = useBreadcrumb();
 	useEffect(() => {
-		if (!profile) {
+		if (!profile || !basePath || isOwnProfileBasePath(basePath)) {
 			setBreadcrumbSuffix([]);
 			return;
 		}
 		setBreadcrumbSuffix([{ label: getDisplayName(profile) }]);
 		return () => setBreadcrumbSuffix([]);
-	}, [profile, setBreadcrumbSuffix]);
+	}, [profile, basePath, setBreadcrumbSuffix]);
 }
 
 function useStudentDetailPageData(userId: string | null | undefined, canView: boolean, authLoading: boolean) {
@@ -100,7 +101,7 @@ export function useStudentDetailPage() {
 	);
 
 	const data = useStudentDetailPageData(route.userId, route.access.canView, authLoading);
-	useStudentDetailBreadcrumb(data.profile);
+	useStudentDetailBreadcrumb(data.profile, route.basePath);
 
 	return {
 		authLoading,

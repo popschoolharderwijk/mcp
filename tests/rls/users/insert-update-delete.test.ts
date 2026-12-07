@@ -88,6 +88,8 @@ describe('RLS: users without role/teacher/student - INSERT/UPDATE/DELETE', () =>
 					.insert({
 						user_id: '00000000-0000-0000-0000-999999999999',
 						email: 'hacked@test.nl',
+						first_name: 'Hacked',
+						last_name: 'User',
 					})
 					.select(),
 			);

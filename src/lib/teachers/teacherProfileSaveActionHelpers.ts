@@ -1,4 +1,9 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
+import {
+	getMissingRequiredProfileNameField,
+	REQUIRED_PROFILE_NAME_MESSAGES,
+	type RequiredProfileNameField,
+} from '@/lib/profile/requiredProfileNamesHelpers';
 import { saveTeacherProfileUpdates, type TeacherProfileSaveError } from '@/lib/teachers/teacherProfileSaveHelpers';
 import {
 	canSaveTeacherProfile,
@@ -10,7 +15,7 @@ export function resolveTeacherProfileSaveErrorLabel(error: TeacherProfileSaveErr
 	return error === 'bio' ? 'bio' : 'profiel';
 }
 
-type TeacherProfileSaveValidation = 'coc_issued_on' | 'coc_issued_on_draft';
+type TeacherProfileSaveValidation = 'coc_issued_on' | 'coc_issued_on_draft' | RequiredProfileNameField;
 
 type TeacherProfileSaveActionResult =
 	| { saved: false }
@@ -27,6 +32,9 @@ type TeacherProfileSaveFeedback =
 
 export function teacherProfileSaveFeedback(result: TeacherProfileSaveActionResult): TeacherProfileSaveFeedback {
 	if (result.saved) return { kind: 'success' };
+	if ('validation' in result && (result.validation === 'first_name' || result.validation === 'last_name')) {
+		return { kind: 'validation', message: REQUIRED_PROFILE_NAME_MESSAGES[result.validation] };
+	}
 	if ('validation' in result && result.validation === 'coc_issued_on') {
 		return { kind: 'validation', message: 'VOG-afgiftedatum is verplicht' };
 	}
@@ -78,6 +86,10 @@ export async function runTeacherProfileSave(params: {
 }): Promise<TeacherProfileSaveActionResult> {
 	if (!canSaveTeacherProfile(params.teacherUserId, params.userId, params.canEdit, params.hasUser)) {
 		return { saved: false };
+	}
+	const missingName = getMissingRequiredProfileNameField(params.form.firstName, params.form.lastName);
+	if (missingName) {
+		return { saved: false, validation: missingName };
 	}
 	if (!isTeacherProfileCocValid(params.form)) {
 		return { saved: false, validation: 'coc_issued_on' };

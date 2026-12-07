@@ -5,7 +5,11 @@ import { useBreadcrumb } from '@/contexts/BreadcrumbContext';
 import { useAuth } from '@/hooks/useAuth';
 import { supabase } from '@/integrations/supabase/client';
 import { getDisplayName } from '@/lib/display-name';
-import { type PersonDetailTabId, resolvePersonDetailTabRoute } from '@/lib/profile/personDetailTabsHelpers';
+import {
+	isOwnProfileBasePath,
+	type PersonDetailTabId,
+	resolvePersonDetailTabRoute,
+} from '@/lib/profile/personDetailTabsHelpers';
 import { loadUserDetail } from '@/lib/users/userDetailLoadHelpers';
 import {
 	applyUserDetailLoadOutcome,
@@ -58,13 +62,13 @@ export function useUserDetailPage() {
 	}, [reload, profileVersion]);
 
 	useEffect(() => {
-		if (!user) {
+		if (!user || isOwnProfileBasePath(route.basePath)) {
 			setBreadcrumbSuffix([]);
 			return;
 		}
 		setBreadcrumbSuffix([{ label: getDisplayName(user) }]);
 		return () => setBreadcrumbSuffix([]);
-	}, [user, setBreadcrumbSuffix]);
+	}, [user, route.basePath, setBreadcrumbSuffix]);
 
 	const onTabChange = (tab: PersonDetailTabId) => {
 		if (!route.basePath) return;

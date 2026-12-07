@@ -41,7 +41,7 @@ function UserNameAndContactFields({
 		<div className="min-w-0 flex-1 space-y-4">
 			<div className="grid grid-cols-2 gap-4">
 				<div className="space-y-2">
-					<Label htmlFor="user-first-name">Voornaam</Label>
+					<Label htmlFor="user-first-name">Voornaam *</Label>
 					<Input
 						id="user-first-name"
 						value={form.first_name}
@@ -52,7 +52,7 @@ function UserNameAndContactFields({
 					/>
 				</div>
 				<div className="space-y-2">
-					<Label htmlFor="user-last-name">Achternaam</Label>
+					<Label htmlFor="user-last-name">Achternaam *</Label>
 					<Input
 						id="user-last-name"
 						value={form.last_name}

@@ -1,6 +1,6 @@
 import { supabase } from '@/integrations/supabase/client';
 import { diffLessonTypeIds, type TeacherFormState } from '@/lib/teachers/teacherFormDialogHelpers';
-import { normalizeCompactTextOrNull, normalizeTrimmedTextOrNull } from '@/lib/text/normalizeText';
+import { normalizeCompactText, normalizeTrimmedTextOrNull } from '@/lib/text/normalizeText';
 
 export async function createTeacherRecord(userId: string, form: TeacherFormState): Promise<{ user_id: string } | null> {
 	const { data, error } = await supabase
@@ -44,8 +44,8 @@ export async function updateTeacherProfileFields(
 	const { error } = await supabase
 		.from('profiles')
 		.update({
-			first_name: normalizeCompactTextOrNull(form.first_name),
-			last_name: normalizeCompactTextOrNull(form.last_name),
+			first_name: normalizeCompactText(form.first_name),
+			last_name: normalizeCompactText(form.last_name),
 			phone_number: normalizeTrimmedTextOrNull(form.phone_number),
 		})
 		.eq('user_id', teacherUserId);

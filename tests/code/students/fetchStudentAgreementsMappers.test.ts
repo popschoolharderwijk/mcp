@@ -61,14 +61,14 @@ describe('mapAgreementRow', () => {
 		});
 	});
 
-	it('falls back to null teacher fields when the teacher profile is missing', () => {
+	it('falls back to empty teacher fields when the teacher profile is missing', () => {
 		const lessonTypeById = new Map([
 			['lesson-type-1', { id: 'lesson-type-1', name: 'Piano', icon: null, color: null }],
 		]);
 
 		expect(mapAgreementRow(baseRow, new Map(), lessonTypeById).teacher).toEqual({
-			first_name: null,
-			last_name: null,
+			first_name: '',
+			last_name: '',
 			avatar_url: null,
 			email: '',
 			phone_number: null,

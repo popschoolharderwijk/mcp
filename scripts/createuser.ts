@@ -64,9 +64,10 @@ const supabase = createClient(SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY, {
 const hasPassword = !!DEV_LOGIN_PASSWORD;
 
 for (const user of users) {
-	const user_metadata: Record<string, string> = {};
-	if (user.firstName) user_metadata.first_name = user.firstName;
-	if (user.lastName) user_metadata.last_name = user.lastName;
+	const user_metadata = {
+		first_name: user.firstName,
+		last_name: user.lastName,
+	};
 
 	console.log(`Creating ${hasPassword ? 'password' : 'passwordless'} user: ${user.email}`);
 

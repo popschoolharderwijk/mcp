@@ -31,6 +31,26 @@ describe('resolveTeacherFormSubmitDisabled', () => {
 	it('disables edit submit without email', () => {
 		expect(resolveTeacherFormSubmitDisabled(true, EMPTY_TEACHER_FORM, null)).toBe(true);
 	});
+
+	it('disables edit submit without names', () => {
+		expect(
+			resolveTeacherFormSubmitDisabled(
+				true,
+				{ ...EMPTY_TEACHER_FORM, email: 'alice@test.nl', first_name: '', last_name: '' },
+				null,
+			),
+		).toBe(true);
+	});
+
+	it('enables edit submit with email and names', () => {
+		expect(
+			resolveTeacherFormSubmitDisabled(
+				true,
+				{ ...EMPTY_TEACHER_FORM, email: 'alice@test.nl', first_name: 'Alice', last_name: 'Docent' },
+				null,
+			),
+		).toBe(false);
+	});
 });
 
 describe('resolveTeacherFormSubmitLabel', () => {

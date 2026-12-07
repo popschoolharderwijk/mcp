@@ -103,29 +103,71 @@ describe('hasTeacherProfileFormChanges', () => {
 	});
 });
 
+const namedProfileForm = {
+	hasCoc: false,
+	cocIssuedOn: '',
+	firstName: 'Jan',
+	lastName: 'Docent',
+};
+
 describe('canSubmitTeacherProfileForm', () => {
 	it('requires edit permission', () => {
-		expect(canSubmitTeacherProfileForm(false, { hasCoc: false, cocIssuedOn: '' }, true, true, true)).toBe(false);
+		expect(canSubmitTeacherProfileForm(false, namedProfileForm, true, true, true)).toBe(false);
+	});
+
+	it('requires non-empty names', () => {
+		expect(
+			canSubmitTeacherProfileForm(
+				true,
+				{ ...namedProfileForm, firstName: '', lastName: 'Docent' },
+				true,
+				true,
+				true,
+			),
+		).toBe(false);
+		expect(
+			canSubmitTeacherProfileForm(
+				true,
+				{ ...namedProfileForm, firstName: 'Jan', lastName: '  ' },
+				true,
+				true,
+				true,
+			),
+		).toBe(false);
 	});
 
 	it('requires a VOG date when VOG is on', () => {
-		expect(canSubmitTeacherProfileForm(true, { hasCoc: true, cocIssuedOn: '' }, true, true, true)).toBe(false);
+		expect(
+			canSubmitTeacherProfileForm(true, { ...namedProfileForm, hasCoc: true, cocIssuedOn: '' }, true, true, true),
+		).toBe(false);
 	});
 
 	it('blocks submit when VOG date draft is not synced', () => {
-		expect(canSubmitTeacherProfileForm(true, { hasCoc: true, cocIssuedOn: '2023-12-06' }, false, true, true)).toBe(
-			false,
-		);
+		expect(
+			canSubmitTeacherProfileForm(
+				true,
+				{ ...namedProfileForm, hasCoc: true, cocIssuedOn: '2023-12-06' },
+				false,
+				true,
+				true,
+			),
+		).toBe(false);
 	});
 
 	it('allows submit when VOG is off', () => {
-		expect(canSubmitTeacherProfileForm(true, { hasCoc: false, cocIssuedOn: '' }, false, true, true)).toBe(true);
+		expect(canSubmitTeacherProfileForm(true, namedProfileForm, false, true, true)).toBe(true);
 	});
 
 	it('allows submit when VOG date is present and draft is synced', () => {
-		expect(canSubmitTeacherProfileForm(true, { hasCoc: true, cocIssuedOn: '2023-12-06' }, true, true, true)).toBe(
-			true,
-		);
+		expect(
+			canSubmitTeacherProfileForm(
+				true,
+				{ ...namedProfileForm, hasCoc: true, cocIssuedOn: '2023-12-06' },
+				true,
+				true,
+				true,
+			),
+		).toBe(true);
 	});
 });
 
@@ -166,20 +208,20 @@ describe('buildTeacherProfileUpdate', () => {
 });
 
 describe('buildTeacherProfileNameUpdate', () => {
-	it('collapses whitespace in names, trims phone, and nullifies blanks', () => {
+	it('collapses whitespace in names and trims phone', () => {
 		expect(
 			buildTeacherProfileNameUpdate({
 				bio: '',
 				hasCoc: false,
 				cocIssuedOn: '',
 				firstName: '\tJan   Piet  ',
-				lastName: '  ',
+				lastName: ' Docent ',
 				phoneNumber: ' 0612345678 ',
 				dateOfBirth: '1990-05-05',
 			}),
 		).toEqual({
 			first_name: 'Jan Piet',
-			last_name: null,
+			last_name: 'Docent',
 			phone_number: '0612345678',
 			date_of_birth: '1990-05-05',
 		});

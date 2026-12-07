@@ -62,8 +62,8 @@ describe('buildStudentAvatarFallback', () => {
 			buildStudentAvatarFallback(
 				{
 					...profile,
-					first_name: null,
-					last_name: null,
+					first_name: '',
+					last_name: '',
 				},
 				'',
 			),

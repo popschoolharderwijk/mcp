@@ -31,6 +31,8 @@ describe('RLS: anonymous user – profiles', () => {
 		const newProfile: ProfileInsert = {
 			user_id: '00000000-0000-0000-0000-999999999999',
 			email: 'anon@test.nl',
+			first_name: 'Anon',
+			last_name: 'User',
 		};
 		expectInsufficientPrivilege(unwrapError(await db.from('profiles').insert(newProfile).select()));
 	});
@@ -41,7 +43,7 @@ describe('RLS: anonymous user – profiles', () => {
 			unwrapError(
 				await db
 					.from('profiles')
-					.update({ first_name: 'Hacked', last_name: null })
+					.update({ first_name: 'Hacked', last_name: 'Hacker' })
 					.eq('email', TestUsers.STUDENT_001)
 					.select(),
 			),

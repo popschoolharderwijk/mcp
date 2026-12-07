@@ -397,7 +397,7 @@
 			}
 		},
 		{
-			"at": "2026-12-06T15:21:21.223Z",
+			"at": "2026-12-06T23:29:10.948Z",
 			"hoursPerWeek": 12,
 			"milestones": [
 				{
@@ -417,12 +417,12 @@
 					"id": "1.7.0",
 					"date": "2026-12-08",
 					"hours": {
-						"open": 13,
-						"total": 17
+						"open": 5,
+						"total": 9
 					},
 					"tasks": {
-						"open": 10,
-						"total": 13,
+						"open": 4,
+						"total": 7,
 						"missing": 0
 					}
 				},

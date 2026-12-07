@@ -49,7 +49,7 @@ describe('buildAgreementWizardStudentDisplay', () => {
 		expect(
 			buildAgreementWizardStudentDisplay(
 				mockRow({
-					student: { first_name: null, last_name: null, avatar_url: null, email: 'jan@example.com' },
+					student: { first_name: '', last_name: '', avatar_url: null, email: 'jan@example.com' },
 				}),
 			),
 		).toEqual({

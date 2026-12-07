@@ -1,4 +1,5 @@
 import { toast } from 'sonner';
+import { getRequiredProfileNamesError } from '@/lib/profile/requiredProfileNamesHelpers';
 import {
 	createTeacherRecord,
 	linkTeacherLessonTypes,
@@ -32,6 +33,12 @@ async function runTeacherFormCreate(
 }
 
 async function runTeacherFormEdit(teacher: Teacher, form: TeacherFormState): Promise<{ ok: true } | { ok: false }> {
+	const namesError = getRequiredProfileNamesError(form.first_name, form.last_name);
+	if (namesError) {
+		toast.error(namesError);
+		return { ok: false };
+	}
+
 	const teacherError = await updateTeacherBio(teacher.user_id, form.bio);
 	if (teacherError) {
 		toast.error('Fout bij bijwerken docent', { description: teacherError });

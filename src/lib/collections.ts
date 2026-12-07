@@ -8,7 +8,3 @@ export function pushToMapArray<K, V>(map: Map<K, V[]>, key: K, value: V): void {
 export function indexById<T extends { id: string }>(items: readonly T[]): Map<string, T> {
 	return new Map(items.map((item) => [item.id, item]));
 }
-
-export function indexByUserId<T extends { user_id: string }>(items: readonly T[]): Map<string, T> {
-	return new Map(items.map((item) => [item.user_id, item]));
-}

@@ -9,7 +9,7 @@ import type { CalendarEvent, CalendarEventResource } from '../../../src/componen
 import { buildParticipantInfo } from '../../../src/lib/agenda/eventUtils';
 import { buildTooltipText } from '../../../src/lib/agenda/tooltip';
 import { formatDateToDb, getDateForDayOfWeek } from '../../../src/lib/date/date-format';
-import { getDisplayName } from '../../../src/lib/display-name';
+import { getDisplayName, getFirstName } from '../../../src/lib/display-name';
 import type { LessonAgreementWithStudent } from '../../../src/types/lesson-agreements';
 import { expectNonNull } from '../../utils';
 import { AGENDA_UTILS_TEST } from './agenda-test-constants';
@@ -388,6 +388,11 @@ describe('agenda utils: getDisplayName', () => {
 		expect(getDisplayName(profile)).toBe('jan@example.com');
 	});
 
+	it('returns email when names are empty strings', () => {
+		const profile = { first_name: '', last_name: '', email: 'jan@example.com' };
+		expect(getDisplayName(profile)).toBe('jan@example.com');
+	});
+
 	it('returns "Onbekend" when profile is null', () => {
 		expect(getDisplayName(null)).toBe('Onbekend');
 	});
@@ -399,6 +404,18 @@ describe('agenda utils: getDisplayName', () => {
 	it('returns "Onbekend" when all fields are null', () => {
 		const profile = { first_name: null, last_name: null, email: null };
 		expect(getDisplayName(profile)).toBe('Onbekend');
+	});
+});
+
+describe('agenda utils: getFirstName', () => {
+	it('returns last name when first name is an empty string', () => {
+		const profile = { first_name: '', last_name: 'Bakker', email: 'jan@example.com' };
+		expect(getFirstName(profile)).toBe('Bakker');
+	});
+
+	it('returns email when both names are empty strings', () => {
+		const profile = { first_name: '', last_name: '', email: 'jan@example.com' };
+		expect(getFirstName(profile)).toBe('jan@example.com');
 	});
 });
 

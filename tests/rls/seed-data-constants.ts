@@ -167,6 +167,18 @@ export const TEACHER_AVAILABILITY = {
 /** Room ids from supabase/seeds/rooms.sql used by teacher availability. */
 export const ROOMS = {
 	DRUMLOKAAL: '707ee156-f622-450f-8c57-413177cc9cb4',
+	STUDIO: '7fb2f1c0-3588-4722-bc4b-b0ccd259bd01',
+} as const;
+
+/** Room display names from supabase/seeds/rooms.sql. */
+export const ROOM_NAMES = {
+	DRUMLOKAAL: 'Drumlokaal',
+	STUDIO: 'Studio',
+} as const;
+
+/** Seed trial lesson ids from supabase/seeds/test.sql. */
+export const SEED_TRIAL_LESSONS = {
+	STUDENT_001_EVE: '75000000-0001-0000-0000-000000000000',
 } as const;
 
 /**

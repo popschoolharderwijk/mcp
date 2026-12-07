@@ -60,6 +60,23 @@ describe('validateCreateStudentBody', () => {
 	it('rejects an invalid mode', () => {
 		expect(validateCreateStudentBody({ ...baseBody, mode: 'other' as CreateStudentMode })).toBe('Ongeldige modus');
 	});
+
+	it('requires first and last name for new-user mode', () => {
+		expect(validateCreateStudentBody({ ...baseBody, first_name: '' })).toBe('Voornaam is verplicht');
+		expect(validateCreateStudentBody({ ...baseBody, last_name: '   ' })).toBe('Achternaam is verplicht');
+	});
+
+	it('allows missing names for existing-user mode', () => {
+		expect(
+			validateCreateStudentBody({
+				...baseBody,
+				mode: 'existing-user',
+				existing_user_id: '33333333-3333-3333-3333-333333333333',
+				first_name: '',
+				last_name: '',
+			}),
+		).toBeNull();
+	});
 });
 
 describe('buildStudentRowFields', () => {
@@ -101,6 +118,20 @@ describe('buildStudentProfileFields', () => {
 			last_name: 'Bakker',
 			phone_number: '0612345678',
 			date_of_birth: '2010-05-01',
+		});
+	});
+
+	it('omits blank names so existing profiles are not overwritten with null', () => {
+		expect(
+			buildStudentProfileFields({
+				...baseBody,
+				first_name: '',
+				last_name: '  ',
+				phone_number: '0612345678',
+			}),
+		).toEqual({
+			phone_number: '0612345678',
+			date_of_birth: null,
 		});
 	});
 });

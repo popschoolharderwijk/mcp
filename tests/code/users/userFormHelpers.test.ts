@@ -64,13 +64,45 @@ describe('validateUserFormSubmit', () => {
 		).toEqual({ ok: false, message: 'Email is verplicht' });
 	});
 
+	it('requires first name', () => {
+		expect(
+			validateUserFormSubmit(
+				{
+					email: 'user@example.com',
+					first_name: '',
+					last_name: 'Jansen',
+					phone_number: '',
+					date_of_birth: null,
+					role: null,
+				},
+				true,
+			),
+		).toEqual({ ok: false, message: 'Voornaam is verplicht' });
+	});
+
+	it('requires last name', () => {
+		expect(
+			validateUserFormSubmit(
+				{
+					email: 'user@example.com',
+					first_name: 'Anna',
+					last_name: '   ',
+					phone_number: '',
+					date_of_birth: null,
+					role: null,
+				},
+				true,
+			),
+		).toEqual({ ok: false, message: 'Achternaam is verplicht' });
+	});
+
 	it('blocks site_admin assignment for non site admins', () => {
 		expect(
 			validateUserFormSubmit(
 				{
 					email: 'admin@example.com',
-					first_name: '',
-					last_name: '',
+					first_name: 'Ada',
+					last_name: 'Admin',
 					phone_number: '',
 					date_of_birth: null,
 					role: 'site_admin',
@@ -96,11 +128,11 @@ describe('assignableRoles', () => {
 });
 
 describe('buildProfileUpdatePayload', () => {
-	it('maps empty strings to null', () => {
+	it('maps empty optional phone to null and keeps names as strings', () => {
 		expect(
 			buildProfileUpdatePayload({
 				email: 'user@example.com',
-				first_name: '',
+				first_name: 'Anna',
 				last_name: 'Jansen',
 				phone_number: '',
 				date_of_birth: null,
@@ -108,7 +140,7 @@ describe('buildProfileUpdatePayload', () => {
 			}),
 		).toEqual({
 			email: 'user@example.com',
-			first_name: null,
+			first_name: 'Anna',
 			last_name: 'Jansen',
 			phone_number: null,
 			date_of_birth: null,
@@ -120,7 +152,7 @@ describe('buildProfileUpdatePayload', () => {
 			buildProfileUpdatePayload({
 				email: '  user@example.com  ',
 				first_name: ' Anna ',
-				last_name: '  ',
+				last_name: ' Jansen ',
 				phone_number: ' 0612345678 ',
 				date_of_birth: null,
 				role: null,
@@ -128,7 +160,7 @@ describe('buildProfileUpdatePayload', () => {
 		).toEqual({
 			email: 'user@example.com',
 			first_name: 'Anna',
-			last_name: null,
+			last_name: 'Jansen',
 			phone_number: '0612345678',
 			date_of_birth: null,
 		});
@@ -136,11 +168,11 @@ describe('buildProfileUpdatePayload', () => {
 });
 
 describe('buildCreateUserPayload', () => {
-	it('omits empty optional fields', () => {
+	it('always includes names and omits empty optional fields', () => {
 		expect(
 			buildCreateUserPayload({
 				email: 'user@example.com',
-				first_name: '',
+				first_name: 'Anna',
 				last_name: 'Jansen',
 				phone_number: '',
 				date_of_birth: null,
@@ -148,7 +180,7 @@ describe('buildCreateUserPayload', () => {
 			}),
 		).toEqual({
 			email: 'user@example.com',
-			first_name: undefined,
+			first_name: 'Anna',
 			last_name: 'Jansen',
 			phone_number: undefined,
 			date_of_birth: undefined,
@@ -184,7 +216,7 @@ describe('buildCreatedUserInfo', () => {
 				{
 					email: 'user@example.com',
 					first_name: 'Anna',
-					last_name: '',
+					last_name: 'Jansen',
 					phone_number: '0612345678',
 					date_of_birth: null,
 					role: null,
@@ -195,7 +227,7 @@ describe('buildCreatedUserInfo', () => {
 			user_id: 'user-1',
 			email: 'user@example.com',
 			first_name: 'Anna',
-			last_name: null,
+			last_name: 'Jansen',
 			avatar_url: null,
 			phone_number: '0612345678',
 			date_of_birth: null,
@@ -279,7 +311,15 @@ describe('resolveUserFormSubmitDisabled', () => {
 		expect(resolveUserFormSubmitDisabled(false, { ...baseForm, email: '   ' }, baseForm)).toBe(true);
 	});
 
-	it('enables create submit with email even without changes', () => {
+	it('disables create submit when first name is empty', () => {
+		expect(resolveUserFormSubmitDisabled(false, { ...baseForm, first_name: '' }, baseForm)).toBe(true);
+	});
+
+	it('disables create submit when last name is empty', () => {
+		expect(resolveUserFormSubmitDisabled(false, { ...baseForm, last_name: '   ' }, baseForm)).toBe(true);
+	});
+
+	it('enables create submit with email and names even without changes', () => {
 		expect(resolveUserFormSubmitDisabled(false, baseForm, baseForm)).toBe(false);
 	});
 

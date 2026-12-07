@@ -40,7 +40,8 @@ const EXPECTED_RLS_TABLES = [
 const EXPECTED_POLICIES: Record<string, string[]> = {
 	profiles: [
 		// SELECT: own, privileged, teachers→students via agreement or active trial.
-		// Students see assigned teachers' name/avatar/email/phone via assigned_teacher_display only.
+		// Students see assigned teachers' name/avatar/email/phone via assigned_teacher_display
+		// (security_invoker view over private.assigned_teacher_display_rows).
 		'profiles_select',
 		// UPDATE policy - combined: users can update own profile, admins can update any
 		'profiles_update',
@@ -219,10 +220,7 @@ const EXPECTED_FUNCTIONS = [
 // 1. Documentation in the migration explaining WHY security_definer is needed
 // 2. Explicit authorization checks within the view/function (e.g., auth.uid() checks)
 // 3. Tests verifying that unauthorized users cannot access data through the view
-const ALLOWED_SECURITY_DEFINER_VIEWS: string[] = [
-	// Name/avatar/email/phone; WHERE ties rows to caller's agreements or active trials.
-	'assigned_teacher_display',
-];
+const ALLOWED_SECURITY_DEFINER_VIEWS: string[] = [];
 
 describe('RLS Baseline Security Checks', () => {
 	describe('RLS is enabled on all tables', () => {

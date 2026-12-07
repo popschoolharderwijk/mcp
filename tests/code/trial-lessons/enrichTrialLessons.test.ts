@@ -1,9 +1,11 @@
 import { beforeAll, beforeEach, describe, expect, it, mock } from 'bun:test';
+import { UNKNOWN_ROOM_LABEL } from '../../../src/lib/email/sendAgreementCreatedMailsHelpers';
 
 type QueryResult = { data: unknown; error: null };
 
 let profilesResult: QueryResult = { data: [], error: null };
 let lessonTypesResult: QueryResult = { data: [], error: null };
+let availabilityResult: QueryResult = { data: [], error: null };
 
 const supabaseMock = {
 	from: (table: string) => ({
@@ -14,7 +16,9 @@ const supabaseMock = {
 						? profilesResult
 						: table === 'lesson_types'
 							? lessonTypesResult
-							: { data: [], error: null },
+							: table === 'teacher_availability'
+								? availabilityResult
+								: { data: [], error: null },
 				),
 		}),
 	}),
@@ -69,9 +73,21 @@ describe('enrichTrialLessons', () => {
 			data: [{ id: 'lt-1', name: 'Piano' }],
 			error: null,
 		};
+		availabilityResult = {
+			data: [
+				{
+					teacher_user_id: 'tea-1',
+					day_of_week: 1,
+					start_time: '13:00:00',
+					end_time: '16:00:00',
+					rooms: { name: 'Studio A' },
+				},
+			],
+			error: null,
+		};
 	});
 
-	it('adds teacher profile and lesson type name', async () => {
+	it('adds teacher profile, lesson type name, and room from availability', async () => {
 		const result = await enrichTrialLessons([trial]);
 		expect(result).toHaveLength(1);
 		expect(result[0]?.teacher).toEqual({
@@ -84,6 +100,7 @@ describe('enrichTrialLessons', () => {
 		});
 		expect(result[0]?.lesson_type_name).toBe('Piano');
 		expect(result[0]?.created_by_profile).toBeNull();
+		expect(result[0]?.room_name).toBe('Studio A');
 	});
 
 	it('adds created_by profile when created_by is set', async () => {
@@ -126,27 +143,29 @@ describe('enrichTrialLessons', () => {
 		const result = await enrichTrialLessons([scheduled]);
 		expect(result[0]?.created_by_profile).toEqual({
 			user_id: 'admin-missing',
-			first_name: null,
-			last_name: null,
+			first_name: '',
+			last_name: '',
 			avatar_url: null,
 			email: '',
 			phone_number: null,
 		});
 	});
 
-	it('uses empty profiles when related records are missing', async () => {
+	it('uses empty profiles and unknown room when related records are missing', async () => {
 		profilesResult = { data: [], error: null };
 		lessonTypesResult = { data: [], error: null };
+		availabilityResult = { data: [], error: null };
 		const result = await enrichTrialLessons([trial]);
 		expect(result[0]?.teacher).toEqual({
 			user_id: 'tea-1',
-			first_name: null,
-			last_name: null,
+			first_name: '',
+			last_name: '',
 			avatar_url: null,
 			email: '',
 			phone_number: null,
 		});
 		expect(result[0]?.lesson_type_name).toBeNull();
+		expect(result[0]?.room_name).toBe(UNKNOWN_ROOM_LABEL);
 	});
 
 	it('returns an empty array for no trials', async () => {

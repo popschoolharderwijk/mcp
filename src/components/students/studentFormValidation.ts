@@ -1,9 +1,12 @@
 import { isValidEmail, isValidPhone, type StudentFormState } from '@/components/students/studentFormTypes';
 import { getProfileAddressValidationError } from '@/lib/profile/profileAddressHelpers';
+import { getRequiredProfileNamesError } from '@/lib/profile/requiredProfileNamesHelpers';
 
 export type StudentFormSaveScope = 'profile' | 'parent' | 'address';
 
 function getPersonalContactValidationError(form: StudentFormState): string | null {
+	const namesError = getRequiredProfileNamesError(form.first_name, form.last_name);
+	if (namesError) return namesError;
 	if (form.email && !isValidEmail(form.email)) {
 		return 'Ongeldig emailadres';
 	}

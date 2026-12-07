@@ -1,6 +1,10 @@
 import { describe, expect, it } from 'bun:test';
 import type { SignupRequestStatus } from '../../../src/lib/signup-requests/signupRequestStatuses';
-import { applyTrialDecisionToList, resolveLatestTrial } from '../../../src/lib/trial-lessons/myTrialHelpers';
+import {
+	applyTrialCancelToList,
+	applyTrialDecisionToList,
+	resolveLatestTrial,
+} from '../../../src/lib/trial-lessons/myTrialHelpers';
 
 const trial: {
 	id: string;
@@ -10,7 +14,7 @@ const trial: {
 	scheduled_start_time: string;
 } = {
 	id: 'trial-1',
-	signup_status: 'trial_scheduled',
+	signup_status: 'trial_given',
 	student_decision_at: null,
 	scheduled_date: '2026-09-07',
 	scheduled_start_time: '14:00:00',
@@ -29,6 +33,17 @@ describe('applyTrialDecisionToList', () => {
 
 	it('leaves other trials unchanged', () => {
 		expect(applyTrialDecisionToList([trial], 'trial-2', 'decline')).toEqual([trial]);
+	});
+});
+
+describe('applyTrialCancelToList', () => {
+	it('removes the cancelled trial and keeps other trials', () => {
+		const other = { ...trial, id: 'trial-2' };
+		expect(applyTrialCancelToList([trial, other], 'trial-1')).toEqual([other]);
+	});
+
+	it('returns the same list when the trial id is unknown', () => {
+		expect(applyTrialCancelToList([trial], 'trial-missing')).toEqual([trial]);
 	});
 });
 

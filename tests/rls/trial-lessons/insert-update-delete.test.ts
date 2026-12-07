@@ -302,9 +302,20 @@ describe('trial_lessons active signup uniqueness', () => {
 	});
 });
 
+async function markTrialGiven(trialId: string): Promise<void> {
+	unwrap(
+		await dbNoRLS
+			.from('trial_lessons')
+			.update({ given_at: '2030-02-16T12:00:00.000Z' })
+			.eq('id', trialId)
+			.select('id'),
+	);
+}
+
 describe('submit_trial_decision RPC', () => {
-	it('confirm and decline update signup status, and reject cancelled trials', async () => {
+	it('confirm and decline update signup status after the trial was given', async () => {
 		const confirmId = await seedTrial();
+		await markTrialGiven(confirmId);
 		const confirmSignupId = unwrapSingleRow(
 			await dbNoRLS.from('trial_lessons').select('signup_request_id').eq('id', confirmId).single(),
 		).signup_request_id;
@@ -321,6 +332,7 @@ describe('submit_trial_decision RPC', () => {
 		expect(confirmed.student_decision_at).not.toBeNull();
 
 		const declineId = await seedTrial();
+		await markTrialGiven(declineId);
 		const declineSignupId = unwrapSingleRow(
 			await dbNoRLS.from('trial_lessons').select('signup_request_id').eq('id', declineId).single(),
 		).signup_request_id;
@@ -334,6 +346,15 @@ describe('submit_trial_decision RPC', () => {
 		);
 		expect(declined.status).toBe('agreement_declined');
 		expect(declined.student_decision_at).not.toBeNull();
+	});
+
+	it('rejects confirm before the trial was given and after staff cancel', async () => {
+		const scheduledId = await seedTrial();
+		const studentDb = await createClientAs(TestUsers.STUDENT_009);
+		const tooEarly = unwrapError(
+			await studentDb.rpc('submit_trial_decision', { p_trial_id: scheduledId, p_decision: 'confirm' }),
+		);
+		expect(tooEarly.code).toBe('22023');
 
 		const cancelledId = await seedTrial();
 		unwrap(
@@ -346,8 +367,68 @@ describe('submit_trial_decision RPC', () => {
 		unwrapError(await studentDb.rpc('submit_trial_decision', { p_trial_id: cancelledId, p_decision: 'confirm' }));
 	});
 
+	it('cancel withdraws a scheduled trial with agenda event and declines the signup', async () => {
+		const trialId = await seedTrial();
+		const signupId = unwrapSingleRow(
+			await dbNoRLS.from('trial_lessons').select('signup_request_id').eq('id', trialId).single(),
+		).signup_request_id;
+		const [event] = unwrap(
+			await dbNoRLS
+				.from('agenda_events')
+				.insert({
+					title: 'Proefles',
+					start_date: '2030-02-15',
+					start_time: '15:00:00',
+					owner_user_id: teacherUserId,
+					source_type: 'trial_lesson',
+					source_id: trialId,
+				})
+				.select('id'),
+		);
+		unwrap(
+			await dbNoRLS.from('trial_lessons').update({ agenda_event_id: event.id }).eq('id', trialId).select('id'),
+		);
+
+		const studentDb = await createClientAs(TestUsers.STUDENT_009);
+		unwrap(await studentDb.rpc('submit_trial_decision', { p_trial_id: trialId, p_decision: 'cancel' }));
+		const trial = unwrapSingleRow(
+			await dbNoRLS.from('trial_lessons').select('cancelled_at, agenda_event_id').eq('id', trialId).single(),
+		);
+		expect(trial.cancelled_at).not.toBeNull();
+		expect(trial.agenda_event_id).toBeNull();
+		expect(unwrap(await dbNoRLS.from('agenda_events').select('id').eq('id', event.id))).toHaveLength(0);
+		const signup = unwrapSingleRow(
+			await dbNoRLS
+				.from('lesson_signup_requests')
+				.select('status, student_decision_at')
+				.eq('id', signupId)
+				.single(),
+		);
+		expect(signup.status).toBe('agreement_declined');
+		expect(signup.student_decision_at).not.toBeNull();
+	});
+
+	it('rejects cancel after the trial was given and for another student', async () => {
+		const givenId = await seedTrial();
+		await markTrialGiven(givenId);
+		const studentDb = await createClientAs(TestUsers.STUDENT_009);
+		const afterGiven = unwrapError(
+			await studentDb.rpc('submit_trial_decision', { p_trial_id: givenId, p_decision: 'cancel' }),
+		);
+		expect(afterGiven.code).toBe('22023');
+
+		const otherTrialId = await seedTrial();
+		const otherStudentDb = await createClientAs(TestUsers.STUDENT_010);
+		expectInsufficientPrivilege(
+			unwrapError(
+				await otherStudentDb.rpc('submit_trial_decision', { p_trial_id: otherTrialId, p_decision: 'cancel' }),
+			),
+		);
+	});
+
 	it('blocks another student and a second decision after agreement_requested', async () => {
 		const trialId = await seedTrial();
+		await markTrialGiven(trialId);
 		const otherStudentDb = await createClientAs(TestUsers.STUDENT_010);
 		expectInsufficientPrivilege(
 			unwrapError(

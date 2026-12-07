@@ -79,7 +79,7 @@ describe('Triggers: profiles immutability', () => {
 			.eq('user_id', profile.user_id);
 	});
 
-	it('collapses and trims profile names including tabs, and nullifies blanks', async () => {
+	it('collapses and trims profile names including tabs', async () => {
 		const db = await createClientAs(TestUsers.STUDENT_001);
 		const profile = requireProfile(TestUsers.STUDENT_001);
 
@@ -94,18 +94,6 @@ describe('Triggers: profiles immutability', () => {
 		expect(trimmed).toHaveLength(1);
 		expect(trimmed[0]?.first_name).toBe('Anna Marie');
 		expect(trimmed[0]?.last_name).toBe('van der Berg');
-
-		const blanked = unwrap(
-			await db
-				.from('profiles')
-				.update({ first_name: '\t\n', last_name: '   ' })
-				.eq('user_id', profile.user_id)
-				.select(),
-		);
-
-		expect(blanked).toHaveLength(1);
-		expect(blanked[0]?.first_name).toBeNull();
-		expect(blanked[0]?.last_name).toBeNull();
 
 		await db
 			.from('profiles')

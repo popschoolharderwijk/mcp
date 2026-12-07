@@ -1,5 +1,6 @@
 import { deepEqual } from '@/lib/deepEqual';
-import { normalizeCompactTextOrNull, normalizeTrimmedTextOrNull } from '@/lib/text/normalizeText';
+import { getMissingRequiredProfileNameField } from '@/lib/profile/requiredProfileNamesHelpers';
+import { normalizeCompactText, normalizeTrimmedTextOrNull } from '@/lib/text/normalizeText';
 
 export interface TeacherProfileInitials {
 	initialBio?: string | null;
@@ -98,16 +99,17 @@ export function hasTeacherProfileFormChanges(
 	);
 }
 
-/** Submit enabled only when editable, dirty, VOG rules pass, and typed date drafts are synced. */
+/** Submit enabled only when editable, dirty, names present, VOG rules pass, and typed date drafts are synced. */
 export function canSubmitTeacherProfileForm(
 	canEdit: boolean,
-	form: Pick<TeacherProfileSaveInput, 'hasCoc' | 'cocIssuedOn'>,
+	form: Pick<TeacherProfileSaveInput, 'hasCoc' | 'cocIssuedOn' | 'firstName' | 'lastName'>,
 	cocIssuedOnDraftSynced: boolean,
 	dateOfBirthDraftSynced: boolean,
 	hasChanges: boolean,
 ): boolean {
 	if (!canEdit) return false;
 	if (!hasChanges) return false;
+	if (getMissingRequiredProfileNameField(form.firstName, form.lastName)) return false;
 	if (!isTeacherProfileCocValid(form)) return false;
 	if (form.hasCoc && !cocIssuedOnDraftSynced) return false;
 	if (!dateOfBirthDraftSynced) return false;
@@ -123,8 +125,8 @@ export function buildTeacherProfileUpdate(input: TeacherProfileSaveInput) {
 
 export function buildTeacherProfileNameUpdate(input: TeacherProfileSaveInput) {
 	return {
-		first_name: normalizeCompactTextOrNull(input.firstName),
-		last_name: normalizeCompactTextOrNull(input.lastName),
+		first_name: normalizeCompactText(input.firstName),
+		last_name: normalizeCompactText(input.lastName),
 		phone_number: normalizeTrimmedTextOrNull(input.phoneNumber),
 		date_of_birth: input.dateOfBirth || null,
 	};

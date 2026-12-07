@@ -139,6 +139,13 @@ describe('submitUserForm', () => {
 		expect(recordedCalls).toHaveLength(0);
 	});
 
+	it('rejects submit when first name is missing', async () => {
+		const result = await submitUserForm(baseForm({ first_name: '' }), true, null);
+		expect(result).toEqual({ ok: false });
+		expect(toastMessages).toEqual([{ type: 'error', message: 'Voornaam is verplicht' }]);
+		expect(recordedCalls).toHaveLength(0);
+	});
+
 	it('rejects site_admin role assignment for non-site admins', async () => {
 		const result = await submitUserForm(baseForm({ role: 'site_admin' }), false, null);
 		expect(result).toEqual({ ok: false });
