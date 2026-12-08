@@ -1,17 +1,17 @@
 import { describe, expect, it } from 'bun:test';
-import type { LessonAgreement } from '../../../src/components/students/LessonAgreementItem';
 import { NAV_LABELS } from '../../../src/config/nav-items';
 import {
 	buildStudentDashboardStatItems,
 	mapStudentDashboardQueryResults,
 } from '../../../src/lib/dashboard/studentDashboardHelpers';
 import { SIGNUP_REQUEST_STATUS_LABELS } from '../../../src/lib/signup-requests/signupRequestStatuses';
+import type { LessonAgreementWithTeacher } from '../../../src/types/lesson-agreements';
 
-const activeAgreement = { is_active: true } as LessonAgreement;
-const inactiveAgreement = { is_active: false } as LessonAgreement;
+const activeAgreement = { is_active: true } as LessonAgreementWithTeacher;
+const inactiveAgreement = { is_active: false } as LessonAgreementWithTeacher;
 
 describe('mapStudentDashboardQueryResults', () => {
-	it('counts active agreements and keeps list rows', () => {
+	it('counts active and inactive agreements', () => {
 		expect(
 			mapStudentDashboardQueryResults({
 				agreements: [activeAgreement, inactiveAgreement, activeAgreement],
@@ -24,7 +24,6 @@ describe('mapStudentDashboardQueryResults', () => {
 				trialCount: 1,
 				trialStatus: 'trial_scheduled',
 			},
-			agreements: [activeAgreement, inactiveAgreement, activeAgreement],
 		});
 	});
 
@@ -60,29 +59,13 @@ describe('mapStudentDashboardQueryResults', () => {
 			}).stats.trialCount,
 		).toBe(0);
 	});
-
-	it('caps agreement list at five rows', () => {
-		const agreements = Array.from({ length: 6 }, (_, index) => ({
-			is_active: index < 4,
-		})) as LessonAgreement[];
-
-		const result = mapStudentDashboardQueryResults({
-			agreements,
-			latestTrial: null,
-		});
-
-		expect(result.agreements).toHaveLength(5);
-		expect(result.agreements).toEqual(agreements.slice(0, 5));
-		expect(result.stats.activeAgreements).toBe(4);
-		expect(result.stats.inactiveAgreements).toBe(2);
-	});
 });
 
 describe('buildStudentDashboardStatItems', () => {
-	it('uses student destinations and nav labels', () => {
+	it('builds agreement and trial stat cards', () => {
 		expect(
 			buildStudentDashboardStatItems({
-				activeAgreements: 1,
+				activeAgreements: 2,
 				inactiveAgreements: 1,
 				trialCount: 1,
 				trialStatus: 'trial_scheduled',
@@ -91,7 +74,7 @@ describe('buildStudentDashboardStatItems', () => {
 			{
 				key: 'agreements',
 				title: NAV_LABELS.agreements,
-				value: 1,
+				value: 2,
 				href: '/profile',
 				description: '1 inactief',
 			},

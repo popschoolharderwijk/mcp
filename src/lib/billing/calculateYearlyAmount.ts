@@ -37,7 +37,7 @@ interface CalculateYearlyAmountInput {
 	schoolYearBounds?: SchoolYearBounds;
 }
 
-export interface CalculateYearlyAmountResult {
+interface CalculateYearlyAmountResult {
 	/** Number of lessons within the window (after excluding no-lesson periods + August). */
 	lessonsCount: number;
 	/** Yearly amount in cents (= lessonsCount × pricePerLessonCents). */

@@ -1,14 +1,14 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
-import type { LessonAgreement } from '@/components/students/LessonAgreementItem';
 import { assertDashboardQueriesOk, DashboardLoadError } from '@/lib/dashboard/dashboardLoadErrorHelpers';
 import { mapStudentDashboardQueryResults, type StudentDashboardData } from '@/lib/dashboard/studentDashboardHelpers';
 import type { SignupRequestStatus } from '@/lib/signup-requests/signupRequestStatuses';
-import { fetchStudentAgreementsForProfile } from '@/lib/students/fetchStudentAgreements';
+import { fetchStudentAgreementsWithRelations } from '@/lib/students/fetchStudentAgreements';
 import { unwrapRelation } from '@/lib/supabase/unwrapRelationHelpers';
+import type { LessonAgreementWithTeacher } from '@/types/lesson-agreements';
 
-async function loadStudentAgreements(studentUserId: string): Promise<LessonAgreement[]> {
+async function loadStudentAgreements(studentUserId: string): Promise<LessonAgreementWithTeacher[]> {
 	try {
-		return await fetchStudentAgreementsForProfile(studentUserId);
+		return await fetchStudentAgreementsWithRelations(studentUserId);
 	} catch (error) {
 		const message = error instanceof Error ? error.message : 'Unknown error';
 		throw new DashboardLoadError(`agreements: ${message}`);

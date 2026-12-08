@@ -1,11 +1,8 @@
 import { AgendaView } from '@/components/agenda/AgendaView';
 import { ScopedAgreementsTable } from '@/components/agreements/ScopedAgreementsTable';
 import { PersonDangerTabPanel } from '@/components/profile/PersonDangerTabPanel';
-import type { SignupRequestDetail } from '@/components/students/SignupRequestDialog';
-import { SignupRequestItem } from '@/components/students/SignupRequestItem';
 import { StudentAddressSection } from '@/components/students/StudentAddressSection';
 import { StudentParentSection } from '@/components/students/StudentParentSection';
-import { StudentSignupRequestsCard } from '@/components/students/StudentProfileCards';
 import { StudentProfileSection } from '@/components/students/StudentProfileSection';
 import { useStudentProfileForm } from '@/components/students/useStudentProfileForm';
 import { PageTabs, PageTabsContent } from '@/components/ui/page-tabs';
@@ -24,7 +21,6 @@ interface StudentDetailTabsProps {
 	userId: string;
 	student: Student;
 	agreements: LessonAgreementWithTeacher[];
-	signupRequests: SignupRequestDetail[];
 	isPrivileged: boolean;
 	canViewPersonalData: boolean;
 	canManagePersonalData: boolean;
@@ -35,7 +31,7 @@ interface StudentDetailTabsProps {
 	onTabChange: (tab: StudentDetailTabId) => void;
 	onProfileUpdate: () => void;
 	onDeleteClick?: () => void;
-	/** Full page includes agreements/signups; peek is profile/address/parent/agenda only. */
+	/** Full page includes agreements; peek is profile/address/parent/agenda only. */
 	variant?: PersonDetailTabsVariant;
 }
 
@@ -50,7 +46,6 @@ function buildStudentPersonalTabItems(): { value: StudentDetailTabId; label: str
 function buildStudentFullTabItems(params: {
 	canViewPersonalData: boolean;
 	agreementsCount: number;
-	signupRequestsCount: number;
 	includeAgenda: boolean;
 	includeDanger: boolean;
 }) {
@@ -58,7 +53,6 @@ function buildStudentFullTabItems(params: {
 		[
 			...(params.canViewPersonalData ? buildStudentPersonalTabItems() : []),
 			{ value: 'agreements' as const, label: buildAgreementsTabLabel(params.agreementsCount) },
-			{ value: 'signups' as const, label: `Aanmeldingen (${params.signupRequestsCount})` },
 			...(params.includeAgenda ? [{ value: 'agenda' as const, label: 'Agenda' }] : []),
 		],
 		params.includeDanger,
@@ -69,7 +63,6 @@ function buildStudentTabItems(params: {
 	isPeek: boolean;
 	canViewPersonalData: boolean;
 	agreementsCount: number;
-	signupRequestsCount: number;
 	includeAgenda: boolean;
 	includeDanger: boolean;
 }) {
@@ -139,7 +132,6 @@ function StudentPersonalFormTabs({
 
 function StudentDetailSharedTabs({
 	userId,
-	signupRequests,
 	canEditAgenda,
 	canMutateAgreements,
 	includeAgenda,
@@ -147,7 +139,6 @@ function StudentDetailSharedTabs({
 	agendaLayout,
 }: {
 	userId: string;
-	signupRequests: SignupRequestDetail[];
 	canEditAgenda: boolean;
 	canMutateAgreements: boolean;
 	includeAgenda: boolean;
@@ -158,15 +149,6 @@ function StudentDetailSharedTabs({
 		<>
 			<PageTabsContent value="agreements">
 				<ScopedAgreementsTable studentUserId={userId} canMutate={canMutateAgreements} />
-			</PageTabsContent>
-
-			<PageTabsContent value="signups" panelWidth="1/2">
-				<StudentSignupRequestsCard
-					requests={signupRequests}
-					description="Aanmeldingen gekoppeld aan dit e-mailadres"
-					emptyMessage="Geen aanmeldingen"
-					renderItem={(request) => <SignupRequestItem key={request.id} request={request} />}
-				/>
 			</PageTabsContent>
 
 			{includeAgenda ? (
@@ -181,7 +163,6 @@ function StudentDetailSharedTabs({
 function StudentDetailExtraTabs({
 	isPeek,
 	userId,
-	signupRequests,
 	canEditAgenda,
 	canMutateAgreements,
 	includeAgenda,
@@ -190,7 +171,6 @@ function StudentDetailExtraTabs({
 }: {
 	isPeek: boolean;
 	userId: string;
-	signupRequests: SignupRequestDetail[];
 	canEditAgenda: boolean;
 	canMutateAgreements: boolean;
 	includeAgenda: boolean;
@@ -207,7 +187,6 @@ function StudentDetailExtraTabs({
 	return (
 		<StudentDetailSharedTabs
 			userId={userId}
-			signupRequests={signupRequests}
 			canEditAgenda={canEditAgenda}
 			canMutateAgreements={canMutateAgreements}
 			includeAgenda={includeAgenda}
@@ -221,7 +200,6 @@ export function StudentDetailTabs({
 	userId,
 	student,
 	agreements,
-	signupRequests,
 	isPrivileged,
 	canViewPersonalData,
 	canManagePersonalData,
@@ -241,7 +219,6 @@ export function StudentDetailTabs({
 		isPeek: layout.isPeek,
 		canViewPersonalData,
 		agreementsCount: agreements.length,
-		signupRequestsCount: signupRequests.length,
 		includeAgenda,
 		includeDanger: showDanger,
 	});
@@ -267,7 +244,6 @@ export function StudentDetailTabs({
 			<StudentDetailExtraTabs
 				isPeek={layout.isPeek}
 				userId={userId}
-				signupRequests={signupRequests}
 				canEditAgenda={canEditAgenda}
 				canMutateAgreements={isPrivileged}
 				includeAgenda={includeAgenda}

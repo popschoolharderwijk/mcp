@@ -1,5 +1,4 @@
 import { useCallback, useEffect, useState } from 'react';
-import type { SignupRequestDetail } from '@/components/students/SignupRequestDialog';
 import type { PaginatedEntityPageControllerParams } from '@/hooks/paginatedEntityPageControllerTypes';
 import { buildStudentDetailPath } from '@/lib/students/studentDetailTabsHelpers';
 import { applyStudentsPageLoadOutcome, executeStudentsPageLoad } from '@/lib/students/studentsPageControllerHelpers';
@@ -22,7 +21,6 @@ export function useStudentsPageController(params: PaginatedEntityPageControllerP
 		setTotalCount,
 	} = params;
 	const [students, setStudents] = useState<StudentWithAgreements[]>([]);
-	const [requestsByEmail, setRequestsByEmail] = useState<Map<string, SignupRequestDetail[]>>(new Map());
 
 	const loadStudents = useCallback(async () => {
 		setLoading(true);
@@ -40,7 +38,6 @@ export function useStudentsPageController(params: PaginatedEntityPageControllerP
 			}),
 			setStudents,
 			setTotalCount,
-			setRequestsByEmail,
 		);
 		if (shouldStopLoading) {
 			setLoading(false);
@@ -70,7 +67,7 @@ export function useStudentsPageController(params: PaginatedEntityPageControllerP
 		[navigate],
 	);
 
-	const columns = buildStudentColumns(navigate, requestsByEmail);
+	const columns = buildStudentColumns(navigate);
 
 	return {
 		students,

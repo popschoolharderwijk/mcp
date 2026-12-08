@@ -9,6 +9,8 @@ export interface LessonGroupMemberInfo {
 
 export interface LessonGroupTableRow extends LessonGroupRow {
 	lesson_type_name: string;
+	lesson_type_icon: string | null;
+	lesson_type_color: string | null;
 	teacher_first_name: string | null;
 	teacher_last_name: string | null;
 	teacher_email: string | null;
@@ -45,7 +47,7 @@ export function buildMemberMap(
 
 export function mapLessonGroupTableRow(
 	group: LessonGroupRow,
-	lessonTypeMap: Map<string, { name: string }>,
+	lessonTypeMap: Map<string, { name: string; icon: string | null; color: string | null }>,
 	profileMap: Map<string, ProfileRow>,
 	groupMembers: Map<string, LessonGroupMemberInfo[]>,
 ): LessonGroupTableRow {
@@ -54,6 +56,8 @@ export function mapLessonGroupTableRow(
 	return {
 		...group,
 		lesson_type_name: lessonType?.name ?? '—',
+		lesson_type_icon: lessonType?.icon ?? null,
+		lesson_type_color: lessonType?.color ?? null,
 		teacher_first_name: teacher?.first_name ?? null,
 		teacher_last_name: teacher?.last_name ?? null,
 		teacher_email: teacher?.email ?? null,

@@ -51,7 +51,10 @@ describe('fetchLessonGroupTableRows', () => {
 				],
 				error: null,
 			},
-			'lesson_types:in': { data: [{ id: 'lt-1', name: 'Piano' }], error: null },
+			'lesson_types:in': {
+				data: [{ id: 'lt-1', name: 'Piano', icon: 'piano', color: '#112233' }],
+				error: null,
+			},
 			'view_profiles_with_display_name:in': {
 				data: [
 					{

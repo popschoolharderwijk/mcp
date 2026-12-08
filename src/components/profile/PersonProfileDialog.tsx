@@ -137,7 +137,6 @@ function PersonProfileReadyBody({
 				userId={state.student.user_id}
 				student={state.student}
 				agreements={[]}
-				signupRequests={[]}
 				isPrivileged={false}
 				canViewPersonalData
 				canManagePersonalData={false}

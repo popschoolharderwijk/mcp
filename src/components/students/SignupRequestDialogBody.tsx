@@ -1,6 +1,5 @@
 import { LuCheck } from 'react-icons/lu';
 import { LessonScheduleSummary } from '@/components/agenda/LessonScheduleSummary';
-import type { SignupRequestDetail } from '@/components/students/SignupRequestDialog';
 import { DetailField, DetailFields } from '@/components/ui/detail-field';
 import { MailtoTextLink } from '@/components/ui/mailto-email-field';
 import { PhoneChatLinks } from '@/components/ui/phone-chat-links';
@@ -18,6 +17,7 @@ import { getSignupRequestStatusTone, SIGNUP_REQUEST_STATUS_LABELS } from '@/lib/
 import { formatSignupTrialDateTimeLabel } from '@/lib/signup-requests/signupRequestsTableFormatters';
 import { hasSignupRequestParentInfo } from '@/lib/students/signupRequestDialogHelpers';
 import { formatTime } from '@/lib/time/time-format';
+import type { SignupRequestDetail } from '@/types/signup-requests';
 
 type SignupRequestDialogRequest = SignupRequestDetail & {
 	applicant?: SignupApplicantProfile | null;

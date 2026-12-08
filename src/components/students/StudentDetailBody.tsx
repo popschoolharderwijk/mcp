@@ -9,10 +9,7 @@ import { runStudentPageAction } from '@/lib/students/studentsPageControllerHelpe
 import { StudentDetailTabs } from '@/pages/student-detail/StudentDetailTabs';
 import type { Student, StudentWithAgreements } from '@/types/students';
 
-type StudentDetailPageData = Pick<
-	ReturnType<typeof useStudentDetailPage>,
-	'userId' | 'agreements' | 'signupRequests' | 'onProfileUpdate'
->;
+type StudentDetailPageData = Pick<ReturnType<typeof useStudentDetailPage>, 'userId' | 'agreements' | 'onProfileUpdate'>;
 
 interface StudentDetailBodyProps extends StudentDetailPageData {
 	profile: StudentProfileData;
@@ -46,7 +43,6 @@ export function StudentDetailBody({
 	student,
 	userId,
 	agreements,
-	signupRequests,
 	isPrivileged,
 	isSiteAdmin,
 	canViewPersonalData,
@@ -94,7 +90,6 @@ export function StudentDetailBody({
 				userId={userId}
 				student={student}
 				agreements={agreements}
-				signupRequests={signupRequests}
 				isPrivileged={isPrivileged}
 				canViewPersonalData={canViewPersonalData}
 				canManagePersonalData={canManagePersonalData}

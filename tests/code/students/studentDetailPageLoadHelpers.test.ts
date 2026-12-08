@@ -1,6 +1,4 @@
-import { afterEach, beforeAll, beforeEach, describe, expect, it, mock, spyOn } from 'bun:test';
-import type { SignupRequestDetailWithTrial } from '../../../src/lib/signup-requests/signupRequestMappers';
-import * as signupRequestMappers from '../../../src/lib/signup-requests/signupRequestMappers';
+import { afterEach, beforeAll, beforeEach, describe, expect, it, mock } from 'bun:test';
 import type { LessonAgreementWithTeacher } from '../../../src/types/lesson-agreements';
 
 let profileResult: { data: unknown; error: unknown } = { data: null, error: null };
@@ -38,33 +36,6 @@ const mockAgreement: LessonAgreementWithTeacher = {
 	lesson_type: { id: 'lt-1', name: 'Piano', icon: 'piano', color: '#000000' },
 };
 
-const mockSignupRequest: SignupRequestDetailWithTrial = {
-	id: 'signup-1',
-	first_name: 'Anna',
-	last_name: 'Bakker',
-	email: 'jan@test.nl',
-	phone_number: null,
-	parent_name: null,
-	parent_email: null,
-	parent_phone_number: null,
-	date_of_birth: null,
-	notes: null,
-	status: 'pending',
-	created_at: '2026-01-01T00:00:00Z',
-	processed_at: null,
-	lesson_type_name: 'Piano',
-	lesson_group_name: null,
-	trial_id: null,
-	trial_scheduled_date: null,
-	trial_scheduled_time: null,
-	trial_duration_minutes: null,
-	trial_teacher: null,
-	trial_agenda_event_id: null,
-	trial_given_at: null,
-	trial_cancelled_at: null,
-	trial_room_name: null,
-};
-
 const tableMaybeSingle: Record<string, () => Promise<{ data: unknown; error: unknown }>> = {
 	profiles: () => Promise.resolve(profileResult),
 	students: () => Promise.resolve(studentResult),
@@ -85,7 +56,6 @@ mock.module('sonner', () => ({
 }));
 
 mock.module('../../../src/lib/students/fetchStudentAgreements', () => ({
-	fetchStudentAgreementsForProfile: async () => [mockAgreement],
 	fetchStudentAgreementsWithRelations: async () => [mockAgreement],
 }));
 
@@ -121,15 +91,13 @@ describe('runStudentDetailPageLoad', () => {
 			data: studentRowFields,
 			error: null,
 		};
-		spyOn(signupRequestMappers, 'fetchSignupRequestsByEmail').mockResolvedValue([mockSignupRequest]);
-		spyOn(signupRequestMappers, 'fetchSignupRequestsByEmails').mockResolvedValue(new Map());
 	});
 
 	afterEach(() => {
 		mock.restore();
 	});
 
-	it('returns profile student agreements and signup requests', async () => {
+	it('returns profile student and agreements', async () => {
 		const result = await runStudentDetailPageLoad(supabaseMock as never, 'user-1');
 		expect(result).toEqual({
 			profile: {
@@ -161,7 +129,6 @@ describe('runStudentDetailPageLoad', () => {
 				country_code: 'NL',
 			},
 			agreements: [mockAgreement],
-			signupRequests: [mockSignupRequest],
 		});
 	});
 
@@ -258,7 +225,6 @@ describe('applyStudentDetailHookLoadOutcome', () => {
 			},
 			student: studentRowFields as never,
 			agreements: [mockAgreement],
-			signupRequests: [mockSignupRequest],
 		};
 		applyStudentDetailHookLoadOutcome(
 			{ kind: 'success', result },
@@ -277,7 +243,6 @@ describe('applyStudentDetailHookLoadOutcome', () => {
 
 	it('clears loading for error outcomes without applying success', () => {
 		let loading: boolean | null = true;
-		let successCalled = false;
 		applyStudentDetailHookLoadOutcome(
 			{ kind: 'error', error: new Error('boom') },
 			{
@@ -285,11 +250,10 @@ describe('applyStudentDetailHookLoadOutcome', () => {
 					loading = value;
 				},
 				applySuccess: () => {
-					successCalled = true;
+					throw new Error('should not apply success');
 				},
 			},
 		);
-		expect(successCalled).toBe(false);
 		expect(loading).toBe(false);
 	});
 });

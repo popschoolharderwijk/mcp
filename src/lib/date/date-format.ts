@@ -1,4 +1,4 @@
-import { format, parse, parseISO } from 'date-fns';
+import { differenceInYears, format, parse, parseISO } from 'date-fns';
 import { nl } from 'date-fns/locale';
 
 /** date-fns token pattern for Dutch UI dates (day-month-year). */
@@ -16,6 +16,14 @@ export function formatDbDateToUi(dateStr: string) {
 	const parsed = parse(dateStr, DATE_FORMAT_DB, now());
 	if (Number.isNaN(parsed.getTime())) return '-';
 	return format(parsed, DATE_FORMAT_UI, { locale: nl });
+}
+
+/** Whole years of age from a DB date-of-birth string; `-` when missing or invalid. */
+export function formatAgeFromDateOfBirth(dateOfBirth: string | null | undefined): string {
+	if (!dateOfBirth?.trim()) return '-';
+	const dob = parse(dateOfBirth, DATE_FORMAT_DB, now());
+	if (Number.isNaN(dob.getTime())) return '-';
+	return String(differenceInYears(now(), dob));
 }
 
 export function formatDateToDb(date: Date) {

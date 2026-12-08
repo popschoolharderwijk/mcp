@@ -4,14 +4,13 @@ import {
 	resolvePersonDetailIncludeDanger,
 } from '@/lib/profile/personDetailTabsHelpers';
 
-export type StudentDetailTabId = 'profile' | 'address' | 'parent' | 'agreements' | 'signups' | 'agenda' | 'danger';
+export type StudentDetailTabId = 'profile' | 'address' | 'parent' | 'agreements' | 'agenda' | 'danger';
 
 const STUDENT_DETAIL_TABS = new Set<StudentDetailTabId>([
 	'profile',
 	'address',
 	'parent',
 	'agreements',
-	'signups',
 	'agenda',
 	'danger',
 ]);

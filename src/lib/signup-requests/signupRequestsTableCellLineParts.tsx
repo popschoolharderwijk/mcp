@@ -1,5 +1,5 @@
 import { Badge } from '@/components/ui/badge';
-import { DataTableLessonTypeCell } from '@/components/ui/data-table-lesson-type-cell';
+import { LessonTypeBadgeList } from '@/components/ui/lesson-type-badge-list';
 import type { SignupLessonTypeCellLine } from '@/lib/signup-requests/signupRequestsTableCellHelpers';
 
 interface SignupLessonTypeCellLineItemProps {
@@ -7,12 +7,21 @@ interface SignupLessonTypeCellLineItemProps {
 }
 
 export function signupLessonTypeCellLineKey(line: SignupLessonTypeCellLine): string {
+	if (line.kind === 'lesson-type') return `lesson-type:${line.lessonType.id}`;
 	if (line.kind === 'text') return `text:${line.text}:${line.muted ? 'muted' : 'plain'}`;
 	return 'waitlist-badge';
 }
 
 export function SignupLessonTypeCellLineItem({ line }: SignupLessonTypeCellLineItemProps) {
 	const lineKey = signupLessonTypeCellLineKey(line);
+
+	if (line.kind === 'lesson-type') {
+		return (
+			<div key={lineKey}>
+				<LessonTypeBadgeList lessonTypes={[line.lessonType]} />
+			</div>
+		);
+	}
 
 	if (line.kind === 'text') {
 		if (line.muted) {
@@ -23,11 +32,12 @@ export function SignupLessonTypeCellLineItem({ line }: SignupLessonTypeCellLineI
 			);
 		}
 		return (
-			<div key={lineKey}>
-				<DataTableLessonTypeCell name={line.text} />
+			<div key={lineKey} className="text-sm">
+				{line.text}
 			</div>
 		);
 	}
+
 	return (
 		<Badge key={lineKey} variant="outline">
 			Wachtlijst

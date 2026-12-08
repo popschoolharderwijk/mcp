@@ -61,7 +61,7 @@ function findSignupRowByDeepLink(
 async function loadEnrichedSignupRequestRows(): Promise<SignupRequestRowBase[] | null> {
 	const { data, error } = await supabase
 		.from('lesson_signup_requests')
-		.select('*, lesson_types(id, name, is_group_lesson), lesson_groups(id, name)')
+		.select('*, lesson_types(id, name, icon, color, is_group_lesson), lesson_groups(id, name)')
 		.order('created_at', { ascending: false });
 	if (error) {
 		toast.error('Fout bij laden aanmeldingen');

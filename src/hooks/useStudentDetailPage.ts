@@ -1,6 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
-import type { SignupRequestDetail } from '@/components/students/SignupRequestDialog';
 import { useBreadcrumb } from '@/contexts/BreadcrumbContext';
 import { useAuth } from '@/hooks/useAuth';
 import { supabase } from '@/integrations/supabase/client';
@@ -37,7 +36,6 @@ function useStudentDetailPageData(userId: string | null | undefined, canView: bo
 	const [profile, setProfile] = useState<StudentProfileData | null>(null);
 	const [student, setStudent] = useState<Student | null>(null);
 	const [agreements, setAgreements] = useState<LessonAgreementWithTeacher[]>([]);
-	const [signupRequests, setSignupRequests] = useState<SignupRequestDetail[]>([]);
 	const hasLoadedContentRef = useRef(false);
 
 	useEffect(() => {
@@ -45,7 +43,6 @@ function useStudentDetailPageData(userId: string | null | undefined, canView: bo
 		setProfile(null);
 		setStudent(null);
 		setAgreements([]);
-		setSignupRequests([]);
 		if (userId) setLoading(true);
 	}, [userId]);
 
@@ -59,7 +56,6 @@ function useStudentDetailPageData(userId: string | null | undefined, canView: bo
 				setProfile(result.profile);
 				setStudent(result.student);
 				setAgreements(result.agreements);
-				setSignupRequests(result.signupRequests);
 				hasLoadedContentRef.current = true;
 			},
 		});
@@ -73,7 +69,7 @@ function useStudentDetailPageData(userId: string | null | undefined, canView: bo
 		void load();
 	}, [load]);
 
-	return { loading, profile, student, agreements, signupRequests, onProfileUpdate };
+	return { loading, profile, student, agreements, onProfileUpdate };
 }
 
 export function useStudentDetailPage() {
@@ -110,7 +106,6 @@ export function useStudentDetailPage() {
 		profile: data.profile,
 		student: data.student,
 		agreements: data.agreements,
-		signupRequests: data.signupRequests,
 		activeTab: route.activeTab,
 		tabRedirectTo: route.tabRedirectTo,
 		canView: route.access.canView,

@@ -1,13 +1,13 @@
 import type { NavigateFunction } from 'react-router-dom';
-import { LessonAgreementItem } from '@/components/students/LessonAgreementItem';
-import type { SignupRequestDetail } from '@/components/students/SignupRequestDialog';
 import { ActiveStatusIndicator } from '@/components/ui/active-status-indicator';
 import type { DataTableColumn } from '@/components/ui/data-table';
-import { DataTableLessonTypeCell } from '@/components/ui/data-table-lesson-type-cell';
+import { LessonTypeBadgeList } from '@/components/ui/lesson-type-badge-list';
 import { UserDisplayStatic } from '@/components/ui/user-display';
+import { formatAgeFromDateOfBirth } from '@/lib/date/date-format';
+import { getDisplayName } from '@/lib/display-name';
+import { getFrequencyLabel } from '@/lib/frequencies';
 import { collectMyStudentLessonTypes } from '@/lib/students/myStudentsPageHelpers';
 import { buildStudentDetailPath } from '@/lib/students/studentDetailTabsHelpers';
-import { formatAgreementListCount, formatSignupRequestCount } from '@/lib/students/studentsPageHelpers';
 import type { StudentWithAgreements } from '@/types/students';
 
 const STUDENT_SORT_COLUMNS: Record<string, string> = {
@@ -30,39 +30,34 @@ function renderStudentPhone(student: StudentWithAgreements) {
 	return <span className="text-muted-foreground">{student.phone_number || '-'}</span>;
 }
 
-function renderMyStudentLessonTypes(student: StudentWithAgreements) {
-	const lessonTypes = collectMyStudentLessonTypes(student);
-	if (lessonTypes.length === 0) {
-		return <DataTableLessonTypeCell name={null} />;
-	}
-
-	return <DataTableLessonTypeCell name={lessonTypes.map((lessonType) => lessonType.name).join(', ')} />;
+function renderStudentAge(student: StudentWithAgreements) {
+	return <span className="text-muted-foreground">{formatAgeFromDateOfBirth(student.date_of_birth)}</span>;
 }
 
-function renderMyStudentAgreements(student: StudentWithAgreements) {
-	if (student.agreements.length === 0) {
-		return <span className="text-muted-foreground text-sm">-</span>;
-	}
+function renderMyStudentLessonTypes(student: StudentWithAgreements) {
+	return <LessonTypeBadgeList lessonTypes={collectMyStudentLessonTypes(student)} />;
+}
 
+function renderStudentAgreements(student: StudentWithAgreements) {
 	return (
-		<div className="flex flex-wrap gap-2">
-			{student.agreements.map((agreement) => (
-				<LessonAgreementItem key={agreement.id} agreement={agreement} className="flex-shrink-0" />
-			))}
-		</div>
+		<LessonTypeBadgeList
+			lessonTypes={student.agreements.map((agreement) => ({
+				...agreement.lesson_type,
+				meta: `${getFrequencyLabel(agreement.frequency)} · ${getDisplayName(agreement.teacher)}`,
+				inactive: !agreement.is_active,
+			}))}
+		/>
 	);
 }
 
-export function buildStudentColumns(
-	navigate: NavigateFunction,
-	requestsByEmail: Map<string, SignupRequestDetail[]>,
-): DataTableColumn<StudentWithAgreements>[] {
+export function buildStudentColumns(navigate: NavigateFunction): DataTableColumn<StudentWithAgreements>[] {
 	return [
 		{
 			key: 'student',
 			label: 'Leerling',
 			sortable: true,
-			className: 'w-64 max-w-64 min-w-0',
+			// Under table-fixed, no width class absorbs leftover space for name + email.
+			className: 'min-w-0',
 			render: renderStudentIdentity,
 		},
 		{
@@ -70,7 +65,7 @@ export function buildStudentColumns(
 			label: 'Telefoon',
 			sortable: true,
 			render: renderStudentPhone,
-			className: 'text-muted-foreground w-32',
+			className: 'text-muted-foreground w-36',
 		},
 		{
 			key: 'status',
@@ -83,34 +78,26 @@ export function buildStudentColumns(
 			key: 'agreements',
 			label: 'Overeenkomsten',
 			sortable: true,
-			render: (s) => (
-				<button
-					type="button"
-					onClick={(e) => {
-						e.stopPropagation();
-						navigate(buildStudentDetailPath(s.user_id, 'agreements'));
-					}}
-					className="text-sm"
-				>
-					{formatAgreementListCount(s.agreements_count)}
-				</button>
-			),
-		},
-		{
-			key: 'signup_requests',
-			label: 'Aanmeldingen',
+			className: 'w-[42%] min-w-0',
 			render: (s) => {
-				const count = s.email ? (requestsByEmail.get(s.email.trim().toLowerCase())?.length ?? 0) : 0;
+				if (s.agreements.length === 0) {
+					return renderStudentAgreements(s);
+				}
 				return (
 					<button
 						type="button"
 						onClick={(e) => {
 							e.stopPropagation();
-							navigate(buildStudentDetailPath(s.user_id, 'signups'));
+							navigate(buildStudentDetailPath(s.user_id, 'agreements'));
 						}}
-						className="text-sm"
+						onKeyDown={(e) => {
+							if (e.key === 'Enter' || e.key === ' ') {
+								e.stopPropagation();
+							}
+						}}
+						className="block w-full min-w-0 text-left outline-offset-[-2px] hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
 					>
-						{formatSignupRequestCount(count)}
+						{renderStudentAgreements(s)}
 					</button>
 				);
 			},
@@ -124,28 +111,29 @@ export function buildMyStudentColumns(): DataTableColumn<StudentWithAgreements>[
 			key: 'student',
 			label: 'Leerling',
 			sortable: false,
-			className: 'w-56',
+			className: 'min-w-0',
 			render: renderStudentIdentity,
+		},
+		{
+			key: 'lesson_types',
+			label: 'Lestypen',
+			sortable: false,
+			className: 'w-[28%] min-w-0',
+			render: renderMyStudentLessonTypes,
 		},
 		{
 			key: 'phone_number',
 			label: 'Telefoon',
 			sortable: false,
 			render: renderStudentPhone,
-			className: 'text-muted-foreground',
+			className: 'text-muted-foreground w-36',
 		},
 		{
-			key: 'lesson_types',
-			label: 'Lestypen',
+			key: 'age',
+			label: 'Leeftijd',
 			sortable: false,
-			render: renderMyStudentLessonTypes,
-		},
-		{
-			key: 'agreements',
-			label: 'Lesovereenkomsten',
-			sortable: false,
-			className: 'min-w-96',
-			render: renderMyStudentAgreements,
+			render: renderStudentAge,
+			className: 'text-muted-foreground w-20',
 		},
 	];
 }

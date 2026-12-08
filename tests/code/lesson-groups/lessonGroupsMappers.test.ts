@@ -26,8 +26,15 @@ describe('mapLessonGroupTableRow', () => {
 			teacher_user_id: 't1',
 			name: 'Band',
 		} as LessonGroupRow;
-		const mapped = mapLessonGroupTableRow(group, new Map([['lt1', { name: 'Piano' }]]), new Map(), new Map());
+		const mapped = mapLessonGroupTableRow(
+			group,
+			new Map([['lt1', { name: 'Piano', icon: 'piano', color: '#112233' }]]),
+			new Map(),
+			new Map(),
+		);
 		expect(mapped.lesson_type_name).toBe('Piano');
+		expect(mapped.lesson_type_icon).toBe('piano');
+		expect(mapped.lesson_type_color).toBe('#112233');
 		expect(mapped.teacher_first_name).toBeNull();
 		expect(mapped.members).toEqual([]);
 	});
@@ -41,5 +48,7 @@ describe('mapLessonGroupTableRow', () => {
 		} as LessonGroupRow;
 		const mapped = mapLessonGroupTableRow(group, new Map(), new Map(), new Map());
 		expect(mapped.lesson_type_name).toBe('—');
+		expect(mapped.lesson_type_icon).toBeNull();
+		expect(mapped.lesson_type_color).toBeNull();
 	});
 });

@@ -5,13 +5,13 @@ describe('buildSignupLessonTypeCellLines', () => {
 	it('builds lines for a group lesson with all fields', () => {
 		expect(
 			buildSignupLessonTypeCellLines({
-				lessonTypeName: 'Piano',
+				lessonType: { id: 'lt-1', name: 'Piano', icon: 'piano', color: '#112233' },
 				groupLabel: 'Groep: Groep A',
 				showWaitlistBadge: false,
 				optionLabel: '45 min',
 			}),
 		).toEqual([
-			{ kind: 'text', text: 'Piano' },
+			{ kind: 'lesson-type', lessonType: { id: 'lt-1', name: 'Piano', icon: 'piano', color: '#112233' } },
 			{ kind: 'text', text: 'Groep: Groep A', muted: true },
 			{ kind: 'text', text: '45 min', muted: true },
 		]);
@@ -20,22 +20,27 @@ describe('buildSignupLessonTypeCellLines', () => {
 	it('includes waitlist badge when no group is selected', () => {
 		expect(
 			buildSignupLessonTypeCellLines({
-				lessonTypeName: 'Piano',
+				lessonType: { id: 'lt-1', name: 'Piano', icon: null, color: null },
 				groupLabel: null,
 				showWaitlistBadge: true,
 				optionLabel: null,
 			}),
-		).toEqual([{ kind: 'text', text: 'Piano' }, { kind: 'waitlist-badge' }]);
+		).toEqual([
+			{ kind: 'lesson-type', lessonType: { id: 'lt-1', name: 'Piano', icon: null, color: null } },
+			{ kind: 'waitlist-badge' },
+		]);
 	});
 
-	it('returns only lesson type name for minimal individual lessons', () => {
+	it('returns only lesson type for minimal individual lessons', () => {
 		expect(
 			buildSignupLessonTypeCellLines({
-				lessonTypeName: 'Gitaar',
+				lessonType: { id: 'lt-2', name: 'Gitaar', icon: 'guitar', color: '#abcdef' },
 				groupLabel: null,
 				showWaitlistBadge: false,
 				optionLabel: null,
 			}),
-		).toEqual([{ kind: 'text', text: 'Gitaar' }]);
+		).toEqual([
+			{ kind: 'lesson-type', lessonType: { id: 'lt-2', name: 'Gitaar', icon: 'guitar', color: '#abcdef' } },
+		]);
 	});
 });

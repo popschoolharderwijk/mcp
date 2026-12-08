@@ -14,6 +14,7 @@ SELECT
   last_name,
   phone_number,
   avatar_url,
+  date_of_birth,
   created_at,
   COALESCE(
     NULLIF(TRIM(COALESCE(first_name, '') || ' ' || COALESCE(last_name, '')), ''),

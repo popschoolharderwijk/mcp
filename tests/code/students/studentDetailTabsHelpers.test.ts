@@ -26,7 +26,7 @@ describe('parseStudentDetailTab', () => {
 
 	it('keeps valid tabs when personal-data view access is allowed', () => {
 		expect(parseStudentDetailTab('parent', true)).toBe('parent');
-		expect(parseStudentDetailTab('signups', true)).toBe('signups');
+		expect(parseStudentDetailTab('agreements', true)).toBe('agreements');
 	});
 });
 

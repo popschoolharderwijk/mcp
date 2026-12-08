@@ -1,10 +1,6 @@
 import { describe, expect, it } from 'bun:test';
 import { NAV_LABELS } from '../../../src/config/nav-items';
-import {
-	fetchProfileFirstName,
-	resolveStudentAgreementsCardView,
-	studentDashboardPanelModel,
-} from '../../../src/lib/dashboard/dashboardPageHelpers';
+import { fetchProfileFirstName, studentDashboardPanelModel } from '../../../src/lib/dashboard/dashboardPageHelpers';
 import type { StudentDashboardData } from '../../../src/lib/dashboard/studentDashboardHelpers';
 import { SIGNUP_REQUEST_STATUS_LABELS } from '../../../src/lib/signup-requests/signupRequestStatuses';
 
@@ -23,26 +19,12 @@ describe('fetchProfileFirstName', () => {
 	});
 });
 
-describe('resolveStudentAgreementsCardView', () => {
-	it('shows a skeleton while loading', () => {
-		expect(resolveStudentAgreementsCardView(true, true)).toBe('skeleton');
-	});
-
-	it('shows a skeleton before dashboard data exists', () => {
-		expect(resolveStudentAgreementsCardView(false, false)).toBe('skeleton');
-	});
-
-	it('shows the agreements card when data is ready', () => {
-		expect(resolveStudentAgreementsCardView(false, true)).toBe('card');
-	});
-});
-
 describe('studentDashboardPanelModel', () => {
 	it('returns empty lists without dashboard data', () => {
-		expect(studentDashboardPanelModel(null)).toEqual({ items: [], agreements: [] });
+		expect(studentDashboardPanelModel(null)).toEqual({ items: [] });
 	});
 
-	it('maps stats and agreements when data exists', () => {
+	it('maps stats when data exists', () => {
 		const studentDashboard: StudentDashboardData = {
 			stats: {
 				activeAgreements: 1,
@@ -50,7 +32,6 @@ describe('studentDashboardPanelModel', () => {
 				trialCount: 1,
 				trialStatus: 'trial_scheduled',
 			},
-			agreements: [{ is_active: true }] as StudentDashboardData['agreements'],
 		};
 
 		expect(studentDashboardPanelModel(studentDashboard)).toEqual({
@@ -70,7 +51,6 @@ describe('studentDashboardPanelModel', () => {
 					description: SIGNUP_REQUEST_STATUS_LABELS.trial_scheduled,
 				},
 			],
-			agreements: studentDashboard.agreements,
 		});
 	});
 });

@@ -548,7 +548,7 @@ BEGIN
         SELECT
           s.user_id, s.parent_name, s.parent_email, s.parent_phone_number,
           s.created_at, s.updated_at,
-          p.email, p.first_name, p.last_name, p.phone_number, p.avatar_url, p.display_name
+          p.email, p.first_name, p.last_name, p.phone_number, p.avatar_url, p.date_of_birth, p.display_name
         FROM students s
         INNER JOIN view_profiles_with_display_name p ON s.user_id = p.user_id
         WHERE (
@@ -662,7 +662,8 @@ BEGIN
               'agreements_count', ps.agreements_count,
               'profile', JSON_BUILD_OBJECT(
                 'email', ps.email, 'first_name', ps.first_name, 'last_name', ps.last_name,
-                'phone_number', ps.phone_number, 'avatar_url', ps.avatar_url
+                'phone_number', ps.phone_number, 'avatar_url', ps.avatar_url,
+                'date_of_birth', ps.date_of_birth
               ),
               'agreements', CASE
                 WHEN $6 IS TRUE THEN COALESCE(
@@ -704,7 +705,7 @@ BEGIN
         SELECT
           s.user_id, s.parent_name, s.parent_email, s.parent_phone_number,
           s.created_at, s.updated_at,
-          p.email, p.first_name, p.last_name, p.phone_number, p.avatar_url, p.display_name
+          p.email, p.first_name, p.last_name, p.phone_number, p.avatar_url, p.date_of_birth, p.display_name
         FROM students s
         INNER JOIN view_profiles_with_display_name p ON s.user_id = p.user_id
         WHERE (
@@ -805,7 +806,8 @@ BEGIN
               'agreements_count', COALESCE(pc.agreements_count, 0),
               'profile', JSON_BUILD_OBJECT(
                 'email', ps.email, 'first_name', ps.first_name, 'last_name', ps.last_name,
-                'phone_number', ps.phone_number, 'avatar_url', ps.avatar_url
+                'phone_number', ps.phone_number, 'avatar_url', ps.avatar_url,
+                'date_of_birth', ps.date_of_birth
               ),
               'agreements', CASE
                 WHEN $6 IS TRUE THEN COALESCE(

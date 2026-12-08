@@ -8,7 +8,6 @@ import { Autocomplete } from '@/components/ui/autocomplete';
 import { Button } from '@/components/ui/button';
 import { DataTable, type DataTableColumn } from '@/components/ui/data-table';
 import { DataTableDbDateCell, dataTableDateColumnClass } from '@/components/ui/data-table-date-cell';
-import { DataTableLessonTypeCell } from '@/components/ui/data-table-lesson-type-cell';
 import {
 	Dialog,
 	DialogContent,
@@ -18,6 +17,7 @@ import {
 	DialogTitle,
 } from '@/components/ui/dialog';
 import { Label } from '@/components/ui/label';
+import { LessonTypeBadgeList, lessonTypeBadgeItemsFromName } from '@/components/ui/lesson-type-badge-list';
 import { PageHeader } from '@/components/ui/page-header';
 import { PageSkeleton } from '@/components/ui/page-skeleton';
 import { PageTabs, PageTabsContent } from '@/components/ui/page-tabs';
@@ -85,7 +85,7 @@ function buildSharedMandateColumns<T extends MandateTablePerson>(): DataTableCol
 			label: 'Lestype',
 			sortable: true,
 			sortValue: (r) => r.lesson_type_name,
-			render: (r) => <DataTableLessonTypeCell name={r.lesson_type_name} />,
+			render: (r) => <LessonTypeBadgeList lessonTypes={lessonTypeBadgeItemsFromName(r.lesson_type_name)} />,
 		},
 		{
 			key: 'start_date',

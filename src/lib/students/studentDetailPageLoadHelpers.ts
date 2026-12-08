@@ -1,9 +1,7 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { toast } from 'sonner';
-import type { SignupRequestDetail } from '@/components/students/SignupRequestDialog';
 import type { Tables } from '@/integrations/supabase/types';
 import { PROFILE_ADDRESS_SELECT } from '@/lib/profile/profileAddressHelpers';
-import { fetchSignupRequestsByEmail } from '@/lib/signup-requests/signupRequestMappers';
 import { fetchStudentAgreementsWithRelations } from '@/lib/students/fetchStudentAgreements';
 import type { StudentProfileData } from '@/lib/students/studentDetailHelpers';
 import type { LessonAgreementWithTeacher } from '@/types/lesson-agreements';
@@ -15,7 +13,6 @@ interface StudentDetailPageLoadResult {
 	profile: StudentProfileData;
 	student: Student;
 	agreements: LessonAgreementWithTeacher[];
-	signupRequests: SignupRequestDetail[];
 }
 
 async function loadStudentProfileForDetailPage(
@@ -64,7 +61,7 @@ interface StudentProfileDetailLoadResult {
 	student: Student;
 }
 
-/** Profile + student row only (no agreements/signups). Toast-free for page and peek. */
+/** Profile + student row only (no agreements). Toast-free for page and peek. */
 export async function loadStudentProfileDetail(
 	supabase: SupabaseClient,
 	userId: string,
@@ -87,16 +84,12 @@ export async function runStudentDetailPageLoad(
 	const profileDetail = await loadStudentProfileDetail(supabase, userId);
 	if (!profileDetail) return null;
 
-	const [agreementsData, signupData] = await Promise.all([
-		fetchStudentAgreementsWithRelations(userId),
-		profileDetail.profile.email ? fetchSignupRequestsByEmail(profileDetail.profile.email) : Promise.resolve([]),
-	]);
+	const agreementsData = await fetchStudentAgreementsWithRelations(userId);
 
 	return {
 		profile: profileDetail.profile,
 		student: profileDetail.student,
 		agreements: agreementsData,
-		signupRequests: signupData,
 	};
 }
 

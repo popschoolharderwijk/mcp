@@ -1,5 +1,4 @@
 import { afterEach, beforeAll, beforeEach, describe, expect, it, mock } from 'bun:test';
-import type { SignupRequestDetail } from '../../../src/components/students/SignupRequestDialog';
 import type { StudentWithAgreementsRaw } from '../../../src/types/students';
 
 const studentRowFields = {
@@ -61,24 +60,12 @@ mock.module('@/integrations/supabase/client', () => ({
 	supabase: supabaseMock,
 }));
 
-mock.module('../../../src/lib/signup-requests/signupRequestMappers', () => ({
-	fetchSignupRequestsByEmail: async () => [],
-	fetchSignupRequestsByEmails: async () => new Map<string, SignupRequestDetail[]>(),
-}));
-
-mock.module('@/lib/signup-requests/signupRequestMappers', () => ({
-	fetchSignupRequestsByEmail: async () => [],
-	fetchSignupRequestsByEmails: async () => new Map<string, SignupRequestDetail[]>(),
-}));
-
 mock.module('../../../src/lib/students/fetchStudentAgreements', () => ({
 	fetchStudentAgreementsWithRelations: async () => [{ id: 'agreement-1' }],
-	fetchStudentAgreementsForProfile: async () => [{ id: 'agreement-1' }],
 }));
 
 mock.module('@/lib/students/fetchStudentAgreements', () => ({
 	fetchStudentAgreementsWithRelations: async () => [{ id: 'agreement-1' }],
-	fetchStudentAgreementsForProfile: async () => [{ id: 'agreement-1' }],
 }));
 
 describe('studentsPageControllerHelpers', () => {
@@ -111,12 +98,10 @@ describe('studentsPageControllerHelpers', () => {
 		it('applies success outcome and returns true', () => {
 			let totalCount = 0;
 			let appliedStudentCount = -1;
-			const requests = new Map<string, SignupRequestDetail[]>();
 			const outcome = {
 				kind: 'success' as const,
 				students: [],
 				totalCount: 12,
-				requestsByEmail: requests,
 			};
 			const shouldStopLoading = applyStudentsPageLoadOutcome(
 				outcome,
@@ -125,11 +110,6 @@ describe('studentsPageControllerHelpers', () => {
 				},
 				(value) => {
 					totalCount = value;
-				},
-				(value) => {
-					for (const [key, entry] of value.entries()) {
-						requests.set(key, entry);
-					}
 				},
 			);
 			expect(shouldStopLoading).toBe(true);
@@ -141,7 +121,6 @@ describe('studentsPageControllerHelpers', () => {
 			expect(
 				applyStudentsPageLoadOutcome(
 					{ kind: 'skipped' },
-					() => {},
 					() => {},
 					() => {},
 				),
@@ -239,7 +218,6 @@ describe('studentsPageControllerHelpers', () => {
 					},
 				],
 				totalCount: 1,
-				requestsByEmail: new Map(),
 			});
 		});
 

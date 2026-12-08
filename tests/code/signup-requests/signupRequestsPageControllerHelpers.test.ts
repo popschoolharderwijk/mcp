@@ -57,6 +57,8 @@ function mockSignupRequestRow(overrides: Partial<SignupRequestRowBase> = {}): Si
 		lesson_group_id: null,
 		lesson_type_option_id: 'opt-1',
 		lesson_type_name: 'Piano',
+		lesson_type_icon: null,
+		lesson_type_color: null,
 		lesson_group_name: null,
 		is_group_lesson: false,
 		option_label: null,

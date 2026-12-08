@@ -1,4 +1,3 @@
-import type { LessonAgreement } from '@/components/students/LessonAgreementItem';
 import { NAV_LABELS } from '@/config/nav-items';
 import { type DashboardStatItem, inactiveCountDescription } from '@/lib/dashboard/dashboardStatsGridHelpers';
 import {
@@ -6,9 +5,9 @@ import {
 	SIGNUP_REQUEST_STATUS_LABELS,
 	type SignupRequestStatus,
 } from '@/lib/signup-requests/signupRequestStatuses';
+import type { LessonAgreementWithTeacher } from '@/types/lesson-agreements';
 
 export const STUDENT_DASHBOARD_STAT_COUNT = 2;
-const DASHBOARD_LIST_LIMIT = 5;
 
 interface StudentDashboardStats {
 	activeAgreements: number;
@@ -19,7 +18,6 @@ interface StudentDashboardStats {
 
 export interface StudentDashboardData {
 	stats: StudentDashboardStats;
-	agreements: LessonAgreement[];
 }
 
 function countActiveAgreements(agreements: { is_active: boolean }[]): number {
@@ -39,7 +37,7 @@ function trialStatusDescription(status: SignupRequestStatus | null): string | un
 }
 
 function assembleStudentDashboardData(params: {
-	agreements: LessonAgreement[];
+	agreements: LessonAgreementWithTeacher[];
 	latestTrialStatus: SignupRequestStatus | null;
 }): StudentDashboardData {
 	const activeAgreements = countActiveAgreements(params.agreements);
@@ -50,12 +48,11 @@ function assembleStudentDashboardData(params: {
 			trialCount: resolveStudentTrialCount(params.latestTrialStatus),
 			trialStatus: params.latestTrialStatus,
 		},
-		agreements: params.agreements.slice(0, DASHBOARD_LIST_LIMIT),
 	};
 }
 
 export function mapStudentDashboardQueryResults(params: {
-	agreements: LessonAgreement[];
+	agreements: LessonAgreementWithTeacher[];
 	latestTrial: { signup_status: SignupRequestStatus } | null;
 }): StudentDashboardData {
 	return assembleStudentDashboardData({

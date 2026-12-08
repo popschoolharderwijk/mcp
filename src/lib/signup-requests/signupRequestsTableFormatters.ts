@@ -13,7 +13,12 @@ import type { SignupRequestRowBase } from '@/lib/signup-requests/signupRequestsP
 type SignupLessonTypeSecondary = { kind: 'group'; groupName: string } | { kind: 'waitlist' } | null;
 
 export interface SignupLessonTypeCellContent {
-	lessonTypeName: string | null;
+	lessonType: {
+		id: string;
+		name: string;
+		icon: string | null;
+		color: string | null;
+	} | null;
 	groupLabel: string | null;
 	showWaitlistBadge: boolean;
 	optionLabel: string | null;
@@ -38,7 +43,14 @@ function formatSignupGroupLabel(groupName: string): string {
 export function getSignupLessonTypeCellContent(row: SignupRequestRowBase): SignupLessonTypeCellContent {
 	const secondary = getSignupLessonTypeSecondary(row);
 	return {
-		lessonTypeName: row.lesson_type_name,
+		lessonType: row.lesson_type_name
+			? {
+					id: row.lesson_type_id,
+					name: row.lesson_type_name,
+					icon: row.lesson_type_icon,
+					color: row.lesson_type_color,
+				}
+			: null,
 		groupLabel: secondary?.kind === 'group' ? formatSignupGroupLabel(secondary.groupName) : null,
 		showWaitlistBadge: secondary?.kind === 'waitlist',
 		optionLabel: row.option_label,
