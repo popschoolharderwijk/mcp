@@ -105,7 +105,7 @@ async function linkTrialSchedule(
 	await admin.from('trial_lessons').update({ agenda_event_id: agendaEventId }).eq('id', trialId);
 }
 
-export async function createTrialSchedule(
+async function createTrialSchedule(
 	admin: SupabaseClient,
 	body: Body,
 	args: CreateTrialScheduleArgs,
