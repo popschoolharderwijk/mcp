@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { AnnouncementsSection } from '@/components/dashboard/AnnouncementsSection';
+// import { AnnouncementsSection } from '@/components/dashboard/AnnouncementsSection';
 import { AwaitingMandateNotice } from '@/components/dashboard/AwaitingMandateNotice';
 import { DashboardListCardSkeleton } from '@/components/dashboard/DashboardListCardSkeleton';
 import { RecentStudents } from '@/components/dashboard/RecentStudents';
@@ -187,7 +187,7 @@ export default function Dashboard() {
 				</p>
 			</div>
 
-			<AnnouncementsSection />
+			{/* <AnnouncementsSection /> */}
 			<DashboardAudiencePanels userId={user?.id} {...dashboard} />
 		</div>
 	);
