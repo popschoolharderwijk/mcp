@@ -40,25 +40,19 @@ function TeacherDetailStaffExtraTabs({
 	targetTeacherUserId,
 	canAccess,
 	canMutateAgreements,
-	onProfileUpdate,
 	onAvailabilityMutated,
 }: {
 	isPeek: boolean;
 	targetTeacherUserId: string;
 	canAccess: boolean;
 	canMutateAgreements: boolean;
-	onProfileUpdate: () => void;
 	onAvailabilityMutated: () => void;
 }) {
 	if (isPeek) return null;
 	return (
 		<>
 			<PageTabsContent value="agreements">
-				<ScopedAgreementsTable
-					teacherUserId={targetTeacherUserId}
-					canMutate={canMutateAgreements}
-					onAgreementsMutated={onProfileUpdate}
-				/>
+				<ScopedAgreementsTable teacherUserId={targetTeacherUserId} canMutate={canMutateAgreements} />
 			</PageTabsContent>
 
 			<PageTabsContent value="availability" panelWidth="1/2">
@@ -169,7 +163,6 @@ export function TeacherDetailTabs({
 				targetTeacherUserId={targetTeacherUserId}
 				canAccess={canAccess}
 				canMutateAgreements={isPrivileged}
-				onProfileUpdate={onProfileUpdate}
 				onAvailabilityMutated={onAvailabilityMutated}
 			/>
 

@@ -1,6 +1,6 @@
 import { useNavigate } from 'react-router-dom';
 import { AgreementsDataTable } from '@/components/agreements/AgreementsDataTable';
-import { AgreementsPageCreateButton, AgreementsPageDialogs } from '@/components/agreements/AgreementsPageDialogs';
+import { AgreementsPageCreateButton } from '@/components/agreements/AgreementsPageCreateButton';
 import { useActiveLessonTypes } from '@/hooks/useActiveLessonTypes';
 import { useAgreementsPageController } from '@/hooks/useAgreementsPageController';
 import { useAuth } from '@/hooks/useAuth';
@@ -11,7 +11,6 @@ interface ScopedAgreementsTableProps {
 	studentUserId?: string;
 	teacherUserId?: string;
 	canMutate: boolean;
-	onAgreementsMutated?: () => void;
 }
 
 function resolveScopedAgreementsStorageKey(studentUserId?: string, teacherUserId?: string): string {
@@ -20,12 +19,7 @@ function resolveScopedAgreementsStorageKey(studentUserId?: string, teacherUserId
 	return 'scoped-agreements';
 }
 
-export function ScopedAgreementsTable({
-	studentUserId,
-	teacherUserId,
-	canMutate,
-	onAgreementsMutated,
-}: ScopedAgreementsTableProps) {
+export function ScopedAgreementsTable({ studentUserId, teacherUserId, canMutate }: ScopedAgreementsTableProps) {
 	const navigate = useNavigate();
 	const { isLoading: authLoading } = useAuth();
 	const { lessonTypes } = useActiveLessonTypes(true);
@@ -36,7 +30,7 @@ export function ScopedAgreementsTable({
 		lessonTypes,
 	});
 
-	const { agreements, deleteDialog, setDeleteDialog, runAction } = useAgreementsPageController({
+	const { agreements, onEdit } = useAgreementsPageController({
 		authLoading,
 		hasAccess: true,
 		navigate,
@@ -51,7 +45,6 @@ export function ScopedAgreementsTable({
 		setTotalCount: tableState.setTotalCount,
 		studentUserId,
 		teacherUserId,
-		onAgreementsMutated,
 	});
 
 	return (
@@ -77,16 +70,8 @@ export function ScopedAgreementsTable({
 				sortDirection={tableState.sortDirection}
 				onSortChange={tableState.handleSortChange}
 				quickFilterGroups={tableState.quickFilterGroups}
-				runAction={canMutate ? runAction : undefined}
+				onEdit={canMutate ? onEdit : undefined}
 			/>
-
-			{canMutate && (
-				<AgreementsPageDialogs
-					deleteDialog={deleteDialog}
-					setDeleteDialog={setDeleteDialog}
-					onConfirmDelete={() => runAction({ kind: 'confirm-delete' })}
-				/>
-			)}
 		</div>
 	);
 }

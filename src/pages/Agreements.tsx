@@ -1,5 +1,4 @@
 import { Navigate, useNavigate } from 'react-router-dom';
-import { AgreementsPageDialogs } from '@/components/agreements/AgreementsPageDialogs';
 import { AgreementsPageTable } from '@/components/agreements/AgreementsPageTable';
 import { useActiveLessonTypes } from '@/hooks/useActiveLessonTypes';
 import { useAgreementsPageController } from '@/hooks/useAgreementsPageController';
@@ -18,7 +17,7 @@ export default function Agreements() {
 		lessonTypes,
 	});
 
-	const { agreements, deleteDialog, setDeleteDialog, runAction } = useAgreementsPageController({
+	const { agreements, onEdit } = useAgreementsPageController({
 		authLoading,
 		hasAccess,
 		navigate,
@@ -54,13 +53,7 @@ export default function Agreements() {
 				sortDirection={tableState.sortDirection}
 				onSortChange={tableState.handleSortChange}
 				quickFilterGroups={tableState.quickFilterGroups}
-				runAction={runAction}
-			/>
-
-			<AgreementsPageDialogs
-				deleteDialog={deleteDialog}
-				setDeleteDialog={setDeleteDialog}
-				onConfirmDelete={() => runAction({ kind: 'confirm-delete' })}
+				onEdit={onEdit}
 			/>
 		</div>
 	);

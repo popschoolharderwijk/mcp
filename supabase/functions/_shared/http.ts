@@ -72,6 +72,17 @@ export function requireValidUuidField(value: string | undefined, fieldLabel: str
 	return null;
 }
 
+/** Required UUID field: missing → “is verplicht”, malformed → “Ongeldig …”. */
+export function requireRequiredUuidField(value: unknown, fieldLabel: string): Response | null {
+	if (typeof value !== 'string' || value.trim().length === 0) {
+		return jsonResponse(400, { error: `${fieldLabel} is verplicht` });
+	}
+	if (!UUID_RE.test(value)) {
+		return jsonResponse(400, { error: `Ongeldig ${fieldLabel}` });
+	}
+	return null;
+}
+
 type AuthenticatedPostWithUuidResult<T> =
 	| { ok: true; authHeader: string; body: T; uuid: string }
 	| { ok: false; response: Response };

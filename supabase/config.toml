@@ -220,6 +220,9 @@ token_verifications = 10
 [functions.delete-user]
 verify_jwt = false
 
+[functions.delete-agreement]
+verify_jwt = false
+
 [functions.create-user]
 verify_jwt = false
 

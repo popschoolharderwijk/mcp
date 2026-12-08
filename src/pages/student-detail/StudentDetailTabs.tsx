@@ -143,7 +143,6 @@ function StudentDetailSharedTabs({
 	canEditAgenda,
 	canMutateAgreements,
 	includeAgenda,
-	onAgreementsMutated,
 	agendaPanelClassName,
 	agendaLayout,
 }: {
@@ -152,18 +151,13 @@ function StudentDetailSharedTabs({
 	canEditAgenda: boolean;
 	canMutateAgreements: boolean;
 	includeAgenda: boolean;
-	onAgreementsMutated: () => void;
 	agendaPanelClassName: string | undefined;
 	agendaLayout: 'page' | 'embedded';
 }) {
 	return (
 		<>
 			<PageTabsContent value="agreements">
-				<ScopedAgreementsTable
-					studentUserId={userId}
-					canMutate={canMutateAgreements}
-					onAgreementsMutated={onAgreementsMutated}
-				/>
+				<ScopedAgreementsTable studentUserId={userId} canMutate={canMutateAgreements} />
 			</PageTabsContent>
 
 			<PageTabsContent value="signups" panelWidth="1/2">
@@ -191,7 +185,6 @@ function StudentDetailExtraTabs({
 	canEditAgenda,
 	canMutateAgreements,
 	includeAgenda,
-	onAgreementsMutated,
 	agendaPanelClassName,
 	agendaLayout,
 }: {
@@ -201,7 +194,6 @@ function StudentDetailExtraTabs({
 	canEditAgenda: boolean;
 	canMutateAgreements: boolean;
 	includeAgenda: boolean;
-	onAgreementsMutated: () => void;
 	agendaPanelClassName: string | undefined;
 	agendaLayout: 'page' | 'embedded';
 }) {
@@ -219,7 +211,6 @@ function StudentDetailExtraTabs({
 			canEditAgenda={canEditAgenda}
 			canMutateAgreements={canMutateAgreements}
 			includeAgenda={includeAgenda}
-			onAgreementsMutated={onAgreementsMutated}
 			agendaPanelClassName={agendaPanelClassName}
 			agendaLayout={agendaLayout}
 		/>
@@ -280,7 +271,6 @@ export function StudentDetailTabs({
 				canEditAgenda={canEditAgenda}
 				canMutateAgreements={isPrivileged}
 				includeAgenda={includeAgenda}
-				onAgreementsMutated={onProfileUpdate}
 				agendaPanelClassName={layout.agendaPanelClassName}
 				agendaLayout={layout.agendaLayout}
 			/>

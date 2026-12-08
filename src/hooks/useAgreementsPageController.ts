@@ -1,6 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
 import type { NavigateFunction } from 'react-router-dom';
-import { type AgreementAction, runAgreementPageAction } from '@/lib/agreements/agreementsPageActionHelpers';
 import { applyAgreementsPageLoadOutcome, executeAgreementsPageLoad } from '@/lib/agreements/agreementsPageLoadHelpers';
 import type { AgreementTableRow } from '@/types/lesson-agreements';
 
@@ -19,7 +18,6 @@ interface UseAgreementsPageControllerParams {
 	setTotalCount: (count: number) => void;
 	studentUserId?: string | null;
 	teacherUserId?: string | null;
-	onAgreementsMutated?: () => void;
 }
 
 export function useAgreementsPageController(params: UseAgreementsPageControllerParams) {
@@ -38,12 +36,8 @@ export function useAgreementsPageController(params: UseAgreementsPageControllerP
 		setTotalCount,
 		studentUserId,
 		teacherUserId,
-		onAgreementsMutated,
 	} = params;
 	const [agreements, setAgreements] = useState<AgreementTableRow[]>([]);
-	const [deleteDialog, setDeleteDialog] = useState<{ open: boolean; agreement: AgreementTableRow | null } | null>(
-		null,
-	);
 
 	const loadAgreements = useCallback(async () => {
 		setLoading(true);
@@ -87,22 +81,13 @@ export function useAgreementsPageController(params: UseAgreementsPageControllerP
 		void loadAgreements();
 	}, [loadAgreements]);
 
-	const runAction = (action: AgreementAction) =>
-		runAgreementPageAction(action, deleteDialog, {
-			navigate,
-			setDeleteDialog,
-			reloadAgreements: () => {
-				void loadAgreements().then(() => {
-					onAgreementsMutated?.();
-				});
-			},
-		});
+	const onEdit = (agreement: AgreementTableRow) => {
+		navigate(`/agreements/${agreement.id}`);
+	};
 
 	return {
 		agreements,
-		deleteDialog,
-		setDeleteDialog,
 		loadAgreements,
-		runAction,
+		onEdit,
 	};
 }

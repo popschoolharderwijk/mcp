@@ -56,9 +56,9 @@ export function useAgreementDetailPage() {
 	const [agendaFocus, setAgendaFocus] = useState<AgreementAgendaFocus | null>(null);
 	const [reloadToken, setReloadToken] = useState(0);
 
-	const canViewStripe = isPrivileged;
+	const canManage = isPrivileged;
 	const activeTab = parseAgreementDetailTab(tabParam);
-	const tabRedirectTo = id && !authLoading ? resolveAgreementDetailTabRedirect(id, tabParam, canViewStripe) : null;
+	const tabRedirectTo = id && !authLoading ? resolveAgreementDetailTabRedirect(id, tabParam, canManage) : null;
 
 	const reloadAgreement = useCallback(() => {
 		setReloadToken((token) => token + 1);
@@ -107,9 +107,10 @@ export function useAgreementDetailPage() {
 			tabRedirectTo,
 		}),
 		activeTab,
-		canViewStripe,
-		canEditAgreement: isPrivileged,
-		tabItems: buildAgreementDetailTabItems(canViewStripe),
+		canViewStripe: canManage,
+		canEditAgreement: canManage,
+		canManage,
+		tabItems: buildAgreementDetailTabItems(canManage),
 		isTabId: isAgreementDetailTabId,
 		onTabChange,
 		reloadAgreement,

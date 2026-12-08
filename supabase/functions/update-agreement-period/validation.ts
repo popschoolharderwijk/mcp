@@ -1,4 +1,4 @@
-import { jsonResponse, UUID_RE } from '../_shared/http.ts';
+import { jsonResponse, requireRequiredUuidField } from '../_shared/http.ts';
 
 export type UpdateAgreementPeriodBody = {
 	lesson_agreement_id?: string;
@@ -18,23 +18,23 @@ function isValidIsoDate(value: string): boolean {
 	return !Number.isNaN(parsed.getTime()) && parsed.toISOString().slice(0, 10) === value;
 }
 
-export function validateUpdateAgreementPeriodBody(body: UpdateAgreementPeriodBody): Response | null {
-	if (!isNonEmptyString(body.lesson_agreement_id)) {
-		return jsonResponse(400, { error: 'lesson_agreement_id is verplicht' });
+export function validateUpdateAgreementPeriodBody(body: unknown): Response | null {
+	if (!body || typeof body !== 'object') {
+		return requireRequiredUuidField(undefined, 'lesson_agreement_id');
 	}
-	if (!UUID_RE.test(body.lesson_agreement_id)) {
-		return jsonResponse(400, { error: 'Ongeldig lesson_agreement_id' });
-	}
-	if (!isNonEmptyString(body.start_date)) {
+	const fields = body as UpdateAgreementPeriodBody;
+	const invalidAgreementId = requireRequiredUuidField(fields.lesson_agreement_id, 'lesson_agreement_id');
+	if (invalidAgreementId) return invalidAgreementId;
+	if (!isNonEmptyString(fields.start_date)) {
 		return jsonResponse(400, { error: 'start_date is verplicht' });
 	}
-	if (!isValidIsoDate(body.start_date)) {
+	if (!isValidIsoDate(fields.start_date)) {
 		return jsonResponse(400, { error: 'Ongeldige start_date' });
 	}
-	if (!isNonEmptyString(body.end_date)) {
+	if (!isNonEmptyString(fields.end_date)) {
 		return jsonResponse(400, { error: 'end_date is verplicht' });
 	}
-	if (!isValidIsoDate(body.end_date)) {
+	if (!isValidIsoDate(fields.end_date)) {
 		return jsonResponse(400, { error: 'Ongeldige end_date' });
 	}
 	return null;

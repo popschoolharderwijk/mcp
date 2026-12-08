@@ -1,12 +1,13 @@
-export type AgreementDetailTabId = 'overview' | 'stripe';
+export type AgreementDetailTabId = 'overview' | 'stripe' | 'manage';
 
-const AGREEMENT_DETAIL_TABS = new Set<AgreementDetailTabId>(['overview', 'stripe']);
+const AGREEMENT_DETAIL_TABS = new Set<AgreementDetailTabId>(['overview', 'stripe', 'manage']);
 
 const DEFAULT_AGREEMENT_DETAIL_TAB: AgreementDetailTabId = 'overview';
 
 const AGREEMENT_DETAIL_TAB_ITEMS: { value: AgreementDetailTabId; label: string }[] = [
 	{ value: 'overview', label: 'Overzicht' },
 	{ value: 'stripe', label: 'Stripe' },
+	{ value: 'manage', label: 'Beheer' },
 ];
 
 export function isAgreementDetailTabId(value: string): value is AgreementDetailTabId {
@@ -25,14 +26,14 @@ export function resolveAgreementDetailTabRoute(agreementId: string, tab: Agreeme
 export function resolveAgreementDetailTabRedirect(
 	agreementId: string,
 	tabParam: string | undefined,
-	canViewStripe: boolean,
+	canManage: boolean,
 ): string | null {
 	if (tabParam === undefined || tabParam === '') {
 		return null;
 	}
 
 	const resolved = parseAgreementDetailTab(tabParam);
-	if (resolved === 'stripe' && !canViewStripe) {
+	if ((resolved === 'stripe' || resolved === 'manage') && !canManage) {
 		return resolveAgreementDetailTabRoute(agreementId, DEFAULT_AGREEMENT_DETAIL_TAB);
 	}
 
@@ -42,7 +43,7 @@ export function resolveAgreementDetailTabRedirect(
 	return canonical;
 }
 
-export function buildAgreementDetailTabItems(canViewStripe: boolean): { value: AgreementDetailTabId; label: string }[] {
-	if (canViewStripe) return [...AGREEMENT_DETAIL_TAB_ITEMS];
-	return AGREEMENT_DETAIL_TAB_ITEMS.filter((item) => item.value !== 'stripe');
+export function buildAgreementDetailTabItems(canManage: boolean): { value: AgreementDetailTabId; label: string }[] {
+	if (canManage) return [...AGREEMENT_DETAIL_TAB_ITEMS];
+	return AGREEMENT_DETAIL_TAB_ITEMS.filter((item) => item.value === 'overview');
 }

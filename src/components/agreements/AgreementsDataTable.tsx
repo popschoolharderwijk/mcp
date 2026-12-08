@@ -1,11 +1,10 @@
 import { DataTable, type DataTableColumn, type ServerSideDataTableControlProps } from '@/components/ui/data-table';
-import type { AgreementAction } from '@/lib/agreements/agreementsPageActionHelpers';
 import { AGREEMENT_COLUMNS } from '@/lib/agreements/agreementsTableColumns';
 import type { AgreementTableRow } from '@/types/lesson-agreements';
 
 export interface AgreementsDataTableProps extends ServerSideDataTableControlProps {
 	agreements: AgreementTableRow[];
-	runAction?: (action: AgreementAction) => void;
+	onEdit?: (agreement: AgreementTableRow) => void;
 	columns?: DataTableColumn<AgreementTableRow>[];
 }
 
@@ -23,7 +22,7 @@ export function AgreementsDataTable({
 	sortDirection,
 	onSortChange,
 	quickFilterGroups,
-	runAction,
+	onEdit,
 	columns = AGREEMENT_COLUMNS,
 }: AgreementsDataTableProps) {
 	return (
@@ -46,14 +45,7 @@ export function AgreementsDataTable({
 			initialSortColumn={sortColumn || undefined}
 			initialSortDirection={sortDirection || undefined}
 			onSortChange={onSortChange}
-			rowActions={
-				runAction
-					? {
-							onEdit: (agreement) => runAction({ kind: 'edit', agreement }),
-							onDelete: (agreement) => runAction({ kind: 'delete', agreement }),
-						}
-					: undefined
-			}
+			rowActions={onEdit ? { onEdit } : undefined}
 		/>
 	);
 }
