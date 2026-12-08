@@ -1,12 +1,14 @@
 import { useEffect, useMemo, useState } from 'react';
+import {
+	AgreementDetailEditDialogShell,
+	runAgreementDetailEditSave,
+} from '@/components/agreements/AgreementDetailEditDialogShell';
 import { PartialSlotConfirmDialog } from '@/components/agreements/PartialSlotConfirmDialog';
 import { TeacherSlotStepContent } from '@/components/agreements/TeacherSlotStepContent';
 import { WizardStep } from '@/components/agreements/WizardStepIndicator';
 import { getCurrentAgreementSlot } from '@/components/agreements/wizard/useAgreementWizard';
 import { useWizardTeacherSlots, useWizardTeachers } from '@/components/agreements/wizard/wizardDataHooks';
 import { wizardDefaultEndDate } from '@/components/agreements/wizard/wizardDateDefaults';
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
-import { FormDialogFooter } from '@/components/ui/form-dialog-footer';
 import type { SlotWithStatus } from '@/lib/agreementSlots';
 import {
 	buildAgreementSlotSelection,
@@ -82,58 +84,50 @@ export function AgreementTeacherSlotEditDialog({
 		isTeacherOwnStudent,
 	});
 
-	const handleSave = async () => {
-		if (!teacherUserId || !slot || !canSave) return;
-		setSaving(true);
-		const ok = await updateAgreementTeacherSlot(agreement.id, { teacherUserId, slot });
-		setSaving(false);
-		if (!ok) return;
-		onOpenChange(false);
-		onSaved();
-	};
-
 	return (
 		<>
-			<Dialog open={open} onOpenChange={onOpenChange}>
-				<DialogContent className="max-w-lg">
-					<DialogHeader>
-						<DialogTitle>Bewerken</DialogTitle>
-					</DialogHeader>
-					<TeacherSlotStepContent
-						teachers={teachers}
-						selectedTeacher={selectedTeacher}
-						excludeUserIds={[agreement.student_user_id]}
-						slotsWithStatus={slots}
-						selectedSlot={slot}
-						currentAgreementSlot={currentAgreementSlot}
-						loadingStep3={loading}
-						isTeacherOwnStudent={isTeacherOwnStudent}
-						onTeacherChange={(userId) => {
-							setTeacherUserId(userId);
-							setSlot(null);
-						}}
-						onSlotClick={(nextSlot) => {
-							if (nextSlot.status === 'occupied') return;
-							setSlot(nextSlot);
-							if (nextSlot.status === 'partial') {
-								setPartialConfirmOpen(true);
-							}
-						}}
-						onReloadSlots={() => {
-							void reloadSlots({ feedback: true });
-						}}
-					/>
-					<FormDialogFooter
-						isEditing
-						saving={saving}
-						disabled={!canSave}
-						onCancel={() => onOpenChange(false)}
-						onSave={() => {
-							void handleSave();
-						}}
-					/>
-				</DialogContent>
-			</Dialog>
+			<AgreementDetailEditDialogShell
+				open={open}
+				onOpenChange={onOpenChange}
+				saving={saving}
+				canSave={canSave}
+				contentClassName="max-w-lg"
+				onSave={() => {
+					if (!teacherUserId || !slot) return;
+					void runAgreementDetailEditSave({
+						canSave,
+						setSaving,
+						save: () => updateAgreementTeacherSlot(agreement.id, { teacherUserId, slot }),
+						onOpenChange,
+						onSaved,
+					});
+				}}
+			>
+				<TeacherSlotStepContent
+					teachers={teachers}
+					selectedTeacher={selectedTeacher}
+					excludeUserIds={[agreement.student_user_id]}
+					slotsWithStatus={slots}
+					selectedSlot={slot}
+					currentAgreementSlot={currentAgreementSlot}
+					loadingStep3={loading}
+					isTeacherOwnStudent={isTeacherOwnStudent}
+					onTeacherChange={(userId) => {
+						setTeacherUserId(userId);
+						setSlot(null);
+					}}
+					onSlotClick={(nextSlot) => {
+						if (nextSlot.status === 'occupied') return;
+						setSlot(nextSlot);
+						if (nextSlot.status === 'partial') {
+							setPartialConfirmOpen(true);
+						}
+					}}
+					onReloadSlots={() => {
+						void reloadSlots({ feedback: true });
+					}}
+				/>
+			</AgreementDetailEditDialogShell>
 			<PartialSlotConfirmDialog
 				open={partialConfirmOpen}
 				slot={slot}

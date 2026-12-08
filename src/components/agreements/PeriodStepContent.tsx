@@ -7,6 +7,8 @@ interface PeriodStepContentProps {
 	onStartDateChange: (date: string | null) => void;
 	onEndDateChange: (date: string | null) => void;
 	startDatePickerRef?: React.RefObject<HTMLInputElement | null>;
+	startDateDisabled?: boolean;
+	startDateHint?: string;
 }
 
 export function PeriodStepContent({
@@ -15,6 +17,8 @@ export function PeriodStepContent({
 	onStartDateChange,
 	onEndDateChange,
 	startDatePickerRef,
+	startDateDisabled = false,
+	startDateHint,
 }: PeriodStepContentProps) {
 	return (
 		<div className="space-y-4 py-4">
@@ -26,7 +30,9 @@ export function PeriodStepContent({
 						value={startDate}
 						onChange={onStartDateChange}
 						triggerRef={startDatePickerRef}
+						disabled={startDateDisabled}
 					/>
+					{startDateHint ? <p className="text-xs text-muted-foreground">{startDateHint}</p> : null}
 				</div>
 				<div className="space-y-2">
 					<Label htmlFor="wizard-end">Einddatum</Label>

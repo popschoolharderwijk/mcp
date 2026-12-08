@@ -2,7 +2,6 @@ import { describe, expect, it } from 'bun:test';
 import type { SlotWithStatus } from '../../../src/lib/agreementSlots';
 import {
 	buildAgreementLessonOptionUpdatePayload,
-	buildAgreementPeriodUpdatePayload,
 	buildAgreementTeacherSlotUpdatePayload,
 	canSaveAgreementPeriod,
 	canSaveAgreementTeacherSlot,
@@ -111,27 +110,6 @@ describe('agreementDetailEditHelpers', () => {
 		expect(syncAgreementSlotWithLoadedSlots([loaded], selected)).toEqual(loaded);
 	});
 
-	it('builds the period update payload and treats empty end as null', () => {
-		expect(
-			buildAgreementPeriodUpdatePayload({
-				startDate: '2026-10-24',
-				endDate: '2027-06-08',
-			}),
-		).toEqual({
-			start_date: '2026-10-24',
-			end_date: '2027-06-08',
-		});
-		expect(
-			buildAgreementPeriodUpdatePayload({
-				startDate: '2026-10-24',
-				endDate: '',
-			}),
-		).toEqual({
-			start_date: '2026-10-24',
-			end_date: null,
-		});
-	});
-
 	it('requires a complete ordered period range before save', () => {
 		expect(isAgreementPeriodRangeValid({ startDate: '', endDate: '2027-06-08' })).toBe(false);
 		expect(isAgreementPeriodRangeValid({ startDate: '2026-10-24', endDate: '' })).toBe(false);
@@ -141,7 +119,7 @@ describe('agreementDetailEditHelpers', () => {
 	});
 
 	it('only enables period save when the range is valid and changed', () => {
-		const agreement = { start_date: '2026-10-24', end_date: '2027-06-08' };
+		const agreement = { start_date: '2026-10-24', end_date: '2027-06-08', stripe_schedule_id: null };
 		expect(
 			hasAgreementPeriodChanged(agreement, {
 				startDate: '2026-10-24',
@@ -166,5 +144,25 @@ describe('agreementDetailEditHelpers', () => {
 				endDate: '',
 			}),
 		).toBe(false);
+	});
+
+	it('blocks start-date changes when a Stripe schedule is linked', () => {
+		const agreement = {
+			start_date: '2026-10-24',
+			end_date: '2027-06-08',
+			stripe_schedule_id: 'sub_sched_1',
+		};
+		expect(
+			canSaveAgreementPeriod(agreement, {
+				startDate: '2026-11-01',
+				endDate: '2027-06-08',
+			}),
+		).toBe(false);
+		expect(
+			canSaveAgreementPeriod(agreement, {
+				startDate: '2026-10-24',
+				endDate: '2027-07-01',
+			}),
+		).toBe(true);
 	});
 });

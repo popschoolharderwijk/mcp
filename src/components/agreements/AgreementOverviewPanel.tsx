@@ -4,9 +4,9 @@ import { LessonScheduleSummary } from '@/components/agenda/LessonScheduleSummary
 import { AgreementLessonOptionEditDialog } from '@/components/agreements/AgreementLessonOptionEditDialog';
 import { AgreementPeriodEditDialog } from '@/components/agreements/AgreementPeriodEditDialog';
 import { AgreementTeacherSlotEditDialog } from '@/components/agreements/AgreementTeacherSlotEditDialog';
-import { ConfirmStepRow } from '@/components/agreements/ConfirmStepRow';
 import { formatLessonPrice } from '@/components/agreements/confirmStepShared';
 import { Button } from '@/components/ui/button';
+import { DetailField, DetailFields } from '@/components/ui/detail-field';
 import { UserDisplay } from '@/components/ui/user-display';
 import { mapConfirmSelectedLessonTypeValues } from '@/lib/agreements/confirmStepSummaryRowsHelpers';
 import { formatDbDateToUi } from '@/lib/date/date-format';
@@ -59,43 +59,17 @@ function OverviewEditButton({ onClick }: { onClick: () => void }) {
 	);
 }
 
-function AgreementOverviewEditableRow({ label, value, onEdit }: { label: string; value: string; onEdit: () => void }) {
-	return (
-		<div className="flex items-start justify-between gap-3 border-b border-border py-2">
-			<div className="min-w-0 space-y-1">
-				<span className="text-xs font-medium text-muted-foreground">{label}</span>
-				<div className="text-sm">{value}</div>
-			</div>
-			<OverviewEditButton onClick={onEdit} />
-		</div>
-	);
-}
-
-function AgreementOverviewLessonTypeRows({
-	lessonType,
-	onEditOption,
-}: {
-	lessonType: WizardLessonTypeInfo;
-	onEditOption: () => void;
-}) {
-	const values = mapConfirmSelectedLessonTypeValues(lessonType);
-	const frequencyLabel = values.frequency ? frequencyLabels[values.frequency] : null;
-	const lessonTypeLabel =
-		values.lessonTypeName && frequencyLabel ? `${values.lessonTypeName} (${frequencyLabel})` : '-';
-	return (
-		<>
-			<AgreementOverviewEditableRow label="Lessoort" value={lessonTypeLabel} onEdit={onEditOption} />
-			<ConfirmStepRow label="Prijs" alwaysSame>
-				<span>{formatLessonPrice(values.pricePerLesson)}</span>
-			</ConfirmStepRow>
-		</>
-	);
-}
-
 function formatAgreementPeriodLabel(startDate: string, endDate: string | null): string {
 	const startLabel = startDate ? formatDbDateToUi(startDate) : '-';
 	const endLabel = endDate?.trim() ? formatDbDateToUi(endDate) : 'Geen';
 	return `${startLabel} t/m ${endLabel}`;
+}
+
+function formatAgreementLessonTypeLabel(lessonType: WizardLessonTypeInfo): string {
+	const values = mapConfirmSelectedLessonTypeValues(lessonType);
+	const frequencyLabel = values.frequency ? frequencyLabels[values.frequency] : null;
+	if (!values.lessonTypeName || !frequencyLabel) return '-';
+	return `${values.lessonTypeName} (${frequencyLabel})`;
 }
 
 interface AgreementOverviewPanelProps {
@@ -119,23 +93,28 @@ export function AgreementOverviewPanel({
 	const lessonType = mapAgreementLessonType(agreement);
 	const teacher = mapAgreementTeacherProfile(agreement);
 	const scheduleLabel = formatRecurringLessonSlotLabel(agreement.day_of_week, agreement.start_time);
+	const lessonTypeValues = mapConfirmSelectedLessonTypeValues(lessonType);
 
 	return (
 		<>
-			<div className="space-y-4 rounded-lg border p-4">
-				<ConfirmStepRow label="Leerling">
-					<UserDisplay kind="student" profile={student} showEmail />
-				</ConfirmStepRow>
-				<AgreementOverviewLessonTypeRows
-					lessonType={lessonType}
-					onEditOption={() => setOptionDialogOpen(true)}
-				/>
-				<AgreementOverviewEditableRow
-					label="Periode"
-					value={formatAgreementPeriodLabel(agreement.start_date, agreement.end_date)}
-					onEdit={() => setPeriodDialogOpen(true)}
-				/>
-				<div className="border-b border-border py-2 last:border-0">
+			<div className="rounded-lg border px-4">
+				<DetailFields columns={1} divided>
+					<DetailField label="Leerling">
+						<UserDisplay kind="student" profile={student} showEmail />
+					</DetailField>
+					<DetailField
+						label="Lessoort"
+						actions={<OverviewEditButton onClick={() => setOptionDialogOpen(true)} />}
+					>
+						{formatAgreementLessonTypeLabel(lessonType)}
+					</DetailField>
+					<DetailField label="Prijs">{formatLessonPrice(lessonTypeValues.pricePerLesson)}</DetailField>
+					<DetailField
+						label="Periode"
+						actions={<OverviewEditButton onClick={() => setPeriodDialogOpen(true)} />}
+					>
+						{formatAgreementPeriodLabel(agreement.start_date, agreement.end_date)}
+					</DetailField>
 					<LessonScheduleSummary
 						teacher={teacher}
 						teacherUserId={agreement.teacher_user_id}
@@ -146,7 +125,7 @@ export function AgreementOverviewPanel({
 						agendaFocus={agendaFocus}
 						teacherActions={<OverviewEditButton onClick={() => setTeacherDialogOpen(true)} />}
 					/>
-				</div>
+				</DetailFields>
 			</div>
 
 			<AgreementLessonOptionEditDialog

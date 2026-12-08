@@ -54,6 +54,7 @@ Also: schedule `school_year` (+ `last_rebuild_at` on rebuild); phase `phase_labe
 | `sync-stripe-subscription`      | JWT             | pull one row                                          |
 | `reconcile-stripe-mandates`     | privileged      | Machtigingen sync                                     |
 | `rebuild-subscription-schedule` | JWT             | future phases after rate change                       |
+| `update-agreement-period`       | privileged JWT  | period end (Stripe first, then DB); start locked      |
 | `force-start-subscription`      | admin           | ops only, no UI                                       |
 | `stripe-webhook`                | signature       | fulfill + mirrors                                     |
 

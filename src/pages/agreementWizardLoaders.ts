@@ -106,38 +106,49 @@ async function loadGroupScheduleAsAgendaSeries(lessonGroupId: string): Promise<A
 	};
 }
 
-async function loadAgreementLinkedAgendaEvent(params: LinkedAgendaLookup): Promise<AgreementAgendaFocusSeries | null> {
-	if (params.lessonGroupId) {
-		const { data: groupEvent } = await supabase
-			.from('agenda_events')
-			.select('id, start_date, start_time, recurring_frequency, recurring_end_date')
-			.eq('source_type', 'lesson_group')
-			.eq('source_id', params.lessonGroupId)
-			.maybeSingle();
-		if (groupEvent) return groupEvent;
-
-		if (params.teacherUserId) {
-			const participantEvent = await loadStudentTeacherRecurringAgendaEvent(
-				params.teacherUserId,
-				params.studentUserId,
-				params.startTime,
-			);
-			if (participantEvent) return participantEvent;
-		}
-
-		return loadGroupScheduleAsAgendaSeries(params.lessonGroupId);
+async function loadParticipantOrGroupAgendaSeries(
+	params: LinkedAgendaLookup,
+	lessonGroupId: string,
+): Promise<AgreementAgendaFocusSeries | null> {
+	if (params.teacherUserId) {
+		const participantEvent = await loadStudentTeacherRecurringAgendaEvent(
+			params.teacherUserId,
+			params.studentUserId,
+			params.startTime,
+		);
+		if (participantEvent) return participantEvent;
 	}
+	return loadGroupScheduleAsAgendaSeries(lessonGroupId);
+}
 
-	const { data: agreementEvent } = await supabase
+async function loadSourceAgendaEvent(
+	sourceType: 'lesson_group' | 'lesson_agreement',
+	sourceId: string,
+): Promise<AgreementAgendaFocusSeries | null> {
+	const { data } = await supabase
 		.from('agenda_events')
 		.select('id, start_date, start_time, recurring_frequency, recurring_end_date')
-		.eq('source_type', 'lesson_agreement')
-		.eq('source_id', params.agreementId)
+		.eq('source_type', sourceType)
+		.eq('source_id', sourceId)
 		.maybeSingle();
-	if (agreementEvent) return agreementEvent;
+	return data;
+}
 
+async function loadFallbackParticipantAgendaEvent(
+	params: LinkedAgendaLookup,
+): Promise<AgreementAgendaFocusSeries | null> {
 	if (!params.teacherUserId) return null;
 	return loadStudentTeacherRecurringAgendaEvent(params.teacherUserId, params.studentUserId, params.startTime);
+}
+
+async function loadAgreementLinkedAgendaEvent(params: LinkedAgendaLookup): Promise<AgreementAgendaFocusSeries | null> {
+	if (params.lessonGroupId) {
+		const groupEvent = await loadSourceAgendaEvent('lesson_group', params.lessonGroupId);
+		return groupEvent ?? loadParticipantOrGroupAgendaSeries(params, params.lessonGroupId);
+	}
+
+	const agreementEvent = await loadSourceAgendaEvent('lesson_agreement', params.agreementId);
+	return agreementEvent ?? loadFallbackParticipantAgendaEvent(params);
 }
 
 async function loadAgreement(params: AgreementLoadParams): Promise<AgreementLoadResult | null> {
@@ -146,6 +157,7 @@ async function loadAgreement(params: AgreementLoadParams): Promise<AgreementLoad
 		.select(
 			`id, created_at, day_of_week, start_time, start_date, end_date, is_active, notes, duo_pair_id,
 			lesson_group_id, student_user_id, teacher_user_id, lesson_type_id, duration_minutes, frequency, price_per_lesson,
+			stripe_schedule_id,
 			lesson_types(id, name, icon, color), 
 			teachers(user_id)`,
 		)

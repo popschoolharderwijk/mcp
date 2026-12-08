@@ -46,6 +46,11 @@ interface DatePickerProps {
 	trigger?: React.ReactElement;
 }
 
+/** Default last navigable month when callers do not pass maxDate/endMonth (allows future dates). */
+function defaultCalendarEndMonth(reference: Date = now()): Date {
+	return new Date(reference.getFullYear() + 5, 11);
+}
+
 function ButtonDatePicker({
 	value,
 	onChange,
@@ -63,7 +68,7 @@ function ButtonDatePicker({
 	const [open, setOpen] = React.useState(false);
 	const selectedDate = parseDbDateValue(value);
 	const dropdownStartMonth = startMonth ?? minDate ?? new Date(2000, 0);
-	const dropdownEndMonth = endMonth ?? maxDate ?? new Date(new Date().getFullYear() + 5, 11);
+	const dropdownEndMonth = endMonth ?? maxDate ?? defaultCalendarEndMonth();
 
 	const handleSelect = (date: Date | undefined) => {
 		if (!date) {
@@ -134,7 +139,7 @@ function InputDatePicker({
 
 	const selectedDate = parseDbDateValue(value);
 	const startMonth = minDate ?? new Date(1900, 0);
-	const endMonth = maxDate ?? today;
+	const endMonth = maxDate ?? defaultCalendarEndMonth(today);
 
 	const reportSynced = (nextText: string, committed: string | null) => {
 		onDraftSyncedChange?.(isDatePickerDraftSynced(nextText, committed, range, today));

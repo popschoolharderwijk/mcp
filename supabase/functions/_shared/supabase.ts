@@ -1,5 +1,5 @@
 import { createClient, type SupabaseClient, type User } from 'https://esm.sh/@supabase/supabase-js@2';
-import { jsonResponse } from './http.ts';
+import { beginAuthenticatedPostRequest, jsonResponse } from './http.ts';
 import { type AppRole, isAdminRole, isAppRole } from './supabaseHelpers.ts';
 
 type SupabaseClients = {
@@ -86,4 +86,24 @@ export async function requirePrivilegedUser(userClient: SupabaseClient): Promise
 	}
 
 	return authn;
+}
+
+type PrivilegedPostAuthResult<T> = { ok: true; admin: SupabaseClient; body: T } | { ok: false; response: Response };
+
+/** Authenticated privileged POST: CORS/auth/JSON, optional body validation, then is_privileged. */
+export async function authenticatePrivilegedPostRequest<T>(
+	req: Request,
+	validateBody: (body: T) => Response | null,
+): Promise<PrivilegedPostAuthResult<T>> {
+	const begun = await beginAuthenticatedPostRequest<T>(req);
+	if (!begun.ok) return begun;
+
+	const validationError = validateBody(begun.body);
+	if (validationError) return { ok: false, response: validationError };
+
+	const clients = createSupabaseClients(begun.authHeader);
+	const authn = await requirePrivilegedUser(clients.userClient);
+	if (!authn.ok) return { ok: false, response: authn.response };
+
+	return { ok: true, admin: clients.admin, body: begun.body };
 }

@@ -3,13 +3,13 @@ import type { SlotWithStatus } from '@/lib/agreementSlots';
 import { normalizeTime } from '@/lib/time/time-format';
 import type { AgreementTableRow, LessonFrequency } from '@/types/lesson-agreements';
 
-export type AgreementLessonOptionUpdatePayload = {
+type AgreementLessonOptionUpdatePayload = {
 	duration_minutes: number;
 	frequency: LessonFrequency;
 	price_per_lesson: number;
 };
 
-export type AgreementTeacherSlotUpdatePayload = {
+type AgreementTeacherSlotUpdatePayload = {
 	teacher_user_id: string;
 	day_of_week: number;
 	start_time: string;
@@ -100,24 +100,12 @@ export type AgreementPeriodDraft = {
 	endDate: string;
 };
 
-export type AgreementPeriodUpdatePayload = {
-	start_date: string;
-	end_date: string | null;
-};
-
 export function agreementPeriodFromRow(
 	agreement: Pick<AgreementTableRow, 'start_date' | 'end_date'>,
 ): AgreementPeriodDraft {
 	return {
 		startDate: agreement.start_date,
 		endDate: agreement.end_date?.trim() ? agreement.end_date : '',
-	};
-}
-
-export function buildAgreementPeriodUpdatePayload(draft: AgreementPeriodDraft): AgreementPeriodUpdatePayload {
-	return {
-		start_date: draft.startDate,
-		end_date: draft.endDate || null,
 	};
 }
 
@@ -134,9 +122,16 @@ export function hasAgreementPeriodChanged(
 	return current.startDate !== draft.startDate || current.endDate !== draft.endDate;
 }
 
+export function hasAgreementStripeSchedule(agreement: Pick<AgreementTableRow, 'stripe_schedule_id'>): boolean {
+	return Boolean(agreement.stripe_schedule_id);
+}
+
 export function canSaveAgreementPeriod(
-	agreement: Pick<AgreementTableRow, 'start_date' | 'end_date'>,
+	agreement: Pick<AgreementTableRow, 'start_date' | 'end_date' | 'stripe_schedule_id'>,
 	draft: AgreementPeriodDraft,
 ): boolean {
-	return isAgreementPeriodRangeValid(draft) && hasAgreementPeriodChanged(agreement, draft);
+	if (!isAgreementPeriodRangeValid(draft)) return false;
+	if (!hasAgreementPeriodChanged(agreement, draft)) return false;
+	if (hasAgreementStripeSchedule(agreement) && draft.startDate !== agreement.start_date) return false;
+	return true;
 }

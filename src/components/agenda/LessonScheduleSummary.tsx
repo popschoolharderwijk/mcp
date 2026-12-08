@@ -6,7 +6,7 @@ import { agreementRoomDisplayLabel } from '@/lib/email/sendAgreementCreatedMails
 import { formatLessonDurationLabel } from '@/lib/lessons/lessonScheduleSummaryHelpers';
 import type { UserOptional } from '@/types/users';
 
-export interface LessonScheduleAgendaFocus {
+interface LessonScheduleAgendaFocus {
 	focusDate: string;
 	focusStartTime?: string | null;
 	focusEventId?: string | null;
@@ -74,12 +74,9 @@ export function LessonScheduleSummary({
 }: LessonScheduleSummaryProps) {
 	return (
 		<div className="space-y-4">
-			<div className="flex items-start justify-between gap-3">
-				<DetailField label="Docent" className="min-w-0 flex-1">
-					{teacher ? <UserDisplay kind="teacher" profile={teacher} /> : null}
-				</DetailField>
-				{teacherActions}
-			</div>
+			<DetailField label="Docent" actions={teacherActions}>
+				{teacher ? <UserDisplay kind="teacher" profile={teacher} /> : null}
+			</DetailField>
 			<DetailFields columns={1} className="sm:grid-cols-3">
 				<DetailField label={scheduleFieldLabel}>
 					<LessonScheduleValue

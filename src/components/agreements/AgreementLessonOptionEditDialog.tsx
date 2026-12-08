@@ -1,8 +1,10 @@
 import { useEffect, useState } from 'react';
+import {
+	AgreementDetailEditDialogShell,
+	runAgreementDetailEditSave,
+} from '@/components/agreements/AgreementDetailEditDialogShell';
 import { useWizardLessonTypeOptions } from '@/components/agreements/wizard/wizardDataHooks';
 import { LessonTypeOptionSelect, type OptionSnapshot } from '@/components/lesson-type-options/LessonTypeOptionSelect';
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
-import { FormDialogFooter } from '@/components/ui/form-dialog-footer';
 import { Label } from '@/components/ui/label';
 import {
 	agreementOptionSnapshotFromRow,
@@ -35,43 +37,33 @@ export function AgreementLessonOptionEditDialog({
 
 	const canSave = hasAgreementLessonOptionChanged(agreement, snapshot);
 
-	const handleSave = async () => {
-		if (!canSave) return;
-		setSaving(true);
-		const ok = await updateAgreementLessonOption(agreement.id, snapshot);
-		setSaving(false);
-		if (!ok) return;
-		onOpenChange(false);
-		onSaved();
-	};
-
 	return (
-		<Dialog open={open} onOpenChange={onOpenChange}>
-			<DialogContent>
-				<DialogHeader>
-					<DialogTitle>Bewerken</DialogTitle>
-				</DialogHeader>
-				<div className="space-y-2 py-2">
-					<Label htmlFor="agreement-lesson-option">Optie (duur, frequentie, prijs)</Label>
-					<LessonTypeOptionSelect
-						id="agreement-lesson-option"
-						options={options}
-						value={snapshot}
-						onChange={(next) => {
-							if (next) setSnapshot(next);
-						}}
-					/>
-				</div>
-				<FormDialogFooter
-					isEditing
-					saving={saving}
-					disabled={!canSave}
-					onCancel={() => onOpenChange(false)}
-					onSave={() => {
-						void handleSave();
+		<AgreementDetailEditDialogShell
+			open={open}
+			onOpenChange={onOpenChange}
+			saving={saving}
+			canSave={canSave}
+			onSave={() => {
+				void runAgreementDetailEditSave({
+					canSave,
+					setSaving,
+					save: () => updateAgreementLessonOption(agreement.id, snapshot),
+					onOpenChange,
+					onSaved,
+				});
+			}}
+		>
+			<div className="space-y-2 py-2">
+				<Label htmlFor="agreement-lesson-option">Optie (duur, frequentie, prijs)</Label>
+				<LessonTypeOptionSelect
+					id="agreement-lesson-option"
+					options={options}
+					value={snapshot}
+					onChange={(next) => {
+						if (next) setSnapshot(next);
 					}}
 				/>
-			</DialogContent>
-		</Dialog>
+			</div>
+		</AgreementDetailEditDialogShell>
 	);
 }

@@ -24,6 +24,22 @@ type AgreementDetailGate =
 			agendaFocus: AgreementAgendaFocus | null;
 	  };
 
+function resolveAgreementDetailPageGate(input: {
+	agreement: AgreementTableRow | null;
+	roomName: string | null;
+	agendaFocus: AgreementAgendaFocus | null;
+	tabRedirectTo: string | null;
+}): AgreementDetailGate {
+	if (!input.agreement) return { kind: 'loading' };
+	if (input.tabRedirectTo) return { kind: 'redirect', to: input.tabRedirectTo };
+	return {
+		kind: 'ready',
+		agreement: input.agreement,
+		roomName: input.roomName,
+		agendaFocus: input.agendaFocus,
+	};
+}
+
 export function useAgreementDetailPage() {
 	const { id, tab: tabParam } = useParams<{ id: string; tab?: string }>();
 	const navigate = useNavigate();
@@ -33,7 +49,7 @@ export function useAgreementDetailPage() {
 	const [agreement, setAgreement] = useState<AgreementTableRow | null>(null);
 	const [roomName, setRoomName] = useState<string | null>(null);
 	const [agendaFocus, setAgendaFocus] = useState<AgreementAgendaFocus | null>(null);
-	const [loading, setLoading] = useState(true);
+	const [, setLoading] = useState(true);
 	const [reloadToken, setReloadToken] = useState(0);
 
 	const canViewStripe = isPrivileged;
@@ -53,6 +69,7 @@ export function useAgreementDetailPage() {
 			return;
 		}
 		let cancelled = false;
+		void reloadToken;
 		let keepContent = false;
 		setAgreement((current) => {
 			if (current?.id === id) {
@@ -61,9 +78,7 @@ export function useAgreementDetailPage() {
 			}
 			return null;
 		});
-		if (!keepContent) {
-			setLoading(true);
-		}
+		if (!keepContent) setLoading(true);
 		void runWizardLoad('agreement', { id, navigate }).then((result) => {
 			if (cancelled || !result) return;
 			setAgreement(result.agreement);
@@ -91,19 +106,13 @@ export function useAgreementDetailPage() {
 		navigate(resolveAgreementDetailTabRoute(id, tab));
 	};
 
-	let pageGate: AgreementDetailGate;
-	if (!id || (!agreement && (authLoading || loading))) {
-		pageGate = { kind: 'loading' };
-	} else if (tabRedirectTo) {
-		pageGate = { kind: 'redirect', to: tabRedirectTo };
-	} else if (agreement) {
-		pageGate = { kind: 'ready', agreement, roomName, agendaFocus };
-	} else {
-		pageGate = { kind: 'loading' };
-	}
-
 	return {
-		pageGate,
+		pageGate: resolveAgreementDetailPageGate({
+			agreement,
+			roomName,
+			agendaFocus,
+			tabRedirectTo,
+		}),
 		activeTab,
 		canViewStripe,
 		tabItems: buildAgreementDetailTabItems(canViewStripe),

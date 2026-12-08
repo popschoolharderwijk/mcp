@@ -24,6 +24,14 @@ function slotsOrEmpty(statuses: SlotWithStatus[] | null): SlotWithStatus[] {
 	return statuses;
 }
 
+function buildTeacherSlotLessonTypeSnapshot(
+	durationMinutes: number | undefined,
+	frequency: LessonFrequency | undefined,
+): { duration_minutes: number; frequency: LessonFrequency } | undefined {
+	if (durationMinutes === undefined || frequency === undefined) return undefined;
+	return { duration_minutes: durationMinutes, frequency };
+}
+
 function wantsTeacherSlotsReloadFeedback(options: ReloadTeacherSlotsOptions | undefined): boolean {
 	if (!options) return false;
 	return options.feedback === true;
@@ -136,18 +144,17 @@ export function useWizardTeacherSlots(
 	const durationMinutes = selectedLessonType?.duration_minutes;
 	const frequency = selectedLessonType?.frequency;
 
+	const clearSlots = useCallback(() => {
+		requestIdRef.current += 1;
+		setSlots((prev) => (prev.length === 0 ? prev : []));
+		setLoading(false);
+	}, []);
+
 	const reloadSlots = useCallback(
 		async (options?: ReloadTeacherSlotsOptions) => {
-			const lessonTypeSnapshot =
-				durationMinutes !== undefined && frequency !== undefined
-					? { duration_minutes: durationMinutes, frequency }
-					: undefined;
-
+			const lessonTypeSnapshot = buildTeacherSlotLessonTypeSnapshot(durationMinutes, frequency);
 			if (!shouldLoadTeacherSlots(step, teacherUserId, lessonTypeId, startDate, endDate, lessonTypeSnapshot)) {
-				// Drop any in-flight load so it cannot write slots after this clear.
-				requestIdRef.current += 1;
-				setSlots((prev) => (prev.length === 0 ? prev : []));
-				setLoading(false);
+				clearSlots();
 				return;
 			}
 
@@ -160,13 +167,13 @@ export function useWizardTeacherSlots(
 				initialAgreement: agreementRef.current,
 				selectedLessonType: lessonTypeSnapshot,
 			});
-
-			if (requestId !== requestIdRef.current) return;
-			setSlots(slotsOrEmpty(result.statuses));
-			setLoading(false);
-			notifyTeacherSlotsReloadResult(options, result);
+			if (requestId === requestIdRef.current) {
+				setSlots(slotsOrEmpty(result.statuses));
+				setLoading(false);
+				notifyTeacherSlotsReloadResult(options, result);
+			}
 		},
-		[step, teacherUserId, lessonTypeId, startDate, endDate, durationMinutes, frequency],
+		[step, teacherUserId, lessonTypeId, startDate, endDate, durationMinutes, frequency, clearSlots],
 	);
 
 	useEffect(() => {

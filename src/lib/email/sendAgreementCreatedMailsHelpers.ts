@@ -26,6 +26,17 @@ function clockToMinutes(time: string): number | null {
 	return hours * 60 + minutes;
 }
 
+function slotCoversLessonStart(
+	slot: AgreementMailAvailabilitySlot,
+	lessonStartMinutes: number,
+): { slotStart: number; roomName: string | null } | null {
+	const slotStart = clockToMinutes(slot.start_time);
+	const slotEnd = clockToMinutes(slot.end_time);
+	if (slotStart === null || slotEnd === null) return null;
+	if (lessonStartMinutes < slotStart || lessonStartMinutes >= slotEnd) return null;
+	return { slotStart, roomName: slot.room_name };
+}
+
 export function resolveAgreementRoomName(
 	slots: readonly AgreementMailAvailabilitySlot[],
 	lessonStart: string,
@@ -36,13 +47,10 @@ export function resolveAgreementRoomName(
 	let chosenName: string | null = null;
 	let chosenStart = -1;
 	for (const slot of slots) {
-		const slotStart = clockToMinutes(slot.start_time);
-		const slotEnd = clockToMinutes(slot.end_time);
-		if (slotStart === null || slotEnd === null) continue;
-		if (start < slotStart || start >= slotEnd) continue;
-		if (slotStart < chosenStart) continue;
-		chosenName = slot.room_name;
-		chosenStart = slotStart;
+		const covering = slotCoversLessonStart(slot, start);
+		if (!covering || covering.slotStart < chosenStart) continue;
+		chosenName = covering.roomName;
+		chosenStart = covering.slotStart;
 	}
 
 	const name = chosenName?.trim() ?? '';

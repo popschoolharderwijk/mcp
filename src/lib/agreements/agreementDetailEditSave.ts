@@ -5,9 +5,9 @@ import type { SlotWithStatus } from '@/lib/agreementSlots';
 import {
 	type AgreementPeriodDraft,
 	buildAgreementLessonOptionUpdatePayload,
-	buildAgreementPeriodUpdatePayload,
 	buildAgreementTeacherSlotUpdatePayload,
 } from '@/lib/agreements/agreementDetailEditHelpers';
+import { getInvokeErrorMessage } from '@/lib/auth/invokeError';
 
 function resolveAgreementUpdateErrorMessage(message: string): string {
 	return message.includes('unique') ? 'Deze combinatie bestaat al' : 'Fout bij opslaan';
@@ -47,13 +47,21 @@ export async function updateAgreementTeacherSlot(
 }
 
 export async function updateAgreementPeriod(agreementId: string, draft: AgreementPeriodDraft): Promise<boolean> {
-	const { error } = await supabase
-		.from('lesson_agreements')
-		.update(buildAgreementPeriodUpdatePayload(draft))
-		.eq('id', agreementId);
+	const { data, error } = await supabase.functions.invoke('update-agreement-period', {
+		body: {
+			lesson_agreement_id: agreementId,
+			start_date: draft.startDate,
+			end_date: draft.endDate,
+		},
+	});
 
+	const dataError = (data as { error?: unknown } | null)?.error;
+	if (typeof dataError === 'string') {
+		toast.error(dataError);
+		return false;
+	}
 	if (error) {
-		toast.error(resolveAgreementUpdateErrorMessage(error.message));
+		toast.error(await getInvokeErrorMessage(error, { fallback: 'Fout bij opslaan periode' }));
 		return false;
 	}
 

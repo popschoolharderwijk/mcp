@@ -149,6 +149,7 @@ function mockAgreementRow(overrides: Partial<AgreementTableRow> = {}): Agreement
 		created_at: '2026-01-01T00:00:00Z',
 		notes: null,
 		teacher_user_id: 'tea-1',
+		stripe_schedule_id: null,
 		student: {
 			first_name: 'Jan',
 			last_name: 'Jansen',

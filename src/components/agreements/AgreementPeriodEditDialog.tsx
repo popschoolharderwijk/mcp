@@ -1,11 +1,14 @@
 import { useEffect, useState } from 'react';
+import {
+	AgreementDetailEditDialogShell,
+	runAgreementDetailEditSave,
+} from '@/components/agreements/AgreementDetailEditDialogShell';
 import { PeriodStepContent } from '@/components/agreements/PeriodStepContent';
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
-import { FormDialogFooter } from '@/components/ui/form-dialog-footer';
 import {
 	type AgreementPeriodDraft,
 	agreementPeriodFromRow,
 	canSaveAgreementPeriod,
+	hasAgreementStripeSchedule,
 } from '@/lib/agreements/agreementDetailEditHelpers';
 import { updateAgreementPeriod } from '@/lib/agreements/agreementDetailEditSave';
 import type { AgreementTableRow } from '@/types/lesson-agreements';
@@ -20,6 +23,7 @@ interface AgreementPeriodEditDialogProps {
 export function AgreementPeriodEditDialog({ open, agreement, onOpenChange, onSaved }: AgreementPeriodEditDialogProps) {
 	const [draft, setDraft] = useState<AgreementPeriodDraft>(() => agreementPeriodFromRow(agreement));
 	const [saving, setSaving] = useState(false);
+	const stripeLinked = hasAgreementStripeSchedule(agreement);
 
 	useEffect(() => {
 		if (!open) return;
@@ -28,38 +32,37 @@ export function AgreementPeriodEditDialog({ open, agreement, onOpenChange, onSav
 
 	const canSave = canSaveAgreementPeriod(agreement, draft);
 
-	const handleSave = async () => {
-		if (!canSave) return;
-		setSaving(true);
-		const ok = await updateAgreementPeriod(agreement.id, draft);
-		setSaving(false);
-		if (!ok) return;
-		onOpenChange(false);
-		onSaved();
-	};
-
 	return (
-		<Dialog open={open} onOpenChange={onOpenChange}>
-			<DialogContent>
-				<DialogHeader>
-					<DialogTitle>Bewerken</DialogTitle>
-				</DialogHeader>
-				<PeriodStepContent
-					startDate={draft.startDate}
-					endDate={draft.endDate}
-					onStartDateChange={(startDate) => setDraft((prev) => ({ ...prev, startDate: startDate ?? '' }))}
-					onEndDateChange={(endDate) => setDraft((prev) => ({ ...prev, endDate: endDate ?? '' }))}
-				/>
-				<FormDialogFooter
-					isEditing
-					saving={saving}
-					disabled={!canSave}
-					onCancel={() => onOpenChange(false)}
-					onSave={() => {
-						void handleSave();
-					}}
-				/>
-			</DialogContent>
-		</Dialog>
+		<AgreementDetailEditDialogShell
+			open={open}
+			onOpenChange={onOpenChange}
+			saving={saving}
+			canSave={canSave}
+			onSave={() => {
+				void runAgreementDetailEditSave({
+					canSave,
+					setSaving,
+					save: () => updateAgreementPeriod(agreement.id, draft),
+					onOpenChange,
+					onSaved,
+				});
+			}}
+		>
+			<PeriodStepContent
+				startDate={draft.startDate}
+				endDate={draft.endDate}
+				startDateDisabled={stripeLinked}
+				startDateHint={
+					stripeLinked
+						? 'Startdatum ligt vast door de gekoppelde Stripe-facturering. Alleen de einddatum kan worden gewijzigd.'
+						: undefined
+				}
+				onStartDateChange={(startDate) => {
+					if (stripeLinked) return;
+					setDraft((prev) => ({ ...prev, startDate: startDate ?? '' }));
+				}}
+				onEndDateChange={(endDate) => setDraft((prev) => ({ ...prev, endDate: endDate ?? '' }))}
+			/>
+		</AgreementDetailEditDialogShell>
 	);
 }
