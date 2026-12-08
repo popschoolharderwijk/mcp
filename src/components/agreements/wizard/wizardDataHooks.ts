@@ -59,6 +59,7 @@ async function loadTeacherSlotsStatuses(params: {
 
 export function useWizardAgreement(id: string | undefined, isEditMode: boolean) {
 	const [agreement, setAgreement] = useState<AgreementTableRow | null>(null);
+	const [roomName, setRoomName] = useState<string | null>(null);
 	const [loading, setLoading] = useState(isEditMode);
 	const loadedPeriodRef = useRef<{ start_date: string; end_date: string | null } | null>(null);
 	const navigate = useNavigate();
@@ -72,11 +73,12 @@ export function useWizardAgreement(id: string | undefined, isEditMode: boolean) 
 			if (!result) return;
 			loadedPeriodRef.current = result.loadedPeriod;
 			setAgreement(result.agreement);
+			setRoomName(result.roomName);
 			setLoading(false);
 		});
 	}, [id, isEditMode, navigate]);
 
-	return { agreement, loading, loadedPeriod: loadedPeriodRef };
+	return { agreement, loading, loadedPeriod: loadedPeriodRef, roomName };
 }
 
 export function useWizardLessonTypes() {
@@ -128,13 +130,23 @@ export function useWizardTeacherSlots(
 	const [slots, setSlots] = useState<SlotWithStatus[]>([]);
 	const [loading, setLoading] = useState(false);
 	const requestIdRef = useRef(0);
+	const agreementRef = useRef(initialAgreement);
+	agreementRef.current = initialAgreement;
+
+	const durationMinutes = selectedLessonType?.duration_minutes;
+	const frequency = selectedLessonType?.frequency;
 
 	const reloadSlots = useCallback(
 		async (options?: ReloadTeacherSlotsOptions) => {
-			if (!shouldLoadTeacherSlots(step, teacherUserId, lessonTypeId, startDate, endDate, selectedLessonType)) {
+			const lessonTypeSnapshot =
+				durationMinutes !== undefined && frequency !== undefined
+					? { duration_minutes: durationMinutes, frequency }
+					: undefined;
+
+			if (!shouldLoadTeacherSlots(step, teacherUserId, lessonTypeId, startDate, endDate, lessonTypeSnapshot)) {
 				// Drop any in-flight load so it cannot write slots after this clear.
 				requestIdRef.current += 1;
-				setSlots([]);
+				setSlots((prev) => (prev.length === 0 ? prev : []));
 				setLoading(false);
 				return;
 			}
@@ -145,8 +157,8 @@ export function useWizardTeacherSlots(
 				teacherUserId,
 				startDate,
 				endDate,
-				initialAgreement,
-				selectedLessonType,
+				initialAgreement: agreementRef.current,
+				selectedLessonType: lessonTypeSnapshot,
 			});
 
 			if (requestId !== requestIdRef.current) return;
@@ -154,7 +166,7 @@ export function useWizardTeacherSlots(
 			setLoading(false);
 			notifyTeacherSlotsReloadResult(options, result);
 		},
-		[step, teacherUserId, lessonTypeId, startDate, endDate, initialAgreement, selectedLessonType],
+		[step, teacherUserId, lessonTypeId, startDate, endDate, durationMinutes, frequency],
 	);
 
 	useEffect(() => {

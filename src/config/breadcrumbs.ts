@@ -57,6 +57,13 @@ const ROUTE_BREADCRUMBS: RouteBreadcrumb[] = [
 	{ pattern: '/rooms', items: [{ label: NAV_LABELS.rooms, href: '/rooms' }] },
 	{ pattern: '/agreements', items: [{ label: NAV_LABELS.agreements, href: '/agreements' }] },
 	{
+		pattern: '/agreements/new',
+		items: [
+			{ label: NAV_LABELS.agreements, href: '/agreements' },
+			{ label: 'Nieuwe overeenkomst', href: '/agreements/new' },
+		],
+	},
+	{
 		pattern: /^\/mandates(?:\/[^/]+)?$/,
 		items: [{ label: NAV_LABELS.mandates, href: '/mandates' }],
 	},
@@ -78,7 +85,7 @@ const ROUTE_BREADCRUMBS: RouteBreadcrumb[] = [
 	{ pattern: '/trial-lessons', items: [{ label: NAV_LABELS.trialLessons, href: '/trial-lessons' }] },
 	{ pattern: '/my-trial', items: [{ label: NAV_LABELS.myTrial, href: '/my-trial' }] },
 	{
-		pattern: /^\/agreements\/[^/]+$/,
+		pattern: /^\/agreements\/[^/]+(?:\/(?:edit|overview|stripe))?$/,
 		items: [{ label: NAV_LABELS.agreements, href: '/agreements' }],
 	},
 	{

@@ -38,31 +38,31 @@ function mockRow(overrides: Partial<AgreementTableRow> = {}): AgreementTableRow 
 
 describe('wizardInitFromAgreement', () => {
 	it('returns null while the agreement is loading', () => {
-		expect(wizardInitFromAgreement(true, false, null, '2027-07-31')).toBeNull();
+		expect(wizardInitFromAgreement(true, false, null, '2027-07-31', null)).toBeNull();
 	});
 
 	it('starts on the confirm step in edit mode', () => {
-		const result = wizardInitFromAgreement(false, true, mockRow(), '2027-07-31');
+		const result = wizardInitFromAgreement(false, true, mockRow(), '2027-07-31', null);
 		expect(result?.step).toBe(WizardStep.Confirm);
 		expect(result?.highestStep).toBe(3);
 		expect(result?.formPatch?.studentUserId).toBe('stu-1');
 	});
 
 	it('starts on the user step in create mode', () => {
-		const result = wizardInitFromAgreement(false, false, null, '2027-07-31');
+		const result = wizardInitFromAgreement(false, false, null, '2027-07-31', null);
 		expect(result?.step).toBe(WizardStep.User);
 		expect(result?.highestStep).toBe(0);
 		expect(result?.formPatch).toBeNull();
 	});
 
 	it('uses the default end date when the agreement end date is blank', () => {
-		const result = wizardInitFromAgreement(false, true, mockRow({ end_date: '   ' }), '2027-07-31');
+		const result = wizardInitFromAgreement(false, true, mockRow({ end_date: '   ' }), '2027-07-31', null);
 		expect(result?.formPatch?.endDate).toBe('2027-07-31');
 	});
 
 	it('maps agreement fields into the wizard form patch', () => {
 		const agreement = mockRow({ end_date: '2027-06-30' });
-		const result = wizardInitFromAgreement(false, true, agreement, '2027-07-31');
+		const result = wizardInitFromAgreement(false, true, agreement, '2027-07-31', 'Zaal A');
 		expect(result?.formPatch).toEqual({
 			studentUserId: 'stu-1',
 			user: {
@@ -89,6 +89,7 @@ describe('wizardInitFromAgreement', () => {
 				status: 'free',
 				totalOccurrences: 0,
 				occupiedOccurrences: 0,
+				roomName: 'Zaal A',
 			},
 		});
 	});

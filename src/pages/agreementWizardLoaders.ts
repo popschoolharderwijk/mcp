@@ -10,7 +10,13 @@ import {
 	mapLoadedAgreementRow,
 } from '@/lib/agreements/wizardLoadHelpers';
 import { saveWizardAgreement, type WizardSaveForm } from '@/lib/agreements/wizardSaveHelpers';
-import { agreementRoomNameFromJoin } from '@/lib/email/sendAgreementCreatedMailsHelpers';
+import { formatDateToDb, now } from '@/lib/date/date-format';
+import { agreementRoomNameFromJoin, resolveAgreementRoomName } from '@/lib/email/sendAgreementCreatedMailsHelpers';
+import {
+	type AgreementAgendaFocusSeries,
+	buildAgreementLessonAgendaFocus,
+	pickAgendaSeriesByStartTime,
+} from '@/lib/lessons/lessonScheduleSummaryHelpers';
 import type { AgreementTableRow, LessonFrequency, WizardTeacherInfo } from '@/types/lesson-agreements';
 
 type AgreementLoadParams = {
@@ -18,9 +24,17 @@ type AgreementLoadParams = {
 	navigate: NavigateFunction;
 };
 
+export type AgreementAgendaFocus = {
+	focusDate: string;
+	focusStartTime: string;
+	focusEventId: string | null;
+};
+
 type AgreementLoadResult = {
 	agreement: AgreementTableRow;
 	loadedPeriod: { start_date: string; end_date: string | null };
+	roomName: string | null;
+	agendaFocus: AgreementAgendaFocus | null;
 };
 
 type TeacherSlotsLoadParams = {
@@ -46,12 +60,92 @@ type SaveParams = {
 
 type WizardLoadPhase = 'agreement' | 'teacherSlots' | 'teachers' | 'save';
 
+type LinkedAgendaLookup = {
+	agreementId: string;
+	lessonGroupId: string | null;
+	teacherUserId: string | undefined;
+	studentUserId: string;
+	startTime: string;
+};
+
+async function loadStudentTeacherRecurringAgendaEvent(
+	teacherUserId: string,
+	studentUserId: string,
+	startTime: string,
+): Promise<AgreementAgendaFocusSeries | null> {
+	const { data: participation } = await supabase
+		.from('agenda_participants')
+		.select('event_id')
+		.eq('user_id', studentUserId);
+	const eventIds = [...new Set((participation ?? []).map((row) => row.event_id))];
+	if (eventIds.length === 0) return null;
+
+	const { data: events } = await supabase
+		.from('agenda_events')
+		.select('id, start_date, start_time, recurring_frequency, recurring_end_date')
+		.eq('owner_user_id', teacherUserId)
+		.eq('recurring', true)
+		.in('id', eventIds);
+
+	return pickAgendaSeriesByStartTime(events ?? [], startTime);
+}
+
+async function loadGroupScheduleAsAgendaSeries(lessonGroupId: string): Promise<AgreementAgendaFocusSeries | null> {
+	const { data: group } = await supabase
+		.from('lesson_groups')
+		.select('start_date, start_time, frequency, end_date')
+		.eq('id', lessonGroupId)
+		.maybeSingle();
+	if (!group) return null;
+	return {
+		id: '',
+		start_date: group.start_date,
+		start_time: group.start_time,
+		recurring_frequency: group.frequency,
+		recurring_end_date: group.end_date,
+	};
+}
+
+async function loadAgreementLinkedAgendaEvent(params: LinkedAgendaLookup): Promise<AgreementAgendaFocusSeries | null> {
+	if (params.lessonGroupId) {
+		const { data: groupEvent } = await supabase
+			.from('agenda_events')
+			.select('id, start_date, start_time, recurring_frequency, recurring_end_date')
+			.eq('source_type', 'lesson_group')
+			.eq('source_id', params.lessonGroupId)
+			.maybeSingle();
+		if (groupEvent) return groupEvent;
+
+		if (params.teacherUserId) {
+			const participantEvent = await loadStudentTeacherRecurringAgendaEvent(
+				params.teacherUserId,
+				params.studentUserId,
+				params.startTime,
+			);
+			if (participantEvent) return participantEvent;
+		}
+
+		return loadGroupScheduleAsAgendaSeries(params.lessonGroupId);
+	}
+
+	const { data: agreementEvent } = await supabase
+		.from('agenda_events')
+		.select('id, start_date, start_time, recurring_frequency, recurring_end_date')
+		.eq('source_type', 'lesson_agreement')
+		.eq('source_id', params.agreementId)
+		.maybeSingle();
+	if (agreementEvent) return agreementEvent;
+
+	if (!params.teacherUserId) return null;
+	return loadStudentTeacherRecurringAgendaEvent(params.teacherUserId, params.studentUserId, params.startTime);
+}
+
 async function loadAgreement(params: AgreementLoadParams): Promise<AgreementLoadResult | null> {
 	const { data, error } = await supabase
 		.from('lesson_agreements')
 		.select(
 			`id, created_at, day_of_week, start_time, start_date, end_date, is_active, notes, duo_pair_id,
-			student_user_id, teacher_user_id, lesson_type_id, duration_minutes, frequency, price_per_lesson,
+			lesson_group_id, student_user_id, teacher_user_id, lesson_type_id, duration_minutes, frequency, price_per_lesson,
 			lesson_types(id, name, icon, color), 
 			teachers(user_id)`,
 		)
@@ -66,11 +160,53 @@ async function loadAgreement(params: AgreementLoadParams): Promise<AgreementLoad
 
 	const teacherUserId = getTeacherUserIdFromJoin(data.teachers);
 	const profileMap = await fetchAgreementProfiles(teacherUserId, data.student_user_id);
+	const [roomName, agendaEvent] = await Promise.all([
+		loadAgreementRoomName(teacherUserId, data.day_of_week, data.start_time),
+		loadAgreementLinkedAgendaEvent({
+			agreementId: data.id,
+			lessonGroupId: data.lesson_group_id,
+			teacherUserId,
+			studentUserId: data.student_user_id,
+			startTime: data.start_time,
+		}),
+	]);
 
 	return {
 		loadedPeriod: { start_date: data.start_date, end_date: data.end_date ?? null },
 		agreement: mapLoadedAgreementRow(data as RawAgreementRow, profileMap),
+		roomName,
+		agendaFocus: buildAgreementLessonAgendaFocus({
+			dayOfWeek: data.day_of_week,
+			frequency: data.frequency,
+			startDate: data.start_date,
+			endDate: data.end_date,
+			startTime: data.start_time,
+			fromDate: formatDateToDb(now()),
+			agendaEvent,
+		}),
 	};
+}
+
+async function loadAgreementRoomName(
+	teacherUserId: string | undefined,
+	dayOfWeek: number,
+	startTime: string,
+): Promise<string | null> {
+	if (!teacherUserId) return null;
+
+	const { data } = await supabase
+		.from('teacher_availability')
+		.select('start_time, end_time, rooms(name)')
+		.eq('teacher_user_id', teacherUserId)
+		.eq('day_of_week', dayOfWeek);
+
+	const slots = (data ?? []).map((row) => ({
+		start_time: row.start_time,
+		end_time: row.end_time,
+		room_name: agreementRoomNameFromJoin(row.rooms),
+	}));
+
+	return resolveAgreementRoomName(slots, startTime);
 }
 
 async function loadTeacherSlots(params: TeacherSlotsLoadParams): Promise<SlotWithStatus[] | null> {

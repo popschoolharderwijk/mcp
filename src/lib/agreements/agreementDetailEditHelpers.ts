@@ -1,0 +1,142 @@
+import type { OptionSnapshot } from '@/components/lesson-type-options/LessonTypeOptionSelect';
+import type { SlotWithStatus } from '@/lib/agreementSlots';
+import { normalizeTime } from '@/lib/time/time-format';
+import type { AgreementTableRow, LessonFrequency } from '@/types/lesson-agreements';
+
+export type AgreementLessonOptionUpdatePayload = {
+	duration_minutes: number;
+	frequency: LessonFrequency;
+	price_per_lesson: number;
+};
+
+export type AgreementTeacherSlotUpdatePayload = {
+	teacher_user_id: string;
+	day_of_week: number;
+	start_time: string;
+};
+
+export function buildAgreementLessonOptionUpdatePayload(snapshot: OptionSnapshot): AgreementLessonOptionUpdatePayload {
+	return {
+		duration_minutes: snapshot.duration_minutes,
+		frequency: snapshot.frequency,
+		price_per_lesson: snapshot.price_per_lesson,
+	};
+}
+
+export function hasAgreementLessonOptionChanged(
+	agreement: Pick<AgreementTableRow, 'duration_minutes' | 'frequency' | 'price_per_lesson'>,
+	snapshot: OptionSnapshot,
+): boolean {
+	return (
+		agreement.duration_minutes !== snapshot.duration_minutes ||
+		agreement.frequency !== snapshot.frequency ||
+		agreement.price_per_lesson !== snapshot.price_per_lesson
+	);
+}
+
+export function buildAgreementTeacherSlotUpdatePayload(input: {
+	teacherUserId: string;
+	slot: SlotWithStatus;
+}): AgreementTeacherSlotUpdatePayload {
+	return {
+		teacher_user_id: input.teacherUserId,
+		day_of_week: input.slot.day_of_week,
+		start_time: normalizeTime(input.slot.start_time),
+	};
+}
+
+export function canSaveAgreementTeacherSlot(input: {
+	teacherUserId: string | null;
+	slot: SlotWithStatus | null;
+	isTeacherOwnStudent: boolean;
+}): boolean {
+	if (!input.teacherUserId || !input.slot) return false;
+	if (input.slot.status === 'occupied') return false;
+	if (input.isTeacherOwnStudent) return false;
+	return true;
+}
+
+export function buildAgreementSlotSelection(
+	agreement: Pick<AgreementTableRow, 'day_of_week' | 'start_time'>,
+	roomName: string | null,
+): SlotWithStatus {
+	return {
+		day_of_week: agreement.day_of_week,
+		start_time: agreement.start_time,
+		end_time: agreement.start_time,
+		status: 'free',
+		totalOccurrences: 0,
+		occupiedOccurrences: 0,
+		roomName,
+	};
+}
+
+/** Prefer the loaded grid row so status (free/partial/occupied) matches the calendar. */
+export function syncAgreementSlotWithLoadedSlots(
+	slots: ReadonlyArray<SlotWithStatus>,
+	selected: SlotWithStatus | null,
+): SlotWithStatus | null {
+	if (!selected) return null;
+	const selectedTime = normalizeTime(selected.start_time);
+	return (
+		slots.find(
+			(slot) => slot.day_of_week === selected.day_of_week && normalizeTime(slot.start_time) === selectedTime,
+		) ?? selected
+	);
+}
+
+export function agreementOptionSnapshotFromRow(
+	agreement: Pick<AgreementTableRow, 'duration_minutes' | 'frequency' | 'price_per_lesson'>,
+): OptionSnapshot {
+	return {
+		duration_minutes: agreement.duration_minutes,
+		frequency: agreement.frequency,
+		price_per_lesson: agreement.price_per_lesson,
+	};
+}
+
+export type AgreementPeriodDraft = {
+	startDate: string;
+	endDate: string;
+};
+
+export type AgreementPeriodUpdatePayload = {
+	start_date: string;
+	end_date: string | null;
+};
+
+export function agreementPeriodFromRow(
+	agreement: Pick<AgreementTableRow, 'start_date' | 'end_date'>,
+): AgreementPeriodDraft {
+	return {
+		startDate: agreement.start_date,
+		endDate: agreement.end_date?.trim() ? agreement.end_date : '',
+	};
+}
+
+export function buildAgreementPeriodUpdatePayload(draft: AgreementPeriodDraft): AgreementPeriodUpdatePayload {
+	return {
+		start_date: draft.startDate,
+		end_date: draft.endDate || null,
+	};
+}
+
+export function isAgreementPeriodRangeValid(draft: AgreementPeriodDraft): boolean {
+	if (!draft.startDate || !draft.endDate) return false;
+	return draft.endDate >= draft.startDate;
+}
+
+export function hasAgreementPeriodChanged(
+	agreement: Pick<AgreementTableRow, 'start_date' | 'end_date'>,
+	draft: AgreementPeriodDraft,
+): boolean {
+	const current = agreementPeriodFromRow(agreement);
+	return current.startDate !== draft.startDate || current.endDate !== draft.endDate;
+}
+
+export function canSaveAgreementPeriod(
+	agreement: Pick<AgreementTableRow, 'start_date' | 'end_date'>,
+	draft: AgreementPeriodDraft,
+): boolean {
+	return isAgreementPeriodRangeValid(draft) && hasAgreementPeriodChanged(agreement, draft);
+}

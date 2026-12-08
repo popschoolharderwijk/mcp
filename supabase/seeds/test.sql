@@ -1541,6 +1541,15 @@ BEGIN
   IF v_linked <> 8 THEN
     RAISE EXCEPTION 'expected 8 lesson group members, inserted %', v_linked;
   END IF;
+
+  -- Point the earlier consolidated Bandcoaching calendar series at this group.
+  UPDATE public.agenda_events
+  SET source_type = 'lesson_group', source_id = v_group_id
+  WHERE owner_user_id = v_eve
+    AND source_type = 'manual'
+    AND title = 'Bandcoaching'
+    AND recurring = true
+    AND start_time = '14:00'::time;
 END $$;
 
 -- -----------------------------------------------------------------------------

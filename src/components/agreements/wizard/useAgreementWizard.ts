@@ -1,5 +1,5 @@
 import { type Dispatch, type SetStateAction, useMemo } from 'react';
-import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
+import { useMatch, useNavigate, useSearchParams } from 'react-router-dom';
 import { STEP_ORDER } from '@/components/agreements/WizardStepIndicator';
 import { buildAgreementWizardReturn } from '@/components/agreements/wizard/agreementWizardReturn';
 import { useAgreementWizardSetup } from '@/components/agreements/wizard/useAgreementWizardSetup';
@@ -8,9 +8,12 @@ import type { AgreementTableRow } from '@/types/lesson-agreements';
 import type { User } from '@/types/users';
 
 export function useAgreementWizard() {
-	const { id } = useParams<{ id: string }>();
+	const editMatch = useMatch('/agreements/:id/edit');
 	const [searchParams] = useSearchParams();
 	const navigate = useNavigate();
+
+	const isEditMode = editMatch !== null;
+	const id = isEditMode ? editMatch.params.id : undefined;
 
 	const urlParams = useMemo(
 		() => ({
@@ -24,7 +27,7 @@ export function useAgreementWizard() {
 		[id, searchParams],
 	);
 
-	const setup = useAgreementWizardSetup(navigate, urlParams);
+	const setup = useAgreementWizardSetup(navigate, urlParams, isEditMode);
 
 	return buildAgreementWizardReturn({
 		agreement: setup.agreement,
@@ -72,8 +75,8 @@ type WizardFormUpdaters = {
 	onOptionSnapshotChange: (snapshot: WizardOptionSnapshot | null) => void;
 	onPartnerStudentUserIdChange: (value: string | null) => void;
 	onPartnerUserChange: (value: User | null) => void;
-	onStartDateChange: (value: string) => void;
-	onEndDateChange: (value: string) => void;
+	onStartDateChange: (value: string | null) => void;
+	onEndDateChange: (value: string | null) => void;
 	onTeacherChange: (value: string | null) => void;
 };
 
@@ -92,8 +95,8 @@ export function createWizardFormUpdaters(setForm: Dispatch<SetStateAction<Wizard
 		onOptionSnapshotChange: (snapshot) => setForm((f) => ({ ...f, selectedOptionSnapshot: snapshot })),
 		onPartnerStudentUserIdChange: (value) => setForm((f) => ({ ...f, partnerStudentUserId: value })),
 		onPartnerUserChange: (value) => setForm((f) => ({ ...f, partnerUser: value })),
-		onStartDateChange: (value) => setForm((f) => ({ ...f, startDate: value })),
-		onEndDateChange: (value) => setForm((f) => ({ ...f, endDate: value })),
+		onStartDateChange: (value) => setForm((f) => ({ ...f, startDate: value ?? '' })),
+		onEndDateChange: (value) => setForm((f) => ({ ...f, endDate: value ?? '' })),
 		onTeacherChange: (value) => setForm((f) => ({ ...f, teacherUserId: value, slot: null })),
 	};
 }

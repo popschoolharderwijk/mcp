@@ -26,12 +26,12 @@ function clockToMinutes(time: string): number | null {
 	return hours * 60 + minutes;
 }
 
-export function resolveAgreementRoomLabel(
+export function resolveAgreementRoomName(
 	slots: readonly AgreementMailAvailabilitySlot[],
 	lessonStart: string,
-): string {
+): string | null {
 	const start = clockToMinutes(lessonStart);
-	if (start === null) return UNKNOWN_ROOM_LABEL;
+	if (start === null) return null;
 
 	let chosenName: string | null = null;
 	let chosenStart = -1;
@@ -45,5 +45,13 @@ export function resolveAgreementRoomLabel(
 		chosenStart = slotStart;
 	}
 
-	return agreementRoomDisplayLabel(chosenName);
+	const name = chosenName?.trim() ?? '';
+	return name.length > 0 ? name : null;
+}
+
+export function resolveAgreementRoomLabel(
+	slots: readonly AgreementMailAvailabilitySlot[],
+	lessonStart: string,
+): string {
+	return agreementRoomDisplayLabel(resolveAgreementRoomName(slots, lessonStart));
 }

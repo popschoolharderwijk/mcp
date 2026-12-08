@@ -263,6 +263,7 @@ describe('saveWizardAgreement', () => {
 		});
 		expect(result).toBe(true);
 		expect(recordedCalls[0]?.op).toBe('update');
+		expect(navigateCalls).toEqual(['/agreements/agr-1']);
 		expect(toastMessages).toEqual([{ type: 'success', message: 'Overeenkomst bijgewerkt' }]);
 	});
 

@@ -1,0 +1,170 @@
+import { describe, expect, it } from 'bun:test';
+import type { SlotWithStatus } from '../../../src/lib/agreementSlots';
+import {
+	buildAgreementLessonOptionUpdatePayload,
+	buildAgreementPeriodUpdatePayload,
+	buildAgreementTeacherSlotUpdatePayload,
+	canSaveAgreementPeriod,
+	canSaveAgreementTeacherSlot,
+	hasAgreementLessonOptionChanged,
+	hasAgreementPeriodChanged,
+	isAgreementPeriodRangeValid,
+	syncAgreementSlotWithLoadedSlots,
+} from '../../../src/lib/agreements/agreementDetailEditHelpers';
+
+function slot(
+	partial: Partial<SlotWithStatus> & Pick<SlotWithStatus, 'day_of_week' | 'start_time' | 'status'>,
+): SlotWithStatus {
+	return {
+		end_time: partial.end_time ?? partial.start_time,
+		totalOccurrences: partial.totalOccurrences ?? 1,
+		occupiedOccurrences: partial.occupiedOccurrences ?? 0,
+		roomName: partial.roomName ?? null,
+		...partial,
+	};
+}
+
+describe('agreementDetailEditHelpers', () => {
+	it('builds the lesson-option update payload from the selected snapshot', () => {
+		expect(
+			buildAgreementLessonOptionUpdatePayload({
+				duration_minutes: 60,
+				frequency: 'biweekly',
+				price_per_lesson: 60,
+			}),
+		).toEqual({
+			duration_minutes: 60,
+			frequency: 'biweekly',
+			price_per_lesson: 60,
+		});
+	});
+
+	it('detects when the lesson option differs from the agreement', () => {
+		expect(
+			hasAgreementLessonOptionChanged(
+				{ duration_minutes: 45, frequency: 'weekly', price_per_lesson: 45 },
+				{ duration_minutes: 45, frequency: 'weekly', price_per_lesson: 45 },
+			),
+		).toBe(false);
+		expect(
+			hasAgreementLessonOptionChanged(
+				{ duration_minutes: 45, frequency: 'weekly', price_per_lesson: 45 },
+				{ duration_minutes: 60, frequency: 'weekly', price_per_lesson: 60 },
+			),
+		).toBe(true);
+	});
+
+	it('normalizes teacher-slot start time in the update payload', () => {
+		expect(
+			buildAgreementTeacherSlotUpdatePayload({
+				teacherUserId: 'teacher-1',
+				slot: slot({ day_of_week: 1, start_time: '14:00', status: 'free' }),
+			}),
+		).toEqual({
+			teacher_user_id: 'teacher-1',
+			day_of_week: 1,
+			start_time: '14:00:00',
+		});
+	});
+
+	it('blocks teacher-slot save without a free or partial slot', () => {
+		expect(
+			canSaveAgreementTeacherSlot({
+				teacherUserId: 'teacher-1',
+				slot: null,
+				isTeacherOwnStudent: false,
+			}),
+		).toBe(false);
+		expect(
+			canSaveAgreementTeacherSlot({
+				teacherUserId: 'teacher-1',
+				slot: slot({ day_of_week: 1, start_time: '14:00:00', status: 'occupied' }),
+				isTeacherOwnStudent: false,
+			}),
+		).toBe(false);
+		expect(
+			canSaveAgreementTeacherSlot({
+				teacherUserId: 'teacher-1',
+				slot: slot({ day_of_week: 1, start_time: '14:00:00', status: 'partial' }),
+				isTeacherOwnStudent: true,
+			}),
+		).toBe(false);
+		expect(
+			canSaveAgreementTeacherSlot({
+				teacherUserId: 'teacher-1',
+				slot: slot({ day_of_week: 1, start_time: '14:00:00', status: 'partial' }),
+				isTeacherOwnStudent: false,
+			}),
+		).toBe(true);
+	});
+
+	it('replaces the selected slot with the matching loaded grid row', () => {
+		const selected = slot({ day_of_week: 1, start_time: '14:00:00', status: 'free' });
+		const loaded = slot({
+			day_of_week: 1,
+			start_time: '14:00',
+			status: 'partial',
+			totalOccurrences: 10,
+			occupiedOccurrences: 2,
+			roomName: 'Studio A',
+		});
+		expect(syncAgreementSlotWithLoadedSlots([loaded], selected)).toEqual(loaded);
+	});
+
+	it('builds the period update payload and treats empty end as null', () => {
+		expect(
+			buildAgreementPeriodUpdatePayload({
+				startDate: '2026-10-24',
+				endDate: '2027-06-08',
+			}),
+		).toEqual({
+			start_date: '2026-10-24',
+			end_date: '2027-06-08',
+		});
+		expect(
+			buildAgreementPeriodUpdatePayload({
+				startDate: '2026-10-24',
+				endDate: '',
+			}),
+		).toEqual({
+			start_date: '2026-10-24',
+			end_date: null,
+		});
+	});
+
+	it('requires a complete ordered period range before save', () => {
+		expect(isAgreementPeriodRangeValid({ startDate: '', endDate: '2027-06-08' })).toBe(false);
+		expect(isAgreementPeriodRangeValid({ startDate: '2026-10-24', endDate: '' })).toBe(false);
+		expect(isAgreementPeriodRangeValid({ startDate: '2027-06-08', endDate: '2026-10-24' })).toBe(false);
+		expect(isAgreementPeriodRangeValid({ startDate: '2026-10-24', endDate: '2026-10-24' })).toBe(true);
+		expect(isAgreementPeriodRangeValid({ startDate: '2026-10-24', endDate: '2027-06-08' })).toBe(true);
+	});
+
+	it('only enables period save when the range is valid and changed', () => {
+		const agreement = { start_date: '2026-10-24', end_date: '2027-06-08' };
+		expect(
+			hasAgreementPeriodChanged(agreement, {
+				startDate: '2026-10-24',
+				endDate: '2027-06-08',
+			}),
+		).toBe(false);
+		expect(
+			canSaveAgreementPeriod(agreement, {
+				startDate: '2026-10-24',
+				endDate: '2027-06-08',
+			}),
+		).toBe(false);
+		expect(
+			canSaveAgreementPeriod(agreement, {
+				startDate: '2026-11-01',
+				endDate: '2027-06-08',
+			}),
+		).toBe(true);
+		expect(
+			canSaveAgreementPeriod(agreement, {
+				startDate: '2026-11-01',
+				endDate: '',
+			}),
+		).toBe(false);
+	});
+});

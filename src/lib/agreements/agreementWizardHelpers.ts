@@ -1,7 +1,7 @@
 import { STEP_ORDER, WizardStep } from '@/components/agreements/WizardStepIndicator';
 import type { AgreementTableRow } from '@/types/lesson-agreements';
 
-function formPatchFromAgreement(agreement: AgreementTableRow, defaultEndDate: string) {
+function formPatchFromAgreement(agreement: AgreementTableRow, defaultEndDate: string, roomName: string | null) {
 	return {
 		studentUserId: agreement.student_user_id,
 		user: {
@@ -28,6 +28,7 @@ function formPatchFromAgreement(agreement: AgreementTableRow, defaultEndDate: st
 			status: 'free' as const,
 			totalOccurrences: 0,
 			occupiedOccurrences: 0,
+			roomName,
 		},
 	};
 }
@@ -43,12 +44,13 @@ export function wizardInitFromAgreement(
 	isEditMode: boolean,
 	agreement: AgreementTableRow | null,
 	defaultEndDate: string,
+	roomName: string | null,
 ) {
 	if (loadingAgreement) return null;
 	return {
 		step: isEditMode ? WizardStep.Confirm : WizardStep.User,
 		highestStep: isEditMode ? STEP_ORDER.length - 1 : 0,
-		formPatch: agreement ? formPatchFromAgreement(agreement, defaultEndDate) : null,
+		formPatch: agreement ? formPatchFromAgreement(agreement, defaultEndDate, roomName) : null,
 	};
 }
 

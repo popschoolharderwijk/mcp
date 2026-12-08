@@ -4,8 +4,8 @@ import { Label } from '@/components/ui/label';
 interface PeriodStepContentProps {
 	startDate: string;
 	endDate: string;
-	onStartDateChange: (date: string) => void;
-	onEndDateChange: (date: string) => void;
+	onStartDateChange: (date: string | null) => void;
+	onEndDateChange: (date: string | null) => void;
 	startDatePickerRef?: React.RefObject<HTMLInputElement | null>;
 }
 

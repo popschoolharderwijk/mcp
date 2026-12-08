@@ -194,10 +194,6 @@ export function resolveSubscriptionStatusIndicator(status: string | null | undef
 	return { label: SUBSCRIPTION_STATUS_LABELS[key], tone: SUBSCRIPTION_STATUS_TONES[key] };
 }
 
-export function shouldShowSubscriptionCard(isEditMode: boolean, isPrivileged: boolean): boolean {
-	return isEditMode && isPrivileged;
-}
-
 type SubscriptionActionOutcome =
 	| { kind: 'error'; message: string }
 	| { kind: 'portal'; url: string | null }

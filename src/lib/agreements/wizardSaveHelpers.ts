@@ -158,7 +158,7 @@ async function createAndNotifyDuoAgreements(params: {
 	} else {
 		toast.success(notifyMessage.message);
 	}
-	navigate(getAgreementSavedNavigatePath(fromRequestId, returnTo));
+	navigate(getAgreementSavedNavigatePath(fromRequestId, returnTo, null));
 	return true;
 }
 
@@ -207,9 +207,14 @@ function showAgreementSavedToast(isEdit: boolean): void {
 	toast.success(isEdit ? 'Overeenkomst bijgewerkt' : 'Overeenkomst toegevoegd');
 }
 
-function getAgreementSavedNavigatePath(fromRequestId: string | null, returnTo: string | null): string {
+function getAgreementSavedNavigatePath(
+	fromRequestId: string | null,
+	returnTo: string | null,
+	savedAgreementId: string | null,
+): string {
 	if (returnTo === '/trial-lessons' || returnTo === '/signup-requests') return returnTo;
 	if (fromRequestId) return '/signup-requests';
+	if (savedAgreementId) return `/agreements/${savedAgreementId}`;
 	return '/agreements';
 }
 
@@ -258,7 +263,9 @@ export async function saveWizardAgreement(params: WizardAgreementSaveParams): Pr
 	}
 
 	showAgreementSavedToast(!isNew);
-	navigate(getAgreementSavedNavigatePath(fromRequestId, returnTo));
+	navigate(
+		getAgreementSavedNavigatePath(fromRequestId, returnTo, isNew ? null : (agreementId ?? agreement?.id ?? null)),
+	);
 	return true;
 }
 

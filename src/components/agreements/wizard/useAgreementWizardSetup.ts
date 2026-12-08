@@ -18,12 +18,20 @@ export interface AgreementWizardUrlParams {
 	prefillOptionId: string | null;
 }
 
-export function useAgreementWizardSetup(navigate: NavigateFunction, urlParams: AgreementWizardUrlParams) {
-	const isEditMode = urlParams.id !== undefined && urlParams.id !== 'new';
+export function useAgreementWizardSetup(
+	navigate: NavigateFunction,
+	urlParams: AgreementWizardUrlParams,
+	isEditMode: boolean,
+) {
 	const defaultStartDate = wizardDefaultStartDate();
 	const defaultEndDate = wizardDefaultEndDate();
 
-	const { agreement, loading: loadingAgreement, loadedPeriod } = useWizardAgreement(urlParams.id, isEditMode);
+	const {
+		agreement,
+		loading: loadingAgreement,
+		loadedPeriod,
+		roomName,
+	} = useWizardAgreement(urlParams.id, isEditMode);
 	const lessonTypes = useWizardLessonTypes();
 
 	const [step, setStep] = useState<WizardStep>(WizardStep.User);
@@ -41,6 +49,7 @@ export function useAgreementWizardSetup(navigate: NavigateFunction, urlParams: A
 		setForm,
 		loadingAgreement,
 		agreement,
+		roomName,
 		defaultEndDate,
 		setStep,
 		setHighestStep,

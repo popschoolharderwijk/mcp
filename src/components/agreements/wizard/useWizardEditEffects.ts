@@ -10,17 +10,18 @@ export function useWizardEditInitialization(
 	isEditMode: boolean,
 	agreement: AgreementTableRow | null,
 	defaultEndDate: string,
+	roomName: string | null,
 	setStep: React.Dispatch<React.SetStateAction<WizardStep>>,
 	setHighestStep: React.Dispatch<React.SetStateAction<number>>,
 	setForm: React.Dispatch<React.SetStateAction<WizardFormState>>,
 ) {
 	useEffect(() => {
-		const init = wizardInitFromAgreement(loadingAgreement, isEditMode, agreement, defaultEndDate);
+		const init = wizardInitFromAgreement(loadingAgreement, isEditMode, agreement, defaultEndDate, roomName);
 		if (!init) return;
 		setStep(init.step);
 		setHighestStep(init.highestStep);
 		if (init.formPatch) setForm((f) => ({ ...f, ...init.formPatch }));
-	}, [loadingAgreement, isEditMode, agreement, defaultEndDate, setStep, setHighestStep, setForm]);
+	}, [loadingAgreement, isEditMode, agreement, defaultEndDate, roomName, setStep, setHighestStep, setForm]);
 }
 
 export function useWizardBreadcrumb(

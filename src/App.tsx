@@ -6,6 +6,7 @@ import { ThemedToaster } from './components/ThemedToaster';
 import { ThemeProvider } from './components/ThemeProvider';
 import Account from './pages/Account';
 import Agenda from './pages/Agenda';
+import AgreementDetail from './pages/AgreementDetail';
 import Agreements from './pages/Agreements';
 import AgreementWizard from './pages/AgreementWizard';
 import Announcements from './pages/Announcements';
@@ -81,7 +82,8 @@ const App = () => (
 						<Route path="/lesson-groups/new" element={<LessonGroupWizard />} />
 						<Route path="/lesson-groups/:id" element={<LessonGroupWizard />} />
 						<Route path="/agreements/new" element={<AgreementWizard />} />
-						<Route path="/agreements/:id" element={<AgreementWizard />} />
+						<Route path="/agreements/:id/edit" element={<AgreementWizard />} />
+						<Route path="/agreements/:id/:tab?" element={<AgreementDetail />} />
 						<Route path="/signup-requests" element={<SignupRequests />} />
 						<Route path="/trial-lessons" element={<TrialLessons />} />
 						<Route path="/my-trial" element={<MyTrial />} />

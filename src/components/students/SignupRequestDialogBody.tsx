@@ -1,5 +1,5 @@
 import { LuCheck } from 'react-icons/lu';
-import { AgendaFocusTrigger } from '@/components/agenda/AgendaFocusDialog';
+import { LessonScheduleSummary } from '@/components/agenda/LessonScheduleSummary';
 import type { SignupRequestDetail } from '@/components/students/SignupRequestDialog';
 import { DetailField, DetailFields } from '@/components/ui/detail-field';
 import { MailtoTextLink } from '@/components/ui/mailto-email-field';
@@ -127,10 +127,6 @@ function SignupRequestSignupSection({ request }: { request: SignupRequestDetail 
 	);
 }
 
-function formatTrialDurationLabel(minutes: number | null | undefined): string | null {
-	return minutes != null ? `${minutes} min` : null;
-}
-
 function SignupRequestTrialTimestampFields({ request }: { request: SignupRequestDialogRequest }) {
 	return (
 		<>
@@ -141,41 +137,6 @@ function SignupRequestTrialTimestampFields({ request }: { request: SignupRequest
 				<DetailField label="Geannuleerd op">{formatDbDateLong(request.trial_cancelled_at)}</DetailField>
 			) : null}
 		</>
-	);
-}
-
-function SignupRequestTrialDateTimeField({
-	request,
-	onAgendaChanged,
-}: {
-	request: SignupRequestDialogRequest;
-	onAgendaChanged?: () => void;
-}) {
-	if (!request.trial_scheduled_date) return null;
-	const label = formatSignupTrialDateTimeLabel(
-		request.trial_scheduled_date,
-		request.trial_scheduled_time,
-		formatDbDateLong,
-		formatTime,
-	);
-	const teacherUserId = request.trial_teacher?.user_id;
-	if (!teacherUserId) {
-		return <DetailField label="Datum en tijd">{label}</DetailField>;
-	}
-	return (
-		<DetailField label="Datum en tijd">
-			<AgendaFocusTrigger
-				userId={teacherUserId}
-				profile={request.trial_teacher}
-				focusDate={request.trial_scheduled_date}
-				focusStartTime={request.trial_scheduled_time}
-				focusEventId={request.trial_agenda_event_id}
-				focusTrialId={request.trial_id}
-				onAgendaChanged={onAgendaChanged}
-			>
-				{label}
-			</AgendaFocusTrigger>
-		</DetailField>
 	);
 }
 
@@ -207,16 +168,32 @@ function SignupRequestTrialSection({
 	request: SignupRequestDialogRequest;
 	onAgendaChanged?: () => void;
 }) {
+	if (!request.trial_scheduled_date) return null;
+
+	const scheduleLabel = formatSignupTrialDateTimeLabel(
+		request.trial_scheduled_date,
+		request.trial_scheduled_time,
+		formatDbDateLong,
+		formatTime,
+	);
+
 	return (
 		<div className="space-y-4">
-			<DetailField label="Docent">
-				{request.trial_teacher ? <UserDisplay kind="teacher" profile={request.trial_teacher} /> : null}
-			</DetailField>
-			<DetailFields columns={1} className="sm:grid-cols-3">
-				<SignupRequestTrialDateTimeField request={request} onAgendaChanged={onAgendaChanged} />
-				<DetailField label="Duur">{formatTrialDurationLabel(request.trial_duration_minutes)}</DetailField>
-				<DetailField label="Locatie">{request.trial_room_name}</DetailField>
-			</DetailFields>
+			<LessonScheduleSummary
+				teacher={request.trial_teacher}
+				teacherUserId={request.trial_teacher?.user_id}
+				scheduleFieldLabel="Datum en tijd"
+				scheduleLabel={scheduleLabel}
+				durationMinutes={request.trial_duration_minutes}
+				roomName={request.trial_room_name}
+				agendaFocus={{
+					focusDate: request.trial_scheduled_date,
+					focusStartTime: request.trial_scheduled_time,
+					focusEventId: request.trial_agenda_event_id,
+					focusTrialId: request.trial_id,
+				}}
+				onAgendaChanged={onAgendaChanged}
+			/>
 			<DetailFields columns={1}>
 				<SignupRequestTrialTimestampFields request={request} />
 			</DetailFields>

@@ -16,6 +16,7 @@ interface UseAgreementWizardPrefillParams {
 	setForm: Dispatch<SetStateAction<WizardFormState>>;
 	loadingAgreement: boolean;
 	agreement: AgreementTableRow | null;
+	roomName: string | null;
 	defaultEndDate: string;
 	setStep: (step: WizardStep) => void;
 	setHighestStep: (step: number) => void;
@@ -36,6 +37,7 @@ export function useAgreementWizardPrefill(params: UseAgreementWizardPrefillParam
 		params.isEditMode,
 		params.agreement,
 		params.defaultEndDate,
+		params.roomName,
 		params.setStep,
 		params.setHighestStep,
 		params.setForm,
