@@ -1,28 +1,13 @@
 import { WizardStep } from '@/components/agreements/WizardStepIndicator';
 import type { WizardFormState } from '@/components/agreements/wizard/wizardFormTypes';
-import type { SlotWithStatus } from '@/lib/agreementSlots';
-import { formatTime } from '@/lib/time/time-format';
-import type { AgreementTableRow, WizardLessonTypeInfo, WizardTeacherInfo } from '@/types/lesson-agreements';
+import type { WizardLessonTypeInfo, WizardTeacherInfo } from '@/types/lesson-agreements';
 
-type LessonTypeListItem = { id: string; is_duo_lesson: boolean };
+type LessonTypeListItem = { id: string; name: string; icon: string; color: string; is_duo_lesson: boolean };
 
 export function buildSelectedLessonType(
-	agreement: AgreementTableRow | null,
-	matchedLessonType: { id: string; name: string; icon: string; color: string } | undefined,
+	matchedLessonType: LessonTypeListItem | undefined,
 	selectedOptionSnapshot: WizardFormState['selectedOptionSnapshot'],
 ): WizardLessonTypeInfo | undefined {
-	if (agreement) {
-		return {
-			id: agreement.lesson_type_id,
-			name: agreement.lesson_type.name,
-			icon: agreement.lesson_type.icon,
-			color: agreement.lesson_type.color,
-			duration_minutes: agreement.duration_minutes,
-			frequency: agreement.frequency,
-			price_per_lesson: agreement.price_per_lesson,
-		};
-	}
-
 	if (!matchedLessonType || !selectedOptionSnapshot) return undefined;
 
 	return {
@@ -39,70 +24,17 @@ export function buildSelectedLessonType(
 export function buildSelectedTeacher(
 	teachers: WizardTeacherInfo[],
 	teacherUserId: string | null,
-	agreement: AgreementTableRow | null,
 ): WizardTeacherInfo | undefined {
-	if (teachers.length > 0) {
-		return teachers.find((t) => t.id === teacherUserId);
-	}
-
-	if (!agreement?.teacher) return undefined;
-
-	return {
-		id: agreement.teacher_user_id,
-		userId: '',
-		firstName: agreement.teacher.first_name,
-		lastName: agreement.teacher.last_name,
-		email: agreement.teacher.email ?? '',
-		avatarUrl: agreement.teacher.avatar_url,
-	};
+	return teachers.find((t) => t.id === teacherUserId);
 }
 
-export function buildEffectiveSlot(
-	slot: SlotWithStatus | null,
-	agreement: AgreementTableRow | null,
-): SlotWithStatus | null {
-	if (slot) return slot;
-	if (!agreement?.day_of_week) return null;
-
-	return {
-		day_of_week: agreement.day_of_week,
-		start_time: agreement.start_time,
-		end_time: agreement.start_time,
-		status: 'free',
-		occupiedOccurrences: 0,
-		totalOccurrences: 0,
-	};
-}
-
-export function computeHasChanges(
-	agreement: AgreementTableRow | null,
-	form: WizardFormState,
-	effectiveSlot: SlotWithStatus | null,
-): boolean {
-	if (!agreement) return false;
-
-	return (
-		agreement.start_date !== form.startDate ||
-		(agreement.end_date ?? '') !== form.endDate ||
-		agreement.teacher_user_id !== form.teacherUserId ||
-		agreement.day_of_week !== effectiveSlot?.day_of_week ||
-		formatTime(agreement.start_time) !== (effectiveSlot ? formatTime(effectiveSlot.start_time) : '')
-	);
-}
-
-export function isDuoLessonType(
-	isEditMode: boolean,
-	lessonTypes: LessonTypeListItem[],
-	lessonTypeId: string | null,
-): boolean {
-	if (isEditMode) return false;
+export function isDuoLessonType(lessonTypes: LessonTypeListItem[], lessonTypeId: string | null): boolean {
 	return Boolean(lessonTypes.find((t) => t.id === lessonTypeId)?.is_duo_lesson);
 }
 
 export function canProceedFromStep(
 	step: WizardStep,
 	form: WizardFormState,
-	isEditMode: boolean,
 	isDuoLesson: boolean,
 	isTeacherOwnStudent: boolean | null | undefined,
 ): boolean {
@@ -111,7 +43,7 @@ export function canProceedFromStep(
 			return Boolean(
 				form.studentUserId &&
 					form.lessonTypeId &&
-					(isEditMode || form.selectedOptionSnapshot) &&
+					form.selectedOptionSnapshot &&
 					(!isDuoLesson || (form.partnerStudentUserId && form.partnerStudentUserId !== form.studentUserId)),
 			);
 		case WizardStep.Period:

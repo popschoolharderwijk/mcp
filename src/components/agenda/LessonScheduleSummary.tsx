@@ -3,7 +3,6 @@ import { AgendaFocusTrigger } from '@/components/agenda/AgendaFocusDialog';
 import { DetailField, DetailFields } from '@/components/ui/detail-field';
 import { UserDisplay } from '@/components/ui/user-display';
 import { agreementRoomDisplayLabel } from '@/lib/email/sendAgreementCreatedMailsHelpers';
-import { formatLessonDurationLabel } from '@/lib/lessons/lessonScheduleSummaryHelpers';
 import type { UserOptional } from '@/types/users';
 
 interface LessonScheduleAgendaFocus {
@@ -87,7 +86,7 @@ export function LessonScheduleSummary({
 						onAgendaChanged={onAgendaChanged}
 					/>
 				</DetailField>
-				<DetailField label="Duur">{formatLessonDurationLabel(durationMinutes)}</DetailField>
+				<DetailField label="Duur">{durationMinutes == null ? null : `${durationMinutes} min`}</DetailField>
 				<DetailField label="Locatie">{agreementRoomDisplayLabel(roomName)}</DetailField>
 			</DetailFields>
 		</div>

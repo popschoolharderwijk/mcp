@@ -1,5 +1,4 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
 import { toast } from 'sonner';
 import type { WizardStep } from '@/components/agreements/WizardStepIndicator';
 import { supabase } from '@/integrations/supabase/client';
@@ -63,30 +62,6 @@ async function loadTeacherSlotsStatuses(params: {
 	} catch {
 		return { loadFailed: true, statuses: null };
 	}
-}
-
-export function useWizardAgreement(id: string | undefined, isEditMode: boolean) {
-	const [agreement, setAgreement] = useState<AgreementTableRow | null>(null);
-	const [roomName, setRoomName] = useState<string | null>(null);
-	const [loading, setLoading] = useState(isEditMode);
-	const loadedPeriodRef = useRef<{ start_date: string; end_date: string | null } | null>(null);
-	const navigate = useNavigate();
-
-	useEffect(() => {
-		if (!isEditMode || !id) {
-			setLoading(false);
-			return;
-		}
-		void runWizardLoad('agreement', { id, navigate }).then((result) => {
-			if (!result) return;
-			loadedPeriodRef.current = result.loadedPeriod;
-			setAgreement(result.agreement);
-			setRoomName(result.roomName);
-			setLoading(false);
-		});
-	}, [id, isEditMode, navigate]);
-
-	return { agreement, loading, loadedPeriod: loadedPeriodRef, roomName };
 }
 
 export function useWizardLessonTypes() {
@@ -153,7 +128,10 @@ export function useWizardTeacherSlots(
 	const reloadSlots = useCallback(
 		async (options?: ReloadTeacherSlotsOptions) => {
 			const lessonTypeSnapshot = buildTeacherSlotLessonTypeSnapshot(durationMinutes, frequency);
-			if (!shouldLoadTeacherSlots(step, teacherUserId, lessonTypeId, startDate, endDate, lessonTypeSnapshot)) {
+			if (
+				!teacherUserId ||
+				!shouldLoadTeacherSlots(step, teacherUserId, lessonTypeId, startDate, endDate, lessonTypeSnapshot)
+			) {
 				clearSlots();
 				return;
 			}

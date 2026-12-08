@@ -1,39 +1,29 @@
 import { type Dispatch, type SetStateAction, useMemo } from 'react';
-import { useMatch, useNavigate, useSearchParams } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { STEP_ORDER } from '@/components/agreements/WizardStepIndicator';
 import { buildAgreementWizardReturn } from '@/components/agreements/wizard/agreementWizardReturn';
 import { useAgreementWizardSetup } from '@/components/agreements/wizard/useAgreementWizardSetup';
 import type { WizardFormState, WizardOptionSnapshot } from '@/components/agreements/wizard/wizardFormTypes';
-import type { AgreementTableRow } from '@/types/lesson-agreements';
 import type { User } from '@/types/users';
 
 export function useAgreementWizard() {
-	const editMatch = useMatch('/agreements/:id/edit');
 	const [searchParams] = useSearchParams();
 	const navigate = useNavigate();
 
-	const isEditMode = editMatch !== null;
-	const id = isEditMode ? editMatch.params.id : undefined;
-
 	const urlParams = useMemo(
 		() => ({
-			id,
 			fromRequestId: searchParams.get('fromRequest'),
 			returnTo: searchParams.get('returnTo'),
 			prefillStudentUserId: searchParams.get('studentUserId'),
 			prefillLessonTypeId: searchParams.get('lessonTypeId'),
 			prefillOptionId: searchParams.get('optionId'),
 		}),
-		[id, searchParams],
+		[searchParams],
 	);
 
-	const setup = useAgreementWizardSetup(navigate, urlParams, isEditMode);
+	const setup = useAgreementWizardSetup(navigate, urlParams);
 
 	return buildAgreementWizardReturn({
-		agreement: setup.agreement,
-		loadingAgreement: setup.loadingAgreement,
-		loadedPeriod: setup.loadedPeriod,
-		isEditMode: setup.isEditMode,
 		step: setup.step,
 		setStep: setup.setStep,
 		stepIndex: setup.stepIndex,
@@ -51,7 +41,6 @@ export function useAgreementWizard() {
 		loadingSlots: setup.derived.loadingSlots,
 		reloadSlots: setup.derived.reloadSlots,
 		effectiveSlot: setup.derived.effectiveSlot,
-		hasChanges: setup.derived.hasChanges,
 		isDuoLesson: setup.derived.isDuoLesson,
 		isTeacherOwnStudent: setup.derived.isTeacherOwnStudent,
 		stepCanProceed: setup.derived.stepCanProceed,
@@ -99,13 +88,4 @@ export function createWizardFormUpdaters(setForm: Dispatch<SetStateAction<Wizard
 		onEndDateChange: (value) => setForm((f) => ({ ...f, endDate: value ?? '' })),
 		onTeacherChange: (value) => setForm((f) => ({ ...f, teacherUserId: value, slot: null })),
 	};
-}
-
-export function getCurrentAgreementSlot(
-	isEditMode: boolean,
-	agreement: AgreementTableRow | null,
-	teacherUserId: string | null,
-): { day_of_week: number; start_time: string } | null {
-	if (!isEditMode || !agreement || teacherUserId !== agreement.teacher_user_id) return null;
-	return { day_of_week: agreement.day_of_week, start_time: agreement.start_time };
 }

@@ -82,7 +82,7 @@ const App = () => (
 						<Route path="/lesson-groups/new" element={<LessonGroupWizard />} />
 						<Route path="/lesson-groups/:id" element={<LessonGroupWizard />} />
 						<Route path="/agreements/new" element={<AgreementWizard />} />
-						<Route path="/agreements/:id/edit" element={<AgreementWizard />} />
+						<Route path="/agreements/:id/edit" element={<Navigate to=".." relative="path" replace />} />
 						<Route path="/agreements/:id/:tab?" element={<AgreementDetail />} />
 						<Route path="/signup-requests" element={<SignupRequests />} />
 						<Route path="/trial-lessons" element={<TrialLessons />} />

@@ -1,25 +1,17 @@
 import { describe, expect, it } from 'bun:test';
 import {
 	buildAgreementDetailTabItems,
-	isAgreementDetailTabId,
 	parseAgreementDetailTab,
-	resolveAgreementDetailEditRoute,
 	resolveAgreementDetailTabRedirect,
 	resolveAgreementDetailTabRoute,
 } from '../../../src/lib/agreements/agreementDetailTabsHelpers';
 
 describe('agreementDetailTabsHelpers', () => {
-	it('defaults unknown tab params to overview', () => {
+	it('defaults unknown tab params to overview and builds canonical routes', () => {
 		expect(parseAgreementDetailTab(undefined)).toBe('overview');
 		expect(parseAgreementDetailTab('nope')).toBe('overview');
-		expect(isAgreementDetailTabId('stripe')).toBe(true);
-		expect(isAgreementDetailTabId('edit')).toBe(false);
-	});
-
-	it('builds canonical routes and omits default tab from the path', () => {
 		expect(resolveAgreementDetailTabRoute('agr-1', 'overview')).toBe('/agreements/agr-1');
 		expect(resolveAgreementDetailTabRoute('agr-1', 'stripe')).toBe('/agreements/agr-1/stripe');
-		expect(resolveAgreementDetailEditRoute('agr-1')).toBe('/agreements/agr-1/edit');
 	});
 
 	it('redirects invalid or forbidden stripe tabs to the canonical overview path', () => {

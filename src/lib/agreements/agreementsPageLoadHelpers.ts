@@ -63,6 +63,7 @@ function mapPaginatedAgreementToTableRow(row: PaginatedAgreementsResponseRaw['da
 		frequency: row.frequency as LessonFrequency,
 		price_per_lesson: row.price_per_lesson,
 		duo_pair_id: row.duo_pair_id,
+		lesson_group_id: null,
 		stripe_schedule_id: null,
 		student: {
 			first_name: row.student.first_name,

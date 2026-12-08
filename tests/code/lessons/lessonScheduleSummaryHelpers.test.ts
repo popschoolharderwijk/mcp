@@ -1,16 +1,13 @@
 import { describe, expect, it } from 'bun:test';
 import {
 	buildAgreementLessonAgendaFocus,
-	formatLessonDurationLabel,
 	formatRecurringLessonSlotLabel,
 	pickAgendaSeriesByStartTime,
 	resolveNearestLessonOccurrenceDate,
 } from '../../../src/lib/lessons/lessonScheduleSummaryHelpers';
 
 describe('lessonScheduleSummaryHelpers', () => {
-	it('formats duration and recurring slot labels', () => {
-		expect(formatLessonDurationLabel(45)).toBe('45 min');
-		expect(formatLessonDurationLabel(null)).toBeNull();
+	it('formats recurring slot labels with weekday and time', () => {
 		expect(formatRecurringLessonSlotLabel(1, '14:30:00')).toBe('Maandag om 14:30');
 	});
 

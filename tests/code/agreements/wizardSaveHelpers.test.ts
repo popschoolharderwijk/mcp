@@ -2,7 +2,6 @@ import { beforeAll, beforeEach, describe, expect, it, mock } from 'bun:test';
 import type { NavigateFunction } from 'react-router-dom';
 import type { SlotWithStatus } from '../../../src/lib/agreementSlots';
 import type { WizardSaveForm } from '../../../src/lib/agreements/wizardSaveHelpers';
-import type { AgreementTableRow } from '../../../src/types/lesson-agreements';
 
 const toastMessages: { type: 'error' | 'success' | 'warning'; message: string }[] = [];
 
@@ -133,40 +132,6 @@ function duoForm(overrides: Partial<WizardSaveForm> = {}): WizardSaveForm {
 	});
 }
 
-function mockAgreementRow(overrides: Partial<AgreementTableRow> = {}): AgreementTableRow {
-	return {
-		id: 'agr-1',
-		day_of_week: 1,
-		start_time: '09:00',
-		start_date: '2026-09-01',
-		end_date: null,
-		is_active: true,
-		student_user_id: 'stu-1',
-		lesson_type_id: 'lt-1',
-		duration_minutes: 60,
-		frequency: 'weekly',
-		price_per_lesson: 30,
-		created_at: '2026-01-01T00:00:00Z',
-		notes: null,
-		teacher_user_id: 'tea-1',
-		stripe_schedule_id: null,
-		student: {
-			first_name: 'Jan',
-			last_name: 'Jansen',
-			avatar_url: null,
-			email: 'jan@example.com',
-		},
-		teacher: {
-			first_name: 'Piet',
-			last_name: 'Docent',
-			avatar_url: null,
-			email: 'piet@example.com',
-		},
-		lesson_type: { id: 'lt-1', name: 'Piano', icon: 'piano', color: '#000000' },
-		...overrides,
-	};
-}
-
 describe('saveWizardAgreement', () => {
 	let saveWizardAgreement: typeof import('../../../src/lib/agreements/wizardSaveHelpers').saveWizardAgreement;
 	const navigateCalls: string[] = [];
@@ -189,7 +154,6 @@ describe('saveWizardAgreement', () => {
 	it('returns false when required fields are missing', async () => {
 		const result = await saveWizardAgreement({
 			form: baseForm({ studentUserId: null }),
-			agreement: null,
 			isDuoLesson: false,
 			fromRequestId: null,
 			returnTo: null,
@@ -203,7 +167,6 @@ describe('saveWizardAgreement', () => {
 	it('returns false when the selected slot is occupied', async () => {
 		const result = await saveWizardAgreement({
 			form: baseForm({ slot: freeSlot({ status: 'occupied' }) }),
-			agreement: null,
 			isDuoLesson: false,
 			fromRequestId: null,
 			returnTo: null,
@@ -216,7 +179,6 @@ describe('saveWizardAgreement', () => {
 	it('returns false for duo save when partner equals the student', async () => {
 		const result = await saveWizardAgreement({
 			form: duoForm({ partnerStudentUserId: 'stu-1' }),
-			agreement: null,
 			isDuoLesson: true,
 			fromRequestId: null,
 			returnTo: null,
@@ -229,7 +191,6 @@ describe('saveWizardAgreement', () => {
 	it('returns false for duo save when no lesson option is selected', async () => {
 		const result = await saveWizardAgreement({
 			form: duoForm({ selectedOptionSnapshot: null }),
-			agreement: null,
 			isDuoLesson: true,
 			fromRequestId: null,
 			returnTo: null,
@@ -242,7 +203,6 @@ describe('saveWizardAgreement', () => {
 	it('saves a new agreement and navigates to agreements', async () => {
 		const result = await saveWizardAgreement({
 			form: baseForm(),
-			agreement: null,
 			isDuoLesson: false,
 			fromRequestId: null,
 			returnTo: null,
@@ -253,25 +213,9 @@ describe('saveWizardAgreement', () => {
 		expect(toastMessages).toEqual([{ type: 'success', message: 'Overeenkomst toegevoegd' }]);
 	});
 
-	it('updates an existing agreement', async () => {
-		const result = await saveWizardAgreement({
-			form: baseForm(),
-			agreement: mockAgreementRow(),
-			isDuoLesson: false,
-			fromRequestId: null,
-			returnTo: null,
-			navigate: recordNavigate,
-		});
-		expect(result).toBe(true);
-		expect(recordedCalls[0]?.op).toBe('update');
-		expect(navigateCalls).toEqual(['/agreements/agr-1']);
-		expect(toastMessages).toEqual([{ type: 'success', message: 'Overeenkomst bijgewerkt' }]);
-	});
-
 	it('navigates to signup requests after saving from a request', async () => {
 		const result = await saveWizardAgreement({
 			form: baseForm(),
-			agreement: null,
 			isDuoLesson: false,
 			fromRequestId: 'req-1',
 			returnTo: null,
@@ -284,7 +228,6 @@ describe('saveWizardAgreement', () => {
 	it('navigates to returnTo trial-lessons when provided', async () => {
 		const result = await saveWizardAgreement({
 			form: baseForm(),
-			agreement: null,
 			isDuoLesson: false,
 			fromRequestId: 'req-1',
 			returnTo: '/trial-lessons',
@@ -307,7 +250,6 @@ describe('saveWizardAgreement', () => {
 		tableResults['lesson_agreements:insert'] = { data: null, error: { message: 'duplicate key unique violation' } };
 		const result = await saveWizardAgreement({
 			form: baseForm(),
-			agreement: null,
 			isDuoLesson: false,
 			fromRequestId: null,
 			returnTo: null,
@@ -321,7 +263,6 @@ describe('saveWizardAgreement', () => {
 		tableResults['create-duo-agreements'] = { data: null, error: { message: 'duo failed' } };
 		const result = await saveWizardAgreement({
 			form: duoForm(),
-			agreement: null,
 			isDuoLesson: true,
 			fromRequestId: null,
 			returnTo: null,
@@ -340,7 +281,6 @@ describe('saveWizardAgreement', () => {
 		tableResults['issue-payment-link'] = { data: null, error: null };
 		const result = await saveWizardAgreement({
 			form: duoForm(),
-			agreement: null,
 			isDuoLesson: true,
 			fromRequestId: 'req-1',
 			returnTo: null,
@@ -375,7 +315,6 @@ describe('saveWizardAgreement', () => {
 		};
 		const result = await saveWizardAgreement({
 			form: duoForm(),
-			agreement: null,
 			isDuoLesson: true,
 			fromRequestId: null,
 			returnTo: null,
@@ -394,7 +333,6 @@ describe('saveWizardAgreement', () => {
 		tableResults['lesson_signup_requests:update'] = { data: null, error: { message: 'signup update failed' } };
 		const result = await saveWizardAgreement({
 			form: baseForm(),
-			agreement: null,
 			isDuoLesson: false,
 			fromRequestId: 'req-1',
 			returnTo: null,
@@ -415,7 +353,6 @@ describe('saveWizardAgreement', () => {
 		tableResults['lesson_signup_requests:update'] = { data: null, error: { message: 'signup update failed' } };
 		const result = await saveWizardAgreement({
 			form: duoForm(),
-			agreement: null,
 			isDuoLesson: true,
 			fromRequestId: 'req-1',
 			returnTo: null,

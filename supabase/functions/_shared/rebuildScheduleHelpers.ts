@@ -63,10 +63,16 @@ export function collectKeptSchedulePhases(existing: SchedulePhaseLike[], nowUnix
 	return { keptPayloads, firstFutureIndex };
 }
 
-export function inheritSchedulePaymentMethod(keptPayloads: Array<Record<string, unknown>>): string | undefined {
+export function inheritSchedulePaymentMethod(
+	keptPayloads: Array<Record<string, unknown>>,
+	schedulePhases?: ReadonlyArray<SchedulePhaseLike>,
+): string | undefined {
 	const activePhase = keptPayloads[keptPayloads.length - 1];
-	const paymentMethod = activePhase?.default_payment_method;
-	return typeof paymentMethod === 'string' ? paymentMethod : undefined;
+	const fromKept = activePhase?.default_payment_method;
+	if (typeof fromKept === 'string') return fromKept;
+
+	const fromSchedule = schedulePhases?.[0]?.default_payment_method;
+	return resolveSchedulePhasePaymentMethod(fromSchedule);
 }
 
 interface FuturePhaseTiming {

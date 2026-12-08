@@ -1,55 +1,11 @@
 import { LuUsers } from 'react-icons/lu';
 import { LessonTypeOptionSelect, type OptionSnapshot } from '@/components/lesson-type-options/LessonTypeOptionSelect';
-import { Card, CardContent } from '@/components/ui/card';
 import { ExistingOrNewUserSelect } from '@/components/ui/existing-or-new-user-select';
 import { Label } from '@/components/ui/label';
-import { LessonTypeBadge } from '@/components/ui/lesson-type-badge';
 import { type LessonTypeOption, LessonTypeSelect } from '@/components/ui/lesson-type-select';
-import { UserDisplay } from '@/components/ui/user-display';
 import { hasDuplicateDuoPartner, mapSelectedUserIds } from '@/lib/agreements/userStepSectionsHelpers';
-import { frequencyLabels } from '@/lib/frequencies';
-import type { LessonTypeOptionSnapshot, WizardLessonTypeInfo } from '@/types/lesson-agreements';
+import type { LessonTypeOptionSnapshot } from '@/types/lesson-agreements';
 import type { User } from '@/types/users';
-
-interface UserStepEditContentProps {
-	selectedUser: User | null;
-	selectedLessonType: WizardLessonTypeInfo | undefined;
-}
-
-export function UserStepEditContent({ selectedUser, selectedLessonType }: UserStepEditContentProps) {
-	return (
-		<div id="wizard-step-user" className="space-y-6 py-6">
-			<div className="space-y-3">
-				<Label className="text-base">Leerling</Label>
-				<div className="opacity-60">
-					{selectedUser ? (
-						<UserDisplay kind="student" profile={selectedUser} showEmail />
-					) : (
-						<p className="text-muted-foreground">-</p>
-					)}
-				</div>
-			</div>
-			<div className="space-y-3">
-				<Label className="text-base">Lessoort</Label>
-				{selectedLessonType ? (
-					<Card className="opacity-60">
-						<CardContent className="flex min-w-0 items-center gap-3 p-3">
-							<LessonTypeBadge
-								lessonType={{
-									name: `${selectedLessonType.name} · ${selectedLessonType.duration_minutes} min · ${frequencyLabels[selectedLessonType.frequency]}`,
-									icon: selectedLessonType.icon,
-									color: selectedLessonType.color,
-								}}
-							/>
-						</CardContent>
-					</Card>
-				) : (
-					<p className="text-muted-foreground">-</p>
-				)}
-			</div>
-		</div>
-	);
-}
 
 interface UserStepDuoPartnerSectionProps {
 	partnerStudentUserId: string | null;

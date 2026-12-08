@@ -5,7 +5,7 @@
 -- 1. agenda_events: single table for all agenda items (manual + lesson_agreement-backed)
 -- 2. agenda_participants: many-to-many users <-> events (FK to agenda_events only)
 -- 3. agenda_event_deviations: deviations for any recurring agenda event (FK to agenda_events)
--- 4. Trigger on lesson_agreements INSERT: create one agenda_event + participants
+-- 4. Triggers on lesson_agreements INSERT/UPDATE: create or sync agenda_event + participants
 -- 5. DELETE of lesson_agreement: CASCADE on agenda_events.source_id removes event + participants + deviations
 -- 6. RLS, triggers, and RPCs for deviations (generic, owner via agenda_events.owner_user_id)
 --
@@ -208,7 +208,7 @@ COMMENT ON COLUMN public.agenda_event_deviations.cancelled_participant_ids IS
 COMMENT ON TABLE public.agenda_event_deviations IS 'Deviations for any recurring agenda event (move/cancel occurrences). Replaces lesson_appointment_deviations.';
 
 -- =============================================================================
--- SECTION 4: TRIGGER ON LESSON_AGREEMENTS INSERT
+-- SECTION 4: TRIGGERS ON LESSON_AGREEMENTS INSERT / UPDATE
 -- =============================================================================
 
 -- Rely on UNIQUE (source_type, source_id) to prevent duplicates; no race-prone IF EXISTS.
@@ -293,6 +293,93 @@ CREATE TRIGGER lesson_agreement_insert_agenda_event_trigger
 AFTER INSERT ON public.lesson_agreements
 FOR EACH ROW
 EXECUTE FUNCTION public.trigger_lesson_agreement_create_agenda_event();
+
+-- Keep lesson_agreement-backed agenda events in sync when the agreement schedule changes.
+CREATE OR REPLACE FUNCTION public.trigger_lesson_agreement_sync_agenda_event()
+RETURNS TRIGGER
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public
+SET row_security = off
+AS $$
+DECLARE
+  v_title TEXT;
+  v_end_time TIME;
+  v_agenda_event_id UUID;
+BEGIN
+  IF NEW.teacher_user_id IS NULL THEN
+    RAISE EXCEPTION 'Teacher not found for teacher_user_id %', NEW.teacher_user_id;
+  END IF;
+
+  IF NEW.teacher_user_id IS NOT DISTINCT FROM OLD.teacher_user_id
+     AND NEW.student_user_id IS NOT DISTINCT FROM OLD.student_user_id
+     AND NEW.lesson_type_id IS NOT DISTINCT FROM OLD.lesson_type_id
+     AND NEW.day_of_week IS NOT DISTINCT FROM OLD.day_of_week
+     AND NEW.start_time IS NOT DISTINCT FROM OLD.start_time
+     AND NEW.start_date IS NOT DISTINCT FROM OLD.start_date
+     AND NEW.end_date IS NOT DISTINCT FROM OLD.end_date
+     AND NEW.duration_minutes IS NOT DISTINCT FROM OLD.duration_minutes
+     AND NEW.frequency IS NOT DISTINCT FROM OLD.frequency THEN
+    RETURN NEW;
+  END IF;
+
+  SELECT COALESCE(lt.name, 'Lesson') INTO v_title
+  FROM public.lesson_types lt
+  WHERE lt.id = NEW.lesson_type_id;
+
+  v_end_time := NEW.start_time + (NEW.duration_minutes || ' minutes')::interval;
+
+  UPDATE public.agenda_events
+  SET
+    owner_user_id = NEW.teacher_user_id,
+    title = v_title,
+    start_date = NEW.start_date,
+    start_time = NEW.start_time,
+    end_date = NEW.end_date,
+    end_time = v_end_time,
+    recurring_frequency = NEW.frequency,
+    recurring_end_date = NEW.end_date
+  WHERE source_type = 'lesson_agreement'::public.agenda_event_source_type
+    AND source_id = NEW.id
+  RETURNING id INTO v_agenda_event_id;
+
+  IF v_agenda_event_id IS NULL THEN
+    RETURN NEW;
+  END IF;
+
+  IF NEW.teacher_user_id IS DISTINCT FROM OLD.teacher_user_id THEN
+    DELETE FROM public.agenda_participants
+    WHERE event_id = v_agenda_event_id
+      AND user_id = OLD.teacher_user_id;
+
+    INSERT INTO public.agenda_participants (event_id, user_id)
+    VALUES (v_agenda_event_id, NEW.teacher_user_id)
+    ON CONFLICT (event_id, user_id) DO NOTHING;
+  END IF;
+
+  IF NEW.student_user_id IS DISTINCT FROM OLD.student_user_id THEN
+    DELETE FROM public.agenda_participants
+    WHERE event_id = v_agenda_event_id
+      AND user_id = OLD.student_user_id;
+
+    INSERT INTO public.agenda_participants (event_id, user_id)
+    VALUES (v_agenda_event_id, NEW.student_user_id)
+    ON CONFLICT (event_id, user_id) DO NOTHING;
+  END IF;
+
+  RETURN NEW;
+END;
+$$;
+
+ALTER FUNCTION public.trigger_lesson_agreement_sync_agenda_event() OWNER TO postgres;
+REVOKE ALL ON FUNCTION public.trigger_lesson_agreement_sync_agenda_event() FROM PUBLIC;
+REVOKE ALL ON FUNCTION public.trigger_lesson_agreement_sync_agenda_event() FROM anon;
+REVOKE EXECUTE ON FUNCTION public.trigger_lesson_agreement_sync_agenda_event() FROM authenticated;
+
+CREATE TRIGGER lesson_agreement_update_agenda_event_trigger
+AFTER UPDATE ON public.lesson_agreements
+FOR EACH ROW
+EXECUTE FUNCTION public.trigger_lesson_agreement_sync_agenda_event();
 
 -- =============================================================================
 -- SECTION 5: AUDIT TRAIL (must be before RLS policies that reference created_by)

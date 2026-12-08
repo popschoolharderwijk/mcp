@@ -33,22 +33,20 @@ import {
 	isStripeResourceMissingError,
 	isUsableStripeProduct,
 } from './catchUpInvoiceHelpers.ts';
+import { cancelScheduleIfActive } from './force-start-subscription-core.ts';
 import { needsCatchUpInvoice } from './paymentLinkHelpers.ts';
-
 import {
 	alignFuturePhasePayloads,
 	collectKeptSchedulePhases,
 	inheritSchedulePaymentMethod,
 } from './rebuildScheduleHelpers.ts';
 import { writeSubscriptionState } from './subscription-storage.ts';
+import { applyCanceledScheduleLocally } from './subscriptionScheduleCancel.ts';
 import {
-	assertProposedEndDoesNotShortenActivePhase,
-	assertStripeLinkedStartDateUnchanged,
 	hasStripeScheduleId,
 	isValidPeriodDateRange,
-	resolveActivePhaseEndUnix,
-	resolvePeriodUpdateFuturePhases,
-	withResolvedKeptPhaseEndDates,
+	planFutureScheduleRewrite,
+	resolveStripePeriodUpdatePlan,
 } from './updateAgreementPeriodHelpers.ts';
 
 export { buildSetupScheduleIdempotencyKey };
@@ -494,9 +492,13 @@ async function writeSchedulePhases(input: {
 	keptPayloads: Array<Record<string, unknown>>;
 	futurePayloads: Array<Record<string, unknown>>;
 }): Promise<void> {
+	const phases = [...input.keptPayloads, ...input.futurePayloads];
+	if (phases.length === 0) {
+		throw new Error('Stripe-schema kan niet worden bijgewerkt zonder factureringsperioden.');
+	}
 	const agreementMetadata = buildAgreementStripeMetadata(input.billing.agreement);
 	await input.stripe.subscriptionSchedules.update(input.scheduleId, {
-		phases: [...input.keptPayloads, ...input.futurePayloads],
+		phases,
 		proration_behavior: 'none',
 		metadata: {
 			...agreementMetadata,
@@ -517,6 +519,7 @@ async function updateFutureSchedulePhases(input: {
 	};
 	newPhases: BillingPhase[];
 	keptPayloads: Array<Record<string, unknown>>;
+	schedulePhases: Array<{ default_payment_method?: string | { id?: string } | null }>;
 	alignFromIndex: number;
 	futurePhases: BillingPhase[];
 }): Promise<RebuildResult | null> {
@@ -528,7 +531,7 @@ async function updateFutureSchedulePhases(input: {
 			input.futurePhases,
 			input.billing.agreement,
 			input.tuition,
-			inheritSchedulePaymentMethod(input.keptPayloads),
+			inheritSchedulePaymentMethod(input.keptPayloads, input.schedulePhases),
 		),
 		input.alignFromIndex,
 		input.newPhases,
@@ -567,13 +570,12 @@ export async function rebuildScheduleForAgreement(
 	const { keptPayloads, firstFutureIndex } = collectKeptSchedulePhases(schedulePhases, Math.floor(Date.now() / 1000));
 	if (firstFutureIndex === -1) return skippedRebuildResult(scheduleId, keptPayloads.length, billing);
 
-	const activeEndUnix = resolveActivePhaseEndUnix({
+	const { keptForWrite, alignFromIndex, futurePhases } = planFutureScheduleRewrite({
 		keptPayloads,
 		schedulePhases,
 		firstFutureIndex,
+		newPhases,
 	});
-	const { alignFromIndex, futurePhases } = resolvePeriodUpdateFuturePhases(newPhases, activeEndUnix);
-	const keptForWrite = withResolvedKeptPhaseEndDates(keptPayloads, schedulePhases);
 	const updated = await updateFutureSchedulePhases({
 		stripe,
 		scheduleId,
@@ -581,6 +583,7 @@ export async function rebuildScheduleForAgreement(
 		tuition: buildTuitionProductContext(billing, lessonTypeOptionId, lessonTypeName),
 		newPhases,
 		keptPayloads: keptForWrite,
+		schedulePhases,
 		alignFromIndex,
 		futurePhases,
 	});
@@ -601,13 +604,30 @@ async function persistAgreementPeriodDates(
 	if (error) throw new Error(error.message);
 }
 
+async function cancelUnstartedScheduleForPeriodEnd(
+	admin: SupabaseClient,
+	stripe: Stripe,
+	input: {
+		scheduleId: string;
+		scheduleStatus: Stripe.SubscriptionSchedule.Status;
+		lessonAgreementId: string;
+		endDate: string;
+	},
+): Promise<UpdateAgreementPeriodResult> {
+	await cancelScheduleIfActive(stripe, input.scheduleId, input.scheduleStatus);
+	await applyCanceledScheduleLocally(admin, {
+		id: input.scheduleId,
+		metadata: { lesson_agreement_id: input.lessonAgreementId },
+	});
+	await persistAgreementPeriodDates(admin, input.lessonAgreementId, { end_date: input.endDate });
+	return { stripeUpdated: true, updatedPhases: 0 };
+}
+
 async function updateAgreementPeriodWithStripeSchedule(
 	admin: SupabaseClient,
 	stripe: Stripe,
 	input: { lessonAgreementId: string; startDate: string; endDate: string; agreementStartDate: string },
 ): Promise<UpdateAgreementPeriodResult> {
-	assertStripeLinkedStartDateUnchanged(input.agreementStartDate, input.startDate);
-
 	const { scheduleId, schedule } = await loadScheduleForRebuild(admin, stripe, input.lessonAgreementId);
 	const { billing, lessonTypeOptionId, lessonTypeName } = await loadBillingContext(
 		admin,
@@ -619,15 +639,25 @@ async function updateAgreementPeriodWithStripeSchedule(
 
 	const schedulePhases = schedule.phases ?? [];
 	const { keptPayloads, firstFutureIndex } = collectKeptSchedulePhases(schedulePhases, Math.floor(Date.now() / 1000));
-	const activeEndUnix = resolveActivePhaseEndUnix({
+	const plan = resolveStripePeriodUpdatePlan({
+		agreementStartDate: input.agreementStartDate,
+		proposedStartDate: input.startDate,
+		proposedEndDate: input.endDate,
 		keptPayloads,
 		schedulePhases,
 		firstFutureIndex,
+		newPhases,
 	});
-	assertProposedEndDoesNotShortenActivePhase(input.endDate, activeEndUnix);
+	if (plan.kind === 'cancel_unstarted_schedule') {
+		return cancelUnstartedScheduleForPeriodEnd(admin, stripe, {
+			scheduleId,
+			scheduleStatus: schedule.status,
+			lessonAgreementId: input.lessonAgreementId,
+			endDate: input.endDate,
+		});
+	}
 
-	const keptForWrite = withResolvedKeptPhaseEndDates(keptPayloads, schedulePhases);
-	const { alignFromIndex, futurePhases } = resolvePeriodUpdateFuturePhases(newPhases, activeEndUnix);
+	const { keptForWrite, alignFromIndex, futurePhases } = plan;
 	const tuition = buildTuitionProductContext(billing, lessonTypeOptionId, lessonTypeName);
 	const futurePayloads =
 		futurePhases.length === 0
@@ -638,7 +668,7 @@ async function updateAgreementPeriodWithStripeSchedule(
 						futurePhases,
 						billing.agreement,
 						tuition,
-						inheritSchedulePaymentMethod(keptForWrite),
+						inheritSchedulePaymentMethod(keptForWrite, schedulePhases),
 					),
 					alignFromIndex,
 					newPhases,

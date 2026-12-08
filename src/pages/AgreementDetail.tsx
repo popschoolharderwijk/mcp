@@ -5,9 +5,15 @@ import { PageHeader } from '@/components/ui/page-header';
 import { PageSkeleton } from '@/components/ui/page-skeleton';
 import { PageTabs, PageTabsContent } from '@/components/ui/page-tabs';
 import { useAgreementDetailPage } from '@/hooks/useAgreementDetailPage';
-import { buildAgreementWizardStudentDisplay } from '@/lib/agreements/agreementWizardPageHeaderHelpers';
 import { wrapPageContentWidth } from '@/lib/layout/pageContentWidthHelpers';
 import { buildStudentDetailPath } from '@/lib/students/studentDetailTabsHelpers';
+import type { AgreementTableRow } from '@/types/lesson-agreements';
+
+function agreementDetailStudentName(agreement: AgreementTableRow): string {
+	return (
+		[agreement.student.first_name, agreement.student.last_name].filter(Boolean).join(' ') || agreement.student.email
+	);
+}
 
 export default function AgreementDetail() {
 	const page = useAgreementDetailPage();
@@ -21,7 +27,7 @@ export default function AgreementDetail() {
 	}
 
 	const { agreement, roomName, agendaFocus } = page.pageGate;
-	const { studentName } = buildAgreementWizardStudentDisplay(agreement);
+	const studentName = agreementDetailStudentName(agreement);
 
 	return wrapPageContentWidth(
 		'1/2',
@@ -46,6 +52,7 @@ export default function AgreementDetail() {
 						agreement={agreement}
 						roomName={roomName}
 						agendaFocus={agendaFocus}
+						isPrivileged={page.canEditAgreement}
 						onAgreementUpdated={page.reloadAgreement}
 					/>
 				</PageTabsContent>

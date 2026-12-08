@@ -51,7 +51,6 @@ type TeachersLoadParams = {
 
 type SaveParams = {
 	form: WizardSaveForm;
-	agreement: AgreementTableRow | null;
 	isDuoLesson: boolean;
 	fromRequestId: string | null;
 	returnTo: string | null;
@@ -296,7 +295,6 @@ export async function runWizardLoad(
 	return wizardLoadHandlers[phase](params);
 }
 
-export { agreementBreadcrumbItems, wizardInitFromAgreement } from '@/lib/agreements/agreementWizardHelpers';
 export {
 	shouldLoadTeacherSlots,
 	shouldLoadTeachers,

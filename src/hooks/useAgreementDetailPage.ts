@@ -10,9 +10,14 @@ import {
 	resolveAgreementDetailTabRedirect,
 	resolveAgreementDetailTabRoute,
 } from '@/lib/agreements/agreementDetailTabsHelpers';
-import { agreementBreadcrumbItems } from '@/lib/agreements/agreementWizardHelpers';
 import { type AgreementAgendaFocus, runWizardLoad } from '@/pages/agreementWizardLoaders';
 import type { AgreementTableRow } from '@/types/lesson-agreements';
+
+function agreementDetailBreadcrumbSuffix(agreement: AgreementTableRow, id: string) {
+	const studentName = [agreement.student.first_name, agreement.student.last_name].filter(Boolean).join(' ');
+	const label = studentName ? `${studentName} (${agreement.lesson_type.name})` : agreement.lesson_type.name;
+	return [{ label, href: `/agreements/${id}` }];
+}
 
 type AgreementDetailGate =
 	| { kind: 'loading' }
@@ -49,7 +54,6 @@ export function useAgreementDetailPage() {
 	const [agreement, setAgreement] = useState<AgreementTableRow | null>(null);
 	const [roomName, setRoomName] = useState<string | null>(null);
 	const [agendaFocus, setAgendaFocus] = useState<AgreementAgendaFocus | null>(null);
-	const [, setLoading] = useState(true);
 	const [reloadToken, setReloadToken] = useState(0);
 
 	const canViewStripe = isPrivileged;
@@ -65,26 +69,16 @@ export function useAgreementDetailPage() {
 			setAgreement(null);
 			setRoomName(null);
 			setAgendaFocus(null);
-			setLoading(false);
 			return;
 		}
 		let cancelled = false;
 		void reloadToken;
-		let keepContent = false;
-		setAgreement((current) => {
-			if (current?.id === id) {
-				keepContent = true;
-				return current;
-			}
-			return null;
-		});
-		if (!keepContent) setLoading(true);
+		setAgreement((current) => (current?.id === id ? current : null));
 		void runWizardLoad('agreement', { id, navigate }).then((result) => {
 			if (cancelled || !result) return;
 			setAgreement(result.agreement);
 			setRoomName(result.roomName);
 			setAgendaFocus(result.agendaFocus);
-			setLoading(false);
 		});
 		return () => {
 			cancelled = true;
@@ -92,12 +86,11 @@ export function useAgreementDetailPage() {
 	}, [id, navigate, reloadToken]);
 
 	useEffect(() => {
-		const suffix = agreementBreadcrumbItems(agreement === null, true, agreement, id);
-		if (!suffix) {
+		if (!agreement || !id) {
 			setBreadcrumbSuffix([]);
 			return;
 		}
-		setBreadcrumbSuffix(suffix);
+		setBreadcrumbSuffix(agreementDetailBreadcrumbSuffix(agreement, id));
 		return () => setBreadcrumbSuffix([]);
 	}, [agreement, id, setBreadcrumbSuffix]);
 
@@ -115,6 +108,7 @@ export function useAgreementDetailPage() {
 		}),
 		activeTab,
 		canViewStripe,
+		canEditAgreement: isPrivileged,
 		tabItems: buildAgreementDetailTabItems(canViewStripe),
 		isTabId: isAgreementDetailTabId,
 		onTabChange,

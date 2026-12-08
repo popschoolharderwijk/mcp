@@ -7,6 +7,7 @@ import {
 	nextMonthStartUnix,
 	resolveActivePhaseEndUnix,
 	resolvePeriodUpdateFuturePhases,
+	resolveStripePeriodUpdatePlan,
 	STRIPE_ACTIVE_PHASE_SHORTEN_ERROR,
 	STRIPE_START_DATE_LOCKED_ERROR,
 	withResolvedKeptPhaseEndDates,
@@ -23,9 +24,10 @@ describe('updateAgreementPeriodHelpers', () => {
 	it('rejects shortening into the active Stripe phase only when a phase is running', () => {
 		const activeEndUnix = Date.parse('2027-01-01T00:00:00Z') / 1000;
 		expect(activePhaseEndDateFromUnix(activeEndUnix)).toBe('2027-01-01');
+		expect(() => assertProposedEndDoesNotShortenActivePhase('2026-12-31', activeEndUnix)).not.toThrow();
 		expect(() => assertProposedEndDoesNotShortenActivePhase('2027-01-01', activeEndUnix)).not.toThrow();
 		expect(() => assertProposedEndDoesNotShortenActivePhase('2027-06-08', activeEndUnix)).not.toThrow();
-		expect(() => assertProposedEndDoesNotShortenActivePhase('2026-12-15', activeEndUnix)).toThrow(
+		expect(() => assertProposedEndDoesNotShortenActivePhase('2026-12-30', activeEndUnix)).toThrow(
 			STRIPE_ACTIVE_PHASE_SHORTEN_ERROR,
 		);
 		expect(() => assertProposedEndDoesNotShortenActivePhase('2027-06-08', null)).not.toThrow();
@@ -89,6 +91,13 @@ describe('updateAgreementPeriodHelpers', () => {
 			alignFromIndex: 0,
 			futurePhases: phases,
 		});
+		expect(resolvePeriodUpdateFuturePhases(phases, null, 200)).toEqual({
+			alignFromIndex: 2,
+			futurePhases: [
+				{ startUnix: 200, endUnix: 300 },
+				{ startUnix: 300, endUnix: 400 },
+			],
+		});
 	});
 
 	it('requires a complete ordered period range', () => {
@@ -115,5 +124,67 @@ describe('updateAgreementPeriodHelpers', () => {
 				[{ start_date: decemberStart, end_date: null }],
 			),
 		).toEqual([{ start_date: decemberStart, end_date: januaryStart, items: [] }]);
+	});
+
+	it('rejects Stripe period plans that change the locked start date', () => {
+		expect(() =>
+			resolveStripePeriodUpdatePlan({
+				agreementStartDate: '2026-10-24',
+				proposedStartDate: '2026-11-01',
+				proposedEndDate: '2027-06-08',
+				keptPayloads: [],
+				schedulePhases: [],
+				firstFutureIndex: -1,
+				newPhases: [{ startUnix: 1, endUnix: 2 }],
+			}),
+		).toThrow(STRIPE_START_DATE_LOCKED_ERROR);
+	});
+
+	it('cancels an unstarted schedule when catch-up end leaves no phases to write', () => {
+		const januaryStart = Date.parse('2027-01-01T00:00:00Z') / 1000;
+		const decemberPhase = {
+			startUnix: Date.parse('2026-12-01T00:00:00Z') / 1000,
+			endUnix: januaryStart,
+		};
+		expect(
+			resolveStripePeriodUpdatePlan({
+				agreementStartDate: '2026-10-24',
+				proposedStartDate: '2026-10-24',
+				proposedEndDate: '2026-12-31',
+				keptPayloads: [],
+				schedulePhases: [{ start_date: januaryStart, end_date: null }],
+				firstFutureIndex: 0,
+				newPhases: [decemberPhase],
+			}),
+		).toEqual({ kind: 'cancel_unstarted_schedule' });
+	});
+
+	it('rewrites future phases when the schedule still has months after the kept boundary', () => {
+		const decemberStart = Date.parse('2026-12-01T00:00:00Z') / 1000;
+		const januaryStart = Date.parse('2027-01-01T00:00:00Z') / 1000;
+		const februaryStart = Date.parse('2027-02-01T00:00:00Z') / 1000;
+		expect(
+			resolveStripePeriodUpdatePlan({
+				agreementStartDate: '2026-10-24',
+				proposedStartDate: '2026-10-24',
+				proposedEndDate: '2027-01-31',
+				keptPayloads: [{ start_date: decemberStart, end_date: januaryStart, items: [] }],
+				schedulePhases: [
+					{ start_date: decemberStart, end_date: januaryStart },
+					{ start_date: januaryStart, end_date: februaryStart },
+				],
+				firstFutureIndex: 1,
+				newPhases: [
+					{ startUnix: decemberStart, endUnix: januaryStart },
+					{ startUnix: januaryStart, endUnix: februaryStart },
+				],
+			}),
+		).toEqual({
+			kind: 'rewrite_phases',
+			activeEndUnix: januaryStart,
+			keptForWrite: [{ start_date: decemberStart, end_date: januaryStart, items: [] }],
+			alignFromIndex: 1,
+			futurePhases: [{ startUnix: januaryStart, endUnix: februaryStart }],
+		});
 	});
 });

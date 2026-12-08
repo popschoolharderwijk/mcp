@@ -22,10 +22,6 @@ export function resolveAgreementDetailTabRoute(agreementId: string, tab: Agreeme
 	return `/agreements/${agreementId}/${tab}`;
 }
 
-export function resolveAgreementDetailEditRoute(agreementId: string): string {
-	return `/agreements/${agreementId}/edit`;
-}
-
 export function resolveAgreementDetailTabRedirect(
 	agreementId: string,
 	tabParam: string | undefined,

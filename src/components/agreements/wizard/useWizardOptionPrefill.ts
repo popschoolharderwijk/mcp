@@ -9,13 +9,12 @@ interface LessonTypeOptionRow {
 }
 
 export function useWizardOptionPrefill(
-	isEditMode: boolean,
 	prefillOptionId: string | null,
 	lessonTypeOptions: LessonTypeOptionRow[],
 	setForm: React.Dispatch<React.SetStateAction<WizardFormState>>,
 ) {
 	useEffect(() => {
-		if (isEditMode || !prefillOptionId || lessonTypeOptions.length === 0) return;
+		if (!prefillOptionId || lessonTypeOptions.length === 0) return;
 		setForm((f) => {
 			if (f.selectedOptionSnapshot) return f;
 			const opt = lessonTypeOptions.find((o) => o.id === prefillOptionId);
@@ -29,5 +28,5 @@ export function useWizardOptionPrefill(
 				},
 			};
 		});
-	}, [isEditMode, prefillOptionId, lessonTypeOptions, setForm]);
+	}, [prefillOptionId, lessonTypeOptions, setForm]);
 }

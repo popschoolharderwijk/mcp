@@ -5,10 +5,29 @@ import type { WizardFormState } from '@/components/agreements/wizard/wizardFormT
 import {
 	createWizardNextStepHandler,
 	createWizardPrevStepHandler,
-	createWizardSaveHandler,
 	createWizardSlotClickHandler,
-} from '@/components/agreements/wizard/wizardNavigationHelpers';
-import type { AgreementTableRow } from '@/types/lesson-agreements';
+} from '@/components/agreements/wizard/wizardStepNavigation';
+import { runWizardLoad } from '@/pages/agreementWizardLoaders';
+
+function createWizardSaveHandler(
+	form: WizardFormState,
+	isDuoLesson: boolean,
+	fromRequestId: string | null,
+	returnTo: string | null,
+	navigate: NavigateFunction,
+	setSaving: (saving: boolean) => void,
+) {
+	return () => {
+		setSaving(true);
+		void runWizardLoad('save', {
+			form,
+			isDuoLesson,
+			fromRequestId,
+			returnTo,
+			navigate,
+		}).finally(() => setSaving(false));
+	};
+}
 
 interface UseAgreementWizardNavigationParams {
 	step: WizardStep;
@@ -16,7 +35,6 @@ interface UseAgreementWizardNavigationParams {
 	setStep: (step: WizardStep) => void;
 	setHighestStep: (step: number) => void;
 	form: WizardFormState;
-	agreement: AgreementTableRow | null;
 	isDuoLesson: boolean;
 	fromRequestId: string | null;
 	returnTo: string | null;
@@ -39,22 +57,13 @@ export function useAgreementWizardNavigation(params: UseAgreementWizardNavigatio
 		() =>
 			createWizardSaveHandler(
 				params.form,
-				params.agreement,
 				params.isDuoLesson,
 				params.fromRequestId,
 				params.returnTo,
 				params.navigate,
 				params.setSaving,
 			),
-		[
-			params.form,
-			params.agreement,
-			params.isDuoLesson,
-			params.fromRequestId,
-			params.returnTo,
-			params.navigate,
-			params.setSaving,
-		],
+		[params.form, params.isDuoLesson, params.fromRequestId, params.returnTo, params.navigate, params.setSaving],
 	);
 	const handleSlotClick = useMemo(
 		() => createWizardSlotClickHandler(params.setForm, params.setPartialConfirmOpen),

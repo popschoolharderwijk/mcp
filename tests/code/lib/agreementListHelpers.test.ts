@@ -19,6 +19,7 @@ function mockRow(overrides: Partial<AgreementTableRow> = {}): AgreementTableRow 
 		notes: null,
 		teacher_user_id: 'tea-1',
 		stripe_schedule_id: null,
+		lesson_group_id: null,
 		student: {
 			first_name: 'Jan',
 			last_name: 'Jansen',

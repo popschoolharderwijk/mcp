@@ -2,39 +2,28 @@ import { useMemo } from 'react';
 import type { WizardStep } from '@/components/agreements/WizardStepIndicator';
 import { useWizardTeacherSlots } from '@/components/agreements/wizard/wizardDataHooks';
 import {
-	buildEffectiveSlot,
 	buildSelectedLessonType,
 	buildSelectedTeacher,
 	canProceedFromStep,
-	computeHasChanges,
 	isDuoLessonType,
 } from '@/components/agreements/wizard/wizardDerivedState';
 import type { WizardFormState } from '@/components/agreements/wizard/wizardFormTypes';
-import type { AgreementTableRow, WizardTeacherInfo } from '@/types/lesson-agreements';
+import type { WizardTeacherInfo } from '@/types/lesson-agreements';
 
 type WizardLessonTypeListItem = { id: string; name: string; icon: string; color: string; is_duo_lesson: boolean };
 
 interface UseWizardDerivedStateInput {
 	step: WizardStep;
 	form: WizardFormState;
-	isEditMode: boolean;
-	agreement: AgreementTableRow | null;
 	lessonTypes: WizardLessonTypeListItem[];
 	teachers: WizardTeacherInfo[];
 }
 
-export function useWizardDerivedState({
-	step,
-	form,
-	isEditMode,
-	agreement,
-	lessonTypes,
-	teachers,
-}: UseWizardDerivedStateInput) {
-	const matchedLessonType = agreement ? null : lessonTypes.find((lt) => lt.id === form.lessonTypeId);
+export function useWizardDerivedState({ step, form, lessonTypes, teachers }: UseWizardDerivedStateInput) {
+	const matchedLessonType = lessonTypes.find((lt) => lt.id === form.lessonTypeId);
 	const selectedLessonType = useMemo(
-		() => buildSelectedLessonType(agreement, matchedLessonType, form.selectedOptionSnapshot),
-		[agreement, matchedLessonType, form.selectedOptionSnapshot],
+		() => buildSelectedLessonType(matchedLessonType, form.selectedOptionSnapshot),
+		[matchedLessonType, form.selectedOptionSnapshot],
 	);
 
 	const {
@@ -47,22 +36,19 @@ export function useWizardDerivedState({
 		form.lessonTypeId,
 		form.startDate,
 		form.endDate,
-		agreement,
+		null,
 		selectedLessonType,
 	);
 
 	const selectedTeacher = useMemo(
-		() => buildSelectedTeacher(teachers, form.teacherUserId, agreement),
-		[teachers, form.teacherUserId, agreement],
+		() => buildSelectedTeacher(teachers, form.teacherUserId),
+		[teachers, form.teacherUserId],
 	);
 
-	const effectiveSlot = useMemo(() => buildEffectiveSlot(form.slot, agreement), [form.slot, agreement]);
-
-	const hasChanges = computeHasChanges(agreement, form, effectiveSlot);
 	const isTeacherOwnStudent =
 		selectedTeacher && form.studentUserId ? selectedTeacher.userId === form.studentUserId : false;
-	const isDuoLesson = isDuoLessonType(isEditMode, lessonTypes, form.lessonTypeId);
-	const stepCanProceed = canProceedFromStep(step, form, isEditMode, isDuoLesson, isTeacherOwnStudent);
+	const isDuoLesson = isDuoLessonType(lessonTypes, form.lessonTypeId);
+	const stepCanProceed = canProceedFromStep(step, form, isDuoLesson, isTeacherOwnStudent);
 
 	return {
 		selectedLessonType,
@@ -70,8 +56,7 @@ export function useWizardDerivedState({
 		loadingSlots,
 		reloadSlots,
 		selectedTeacher,
-		effectiveSlot,
-		hasChanges,
+		effectiveSlot: form.slot,
 		isTeacherOwnStudent,
 		isDuoLesson,
 		stepCanProceed,

@@ -4,10 +4,14 @@ import { LessonScheduleSummary } from '@/components/agenda/LessonScheduleSummary
 import { AgreementLessonOptionEditDialog } from '@/components/agreements/AgreementLessonOptionEditDialog';
 import { AgreementPeriodEditDialog } from '@/components/agreements/AgreementPeriodEditDialog';
 import { AgreementTeacherSlotEditDialog } from '@/components/agreements/AgreementTeacherSlotEditDialog';
-import { formatLessonPrice } from '@/components/agreements/confirmStepShared';
+import { formatLessonPrice } from '@/components/agreements/confirmStepHelpers';
 import { Button } from '@/components/ui/button';
 import { DetailField, DetailFields } from '@/components/ui/detail-field';
 import { UserDisplay } from '@/components/ui/user-display';
+import {
+	canInlineEditAgreementFields,
+	canInlineEditAgreementLessonOption,
+} from '@/lib/agreements/agreementDetailEditHelpers';
 import { mapConfirmSelectedLessonTypeValues } from '@/lib/agreements/confirmStepSummaryRowsHelpers';
 import { formatDbDateToUi } from '@/lib/date/date-format';
 import { frequencyLabels } from '@/lib/frequencies';
@@ -59,6 +63,11 @@ function OverviewEditButton({ onClick }: { onClick: () => void }) {
 	);
 }
 
+function overviewEditAction(canEdit: boolean, onClick: () => void) {
+	if (!canEdit) return undefined;
+	return <OverviewEditButton onClick={onClick} />;
+}
+
 function formatAgreementPeriodLabel(startDate: string, endDate: string | null): string {
 	const startLabel = startDate ? formatDbDateToUi(startDate) : '-';
 	const endLabel = endDate?.trim() ? formatDbDateToUi(endDate) : 'Geen';
@@ -72,10 +81,47 @@ function formatAgreementLessonTypeLabel(lessonType: WizardLessonTypeInfo): strin
 	return `${values.lessonTypeName} (${frequencyLabel})`;
 }
 
+function AgreementOverviewEditDialogs(props: {
+	agreement: AgreementTableRow;
+	roomName: string | null;
+	optionDialogOpen: boolean;
+	periodDialogOpen: boolean;
+	teacherDialogOpen: boolean;
+	setOptionDialogOpen: (open: boolean) => void;
+	setPeriodDialogOpen: (open: boolean) => void;
+	setTeacherDialogOpen: (open: boolean) => void;
+	onAgreementUpdated: () => void;
+}) {
+	return (
+		<>
+			<AgreementLessonOptionEditDialog
+				open={props.optionDialogOpen}
+				agreement={props.agreement}
+				onOpenChange={props.setOptionDialogOpen}
+				onSaved={props.onAgreementUpdated}
+			/>
+			<AgreementPeriodEditDialog
+				open={props.periodDialogOpen}
+				agreement={props.agreement}
+				onOpenChange={props.setPeriodDialogOpen}
+				onSaved={props.onAgreementUpdated}
+			/>
+			<AgreementTeacherSlotEditDialog
+				open={props.teacherDialogOpen}
+				agreement={props.agreement}
+				roomName={props.roomName}
+				onOpenChange={props.setTeacherDialogOpen}
+				onSaved={props.onAgreementUpdated}
+			/>
+		</>
+	);
+}
+
 interface AgreementOverviewPanelProps {
 	agreement: AgreementTableRow;
 	roomName: string | null;
 	agendaFocus: AgreementAgendaFocus | null;
+	isPrivileged: boolean;
 	onAgreementUpdated: () => void;
 }
 
@@ -83,6 +129,7 @@ export function AgreementOverviewPanel({
 	agreement,
 	roomName,
 	agendaFocus,
+	isPrivileged,
 	onAgreementUpdated,
 }: AgreementOverviewPanelProps) {
 	const [optionDialogOpen, setOptionDialogOpen] = useState(false);
@@ -94,6 +141,8 @@ export function AgreementOverviewPanel({
 	const teacher = mapAgreementTeacherProfile(agreement);
 	const scheduleLabel = formatRecurringLessonSlotLabel(agreement.day_of_week, agreement.start_time);
 	const lessonTypeValues = mapConfirmSelectedLessonTypeValues(lessonType);
+	const canEditFields = canInlineEditAgreementFields(agreement, isPrivileged);
+	const canEditLessonOption = canInlineEditAgreementLessonOption(agreement, isPrivileged);
 
 	return (
 		<>
@@ -104,14 +153,14 @@ export function AgreementOverviewPanel({
 					</DetailField>
 					<DetailField
 						label="Lessoort"
-						actions={<OverviewEditButton onClick={() => setOptionDialogOpen(true)} />}
+						actions={overviewEditAction(canEditLessonOption, () => setOptionDialogOpen(true))}
 					>
 						{formatAgreementLessonTypeLabel(lessonType)}
 					</DetailField>
 					<DetailField label="Prijs">{formatLessonPrice(lessonTypeValues.pricePerLesson)}</DetailField>
 					<DetailField
 						label="Periode"
-						actions={<OverviewEditButton onClick={() => setPeriodDialogOpen(true)} />}
+						actions={overviewEditAction(canEditFields, () => setPeriodDialogOpen(true))}
 					>
 						{formatAgreementPeriodLabel(agreement.start_date, agreement.end_date)}
 					</DetailField>
@@ -123,29 +172,21 @@ export function AgreementOverviewPanel({
 						durationMinutes={agreement.duration_minutes}
 						roomName={roomName}
 						agendaFocus={agendaFocus}
-						teacherActions={<OverviewEditButton onClick={() => setTeacherDialogOpen(true)} />}
+						teacherActions={overviewEditAction(canEditFields, () => setTeacherDialogOpen(true))}
 					/>
 				</DetailFields>
 			</div>
 
-			<AgreementLessonOptionEditDialog
-				open={optionDialogOpen}
-				agreement={agreement}
-				onOpenChange={setOptionDialogOpen}
-				onSaved={onAgreementUpdated}
-			/>
-			<AgreementPeriodEditDialog
-				open={periodDialogOpen}
-				agreement={agreement}
-				onOpenChange={setPeriodDialogOpen}
-				onSaved={onAgreementUpdated}
-			/>
-			<AgreementTeacherSlotEditDialog
-				open={teacherDialogOpen}
+			<AgreementOverviewEditDialogs
 				agreement={agreement}
 				roomName={roomName}
-				onOpenChange={setTeacherDialogOpen}
-				onSaved={onAgreementUpdated}
+				optionDialogOpen={optionDialogOpen}
+				periodDialogOpen={periodDialogOpen}
+				teacherDialogOpen={teacherDialogOpen}
+				setOptionDialogOpen={setOptionDialogOpen}
+				setPeriodDialogOpen={setPeriodDialogOpen}
+				setTeacherDialogOpen={setTeacherDialogOpen}
+				onAgreementUpdated={onAgreementUpdated}
 			/>
 		</>
 	);

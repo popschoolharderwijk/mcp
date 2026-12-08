@@ -8,31 +8,48 @@ type SelectedLessonTypeSnapshot = { duration_minutes: number; frequency: LessonF
 
 type AgreementProfile = Pick<User, 'first_name' | 'last_name' | 'avatar_url' | 'email'>;
 
+async function fetchTeacherAgreementProfile(teacherUserId: string): Promise<AgreementProfile | null> {
+	const { data: profile } = await supabase
+		.from('profiles')
+		.select('first_name, last_name, email, avatar_url')
+		.eq('user_id', teacherUserId)
+		.maybeSingle();
+	if (profile) return profile;
+
+	const { data: assigned } = await supabase
+		.from('assigned_teacher_display')
+		.select('first_name, last_name, email, avatar_url')
+		.eq('user_id', teacherUserId)
+		.maybeSingle();
+	if (!assigned) return null;
+	return {
+		first_name: assigned.first_name ?? '',
+		last_name: assigned.last_name ?? '',
+		email: assigned.email ?? '',
+		avatar_url: assigned.avatar_url,
+	};
+}
+
 export async function fetchAgreementProfiles(
 	teacherUserId: string | undefined,
 	studentUserId: string,
 ): Promise<Map<string, AgreementProfile>> {
 	const [teacherProfile, studentProfile] = await Promise.all([
-		teacherUserId
-			? supabase
-					.from('profiles')
-					.select('first_name, last_name, email, avatar_url')
-					.eq('user_id', teacherUserId)
-					.single()
-			: { data: null },
+		teacherUserId ? fetchTeacherAgreementProfile(teacherUserId) : Promise.resolve(null),
 		supabase
 			.from('profiles')
 			.select('first_name, last_name, email, avatar_url')
 			.eq('user_id', studentUserId)
-			.single(),
+			.maybeSingle()
+			.then((result) => result.data),
 	]);
 
 	const profileMap = new Map<string, AgreementProfile>();
-	if (teacherUserId && teacherProfile.data) {
-		profileMap.set(teacherUserId, teacherProfile.data);
+	if (teacherUserId && teacherProfile) {
+		profileMap.set(teacherUserId, teacherProfile);
 	}
-	if (studentProfile.data) {
-		profileMap.set(studentUserId, studentProfile.data);
+	if (studentProfile) {
+		profileMap.set(studentUserId, studentProfile);
 	}
 	return profileMap;
 }

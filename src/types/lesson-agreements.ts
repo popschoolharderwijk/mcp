@@ -39,7 +39,7 @@ type LessonAgreementBaseFields = Pick<
 
 /** Agreement fields for table display (base + created_at, notes, teacher_user_id) */
 type LessonAgreementTableFields = LessonAgreementBaseFields &
-	Pick<LessonAgreementRow, 'created_at' | 'notes' | 'stripe_schedule_id'> & {
+	Pick<LessonAgreementRow, 'created_at' | 'notes' | 'stripe_schedule_id' | 'lesson_group_id'> & {
 		teacher_user_id: string;
 		duo_pair_id?: string | null;
 	};
@@ -93,39 +93,6 @@ export interface WizardLessonTypeInfo {
 	frequency: LessonFrequency;
 	duration_minutes: number;
 	price_per_lesson: number;
-}
-
-/** Simplified teacher for wizard confirmation step */
-interface WizardAgreementTeacher {
-	first_name: string;
-	last_name: string;
-	email: string | null;
-	avatar_url: string | null;
-}
-
-/** Simplified lesson type for wizard confirmation step (name from type; frequency/price from snapshot) */
-interface WizardAgreementLessonType {
-	name: string | null;
-	frequency?: LessonFrequency;
-	duration_minutes?: number;
-	price_per_lesson?: number;
-}
-
-/** Initial agreement data for editing in wizard (snapshot fields from agreement) */
-export interface WizardInitialAgreement {
-	id: string;
-	student_user_id: string;
-	teacher_user_id: string;
-	lesson_type_id: string;
-	duration_minutes: number;
-	frequency: LessonFrequency;
-	price_per_lesson: number;
-	start_date: string;
-	end_date: string | null;
-	day_of_week: number;
-	start_time: string;
-	teacher?: WizardAgreementTeacher;
-	lesson_type?: WizardAgreementLessonType;
 }
 
 // ======== End Wizard Step Types ========

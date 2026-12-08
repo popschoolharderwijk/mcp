@@ -1,17 +1,15 @@
 import { useEffect } from 'react';
+import type { WizardFormState } from '@/components/agreements/wizard/wizardFormTypes';
 import { supabase } from '@/integrations/supabase/client';
 import type { User } from '@/types/users';
 
 export function useWizardStudentPrefill(
-	isEditMode: boolean,
 	prefillStudentUserId: string | null,
 	prefillLessonTypeId: string | null,
-	setForm: React.Dispatch<
-		React.SetStateAction<import('@/components/agreements/wizard/wizardFormTypes').WizardFormState>
-	>,
+	setForm: React.Dispatch<React.SetStateAction<WizardFormState>>,
 ) {
 	useEffect(() => {
-		if (isEditMode || !prefillStudentUserId) return;
+		if (!prefillStudentUserId) return;
 		void supabase
 			.from('profiles')
 			.select('user_id, first_name, last_name, email, avatar_url, phone_number')
@@ -34,5 +32,5 @@ export function useWizardStudentPrefill(
 						: f.user,
 				}));
 			});
-	}, [isEditMode, prefillStudentUserId, prefillLessonTypeId, setForm]);
+	}, [prefillStudentUserId, prefillLessonTypeId, setForm]);
 }

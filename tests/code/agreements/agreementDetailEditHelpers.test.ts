@@ -1,8 +1,9 @@
 import { describe, expect, it } from 'bun:test';
 import type { SlotWithStatus } from '../../../src/lib/agreementSlots';
 import {
-	buildAgreementLessonOptionUpdatePayload,
 	buildAgreementTeacherSlotUpdatePayload,
+	canInlineEditAgreementFields,
+	canInlineEditAgreementLessonOption,
 	canSaveAgreementPeriod,
 	canSaveAgreementTeacherSlot,
 	hasAgreementLessonOptionChanged,
@@ -24,20 +25,6 @@ function slot(
 }
 
 describe('agreementDetailEditHelpers', () => {
-	it('builds the lesson-option update payload from the selected snapshot', () => {
-		expect(
-			buildAgreementLessonOptionUpdatePayload({
-				duration_minutes: 60,
-				frequency: 'biweekly',
-				price_per_lesson: 60,
-			}),
-		).toEqual({
-			duration_minutes: 60,
-			frequency: 'biweekly',
-			price_per_lesson: 60,
-		});
-	});
-
 	it('detects when the lesson option differs from the agreement', () => {
 		expect(
 			hasAgreementLessonOptionChanged(
@@ -66,12 +53,18 @@ describe('agreementDetailEditHelpers', () => {
 		});
 	});
 
-	it('blocks teacher-slot save without a free or partial slot', () => {
+	it('blocks teacher-slot save without a changed free or partial slot', () => {
+		const agreement = {
+			teacher_user_id: 'teacher-1',
+			day_of_week: 1,
+			start_time: '14:00:00',
+		};
 		expect(
 			canSaveAgreementTeacherSlot({
 				teacherUserId: 'teacher-1',
 				slot: null,
 				isTeacherOwnStudent: false,
+				agreement,
 			}),
 		).toBe(false);
 		expect(
@@ -79,6 +72,7 @@ describe('agreementDetailEditHelpers', () => {
 				teacherUserId: 'teacher-1',
 				slot: slot({ day_of_week: 1, start_time: '14:00:00', status: 'occupied' }),
 				isTeacherOwnStudent: false,
+				agreement,
 			}),
 		).toBe(false);
 		expect(
@@ -86,6 +80,7 @@ describe('agreementDetailEditHelpers', () => {
 				teacherUserId: 'teacher-1',
 				slot: slot({ day_of_week: 1, start_time: '14:00:00', status: 'partial' }),
 				isTeacherOwnStudent: true,
+				agreement,
 			}),
 		).toBe(false);
 		expect(
@@ -93,6 +88,15 @@ describe('agreementDetailEditHelpers', () => {
 				teacherUserId: 'teacher-1',
 				slot: slot({ day_of_week: 1, start_time: '14:00:00', status: 'partial' }),
 				isTeacherOwnStudent: false,
+				agreement,
+			}),
+		).toBe(false);
+		expect(
+			canSaveAgreementTeacherSlot({
+				teacherUserId: 'teacher-2',
+				slot: slot({ day_of_week: 1, start_time: '14:00:00', status: 'partial' }),
+				isTeacherOwnStudent: false,
+				agreement,
 			}),
 		).toBe(true);
 	});
@@ -164,5 +168,15 @@ describe('agreementDetailEditHelpers', () => {
 				endDate: '2027-07-01',
 			}),
 		).toBe(true);
+	});
+
+	it('allows inline edits only for privileged non-duo non-group agreements', () => {
+		const solo = { duo_pair_id: null, lesson_group_id: null, stripe_schedule_id: null };
+		expect(canInlineEditAgreementFields(solo, true)).toBe(true);
+		expect(canInlineEditAgreementFields(solo, false)).toBe(false);
+		expect(canInlineEditAgreementFields({ ...solo, duo_pair_id: 'duo-1' }, true)).toBe(false);
+		expect(canInlineEditAgreementFields({ ...solo, lesson_group_id: 'group-1' }, true)).toBe(false);
+		expect(canInlineEditAgreementLessonOption(solo, true)).toBe(true);
+		expect(canInlineEditAgreementLessonOption({ ...solo, stripe_schedule_id: 'sub_sched_1' }, true)).toBe(false);
 	});
 });

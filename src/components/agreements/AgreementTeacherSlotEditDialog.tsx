@@ -6,13 +6,13 @@ import {
 import { PartialSlotConfirmDialog } from '@/components/agreements/PartialSlotConfirmDialog';
 import { TeacherSlotStepContent } from '@/components/agreements/TeacherSlotStepContent';
 import { WizardStep } from '@/components/agreements/WizardStepIndicator';
-import { getCurrentAgreementSlot } from '@/components/agreements/wizard/useAgreementWizard';
 import { useWizardTeacherSlots, useWizardTeachers } from '@/components/agreements/wizard/wizardDataHooks';
 import { wizardDefaultEndDate } from '@/components/agreements/wizard/wizardDateDefaults';
 import type { SlotWithStatus } from '@/lib/agreementSlots';
 import {
 	buildAgreementSlotSelection,
 	canSaveAgreementTeacherSlot,
+	getCurrentAgreementSlotForTeacher,
 	syncAgreementSlotWithLoadedSlots,
 } from '@/lib/agreements/agreementDetailEditHelpers';
 import { updateAgreementTeacherSlot } from '@/lib/agreements/agreementDetailEditSave';
@@ -76,12 +76,13 @@ export function AgreementTeacherSlotEditDialog({
 		[teachers, teacherUserId],
 	);
 	const isTeacherOwnStudent = Boolean(teacherUserId && teacherUserId === agreement.student_user_id);
-	const currentAgreementSlot = getCurrentAgreementSlot(true, agreement, teacherUserId);
+	const currentAgreementSlot = getCurrentAgreementSlotForTeacher(agreement, teacherUserId);
 
 	const canSave = canSaveAgreementTeacherSlot({
 		teacherUserId,
 		slot,
 		isTeacherOwnStudent,
+		agreement,
 	});
 
 	return (
@@ -107,6 +108,7 @@ export function AgreementTeacherSlotEditDialog({
 					teachers={teachers}
 					selectedTeacher={selectedTeacher}
 					excludeUserIds={[agreement.student_user_id]}
+					includeUserIds={teachers.map((teacher) => teacher.userId)}
 					slotsWithStatus={slots}
 					selectedSlot={slot}
 					currentAgreementSlot={currentAgreementSlot}

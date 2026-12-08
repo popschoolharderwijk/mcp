@@ -45,15 +45,62 @@ export function buildAgreementTeacherSlotUpdatePayload(input: {
 	};
 }
 
+function hasAgreementTeacherSlotChanged(
+	agreement: Pick<AgreementTableRow, 'teacher_user_id' | 'day_of_week' | 'start_time'>,
+	input: { teacherUserId: string; slot: SlotWithStatus },
+): boolean {
+	if (input.teacherUserId !== agreement.teacher_user_id) return true;
+	if (input.slot.day_of_week !== agreement.day_of_week) return true;
+	return normalizeTime(input.slot.start_time) !== normalizeTime(agreement.start_time);
+}
+
 export function canSaveAgreementTeacherSlot(input: {
 	teacherUserId: string | null;
 	slot: SlotWithStatus | null;
 	isTeacherOwnStudent: boolean;
+	agreement?: Pick<AgreementTableRow, 'teacher_user_id' | 'day_of_week' | 'start_time'>;
 }): boolean {
 	if (!input.teacherUserId || !input.slot) return false;
 	if (input.slot.status === 'occupied') return false;
 	if (input.isTeacherOwnStudent) return false;
+	if (
+		input.agreement &&
+		!hasAgreementTeacherSlotChanged(input.agreement, {
+			teacherUserId: input.teacherUserId,
+			slot: input.slot,
+		})
+	) {
+		return false;
+	}
 	return true;
+}
+
+/** Inline detail edits are staff-only and blocked for duo/group agreements. */
+export function canInlineEditAgreementFields(
+	agreement: Pick<AgreementTableRow, 'duo_pair_id' | 'lesson_group_id'>,
+	isPrivileged: boolean,
+): boolean {
+	if (!isPrivileged) return false;
+	if (agreement.duo_pair_id) return false;
+	if (agreement.lesson_group_id) return false;
+	return true;
+}
+
+export function canInlineEditAgreementLessonOption(
+	agreement: Pick<AgreementTableRow, 'duo_pair_id' | 'lesson_group_id' | 'stripe_schedule_id'>,
+	isPrivileged: boolean,
+): boolean {
+	if (!canInlineEditAgreementFields(agreement, isPrivileged)) return false;
+	if (hasAgreementStripeSchedule(agreement)) return false;
+	return true;
+}
+
+export function getCurrentAgreementSlotForTeacher(
+	agreement: Pick<AgreementTableRow, 'teacher_user_id' | 'day_of_week' | 'start_time'>,
+	teacherUserId: string | null,
+): { day_of_week: number; start_time: string } | null {
+	if (!teacherUserId || teacherUserId !== agreement.teacher_user_id) return null;
+	return { day_of_week: agreement.day_of_week, start_time: agreement.start_time };
 }
 
 export function buildAgreementSlotSelection(

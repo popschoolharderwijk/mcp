@@ -5,11 +5,6 @@ import { addInterval, getFirstOccurrenceInRange } from '@/lib/lessonHelpers';
 import { formatTime, normalizeTime } from '@/lib/time/time-format';
 import type { LessonFrequency } from '@/types/lesson-agreements';
 
-export function formatLessonDurationLabel(minutes: number | null | undefined): string | null {
-	if (minutes == null) return null;
-	return `${minutes} min`;
-}
-
 export function formatRecurringLessonSlotLabel(dayOfWeek: number, startTime: string): string {
 	const dayName = DAY_NAMES[dayOfWeek] ?? '-';
 	const timeLabel = formatTime(startTime);

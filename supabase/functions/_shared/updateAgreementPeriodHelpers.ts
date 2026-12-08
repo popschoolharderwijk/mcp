@@ -15,6 +15,17 @@ type SchedulePhaseTiming = {
 	end_date?: number | null;
 };
 
+/** Catch-up ended before an unstarted schedule — cancel instead of writing `phases: []`. */
+type StripePeriodUpdatePlan<T extends PeriodUpdatePhase = PeriodUpdatePhase> =
+	| { kind: 'cancel_unstarted_schedule' }
+	| {
+			kind: 'rewrite_phases';
+			activeEndUnix: number | null;
+			keptForWrite: Array<Record<string, unknown>>;
+			alignFromIndex: number;
+			futurePhases: T[];
+	  };
+
 export function hasStripeScheduleId(stripeScheduleId: string | null | undefined): boolean {
 	return Boolean(stripeScheduleId);
 }
@@ -28,6 +39,13 @@ export function assertStripeLinkedStartDateUnchanged(currentStartDate: string, p
 export function activePhaseEndDateFromUnix(endUnix: number | null | undefined): string | null {
 	if (endUnix == null) return null;
 	return new Date(endUnix * 1000).toISOString().slice(0, 10);
+}
+
+/**
+ * Stripe phase `end_date` is exclusive. Last calendar day covered by the phase is the day before.
+ */
+function lastInclusiveDateFromExclusiveEndUnix(endUnix: number): string {
+	return new Date(endUnix * 1000 - 1).toISOString().slice(0, 10);
 }
 
 /** UTC unix for the first day of the month after `fromUnix`. */
@@ -63,6 +81,7 @@ export function resolveActivePhaseEndUnix(input: {
 
 /**
  * Fail when the proposed agreement end would cut into the currently active Stripe phase.
+ * Stripe `end_date` is exclusive, so ending on the last day of that phase is allowed.
  * No-op when the schedule has not started yet (nothing to protect).
  */
 export function assertProposedEndDoesNotShortenActivePhase(
@@ -70,28 +89,29 @@ export function assertProposedEndDoesNotShortenActivePhase(
 	activePhaseEndUnix: number | null | undefined,
 ): void {
 	if (activePhaseEndUnix == null) return;
-	const activeEndDate = activePhaseEndDateFromUnix(activePhaseEndUnix);
-	if (!activeEndDate) return;
-	if (proposedEndDate < activeEndDate) {
+	const lastInclusive = lastInclusiveDateFromExclusiveEndUnix(activePhaseEndUnix);
+	if (proposedEndDate < lastInclusive) {
 		throw new Error(STRIPE_ACTIVE_PHASE_SHORTEN_ERROR);
 	}
 }
 
 /**
  * Future slice of recomputed phases after the kept (past + active) boundary.
- * Always selects by `startUnix` — never by Stripe schedule index — so catch-up
- * schedules (fewer/earlier phases) cannot prepend months before the kept active phase.
- * When nothing is kept yet (`lastKeptEndUnix` null), replace the full recomputed list.
+ * Always selects by `startUnix`. When nothing is kept yet (catch-up / not started),
+ * `scheduleAnchorStartUnix` (first schedule phase start) prevents re-adding months
+ * that were already billed outside the schedule.
  */
 export function resolvePeriodUpdateFuturePhases<T extends PeriodUpdatePhase>(
 	newPhases: ReadonlyArray<T>,
 	lastKeptEndUnix: number | null | undefined,
+	scheduleAnchorStartUnix?: number | null,
 ): { alignFromIndex: number; futurePhases: T[] } {
-	if (lastKeptEndUnix == null) {
+	const fromUnix = lastKeptEndUnix ?? scheduleAnchorStartUnix ?? null;
+	if (fromUnix == null) {
 		return { alignFromIndex: 0, futurePhases: newPhases.slice() as T[] };
 	}
 
-	const appendFrom = newPhases.findIndex((phase) => phase.startUnix >= lastKeptEndUnix);
+	const appendFrom = newPhases.findIndex((phase) => phase.startUnix >= fromUnix);
 	if (appendFrom === -1) {
 		return { alignFromIndex: newPhases.length, futurePhases: [] };
 	}
@@ -125,4 +145,66 @@ export function withResolvedKeptPhaseEndDates(
 		if (startUnix == null) return { ...payload };
 		return { ...payload, end_date: nextMonthStartUnix(startUnix) };
 	});
+}
+
+/**
+ * Active-phase end, kept payloads with resolved end boundaries, and the future
+ * phase slice aligned to that boundary.
+ */
+export function planFutureScheduleRewrite<T extends PeriodUpdatePhase>(input: {
+	keptPayloads: ReadonlyArray<Record<string, unknown>>;
+	schedulePhases: ReadonlyArray<SchedulePhaseTiming>;
+	firstFutureIndex: number;
+	newPhases: ReadonlyArray<T>;
+}): {
+	activeEndUnix: number | null;
+	keptForWrite: Array<Record<string, unknown>>;
+	alignFromIndex: number;
+	futurePhases: T[];
+} {
+	const activeEndUnix = resolveActivePhaseEndUnix({
+		keptPayloads: input.keptPayloads,
+		schedulePhases: input.schedulePhases,
+		firstFutureIndex: input.firstFutureIndex,
+	});
+	const scheduleAnchorStartUnix =
+		input.firstFutureIndex !== -1 ? (input.schedulePhases[input.firstFutureIndex]?.start_date ?? null) : null;
+	const { alignFromIndex, futurePhases } = resolvePeriodUpdateFuturePhases(
+		input.newPhases,
+		activeEndUnix,
+		scheduleAnchorStartUnix,
+	);
+	return {
+		activeEndUnix,
+		keptForWrite: withResolvedKeptPhaseEndDates(input.keptPayloads, input.schedulePhases),
+		alignFromIndex,
+		futurePhases,
+	};
+}
+
+/**
+ * Validates period constraints against the live Stripe schedule and chooses
+ * rewrite vs cancel when nothing would remain to write (`phases: []` is invalid).
+ */
+export function resolveStripePeriodUpdatePlan<T extends PeriodUpdatePhase>(input: {
+	agreementStartDate: string;
+	proposedStartDate: string;
+	proposedEndDate: string;
+	keptPayloads: ReadonlyArray<Record<string, unknown>>;
+	schedulePhases: ReadonlyArray<SchedulePhaseTiming>;
+	firstFutureIndex: number;
+	newPhases: ReadonlyArray<T>;
+}): StripePeriodUpdatePlan<T> {
+	assertStripeLinkedStartDateUnchanged(input.agreementStartDate, input.proposedStartDate);
+	const planned = planFutureScheduleRewrite({
+		keptPayloads: input.keptPayloads,
+		schedulePhases: input.schedulePhases,
+		firstFutureIndex: input.firstFutureIndex,
+		newPhases: input.newPhases,
+	});
+	assertProposedEndDoesNotShortenActivePhase(input.proposedEndDate, planned.activeEndUnix);
+	if (planned.keptForWrite.length === 0 && planned.futurePhases.length === 0) {
+		return { kind: 'cancel_unstarted_schedule' };
+	}
+	return { kind: 'rewrite_phases', ...planned };
 }
