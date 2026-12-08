@@ -68,3 +68,7 @@ export function filterSignupRowsForView(
 	if (view === 'all') return rows;
 	return rows.filter((row) => row.trial_id != null && row.trial_cancelled_at == null);
 }
+
+export function resolveSignupRequestDialogInitialTab(view: SignupRequestsView): 'signup' | 'trial' {
+	return view === 'trials' ? 'trial' : 'signup';
+}

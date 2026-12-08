@@ -2,18 +2,20 @@
 alwaysApply: true
 ---
 
-## Database reset — NEVER run yourself
+## Database reset
 
-**NEVER run a database reset yourself** — not `bun run db:reset`, not `supabase db reset --remote=…`, not any variant. The user always runs these commands themselves.
+**Local stack only — agent may run:** `bun run db:reset` (no env arg) or `bun run db:reset local`, then `bun run db:types` / `bun run db:types local` when schema/seed changes need applying on the Docker stack (`supabase start`).
 
-After migration or schema changes: **tell the user** to reset and regenerate types. Do not execute it.
+**NEVER run a remote database reset** — not `bun run db:reset <dev|test|prod>`, not `supabase db reset --remote=…`, not any remote variant. The user always runs remote resets themselves.
+
+After **remote** migration or schema changes: **tell the user** to reset and regenerate types. Do not execute remote reset.
 
 This repo assumes **Supabase CLI v3+**. Prefer `bun run db:*` (scripts pass `--remote=<ref>` and inherit TTY so the CLI prompts for confirmation).
 
-* **Never hand-edit `src/integrations/supabase/types.ts`.** After schema/migration changes the user regenerates types (see below) so types stay codegen-only.
-* **Never commit “until types / after db reset” casts or comments.** If a new table/RPC is missing from generated types, tell the user to reset + regenerate; do not ship `as unknown as` table shims or pending-work comments (see `comments.mdc`).
-* **Local stack** (`supabase start`, `bun run dev:local`): user runs `bun run db:reset` (local is the CLI default), then `bun run db:types` (or `bun run db:types local`).
-* **Remote** (mcp-dev / mcp-test / prod): always pass an explicit remote target:
+* **Never hand-edit `src/integrations/supabase/types.ts`.** After schema/migration changes regenerate types (local: agent may run `bun run db:types`; remote: user runs `bun run db:types <env>`) so types stay codegen-only.
+* **Never commit “until types / after db reset” casts or comments.** If a new table/RPC is missing from generated types, reset local + regenerate (or tell the user for remote); do not ship `as unknown as` table shims or pending-work comments (see `comments.mdc`).
+* **Local stack** (`supabase start`, `bun run dev:local`): `bun run db:reset` (local is the CLI default), then `bun run db:types` (or `bun run db:types local`).
+* **Remote** (mcp-dev / mcp-test / prod): always pass an explicit remote target — **user only**:
   - `bun run db:reset <dev|test|prod>` / `bun run db:push:migrations <env>` (preferred; interactive)
   - or raw unattended/CI: `supabase db reset --remote=<project-ref> --yes`, `supabase db push --remote=<project-ref> --yes`
   - types: `bun run db:types <dev|test|prod>` (`--remote=<ref>` from the same env map)

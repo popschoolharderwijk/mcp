@@ -137,7 +137,7 @@ CREATE TRIGGER trg_enforce_trial_lesson_nonprivileged_update
   FOR EACH ROW
   EXECUTE FUNCTION public.enforce_trial_lesson_nonprivileged_update();
 
--- When given_at is set, move linked signup to trial_given (from trial_scheduled).
+-- When given_at is set/cleared, keep linked signup status in sync (trial_scheduled ↔ trial_given).
 CREATE OR REPLACE FUNCTION public.sync_signup_status_on_trial_given()
 RETURNS trigger
 LANGUAGE plpgsql
@@ -151,6 +151,11 @@ BEGIN
        SET status = 'trial_given'
      WHERE id = NEW.signup_request_id
        AND status = 'trial_scheduled';
+  ELSIF NEW.given_at IS NULL AND OLD.given_at IS NOT NULL THEN
+    UPDATE public.lesson_signup_requests
+       SET status = 'trial_scheduled'
+     WHERE id = NEW.signup_request_id
+       AND status = 'trial_given';
   END IF;
   RETURN NEW;
 END;
@@ -163,7 +168,13 @@ REVOKE EXECUTE ON FUNCTION public.sync_signup_status_on_trial_given() FROM authe
 CREATE TRIGGER trg_sync_signup_status_on_trial_given
   AFTER UPDATE OF given_at ON public.trial_lessons
   FOR EACH ROW
-  WHEN (NEW.given_at IS NOT NULL AND OLD.given_at IS NULL AND NEW.cancelled_at IS NULL)
+  WHEN (
+    NEW.cancelled_at IS NULL
+    AND (
+      (NEW.given_at IS NOT NULL AND OLD.given_at IS NULL)
+      OR (NEW.given_at IS NULL AND OLD.given_at IS NOT NULL)
+    )
+  )
   EXECUTE FUNCTION public.sync_signup_status_on_trial_given();
 
 -- Hard-delete linked agenda events after cancel, then reset signup status to pending when still scheduled.

@@ -7,6 +7,10 @@ export function buildTooltipFirstLine(eventTitle: string, resource: CalendarEven
 	if (resource.sourceType === 'project') {
 		return `📁 ${eventTitle}`;
 	}
+	if (resource.sourceType === 'trial_lesson') {
+		const lessonType = resource.lessonTypeName?.trim();
+		return lessonType ? `Proefles · ${lessonType}` : 'Proefles';
+	}
 	return resource.lessonTypeName;
 }
 

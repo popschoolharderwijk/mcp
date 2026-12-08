@@ -1,27 +1,12 @@
 import { describe, expect, it } from 'bun:test';
 import {
 	buildTopNavUserInitialsInput,
-	canViewAppVersion,
 	formatTopNavDisplayName,
 	formatTopNavRoleLabel,
 	getNextTheme,
 	resolveThemeToggleIcon,
 	shouldShowTopNavVersion,
 } from '../../../src/lib/layout/topNavHelpers';
-
-describe('canViewAppVersion', () => {
-	it('returns true for admin', () => {
-		expect(canViewAppVersion(true, false)).toBe(true);
-	});
-
-	it('returns true for site admin', () => {
-		expect(canViewAppVersion(false, true)).toBe(true);
-	});
-
-	it('returns false for non-admin users', () => {
-		expect(canViewAppVersion(false, false)).toBe(false);
-	});
-});
 
 describe('formatTopNavDisplayName', () => {
 	it('returns full name when both names exist', () => {

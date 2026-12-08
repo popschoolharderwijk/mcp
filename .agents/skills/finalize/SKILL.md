@@ -69,11 +69,11 @@ Mark active item `in_progress`, finished `completed`. On a verification restart 
 | fallow | `bun run check:fallow` | Full-project dead code, duplication, complexity/CRAP |
 | fallow-audit | `bun run check:fallow:audit` | Changed-file gate (`fallow audit`; matches PR CI) |
 
-`bun run fix` is the Biome write command (not a gate) — run only when `check` fails on auto-fixable issues, then revert any unrelated formatting noise outside the session diff. Never run `bun run db:reset` (any variant). Never run `tests/auth`, `tests/rls`, or `tests/e2e`.
+`bun run fix` is the Biome write command (not a gate) — run only when `check` fails on auto-fixable issues, then revert any unrelated formatting noise outside the session diff. Local `bun run db:reset` (no env / `local` only) is allowed when schema/seeds must be reapplied; never remote reset. Never run `tests/auth`, `tests/rls`, or `tests/e2e`.
 
 ## State machine
 
-1. Run **types** once. If red because local DB is stopped, escalate and ask the user whether to start it or skip types — never run `bun run db:reset`. Otherwise fix and retry types. Never run again this finalize.
+1. Run **types** once. If red because local DB is stopped, escalate and ask the user whether to start it or skip types. If red because migrations/seeds are not applied, run local `bun run db:reset` then retry types. Never remote reset. Otherwise fix and retry types. Never run types again this finalize after a successful pass.
 2. Run **check → ci → fallow → fallow-audit** (include `bun run lint:sql` inside **ci** if `supabase/migrations/**` is in session diff).
 3. **check** red → `bun run fix` (revert unrelated noise) or edit → restart **check**.
 4. **ci** red → fix → restart **check**.

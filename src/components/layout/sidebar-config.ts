@@ -16,17 +16,14 @@ export const adminNavItems = [
 	{ href: '/users', label: NAV_LABELS.users, icon: NAV_ICONS.users },
 	{ href: '/lesson-types', label: NAV_LABELS.lessonTypes, icon: NAV_ICONS.lessonTypes },
 	{ href: '/rooms', label: NAV_LABELS.rooms, icon: NAV_ICONS.rooms },
-	{ href: '/announcements', label: NAV_LABELS.announcements, icon: NAV_ICONS.announcements },
+	// Announcements nav: intentionally off for now; re-enable with the Dashboard section.
+	// { href: '/announcements', label: NAV_LABELS.announcements, icon: NAV_ICONS.announcements },
 	{ href: '/manual', label: NAV_LABELS.manual, icon: NAV_ICONS.manual },
 	{ href: '/settings', label: NAV_LABELS.settings, icon: NAV_ICONS.settings },
 ];
 
 export const adminHrefs = adminNavItems.map((item) => item.href);
 export const administrationHrefs = administrationNavItems.map((item) => item.href);
-
-export const teacherChildNavItems = [
-	{ href: '/teachers/availability', label: NAV_LABELS.availability, icon: NAV_ICONS.availability },
-];
 
 export function isPathInGroup(pathname: string, hrefs: readonly string[]): boolean {
 	return hrefs.some((href) => pathname === href || pathname.startsWith(`${href}/`));

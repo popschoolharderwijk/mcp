@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.7.2 — 2026-12-08
+
+- **Aanmelding**/**Proefles**: tabs, verbeterde UI
+- **Docenten**: tab **Beschikbaarheid** i.p.v. apart menu
+- Changelog voor alle staff
+
 ## 1.7.1 — 2026-12-07
 
 - Docent: menu **Proeflessen** met eigen ingedeelde proeflessen; alleen als gegeven markeren (geen inplannen, annuleren of afwijzen)

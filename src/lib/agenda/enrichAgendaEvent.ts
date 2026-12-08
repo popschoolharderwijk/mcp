@@ -163,10 +163,6 @@ function enrichLessonAgreementAgendaEvent(ev: CalendarEvent, ctx: EnrichAgendaEv
 	};
 }
 
-function buildTrialAgendaCalendarTitle(studentName: string): string {
-	return `Proefles ${studentName}`.trim();
-}
-
 function enrichTrialLessonAgendaEvent(ev: CalendarEvent, ctx: EnrichAgendaEventContext): CalendarEvent | null {
 	if (ev.resource.sourceType !== 'trial_lesson' || !ev.resource.agreementId) return null;
 	const trial = ctx.trialsMap.get(ev.resource.agreementId);
@@ -179,7 +175,7 @@ function enrichTrialLessonAgendaEvent(ev: CalendarEvent, ctx: EnrichAgendaEventC
 
 	return {
 		...ev,
-		title: buildTrialAgendaCalendarTitle(studentName),
+		title: studentName,
 		resource: {
 			...ev.resource,
 			studentName,

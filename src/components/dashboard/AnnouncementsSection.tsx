@@ -1,3 +1,5 @@
+// fallow-ignore-file unused-file
+// Intentionally unmounted from Dashboard for now; keep this module for the planned re-enable.
 import { useEffect, useState } from 'react';
 import { AnnouncementAccordionItem } from '@/components/dashboard/AnnouncementsSectionParts';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';

@@ -1,7 +1,13 @@
 import type { DataTableColumn } from '@/components/ui/data-table';
+import {
+	DataTableDateCell,
+	DataTableDateTimeCell,
+	DataTableDbDateCell,
+	dataTableDateColumnClass,
+} from '@/components/ui/data-table-date-cell';
 import { LessonTypeBadge } from '@/components/ui/lesson-type-badge';
 import { UserDisplayStatic } from '@/components/ui/user-display';
-import { formatDateTimeShort, formatDbDateToUi } from '@/lib/date/date-format';
+import { formatDbDateToUi } from '@/lib/date/date-format';
 import { DAY_NAMES } from '@/lib/date/day-index';
 import { frequencyLabels } from '@/lib/frequencies';
 import { formatTime } from '@/lib/time/time-format';
@@ -79,32 +85,29 @@ export const AGREEMENT_COLUMNS: DataTableColumn<AgreementTableRow>[] = [
 		key: 'start_date',
 		label: 'Startdatum',
 		sortable: true,
-		className: 'w-[10%]',
-		render: (row) => <span className="text-muted-foreground">{formatDbDateToUi(row.start_date)}</span>,
+		className: dataTableDateColumnClass('w-[10%]'),
+		render: (row) => <DataTableDbDateCell value={row.start_date} />,
 	},
 	{
 		key: 'end_date',
 		label: 'Einddatum',
 		sortable: true,
-		className: 'w-[10%]',
-		render: (row) => {
-			const end = row.end_date ? formatDbDateToUi(row.end_date) : '∞';
-			return (
-				<div className="flex items-center gap-1.5">
-					{!row.is_active && (
-						<span className="h-2 w-2 shrink-0 rounded-full bg-muted-foreground/50" title="Inactief" />
-					)}
-					<span className="text-muted-foreground">{end}</span>
-				</div>
-			);
-		},
+		className: dataTableDateColumnClass('w-[10%]'),
+		render: (row) => (
+			<div className="flex items-center gap-1.5">
+				{!row.is_active && (
+					<span className="h-2 w-2 shrink-0 rounded-full bg-muted-foreground/50" title="Inactief" />
+				)}
+				<DataTableDateCell value={row.end_date ? formatDbDateToUi(row.end_date) : '∞'} />
+			</div>
+		),
 	},
 	{
 		key: 'created_at',
 		label: 'Aangemaakt',
 		sortable: true,
-		className: 'w-[12%]',
-		render: (row) => <span className="text-muted-foreground">{formatDateTimeShort(new Date(row.created_at))}</span>,
+		className: dataTableDateColumnClass('w-[12%]'),
+		render: (row) => <DataTableDateTimeCell value={row.created_at} />,
 	},
 ];
 

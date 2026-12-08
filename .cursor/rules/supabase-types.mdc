@@ -10,21 +10,21 @@ alwaysApply: false
 
 **Do not edit `src/integrations/supabase/types.ts` by hand** (no patching Functions/Tables for new RPCs or columns). It must match codegen from the database.
 
-After **any** migration or schema change, ask the **user** to regenerate types (do not run these yourself):
+After **any** migration or schema change on the **local** stack, the agent may run reset + types. **Remote** reset/types: ask the **user** (agent never runs remote reset).
 
 ```bash
-# Local Docker stack
+# Local Docker stack (agent OK)
 bun run db:reset
 bun run db:types
 
-# Or remote (prefer bun run db:reset <env>)
+# Remote (user only — prefer bun run db:reset <env>)
 bun run db:reset test   # example: mcp-test via --remote=<ref> (interactive CLI confirm)
 bun run db:types test
 ```
 
 Reset applies migrations + seeds (`bootstrap.sql`, `lesson-types.sql`, `test.sql` on local/dev/test). Prefer that over editing `types.ts` in the editor or in agent diffs.
 
-If types are missing or wrong, ask the user to regenerate — do not “fix” TypeScript by changing `types.ts`.
+If types are missing or wrong on local, reset + regenerate; on remote, ask the user — do not “fix” TypeScript by changing `types.ts`.
 
 ## Always Use Generated Types First
 

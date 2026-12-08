@@ -1,17 +1,13 @@
 import { useEffect, useMemo, useState } from 'react';
-import { LuCalendar, LuCalendarOff, LuCalendarPlus, LuCheck, LuPlus, LuTrash2, LuX } from 'react-icons/lu';
+import { LuCalendar, LuCalendarOff, LuCalendarPlus, LuCheck, LuPlus, LuTrash2, LuUndo2, LuX } from 'react-icons/lu';
 import { Navigate, useNavigate } from 'react-router-dom';
-import { SignupRequestDialogBody } from '@/components/students/SignupRequestDialogBody';
+import { SignupRequestDialogBody, type SignupRequestDialogTab } from '@/components/students/SignupRequestDialogBody';
 import { ScheduleTrialLessonDialog } from '@/components/trial-lessons/ScheduleTrialLessonDialog';
 import { Button } from '@/components/ui/button';
 import { ConfirmDeleteDialog } from '@/components/ui/confirm-delete-dialog';
 import { DataTable } from '@/components/ui/data-table';
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
-import {
-	DialogActionButton,
-	DialogActionFooter,
-	type DialogActionFooterItem,
-} from '@/components/ui/dialog-action-footer';
+import { DialogActionFooter, type DialogActionFooterItem } from '@/components/ui/dialog-action-footer';
 import { Label } from '@/components/ui/label';
 import { NavPageShell } from '@/components/ui/nav-page-shell';
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
@@ -29,6 +25,7 @@ import type { SignupRequestRowBase } from '@/lib/signup-requests/signupRequestsP
 import {
 	buildScheduleTrialSignupRequestPayload,
 	buildSignupRequestStatusQuickFilter,
+	resolveSignupRequestDialogInitialTab,
 	resolveSignupRequestsPageGate,
 } from '@/lib/signup-requests/signupRequestsPageShellHelpers';
 import {
@@ -37,6 +34,7 @@ import {
 	type SignupRequestAudience,
 	type SignupRequestDialogActionId,
 } from '@/lib/signup-requests/signupRequestsTableFormatters';
+import { formatSignupRequestDialogTitle } from '@/lib/students/signupRequestDialogHelpers';
 
 type SignupRejectChoice = 'reject' | 'delete';
 
@@ -137,17 +135,24 @@ const SIGNUP_DIALOG_ACTION_STATUS = {
 	trial: 'trial_scheduled',
 	cancel_trial: 'pending',
 	mark_given: 'trial_given',
+	unmark_given: 'rejected',
 	process: 'agreement_created',
 } as const satisfies Record<SignupRequestDialogActionId, SignupRequestStatus>;
 
 const SIGNUP_DIALOG_ACTION_COPY = {
 	delete: { label: 'Verwijderen', variant: 'outline' as const, icon: LuTrash2 },
 	reject: { label: 'Afwijzen', variant: 'outline' as const, icon: LuX },
-	trial: { label: 'Proefles inplannen', variant: 'outline' as const, icon: LuCalendarPlus },
+	trial: { label: 'Proefles inplannen', variant: 'default' as const, icon: LuCalendarPlus },
 	cancel_trial: { label: 'Proefles annuleren', variant: 'outline' as const, icon: LuCalendarOff },
 	mark_given: { label: 'Proefles gegeven', variant: 'outline' as const, icon: LuCheck },
+	unmark_given: { label: 'Proefles niet gegeven', variant: 'outline' as const, icon: LuUndo2 },
 	process: { label: 'Overeenkomst maken', variant: 'default' as const, icon: LuCalendar },
 };
+
+function signupRequestDialogTrialActionLabel(row: SignupRequestRowBase | null): string {
+	if (row?.trial_cancelled_at != null) return 'Opnieuw proefles inplannen';
+	return SIGNUP_DIALOG_ACTION_COPY.trial.label;
+}
 
 function clickSignupRequestDialogAction(
 	id: SignupRequestDialogActionId,
@@ -158,6 +163,7 @@ function clickSignupRequestDialogAction(
 		onScheduleTrial: (row: SignupRequestRowBase) => void;
 		onCancelTrial: () => void;
 		onMarkGiven: () => void;
+		onUnmarkGiven: () => void;
 		onProcess: () => void;
 	},
 ) {
@@ -170,6 +176,7 @@ function clickSignupRequestDialogAction(
 		},
 		cancel_trial: () => handlers.onCancelTrial(),
 		mark_given: () => handlers.onMarkGiven(),
+		unmark_given: () => handlers.onUnmarkGiven(),
 		process: () => handlers.onProcess(),
 	};
 	run[id]();
@@ -181,6 +188,7 @@ type SignupRequestDialogHandlers = {
 	onScheduleTrial: (row: SignupRequestRowBase) => void;
 	onCancelTrial: () => void;
 	onMarkGiven: () => void;
+	onUnmarkGiven: () => void;
 	onProcess: () => void;
 };
 
@@ -192,7 +200,7 @@ function toSignupRequestDialogActionItem(
 	const copy = SIGNUP_DIALOG_ACTION_COPY[action.id];
 	return {
 		id: action.id,
-		label: copy.label,
+		label: action.id === 'trial' ? signupRequestDialogTrialActionLabel(row) : copy.label,
 		icon: copy.icon,
 		variant: copy.variant,
 		tone:
@@ -224,61 +232,86 @@ function buildSignupRequestDialogTrialActions(
 	);
 }
 
+function buildTabScopedSignupDialogActions(
+	tab: SignupRequestDialogTab,
+	row: SignupRequestRowBase | null,
+	busyId: string | null,
+	audience: SignupRequestAudience,
+	handlers: SignupRequestDialogHandlers,
+): DialogActionFooterItem[] {
+	if (tab === 'signup') {
+		return buildSignupRequestDialogFooterActions(row, busyId, audience, handlers);
+	}
+	return buildSignupRequestDialogTrialActions(row, busyId, audience, handlers);
+}
+
+function signupRequestDialogTitleFromRow(row: SignupRequestRowBase | null): string {
+	if (!row) return formatSignupRequestDialogTitle({});
+	const applicant = row.applicant;
+	if (applicant) {
+		return formatSignupRequestDialogTitle({
+			firstName: applicant.first_name,
+			lastName: applicant.last_name,
+			lessonTypeName: row.lesson_type_name,
+		});
+	}
+	return formatSignupRequestDialogTitle({
+		firstName: row.first_name,
+		lastName: row.last_name,
+		lessonTypeName: row.lesson_type_name,
+	});
+}
+
+function SignupRequestDialogBodySlot({
+	row,
+	tab,
+	onTabChange,
+	onAgendaChanged,
+}: {
+	row: SignupRequestRowBase | null;
+	tab: SignupRequestDialogTab;
+	onTabChange: (tab: SignupRequestDialogTab) => void;
+	onAgendaChanged?: () => void;
+}) {
+	if (!row) return null;
+	return (
+		<SignupRequestDialogBody request={row} tab={tab} onTabChange={onTabChange} onAgendaChanged={onAgendaChanged} />
+	);
+}
+
 function SignupRequestActionsDialog({
 	row,
 	busyId,
 	audience,
+	tab,
+	onTabChange,
 	onOpenChange,
-	onDelete,
-	onReject,
-	onScheduleTrial,
-	onCancelTrial,
-	onMarkGiven,
-	onProcess,
+	handlers,
 	onAgendaChanged,
 }: {
 	row: SignupRequestRowBase | null;
 	busyId: string | null;
 	audience: SignupRequestAudience;
+	tab: SignupRequestDialogTab;
+	onTabChange: (tab: SignupRequestDialogTab) => void;
 	onOpenChange: (open: boolean) => void;
-	onDelete: () => void;
-	onReject: () => void;
-	onScheduleTrial: (row: SignupRequestRowBase) => void;
-	onCancelTrial: () => void;
-	onMarkGiven: () => void;
-	onProcess: () => void;
+	handlers: SignupRequestDialogHandlers;
 	onAgendaChanged?: () => void;
 }) {
-	const handlers: SignupRequestDialogHandlers = {
-		onDelete,
-		onReject,
-		onScheduleTrial,
-		onCancelTrial,
-		onMarkGiven,
-		onProcess,
-	};
-	const trialActions = buildSignupRequestDialogTrialActions(row, busyId, audience, handlers);
+	const footerActions = buildTabScopedSignupDialogActions(tab, row, busyId, audience, handlers);
 	return (
 		<Dialog open={row !== null} onOpenChange={onOpenChange}>
 			<DialogContent className="max-w-2xl">
 				<DialogHeader>
-					<DialogTitle>Aanmelding</DialogTitle>
+					<DialogTitle>{signupRequestDialogTitleFromRow(row)}</DialogTitle>
 				</DialogHeader>
-				{row ? (
-					<SignupRequestDialogBody
-						request={row}
-						onAgendaChanged={onAgendaChanged}
-						trialActions={
-							trialActions.length > 0
-								? trialActions.map((action) => <DialogActionButton key={action.id} action={action} />)
-								: undefined
-						}
-					/>
-				) : null}
-				<DialogActionFooter
-					actions={buildSignupRequestDialogFooterActions(row, busyId, audience, handlers)}
-					onClose={() => onOpenChange(false)}
+				<SignupRequestDialogBodySlot
+					row={row}
+					tab={tab}
+					onTabChange={onTabChange}
+					onAgendaChanged={onAgendaChanged}
 				/>
+				<DialogActionFooter actions={footerActions} onClose={() => onOpenChange(false)} />
 			</DialogContent>
 		</Dialog>
 	);
@@ -312,20 +345,92 @@ function runSignupRejectChoice(
 
 type SignupRequestsPageController = ReturnType<typeof useSignupRequestsPageController>;
 
-function SignupRequestsPageDialogs({
+function resetSignupRequestConfirmDialogs(
+	setConfirmDelete: (open: boolean) => void,
+	setConfirmRejectChoice: (open: boolean) => void,
+	setConfirmCancelTrial: (open: boolean) => void,
+) {
+	setConfirmDelete(false);
+	setConfirmRejectChoice(false);
+	setConfirmCancelTrial(false);
+}
+
+function isScheduleTrialDialogOpen(trialFor: SignupRequestRowBase | null, openLooseSchedule: boolean): boolean {
+	return trialFor !== null || openLooseSchedule;
+}
+
+function SignupRequestsStaffScheduleDialog({
 	audience,
 	controller,
+	setDetailTab,
 }: {
 	audience: SignupRequestAudience;
 	controller: SignupRequestsPageController;
+	setDetailTab: (tab: SignupRequestDialogTab) => void;
 }) {
-	const [confirmDelete, setConfirmDelete] = useState(false);
-	const [confirmRejectChoice, setConfirmRejectChoice] = useState(false);
-	const [confirmCancelTrial, setConfirmCancelTrial] = useState(false);
 	const scheduleTrialSignupRequest = useMemo(
 		() => buildScheduleTrialSignupRequestPayload(controller.trialFor),
 		[controller.trialFor],
 	);
+	if (audience !== 'staff') return null;
+	return (
+		<ScheduleTrialLessonDialog
+			open={isScheduleTrialDialogOpen(controller.trialFor, controller.openLooseSchedule)}
+			onOpenChange={(open) => {
+				if (!open) {
+					controller.setTrialFor(null);
+					controller.setOpenLooseSchedule(false);
+				}
+			}}
+			signupRequest={scheduleTrialSignupRequest}
+			onScheduled={() => {
+				const scheduledFromSignup = controller.trialFor != null;
+				controller.setTrialFor(null);
+				controller.setOpenLooseSchedule(false);
+				if (scheduledFromSignup) {
+					setDetailTab('trial');
+					controller.refreshSignupRequestsQuietly();
+					return;
+				}
+				controller.loadSignupRequests();
+			}}
+		/>
+	);
+}
+
+function SignupRequestsPageDialogs({
+	audience,
+	controller,
+	view,
+	detailTab,
+	setDetailTab,
+}: {
+	audience: SignupRequestAudience;
+	controller: SignupRequestsPageController;
+	view: SignupRequestsView;
+	detailTab: SignupRequestDialogTab;
+	setDetailTab: (tab: SignupRequestDialogTab) => void;
+}) {
+	const [confirmDelete, setConfirmDelete] = useState(false);
+	const [confirmRejectChoice, setConfirmRejectChoice] = useState(false);
+	const [confirmCancelTrial, setConfirmCancelTrial] = useState(false);
+	const handlers: SignupRequestDialogHandlers = {
+		onDelete: () => setConfirmDelete(true),
+		onReject: () => setConfirmRejectChoice(true),
+		onScheduleTrial: (row) => {
+			controller.setTrialFor(row);
+		},
+		onCancelTrial: () => setConfirmCancelTrial(true),
+		onMarkGiven: () => {
+			void controller.markGivenSelected().catch(() => {});
+		},
+		onUnmarkGiven: () => {
+			void controller.unmarkGivenSelected().catch(() => {});
+		},
+		onProcess: () => {
+			void controller.processSelected().catch(() => {});
+		},
+	};
 
 	return (
 		<>
@@ -333,27 +438,20 @@ function SignupRequestsPageDialogs({
 				row={controller.selected}
 				busyId={controller.busyId}
 				audience={audience}
+				tab={detailTab}
+				onTabChange={setDetailTab}
 				onOpenChange={(open) => {
 					if (!open) {
 						controller.setSelected(null);
-						setConfirmDelete(false);
-						setConfirmRejectChoice(false);
-						setConfirmCancelTrial(false);
+						setDetailTab(resolveSignupRequestDialogInitialTab(view));
+						resetSignupRequestConfirmDialogs(
+							setConfirmDelete,
+							setConfirmRejectChoice,
+							setConfirmCancelTrial,
+						);
 					}
 				}}
-				onDelete={() => setConfirmDelete(true)}
-				onReject={() => setConfirmRejectChoice(true)}
-				onScheduleTrial={(row) => {
-					controller.setSelected(null);
-					controller.setTrialFor(row);
-				}}
-				onCancelTrial={() => setConfirmCancelTrial(true)}
-				onMarkGiven={() => {
-					void controller.markGivenSelected().catch(() => {});
-				}}
-				onProcess={() => {
-					void controller.processSelected().catch(() => {});
-				}}
+				handlers={handlers}
 				onAgendaChanged={controller.refreshSignupRequestsQuietly}
 			/>
 			<ConfirmDeleteDialog
@@ -380,23 +478,11 @@ function SignupRequestsPageDialogs({
 				loadingLabel="Annuleren..."
 				onConfirm={controller.cancelTrialSelected}
 			/>
-			{audience === 'staff' ? (
-				<ScheduleTrialLessonDialog
-					open={controller.trialFor !== null || controller.openLooseSchedule}
-					onOpenChange={(open) => {
-						if (!open) {
-							controller.setTrialFor(null);
-							controller.setOpenLooseSchedule(false);
-						}
-					}}
-					signupRequest={scheduleTrialSignupRequest}
-					onScheduled={() => {
-						controller.setTrialFor(null);
-						controller.setOpenLooseSchedule(false);
-						controller.loadSignupRequests();
-					}}
-				/>
-			) : null}
+			<SignupRequestsStaffScheduleDialog
+				audience={audience}
+				controller={controller}
+				setDetailTab={setDetailTab}
+			/>
 		</>
 	);
 }
@@ -428,9 +514,18 @@ export function SignupRequestsPage({ view }: { view: SignupRequestsView }) {
 	const navigate = useNavigate();
 	const [statusFilter, setStatusFilter] = useState<string | null>(() => getDefaultSignupStatusFilter());
 	const [searchQuery, setSearchQuery] = useState('');
+	const [detailTab, setDetailTab] = useState<SignupRequestDialogTab>(() =>
+		resolveSignupRequestDialogInitialTab(view),
+	);
 	const audience = resolveSignupRequestAudience(isPrivileged);
 	const includeTrialTeacherSearch = audience === 'staff';
-	const controller = useSignupRequestsPageController({ view, isPrivileged, isTeacher, navigate });
+	const controller = useSignupRequestsPageController({
+		view,
+		isPrivileged,
+		isTeacher,
+		navigate,
+		setDetailTab,
+	});
 	const visibleRows = controller.rows.filter((row) => signupRequestMatchesStatusFilter(row.status, statusFilter));
 	const pageGate = resolveSignupRequestsPageGate(isLoading, isPrivileged, { view, isTeacher });
 	const emptyMessage = resolveSignupRequestsEmptyMessage(view, statusFilter);
@@ -461,10 +556,21 @@ export function SignupRequestsPage({ view }: { view: SignupRequestsView }) {
 					initialSortColumn={resolveSignupRequestsInitialSortColumn(view)}
 					initialSortDirection="desc"
 					quickFilter={[buildSignupRequestStatusQuickFilter(view, statusFilter, setStatusFilter)]}
-					rowActions={{ onEdit: (row) => controller.setSelected(row) }}
+					rowActions={{
+						onEdit: (row) => {
+							setDetailTab(resolveSignupRequestDialogInitialTab(view));
+							controller.setSelected(row);
+						},
+					}}
 				/>
 			</NavPageShell>
-			<SignupRequestsPageDialogs audience={audience} controller={controller} />
+			<SignupRequestsPageDialogs
+				audience={audience}
+				controller={controller}
+				view={view}
+				detailTab={detailTab}
+				setDetailTab={setDetailTab}
+			/>
 		</>
 	);
 }

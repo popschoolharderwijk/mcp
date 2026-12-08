@@ -1,5 +1,5 @@
 import type { DataTableColumn } from '@/components/ui/data-table';
-import { formatDbDateToUi } from '@/lib/date/date-format';
+import { DataTableDbDateCell, dataTableDateColumnClass } from '@/components/ui/data-table-date-cell';
 import type { NoLessonPeriodListItem } from '@/lib/settings/noLessonPeriodsManagerControllerHelpers';
 
 export function buildNoLessonPeriodsColumns(): DataTableColumn<NoLessonPeriodListItem>[] {
@@ -14,13 +14,15 @@ export function buildNoLessonPeriodsColumns(): DataTableColumn<NoLessonPeriodLis
 			key: 'start_date',
 			label: 'Start',
 			sortValue: (period) => period.start_date,
-			render: (period) => formatDbDateToUi(period.start_date),
+			className: dataTableDateColumnClass(),
+			render: (period) => <DataTableDbDateCell value={period.start_date} />,
 		},
 		{
 			key: 'end_date',
 			label: 'Einde',
 			sortValue: (period) => period.end_date,
-			render: (period) => formatDbDateToUi(period.end_date),
+			className: dataTableDateColumnClass(),
+			render: (period) => <DataTableDbDateCell value={period.end_date} />,
 		},
 		{
 			key: 'description',

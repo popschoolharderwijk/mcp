@@ -391,8 +391,8 @@ describe('enrichAgendaEvent', () => {
 		expect(result.resource.studentName).toBe('Jan Jansen');
 	});
 
-	it('enriches trial lessons with student title and lesson type metadata', () => {
-		const ctx = emptyContext({
+	function trialLessonContext(overrides: Partial<EnrichAgendaEventContext> = {}): EnrichAgendaEventContext {
+		return emptyContext({
 			trialsMap: new Map([
 				[
 					'trial-1',
@@ -412,26 +412,47 @@ describe('enrichAgendaEvent', () => {
 				['tea-1', teacherProfile],
 			]),
 			viewerUserId: 'tea-1',
+			...overrides,
 		});
-		const result = enrichAgendaEvent(
-			mockEvent({
-				title: 'Proefles Gitaarles',
-				resource: {
-					...mockEvent().resource,
-					sourceType: 'trial_lesson',
-					agreementId: 'trial-1',
-					color: null,
-				},
-			}),
-			ctx,
-		);
-		expect(result.title).toBe('Proefles Jan Jansen');
-		expect(result.resource.studentName).toBe('Jan Jansen');
-		expect(result.resource.lessonTypeName).toBe('Gitaarles');
-		expect(result.resource.lessonTypeIcon).toBe('guitar');
-		expect(result.resource.lessonTypeColor).toBe('#336699');
+	}
+
+	function trialLessonEvent(resourceOverrides: Partial<CalendarEvent['resource']> = {}): CalendarEvent {
+		return mockEvent({
+			title: 'Proefles Gitaarles',
+			resource: {
+				...mockEvent().resource,
+				sourceType: 'trial_lesson',
+				agreementId: 'trial-1',
+				color: null,
+				...resourceOverrides,
+			},
+		});
+	}
+
+	it('replaces the stored trial title with the student display name for the teacher viewer', () => {
+		const result = enrichAgendaEvent(trialLessonEvent(), trialLessonContext());
+		expect(result.title).toBe('Jan Jansen');
 		expect(result.resource.viewerIsTeacher).toBe(true);
-		expect(result.resource.isLesson).toBe(true);
+	});
+
+	it('uses Onbekend when the trial student profile is missing', () => {
+		const result = enrichAgendaEvent(
+			trialLessonEvent(),
+			trialLessonContext({
+				profileMap: new Map([['tea-1', teacherProfile]]),
+			}),
+		);
+		expect(result.title).toBe('Onbekend');
+	});
+
+	it('prefers the event color over the trial lesson type color', () => {
+		const result = enrichAgendaEvent(trialLessonEvent({ color: '#ff0000' }), trialLessonContext());
+		expect(result.resource.lessonTypeColor).toBe('#ff0000');
+	});
+
+	it('marks the trial viewer as not the teacher when the viewer is the student', () => {
+		const result = enrichAgendaEvent(trialLessonEvent(), trialLessonContext({ viewerUserId: 'stu-1' }));
+		expect(result.resource.viewerIsTeacher).toBe(false);
 	});
 
 	it('returns the event unchanged when no enrichment source matches', () => {

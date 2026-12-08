@@ -1,3 +1,5 @@
+// fallow-ignore-file unused-file
+// Part of the parked dashboard announcements UI; stays until AnnouncementsSection is mounted again.
 import { Button } from '@/components/ui/button';
 import type { Announcement } from '@/hooks/useAnnouncements';
 import { AnnouncementAccordionHeader } from '@/lib/dashboard/announcementsSectionPartsHelpers';

@@ -11,6 +11,7 @@ import {
 	processSignupRequest,
 	rejectSignupRequest,
 	resolveSelectedSignupRequestAfterRows,
+	unmarkSignupTrialGiven,
 } from '@/lib/signup-requests/signupRequestsPageControllerHelpers';
 import {
 	enrichSignupRequestRows,
@@ -20,14 +21,18 @@ import {
 import {
 	canLoadSignupRequestsPage,
 	filterSignupRowsForView,
+	resolveSignupRequestDialogInitialTab,
 } from '@/lib/signup-requests/signupRequestsPageShellHelpers';
 import { buildSignupRequestColumns } from '@/lib/signup-requests/signupRequestsTableColumns';
+
+type SignupRequestDialogTab = ReturnType<typeof resolveSignupRequestDialogInitialTab>;
 
 interface UseSignupRequestsPageControllerParams {
 	view: SignupRequestsView;
 	isPrivileged: boolean;
 	isTeacher: boolean;
 	navigate: NavigateFunction;
+	setDetailTab: (tab: SignupRequestDialogTab) => void;
 }
 
 function shouldConsumeSignupDeepLink(
@@ -69,6 +74,8 @@ function useSignupRequestDeepLinkSelection(
 	viewRows: SignupRequestRowBase[],
 	loading: boolean,
 	setSelected: (row: SignupRequestRowBase | null) => void,
+	view: SignupRequestsView,
+	setDetailTab: (tab: SignupRequestDialogTab) => void,
 ) {
 	const [searchParams, setSearchParams] = useSearchParams();
 
@@ -78,37 +85,45 @@ function useSignupRequestDeepLinkSelection(
 		if (!shouldConsumeSignupDeepLink(requestId, trialId, loading, viewRows.length)) return;
 
 		const match = findSignupRowByDeepLink(viewRows, requestId, trialId);
-		if (match) setSelected(match);
+		if (match) {
+			setDetailTab(resolveSignupRequestDialogInitialTab(view));
+			setSelected(match);
+		}
 
 		const next = new URLSearchParams(searchParams);
 		next.delete('request');
 		next.delete('trial');
 		setSearchParams(next, { replace: true });
-	}, [loading, searchParams, setSearchParams, setSelected, viewRows]);
+	}, [loading, searchParams, setDetailTab, setSearchParams, setSelected, view, viewRows]);
 }
 
 function useSignupRequestSelectedActions(
 	selected: SignupRequestRowBase | null,
 	setSelected: (row: SignupRequestRowBase | null) => void,
 	loadSignupRequests: () => void,
+	refreshSignupRequestsQuietly: () => void,
 	navigate: NavigateFunction,
 	returnTo: '/signup-requests' | '/trial-lessons',
 ) {
 	const [busyId, setBusyId] = useState<string | null>(null);
 
 	const runBusySelected = useCallback(
-		async (action: (row: SignupRequestRowBase) => Promise<void>) => {
+		async (action: (row: SignupRequestRowBase) => Promise<void>, mode: 'close' | 'keep' = 'close') => {
 			if (!selected) return;
 			setBusyId(selected.id);
 			try {
 				await action(selected);
+				if (mode === 'keep') {
+					refreshSignupRequestsQuietly();
+					return;
+				}
 				setSelected(null);
 				loadSignupRequests();
 			} finally {
 				setBusyId(null);
 			}
 		},
-		[loadSignupRequests, selected, setSelected],
+		[loadSignupRequests, refreshSignupRequestsQuietly, selected, setSelected],
 	);
 
 	const processSelected = useCallback(async () => {
@@ -129,8 +144,9 @@ function useSignupRequestSelectedActions(
 
 	const deleteSelected = useCallback(() => runBusySelected(deleteSignupRequest), [runBusySelected]);
 	const rejectSelected = useCallback(() => runBusySelected(rejectSignupRequest), [runBusySelected]);
-	const cancelTrialSelected = useCallback(() => runBusySelected(cancelSignupTrial), [runBusySelected]);
-	const markGivenSelected = useCallback(() => runBusySelected(markSignupTrialGiven), [runBusySelected]);
+	const cancelTrialSelected = useCallback(() => runBusySelected(cancelSignupTrial, 'keep'), [runBusySelected]);
+	const markGivenSelected = useCallback(() => runBusySelected(markSignupTrialGiven, 'keep'), [runBusySelected]);
+	const unmarkGivenSelected = useCallback(() => runBusySelected(unmarkSignupTrialGiven, 'keep'), [runBusySelected]);
 
 	return {
 		busyId,
@@ -139,6 +155,7 @@ function useSignupRequestSelectedActions(
 		rejectSelected,
 		cancelTrialSelected,
 		markGivenSelected,
+		unmarkGivenSelected,
 	};
 }
 
@@ -184,12 +201,13 @@ export function useSignupRequestsPageController(params: UseSignupRequestsPageCon
 		() => buildSignupRequestColumns(params.view, { showTrialTeacher: params.isPrivileged }),
 		[params.view, params.isPrivileged],
 	);
-	useSignupRequestDeepLinkSelection(viewRows, loading, setSelected);
+	useSignupRequestDeepLinkSelection(viewRows, loading, setSelected, params.view, params.setDetailTab);
 
 	const selectedActions = useSignupRequestSelectedActions(
 		selected,
 		setSelected,
 		loadSignupRequests,
+		refreshSignupRequestsQuietly,
 		params.navigate,
 		returnTo,
 	);
@@ -206,6 +224,7 @@ export function useSignupRequestsPageController(params: UseSignupRequestsPageCon
 		rejectSelected: selectedActions.rejectSelected,
 		cancelTrialSelected: selectedActions.cancelTrialSelected,
 		markGivenSelected: selectedActions.markGivenSelected,
+		unmarkGivenSelected: selectedActions.unmarkGivenSelected,
 		trialFor,
 		setTrialFor,
 		openLooseSchedule,

@@ -75,21 +75,13 @@ describe('buildSidebarMainNavItems', () => {
 		expect(items.filter((item) => item.href === '/trial-lessons')).toHaveLength(1);
 	});
 
-	it('nests availability under teachers when teacher nav is visible', () => {
+	it('adds a flat teachers item when teacher nav is visible', () => {
 		const items = buildSidebarMainNavItems({ ...baseVisibility, showTeachersNav: true });
 		expect(items.find((item) => item.key === 'teachers')).toEqual({
 			key: 'teachers',
 			href: '/teachers',
 			label: NAV_LABELS.teachers,
 			icon: NAV_ICONS.teachers,
-			children: [
-				{
-					key: '/teachers/availability',
-					href: '/teachers/availability',
-					label: NAV_LABELS.availability,
-					icon: NAV_ICONS.availability,
-				},
-			],
 		});
 	});
 });

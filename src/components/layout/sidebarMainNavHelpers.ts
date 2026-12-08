@@ -1,4 +1,4 @@
-import { adminOperationalNavItems, teacherChildNavItems } from '@/components/layout/sidebar-config';
+import { adminOperationalNavItems } from '@/components/layout/sidebar-config';
 import { NAV_ICONS, NAV_LABELS } from '@/config/nav-items';
 import type { SidebarNavVisibilityState } from '@/hooks/sidebarNavVisibilityHelpers';
 
@@ -48,7 +48,6 @@ export function buildSidebarMainNavItems(visibility: SidebarNavVisibilityState):
 			href: '/teachers',
 			label: NAV_LABELS.teachers,
 			icon: NAV_ICONS.teachers,
-			children: toSidebarNavLinks(teacherChildNavItems),
 		});
 	}
 
