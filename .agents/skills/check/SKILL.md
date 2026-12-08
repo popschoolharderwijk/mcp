@@ -166,14 +166,15 @@ Plan: <plan-covered | plan-gaps | plan-mismatch | n/a>
 - …
 
 ```agent-handoff
-# Agent handoff from /check
 …
 ```
 ```
 
-Empty finding section → `None`. Always emit `agent-handoff` even when tasks = none.
+Empty finding section → `None`. Always emit `agent-handoff`.
 
-On continuation: **Findings** = new issues in this scope + still-open priors restated (or point at Prior findings table). Do not drop open priors from the handoff Tasks list.
+**Handoff length:** if no actionable Tasks → **short** clean block only (`Status: clean` / `Tasks: none`, ~6 lines). If Tasks remain → **full** task-first block. Never dump Resolved/Constraints walls on a clean check — see [`handoff.md`](handoff.md).
+
+On continuation: **Findings** = new issues in this scope + still-open priors restated (or point at Prior findings table). Do not drop open priors from a **full** handoff Tasks list; if none remain, use the **short** handoff.
 
 ## Hard rules
 
@@ -185,5 +186,5 @@ On continuation: **Findings** = new issues in this scope + still-open priors res
 6. No Bugbot/security-review unless user named them.
 7. Few sharp findings > nit flood.
 8. **`/check` ≠ project lint scripts** — do not run the repo’s lint/CI scripts just because the name matches.
-9. Handoff must be paste-ready: self-contained, IDs match Findings/Plan fit, imperative tasks, acceptance lines.
+9. Handoff must be paste-ready: short when clean; full when Tasks remain (task-first, IDs match Findings/Plan fit).
 10. **Continuation default** — prior `/check` in chat ⇒ re-grade those IDs; `fresh` to opt out. Fixes in `unstaged` after a `staged` review count toward prior Accept.

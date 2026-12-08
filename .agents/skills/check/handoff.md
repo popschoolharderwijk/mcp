@@ -8,54 +8,52 @@ When a user pastes an `agent-handoff` block (or a full `/check` report that ends
 
 | Recipient must | Recipient must NOT |
 |----------------|--------------------|
-| **Implement** every item under `## Tasks` in the repo | Re-run `/check` / this skill |
-| Treat the block as a **fix brief**, not a review request | Re-grade Findings or emit another handoff |
-| Stop when Tasks are done (or ask if blocked) | Ask whether to “check again” unless the user said `/check` |
+| **Implement** every item under `## Tasks` (or stop if `Tasks: none`) | Re-run `/check` / this skill |
+| Treat a non-empty Tasks list as a **fix brief** | Re-grade Findings or emit another handoff |
+| Stop immediately when `Status: clean` / `Tasks: none` | Ask whether to “check again” unless the user said `/check` |
 
-Only the user invoking `/check …` (or explicit “re-check / continue check”) runs this skill. A pasted handoff alone = **fix mode**.
+Only the user invoking `/check …` (or explicit “re-check / continue check”) runs this skill. A pasted handoff alone = **fix mode** (or **noop** if clean).
 
-Open the handoff with this banner so the next agent cannot misread intent:
+## Two handoff sizes
+
+**Pick by remaining work, not by how long the review was.**
+
+| Situation | Handoff |
+|-----------|---------|
+| **No actionable Tasks** (verdict `ship` / `ship-with-nits` with only omitted nits; or continuation cleared all IDs) | **Short** — see below |
+| **One or more Tasks** remain | **Full** — see below |
+
+Humans scanning a clean check should see **Tasks: none** in the first few lines — never bury that under Resolved/Constraints walls.
+
+---
+
+## Short handoff (no work)
+
+Use when `## Tasks` would be empty. **Hard cap ~6 lines.** No Constraints, no Resolved list, no Do-not-touch, no ACTION banner.
+
+````markdown
+```agent-handoff
+# Agent handoff from /check
+Status: clean
+Scope: <staged|unstaged|branch>
+Verdict: <ship|ship-with-nits>
+Tasks: none
+```
+````
+
+Optional one-liner only if useful for the next `/check continue` (still keep the block tiny):
 
 ```text
-# Agent handoff from /check
-# ACTION: FIX THE TASKS BELOW — do not re-run /check
+Fixed: F1, F2, F3
 ```
 
-## Rules for agent-ready text
+Do **not** paste evidence paragraphs, constraint bullets, or “None — no agent work” essays.
 
-1. **Self-contained** — next agent needs no chat history. Include scope kind, plan path (if any), continuation/prior scope, and constraints.
-2. **Imperative tasks** — each item = one concrete change (“Do X in `path`”). No “consider”, “might”, “we should”.
-3. **Stable IDs** — `F1`, `F2`, … for findings; `P1`, `P2`, … for plan gaps/deviants. Same IDs in Findings / Plan fit / Prior findings and in Handoff. Continuation **keeps** prior IDs (`F1` stays `F1`).
-4. **Files first** — every task lists exact repo paths (and approximate line if known).
-5. **Acceptance** — one line per task: how to know it’s done.
-6. **Order** — `blocker` → `should-fix` → plan `Missing`/`Deviant` → `nit` / plan `Extra` (only if action requested).
-7. **Skip nits in handoff by default** — include `nit` only if verdict is not `ship` solely because of nits, or user custom focus asked for polish.
-8. **Language** — Handoff block in **English** (best for coding agents). Rest of report stays user-language caveman.
-9. **No edits claim** — `/check` itself makes no edits; the handoff orders the *next* agent to edit.
+---
 
-## Finding record (every non-empty finding)
+## Full handoff (work remains)
 
-Use this shape in Findings (and Plan fit items that need work):
-
-```markdown
-- **F1** `blocker` `bugs` — `src/foo.ts:12`
-  - Problem: <what is wrong now>
-  - Action: <imperative fix>
-  - Accept: <observable done condition>
-```
-
-Plan gaps:
-
-```markdown
-- **P1** `should-fix` `plan-missing` — plan item “<name>”
-  - Problem: no evidence in scoped diff
-  - Action: <implement per plan in paths…>
-  - Accept: <plan item satisfied>
-```
-
-## Handoff block (always emit)
-
-End the report with a fenced block **exactly** titled `agent-handoff` so it can be copied whole:
+Open with the ACTION banner so the next agent cannot misread intent:
 
 ````markdown
 ```agent-handoff
@@ -64,42 +62,54 @@ End the report with a fenced block **exactly** titled `agent-handoff` so it can 
 
 Scope: <staged|unstaged|branch>
 Prior scope: <staged|unstaged|branch|none>
-Continuation: <yes|fresh|none>
-Plan: <path|none>
 Verdict: <ship|ship-with-nits|revise>
-Plan verdict: <plan-covered|plan-gaps|plan-mismatch|n/a>
+Plan: <path|none>
 
-Constraints:
-- You are fixing code from this handoff; do NOT invoke /check
-- Stay inside scoped files unless a task explicitly names another path
-- Continuation: verify Accept on current worktree files for prior IDs
-- Do not expand into drive-by refactors
-- Follow this repo’s existing conventions (neighbors + local agent rules); no unsolicited shims
-- Do not commit unless user asks
-
-## Resolved this pass
-- <None — first check / fresh / nothing newly fixed>
-- <or [F1] fixed — one-line evidence>
-
-## Tasks (in order)
+## Tasks
 1. [F1][blocker] path/to/file.ts — <imperative action>. Accept: <…>
-2. [P1][should-fix] — <imperative action>. Accept: <…>
+2. [F2][should-fix] path — <action>. Accept: <…>
 
 ## Do not touch
-- <nit-only items omitted, or “—”>
+- <nit ids omitted, or “—”>
 ```
 ````
 
-If zero tasks: still emit the block with `## Tasks` → `None — no agent work`.
+Keep full handoffs **task-first**: Tasks near the top. Drop Resolved/Constraints walls unless a constraint is non-obvious for a Task. Default constraints (no `/check`, no drive-by, no commit) are implied by this skill — repeat only if needed for a specific Task.
+
+### Rules for full handoff text
+
+1. **Self-contained** — next agent needs no chat history for the Tasks.
+2. **Imperative tasks** — each item = one concrete change (“Do X in `path`”). No “consider” / “might”.
+3. **Stable IDs** — `F1`/`P1` match Findings / Plan fit; continuation **keeps** prior IDs.
+4. **Files first** — every task lists exact repo paths (and approximate line if known).
+5. **Acceptance** — one line per task.
+6. **Order** — `blocker` → `should-fix` → plan Missing/Deviant → `nit` only if requested.
+7. **Skip nits by default** — omit from Tasks unless verdict is nits-only ship decision the user asked to polish.
+8. **Language** — English handoff; human report stays user-language caveman.
+9. **`/check` does not edit** — full handoff orders the *next* agent to edit.
+
+## Finding record (in the human report, not the short handoff)
+
+```markdown
+- **F1** `blocker` `bugs` — `src/foo.ts:12`
+  - Problem: <what is wrong now>
+  - Action: <imperative fix>
+  - Accept: <observable done condition>
+```
+
+Plan gaps: same shape with `P1` / `plan-missing` / `plan-deviant`.
+
+## Always emit a fence
+
+Every `/check` ends with an `agent-handoff` fence — **short** if clean, **full** if Tasks remain.
 
 ### First check
 
-`Prior scope: none`, `Continuation: none`, `Resolved this pass: None`.
+Short if no findings/tasks; full if Tasks exist (`Prior scope` only needed in full when relevant).
 
 ### Continuation ([`continue.md`](continue.md))
 
-- `Continuation: yes`, `Prior scope:` from the earlier handoff.
-- **Resolved this pass** — every prior ID now `fixed` (with one-line evidence), or `None`.
-- **Tasks** — only remaining `open` / `partial` / `blocked` priors + **new** actionable findings. Keep original IDs.
-- Do not reopen a `fixed` ID unless this scope **regresses** it (new finding or revive with evidence).
-- Drop the “Continuation: verify Accept…” constraint line only when `Continuation` is `none` or `fresh` (optional tidy; keeping it is fine).
+- Grade prior IDs in the **human** Prior findings table.
+- Handoff **Tasks** = only remaining `open` / `partial` / `blocked` + new actionable findings.
+- If all prior IDs `fixed` and no new Tasks → **short** handoff (`Status: clean`, optional `Fixed: F1, F2`).
+- Do not reopen a `fixed` ID unless this scope regresses it.
