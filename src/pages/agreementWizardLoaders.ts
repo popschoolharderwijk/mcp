@@ -30,7 +30,7 @@ export type AgreementAgendaFocus = {
 	focusEventId: string | null;
 };
 
-type AgreementLoadResult = {
+export type AgreementLoadResult = {
 	agreement: AgreementTableRow;
 	loadedPeriod: { start_date: string; end_date: string | null };
 	roomName: string | null;
@@ -150,7 +150,8 @@ async function loadAgreementLinkedAgendaEvent(params: LinkedAgendaLookup): Promi
 	return agreementEvent ?? loadFallbackParticipantAgendaEvent(params);
 }
 
-async function loadAgreement(params: AgreementLoadParams): Promise<AgreementLoadResult | null> {
+/** Loads agreement detail without route navigation (dialog peek / page share this). */
+export async function loadAgreementDetail(id: string): Promise<AgreementLoadResult | null> {
 	const { data, error } = await supabase
 		.from('lesson_agreements')
 		.select(
@@ -160,12 +161,11 @@ async function loadAgreement(params: AgreementLoadParams): Promise<AgreementLoad
 			lesson_types(id, name, icon, color), 
 			teachers(user_id)`,
 		)
-		.eq('id', params.id)
+		.eq('id', id)
 		.single();
 
 	if (error || !data) {
 		toast.error('Overeenkomst niet gevonden');
-		params.navigate('/agreements');
 		return null;
 	}
 
@@ -196,6 +196,15 @@ async function loadAgreement(params: AgreementLoadParams): Promise<AgreementLoad
 			agendaEvent,
 		}),
 	};
+}
+
+async function loadAgreement(params: AgreementLoadParams): Promise<AgreementLoadResult | null> {
+	const result = await loadAgreementDetail(params.id);
+	if (!result) {
+		params.navigate('/agreements');
+		return null;
+	}
+	return result;
 }
 
 async function loadAgreementRoomName(

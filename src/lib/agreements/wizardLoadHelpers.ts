@@ -6,7 +6,9 @@ import type { User } from '@/types/users';
 
 type SelectedLessonTypeSnapshot = { duration_minutes: number; frequency: LessonFrequency };
 
-type AgreementProfile = Pick<User, 'first_name' | 'last_name' | 'avatar_url' | 'email'>;
+type AgreementProfile = Pick<User, 'first_name' | 'last_name' | 'avatar_url' | 'email'> & {
+	date_of_birth?: string | null;
+};
 
 async function fetchTeacherAgreementProfile(teacherUserId: string): Promise<AgreementProfile | null> {
 	const { data: profile } = await supabase
@@ -38,7 +40,7 @@ export async function fetchAgreementProfiles(
 		teacherUserId ? fetchTeacherAgreementProfile(teacherUserId) : Promise.resolve(null),
 		supabase
 			.from('profiles')
-			.select('first_name, last_name, email, avatar_url')
+			.select('first_name, last_name, email, avatar_url, date_of_birth')
 			.eq('user_id', studentUserId)
 			.maybeSingle()
 			.then((result) => result.data),

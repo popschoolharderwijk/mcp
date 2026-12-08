@@ -6,7 +6,8 @@ export const USER_SELECT_PROFILE_LIMIT = 100;
 /** Debounce for server-side user-select search. */
 export const USER_SELECT_SEARCH_DEBOUNCE_MS = 300;
 
-export const USER_SELECT_PROFILE_COLUMNS = 'user_id, first_name, last_name, email, avatar_url, phone_number' as const;
+export const USER_SELECT_PROFILE_COLUMNS =
+	'user_id, first_name, last_name, email, avatar_url, phone_number, date_of_birth' as const;
 
 const PROFILE_SEARCH_COLUMNS = ['first_name', 'last_name', 'email'] as const;
 

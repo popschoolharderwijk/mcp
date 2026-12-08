@@ -225,7 +225,6 @@ describe('executePublicSignupSubmit', () => {
 					id: 'opt-1',
 					duration_minutes: 45,
 					frequency: 'weekly',
-					price_per_lesson: 25,
 				},
 			],
 			form: baseForm,

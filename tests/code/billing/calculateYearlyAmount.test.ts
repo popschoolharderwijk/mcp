@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'bun:test';
-import { pickAgeTariff, pickPriceCents } from '../../../src/lib/billing/ageTariff';
+import { pickAgeTariff, pickPriceCents, resolveLessonOptionPriceEuros } from '../../../src/lib/billing/ageTariff';
 import { calculateYearlyAmount } from '../../../src/lib/billing/calculateYearlyAmount';
 import { shiftDatePastNoLessonPeriods } from '../../../src/lib/billing/calculateYearlyAmountHelpers';
 import {
@@ -68,6 +68,34 @@ describe('pickAgeTariff', () => {
 		const opt = { price_per_lesson_youth_cents: 1950, price_per_lesson_adult_cents: 2360 };
 		expect(pickPriceCents(opt, 'youth')).toBe(1950);
 		expect(pickPriceCents(opt, 'adult')).toBe(2360);
+	});
+
+	it('resolveLessonOptionPriceEuros uses youth or adult cents for the reference date', () => {
+		const opt = { price_per_lesson_youth_cents: 4036, price_per_lesson_adult_cents: 4884 };
+		expect(
+			resolveLessonOptionPriceEuros({
+				option: opt,
+				dateOfBirth: '2008-12-11',
+				onDate: '2026-09-01',
+				ageThresholdYears: ageThreshold,
+			}),
+		).toBe(40.36);
+		expect(
+			resolveLessonOptionPriceEuros({
+				option: opt,
+				dateOfBirth: '2000-01-01',
+				onDate: '2026-09-01',
+				ageThresholdYears: ageThreshold,
+			}),
+		).toBe(48.84);
+		expect(
+			resolveLessonOptionPriceEuros({
+				option: opt,
+				dateOfBirth: null,
+				onDate: '2026-09-01',
+				ageThresholdYears: ageThreshold,
+			}),
+		).toBe(48.84);
 	});
 });
 

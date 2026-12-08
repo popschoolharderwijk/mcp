@@ -23,7 +23,6 @@ interface LessonTypeOptionMatch {
 	id: string;
 	duration_minutes: number;
 	frequency: string;
-	price_per_lesson: number;
 }
 
 export interface SignupFormFields {
@@ -51,8 +50,7 @@ function resolveLessonTypeOptionId(
 	const match = lessonTypeOptions.find(
 		(option) =>
 			option.duration_minutes === selectedOption.duration_minutes &&
-			option.frequency === selectedOption.frequency &&
-			option.price_per_lesson === selectedOption.price_per_lesson,
+			option.frequency === selectedOption.frequency,
 	);
 	return match?.id ?? null;
 }

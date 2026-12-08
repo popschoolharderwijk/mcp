@@ -28,6 +28,8 @@ function WizardUserStepPanel({ wizard, updaters }: WizardStepPanelProps) {
 			}))}
 			lessonTypeOptions={wizard.lessonTypeOptions}
 			selectedOptionSnapshot={wizard.form.selectedOptionSnapshot}
+			dateOfBirth={wizard.form.user?.date_of_birth}
+			startDate={wizard.form.startDate}
 			onStudentUserIdChange={updaters.onStudentUserIdChange}
 			onUserChange={updaters.onUserChange}
 			onLessonTypeChange={updaters.onLessonTypeChange}

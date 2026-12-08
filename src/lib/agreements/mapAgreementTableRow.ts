@@ -1,7 +1,9 @@
 import type { AgreementTableRow, LessonFrequency } from '@/types/lesson-agreements';
 import type { User } from '@/types/users';
 
-type AgreementProfile = Pick<User, 'first_name' | 'last_name' | 'avatar_url' | 'email'>;
+type AgreementProfile = Pick<User, 'first_name' | 'last_name' | 'avatar_url' | 'email'> & {
+	date_of_birth?: string | null;
+};
 
 export type RawAgreementRow = {
 	id: string;

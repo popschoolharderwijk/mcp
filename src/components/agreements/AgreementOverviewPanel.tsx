@@ -15,6 +15,7 @@ import {
 	canInlineEditAgreementLessonOption,
 } from '@/lib/agreements/agreementDetailEditHelpers';
 import { mapConfirmSelectedLessonTypeValues } from '@/lib/agreements/confirmStepSummaryRowsHelpers';
+import { AGE_TARIFF_LABELS, pickAgeTariff } from '@/lib/billing/ageTariff';
 import { formatDbDateToUi } from '@/lib/date/date-format';
 import { frequencyLabels } from '@/lib/frequencies';
 import { formatRecurringLessonSlotLabel } from '@/lib/lessons/lessonScheduleSummaryHelpers';
@@ -188,6 +189,7 @@ export function AgreementOverviewPanel({
 	const scheduleLabel = formatRecurringLessonSlotLabel(agreement.day_of_week, agreement.start_time);
 	const lessonTypeValues = mapConfirmSelectedLessonTypeValues(lessonType);
 	const canEditFields = canInlineEditAgreementFields(agreement, isPrivileged);
+	const ageTariff = pickAgeTariff(agreement.student.date_of_birth, agreement.start_date);
 
 	return (
 		<>
@@ -204,7 +206,12 @@ export function AgreementOverviewPanel({
 					>
 						{formatAgreementLessonTypeLabel(lessonType)}
 					</DetailField>
-					<DetailField label="Prijs">{formatLessonPrice(lessonTypeValues.pricePerLesson)}</DetailField>
+					<DetailField label="Prijs">
+						<span className="inline-flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
+							<span>{formatLessonPrice(lessonTypeValues.pricePerLesson)}</span>
+							<span className="text-xs text-muted-foreground">{AGE_TARIFF_LABELS[ageTariff]}</span>
+						</span>
+					</DetailField>
 					<DetailField
 						label="Periode"
 						actions={overviewEditAction(canEditFields, () => setPeriodDialogOpen(true))}

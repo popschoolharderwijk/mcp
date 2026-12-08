@@ -8,7 +8,13 @@
 
 import { APP_SETTINGS_BOOTSTRAP } from '@/lib/settings/appSettingsDefaults';
 
-type AgeTariff = 'youth' | 'adult';
+export type AgeTariff = 'youth' | 'adult';
+
+/** Dutch UI labels for age-tariff lesson prices. */
+export const AGE_TARIFF_LABELS: Record<AgeTariff, string> = {
+	youth: 'Jongerenprijs',
+	adult: 'Volwassenenprijs',
+};
 
 /**
  * Pick which tariff applies for a student on a given date.
@@ -44,4 +50,25 @@ interface OptionPrices {
  */
 export function pickPriceCents(option: OptionPrices, tariff: AgeTariff): number | null {
 	return tariff === 'youth' ? option.price_per_lesson_youth_cents : option.price_per_lesson_adult_cents;
+}
+
+/** Convert whole-cent amounts to euro for agreement snapshots. */
+export function centsToEuros(cents: number): number {
+	return cents / 100;
+}
+
+/**
+ * Resolve the per-lesson euro price for an option using the student's age tariff
+ * on the agreement reference date (usually start_date).
+ */
+export function resolveLessonOptionPriceEuros(params: {
+	option: OptionPrices;
+	dateOfBirth: string | null | undefined;
+	onDate: string;
+	ageThresholdYears?: number;
+}): number | null {
+	const tariff = pickAgeTariff(params.dateOfBirth, params.onDate, params.ageThresholdYears);
+	const cents = pickPriceCents(params.option, tariff);
+	if (cents == null) return null;
+	return centsToEuros(cents);
 }

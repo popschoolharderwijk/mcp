@@ -12,6 +12,8 @@ export function UserStepContent({
 	lessonTypes,
 	lessonTypeOptions,
 	selectedOptionSnapshot,
+	dateOfBirth,
+	startDate,
 	onStudentUserIdChange,
 	onUserChange,
 	onLessonTypeChange,
@@ -29,6 +31,8 @@ export function UserStepContent({
 			lessonTypes={lessonTypes}
 			lessonTypeOptions={lessonTypeOptions}
 			selectedOptionSnapshot={selectedOptionSnapshot}
+			dateOfBirth={dateOfBirth}
+			startDate={startDate}
 			onStudentUserIdChange={onStudentUserIdChange}
 			onUserChange={onUserChange}
 			onLessonTypeChange={onLessonTypeChange}

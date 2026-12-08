@@ -12,7 +12,7 @@ export function useWizardStudentPrefill(
 		if (!prefillStudentUserId) return;
 		void supabase
 			.from('profiles')
-			.select('user_id, first_name, last_name, email, avatar_url, phone_number')
+			.select('user_id, first_name, last_name, email, avatar_url, phone_number, date_of_birth')
 			.eq('user_id', prefillStudentUserId)
 			.maybeSingle()
 			.then(({ data: profile }) => {
@@ -28,6 +28,7 @@ export function useWizardStudentPrefill(
 								email: profile.email,
 								avatar_url: profile.avatar_url,
 								phone_number: profile.phone_number,
+								date_of_birth: profile.date_of_birth,
 							} satisfies User)
 						: f.user,
 				}));

@@ -66,10 +66,10 @@ export type LessonTypeOptionFormRow = {
 	price_per_lesson_adult: string;
 };
 
-/** Lesson type option row (duration/frequency/price) for selects; from Supabase lesson_type_options */
+/** Lesson type option row for selects; tariff cents drive age-based agreement prices. */
 export type LessonTypeOptionSnapshot = Pick<
 	LessonTypeOptionRow,
-	'id' | 'duration_minutes' | 'frequency' | 'price_per_lesson'
+	'id' | 'duration_minutes' | 'frequency' | 'price_per_lesson_youth_cents' | 'price_per_lesson_adult_cents'
 >;
 
 // ======== Wizard Step Types ========
@@ -147,7 +147,9 @@ export type LessonAgreementWithTeacher = Pick<
  * lesson_type has name/icon/color from lesson_types; duration/frequency/price from agreement snapshot.
  */
 export type AgreementTableRow = LessonAgreementTableFields & {
-	student: Pick<User, 'first_name' | 'last_name' | 'avatar_url' | 'email'>;
+	student: Pick<User, 'first_name' | 'last_name' | 'avatar_url' | 'email'> & {
+		date_of_birth?: string | null;
+	};
 	teacher: Pick<User, 'first_name' | 'last_name' | 'avatar_url' | 'email'>;
 	lesson_type: LessonTypeDisplayFields;
 };

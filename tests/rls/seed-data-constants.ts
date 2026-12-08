@@ -89,8 +89,7 @@ export const ANNOUNCEMENTS = {
 
 /**
  * Lesson type options row counts (supabase/seeds/lesson-types.sql).
- * Full grid (e.g. guitar lesson type): 5 durations × 3 frequencies = 15 rows.
- * Saxophone lesson type (DB name `Saxofoonles`): 30 and 45 min only = 6 rows.
+ * Standard grid: 30 and 60 min × 3 frequencies = 6 rows per lesson type.
  */
 export const LESSON_TYPES = {
 	/** All lesson types in lesson-types.sql (all seeded active). */
@@ -99,10 +98,9 @@ export const LESSON_TYPES = {
 } as const;
 
 export const LESSON_TYPE_OPTIONS = {
-	FULL_GRID_ROW_COUNT: 15,
-	SAXOPHONE_LESSON_ROW_COUNT: 6,
-	/** All option rows across lesson types in lesson-types.sql. */
-	TOTAL: 99,
+	FULL_GRID_ROW_COUNT: 6,
+	/** All option rows across lesson types in lesson-types.sql (8 × 6). */
+	TOTAL: 48,
 } as const;
 
 /**
@@ -117,7 +115,7 @@ export const LESSON_AGREEMENTS = {
 	TEACHER_ALICE: 12, // students 009-020 (Gitaar 6, Drums 6)
 	TEACHER_BOB: 12, // students 021-032 (Bas 6, Keyboard 6)
 	TEACHER_CHARLIE: 12, // students 033-044 (Saxofoon 12)
-	TEACHER_DIANA: 8, // students 045-052 (DJ/Beats 8, 45 min lessons)
+	TEACHER_DIANA: 8, // students 045-052 (DJ/Beats)
 	TEACHER_EVE: 8, // students 001-008 (Bandcoaching group lesson)
 	TEACHER_FRANK: 12, // students 053-060, 009-012 (Gitaar 12)
 	TEACHER_GRACE: 12, // students 013-014, 021-030 (Drums 12)

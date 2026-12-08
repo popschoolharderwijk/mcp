@@ -1,6 +1,7 @@
 import { type ReactNode, useCallback, useEffect, useMemo, useState } from 'react';
-import { Link, Navigate, useNavigate, useParams } from 'react-router-dom';
+import { Navigate, useNavigate, useParams } from 'react-router-dom';
 import { toast } from 'sonner';
+import { AgreementDetailDialog } from '@/components/agreements/AgreementDetailDialog';
 import { StripeButton } from '@/components/stripe/StripeButton';
 import { isValidEmail } from '@/components/students/studentFormTypes';
 import { ActiveStatusIndicator } from '@/components/ui/active-status-indicator';
@@ -227,15 +228,15 @@ function WaitingMandateDialogDetails(props: {
 }
 
 function WaitingMandateDialogLinkActions(props: {
-	row: AwaitingMandateRow;
 	busy: boolean;
 	showPayLink: boolean;
 	resolvePayHref: () => Promise<string | null>;
+	onViewAgreement: () => void;
 }) {
 	return (
 		<div className="flex w-full flex-col gap-2 sm:flex-row sm:justify-between">
-			<Button variant="outline" asChild>
-				<Link to={`/agreements/${props.row.lesson_agreement_id}`}>Bekijk overeenkomst</Link>
+			<Button type="button" variant="outline" disabled={props.busy} onClick={props.onViewAgreement}>
+				Bekijk overeenkomst
 			</Button>
 			{props.showPayLink ? (
 				<StripeButton disabled={props.busy} resolveHref={props.resolvePayHref}>
@@ -367,6 +368,7 @@ function WaitingMandateDialogBody(props: {
 	subscriptionStatus: string | null;
 	agreementActive: boolean | null;
 	handlers: MandateInviteDialogHandlers;
+	onViewAgreement: () => void;
 }) {
 	const canResend = canSendMandateInvite(true, props.allowSend, props.handlers.busy, props.handlers.recipientEmail);
 	return (
@@ -379,10 +381,10 @@ function WaitingMandateDialogBody(props: {
 			/>
 			<DialogFooter className="gap-3 sm:flex-col sm:space-x-0">
 				<WaitingMandateDialogLinkActions
-					row={props.row}
 					busy={props.handlers.busy}
 					showPayLink={props.showPayLink}
 					resolvePayHref={props.handlers.resolvePayHref}
+					onViewAgreement={props.onViewAgreement}
 				/>
 				{props.showSend ? (
 					<WaitingMandateDialogSendRow
@@ -419,27 +421,43 @@ function WaitingMandateResendDialog(props: {
 	handlers: MandateInviteDialogHandlers;
 }) {
 	const copy = MANDATE_DIALOG_COPY[props.mode];
+	const [agreementPeekOpen, setAgreementPeekOpen] = useState(false);
+
+	useEffect(() => {
+		if (props.row === null) setAgreementPeekOpen(false);
+	}, [props.row]);
+
 	return (
-		<Dialog open={props.row !== null} onOpenChange={props.handlers.onOpenChange}>
-			<DialogContent className="max-w-xl">
-				<DialogHeader>
-					<DialogTitle>{copy.title}</DialogTitle>
-					<DialogDescription>{copy.description}</DialogDescription>
-				</DialogHeader>
-				{props.row ? (
-					<WaitingMandateDialogBody
-						row={props.row}
-						mode={props.mode}
-						allowSend={props.allowSend}
-						showSend={props.showSend}
-						showPayLink={props.showPayLink}
-						subscriptionStatus={props.subscriptionStatus}
-						agreementActive={props.agreementActive}
-						handlers={props.handlers}
-					/>
-				) : null}
-			</DialogContent>
-		</Dialog>
+		<>
+			<Dialog open={props.row !== null} onOpenChange={props.handlers.onOpenChange}>
+				<DialogContent className="max-w-xl">
+					<DialogHeader>
+						<DialogTitle>{copy.title}</DialogTitle>
+						<DialogDescription>{copy.description}</DialogDescription>
+					</DialogHeader>
+					{props.row ? (
+						<WaitingMandateDialogBody
+							row={props.row}
+							mode={props.mode}
+							allowSend={props.allowSend}
+							showSend={props.showSend}
+							showPayLink={props.showPayLink}
+							subscriptionStatus={props.subscriptionStatus}
+							agreementActive={props.agreementActive}
+							handlers={props.handlers}
+							onViewAgreement={() => setAgreementPeekOpen(true)}
+						/>
+					) : null}
+				</DialogContent>
+			</Dialog>
+			{props.row ? (
+				<AgreementDetailDialog
+					open={agreementPeekOpen}
+					onOpenChange={setAgreementPeekOpen}
+					agreementId={props.row.lesson_agreement_id}
+				/>
+			) : null}
+		</>
 	);
 }
 

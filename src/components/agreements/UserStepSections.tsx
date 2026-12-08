@@ -61,6 +61,10 @@ export interface UserStepCreateContentProps {
 	lessonTypes: LessonTypeOption[];
 	lessonTypeOptions: LessonTypeOptionSnapshot[];
 	selectedOptionSnapshot: OptionSnapshot | null;
+	/** Student DOB for age-tariff option prices. */
+	dateOfBirth: string | null | undefined;
+	/** Agreement start date used as tariff reference. */
+	startDate: string;
 	onStudentUserIdChange: (userId: string | null) => void;
 	onUserChange: (user: User | null) => void;
 	onLessonTypeChange: (lessonTypeId: string | null) => void;
@@ -78,6 +82,8 @@ export function UserStepCreateContent({
 	lessonTypes,
 	lessonTypeOptions,
 	selectedOptionSnapshot,
+	dateOfBirth,
+	startDate,
 	onStudentUserIdChange,
 	onUserChange,
 	onLessonTypeChange,
@@ -117,6 +123,8 @@ export function UserStepCreateContent({
 						options={lessonTypeOptions}
 						value={selectedOptionSnapshot}
 						onChange={onOptionSnapshotChange}
+						dateOfBirth={dateOfBirth}
+						onDate={startDate}
 					/>
 				</div>
 			)}

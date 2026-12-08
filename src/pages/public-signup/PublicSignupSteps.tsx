@@ -1,4 +1,5 @@
 import type { FormEvent, MutableRefObject } from 'react';
+import { wizardDefaultStartDate } from '@/components/agreements/wizard/wizardDateDefaults';
 import { LessonTypeOptionSelect, type OptionSnapshot } from '@/components/lesson-type-options/LessonTypeOptionSelect';
 import { Alert } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
@@ -126,6 +127,8 @@ function IndividualLessonSelection(props: {
 	lessonTypeName: string;
 	lessonTypeOptions: LessonTypeOptionRow[];
 	selectedOption: OptionSnapshot | null;
+	dateOfBirth: string | null | undefined;
+	tariffOnDate: string;
 	onSelectOption: (option: OptionSnapshot | null) => void;
 }) {
 	return (
@@ -146,6 +149,8 @@ function IndividualLessonSelection(props: {
 						options={props.lessonTypeOptions}
 						value={props.selectedOption}
 						onChange={props.onSelectOption}
+						dateOfBirth={props.dateOfBirth}
+						onDate={props.tariffOnDate}
 					/>
 				</div>
 			)}
@@ -159,6 +164,8 @@ function ChoiceStep(props: {
 	selectedGroupId: string | 'waitlist' | null;
 	lessonTypeOptions: LessonTypeOptionRow[];
 	selectedOption: OptionSnapshot | null;
+	dateOfBirth: string | null | undefined;
+	tariffOnDate: string;
 	onSelectGroupId: (groupId: string | 'waitlist') => void;
 	onSelectOption: (option: OptionSnapshot | null) => void;
 	onPrevious: () => void;
@@ -188,6 +195,8 @@ function ChoiceStep(props: {
 					lessonTypeName={props.selectedType.name}
 					lessonTypeOptions={props.lessonTypeOptions}
 					selectedOption={props.selectedOption}
+					dateOfBirth={props.dateOfBirth}
+					tariffOnDate={props.tariffOnDate}
 					onSelectOption={(option) => {
 						props.onSelectOption(option);
 						if (option) props.onNext();
@@ -393,6 +402,8 @@ function PublicSignupTypedStep(props: { step: 2 | 4; flow: PublicSignupFlowProps
 				selectedGroupId={flow.selectedGroupId}
 				lessonTypeOptions={flow.lessonTypeOptions}
 				selectedOption={flow.selectedOption}
+				dateOfBirth={flow.form.date_of_birth || null}
+				tariffOnDate={wizardDefaultStartDate()}
 				onSelectGroupId={flow.onSelectGroupId}
 				onSelectOption={flow.onSelectOption}
 				onPrevious={() => flow.onStepChange(1)}
