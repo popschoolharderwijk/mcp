@@ -24,6 +24,7 @@ import {
 	isTerminalScheduleStatus,
 	type LessonFrequency,
 	pickSharedRecurringMonthlyPriceId,
+	resolveSchoolYearConfig,
 	resolveStripeSubscriptionId,
 	type YearlyResult,
 } from './billingHelpers.ts';
@@ -283,19 +284,21 @@ async function loadBillingContext(
 }> {
 	const agreement = await loadAgreementRow(admin, lessonAgreementId);
 	const agreementForBilling = endDateOverride === undefined ? agreement : { ...agreement, end_date: endDateOverride };
-	const [option, studentResult, noPeriodsResult, lessonTypeResult] = await Promise.all([
+	const [option, studentResult, lessonTypeResult, schoolYearResult] = await Promise.all([
 		loadLessonTypeOptionRow(admin, agreementForBilling),
 		admin.from('profiles').select('date_of_birth').eq('user_id', agreement.student_user_id).maybeSingle(),
-		admin.from('no_lesson_periods').select('start_date, end_date'),
 		admin.from('lesson_types').select('name').eq('id', agreement.lesson_type_id).maybeSingle(),
+		admin.from('app_settings').select('value').eq('key', 'school_year').maybeSingle(),
 	]);
+	const schoolYear = resolveSchoolYearConfig(schoolYearResult.data?.value);
 	const assembled = assembleBillingContextFromLoadedRows({
 		agreement: agreementForBilling,
 		option,
 		student: studentResult.data,
-		noLessonPeriods: noPeriodsResult.data,
 		lessonType: lessonTypeResult.data,
 		today: new Date().toISOString().slice(0, 10),
+		schoolYearBounds: schoolYear.bounds,
+		lessonWeeks: schoolYear.lessonWeeks,
 	});
 	return { ...assembled, agreement };
 }
@@ -351,7 +354,12 @@ function resolveSchedulePhases(
 	billing: BillingComputation,
 	today: string,
 ): { phases: BillingPhase[]; catchUpThroughMonth: string | null } {
-	const allPhases = buildPhases(billing.periodStart, billing.periodEnd, billing.yearly.monthlyCents);
+	const allPhases = buildPhases(
+		billing.periodStart,
+		billing.periodEnd,
+		billing.yearly.monthlyCents,
+		billing.schoolYearBounds,
+	);
 	if (!needsCatchUpInvoice(billing.agreement.start_date, today)) {
 		return { phases: allPhases, catchUpThroughMonth: null };
 	}
@@ -435,6 +443,7 @@ export async function ensureCatchUpInvoiceForAgreement(
 		monthlyCents: billing.yearly.monthlyCents,
 		periodStart: billing.periodStart,
 		periodEnd: billing.periodEnd,
+		schoolYearBounds: billing.schoolYearBounds,
 	});
 	if (!plan) return;
 
@@ -565,7 +574,12 @@ export async function rebuildScheduleForAgreement(
 ): Promise<RebuildResult> {
 	const { scheduleId, schedule } = await loadScheduleForRebuild(admin, stripe, lessonAgreementId);
 	const { billing, lessonTypeOptionId, lessonTypeName } = await loadBillingContext(admin, lessonAgreementId);
-	const newPhases = buildPhases(billing.periodStart, billing.periodEnd, billing.yearly.monthlyCents);
+	const newPhases = buildPhases(
+		billing.periodStart,
+		billing.periodEnd,
+		billing.yearly.monthlyCents,
+		billing.schoolYearBounds,
+	);
 	const schedulePhases = schedule.phases ?? [];
 	const { keptPayloads, firstFutureIndex } = collectKeptSchedulePhases(schedulePhases, Math.floor(Date.now() / 1000));
 	if (firstFutureIndex === -1) return skippedRebuildResult(scheduleId, keptPayloads.length, billing);
@@ -634,7 +648,12 @@ async function updateAgreementPeriodWithStripeSchedule(
 		input.lessonAgreementId,
 		input.endDate,
 	);
-	const newPhases = buildPhases(billing.periodStart, billing.periodEnd, billing.yearly.monthlyCents);
+	const newPhases = buildPhases(
+		billing.periodStart,
+		billing.periodEnd,
+		billing.yearly.monthlyCents,
+		billing.schoolYearBounds,
+	);
 	assertHasBillingPhases(newPhases.length);
 
 	const schedulePhases = schedule.phases ?? [];

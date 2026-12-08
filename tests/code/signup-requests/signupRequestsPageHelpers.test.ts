@@ -37,15 +37,11 @@ describe('signupRequestsPageHelpers', () => {
 			lesson_types: {
 				id: 'lt-1',
 				name: 'Piano',
-				icon: 'piano',
-				color: '#112233',
 				is_group_lesson: true,
 			},
 			lesson_groups: { id: 'g-1', name: 'Groep A' },
 		} as never);
 		expect(mapped.lesson_type_name).toBe('Piano');
-		expect(mapped.lesson_type_icon).toBe('piano');
-		expect(mapped.lesson_type_color).toBe('#112233');
 		expect(mapped.lesson_group_name).toBe('Groep A');
 		expect(mapped.is_group_lesson).toBe(true);
 		expect(mapped.option_label).toBeNull();
@@ -56,12 +52,10 @@ describe('signupRequestsPageHelpers', () => {
 	it('unwraps array relations when mapping base row', () => {
 		const mapped = mapSignupRequestBaseRow({
 			id: 'req-2',
-			lesson_types: [{ id: 'lt-2', name: 'Gitaar', icon: null, color: null, is_group_lesson: false }],
+			lesson_types: [{ id: 'lt-2', name: 'Gitaar', is_group_lesson: false }],
 			lesson_groups: null,
 		} as never);
 		expect(mapped.lesson_type_name).toBe('Gitaar');
-		expect(mapped.lesson_type_icon).toBeNull();
-		expect(mapped.lesson_type_color).toBeNull();
 		expect(mapped.lesson_group_name).toBeNull();
 		expect(mapped.is_group_lesson).toBe(false);
 	});

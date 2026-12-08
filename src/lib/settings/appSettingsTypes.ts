@@ -16,6 +16,8 @@ export type AppSettingKey = (typeof APP_SETTING_KEYS)[number];
 export interface SchoolYearSetting {
 	start_month: number;
 	end_month: number;
+	/** Billable lesson weeks in a school year (weekly tariff uses this count; biweekly uses half). */
+	lesson_weeks: number;
 }
 
 export interface AgendaSetting {

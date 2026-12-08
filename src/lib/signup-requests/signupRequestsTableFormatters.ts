@@ -16,8 +16,6 @@ export interface SignupLessonTypeCellContent {
 	lessonType: {
 		id: string;
 		name: string;
-		icon: string | null;
-		color: string | null;
 	} | null;
 	groupLabel: string | null;
 	showWaitlistBadge: boolean;
@@ -47,8 +45,6 @@ export function getSignupLessonTypeCellContent(row: SignupRequestRowBase): Signu
 			? {
 					id: row.lesson_type_id,
 					name: row.lesson_type_name,
-					icon: row.lesson_type_icon,
-					color: row.lesson_type_color,
 				}
 			: null,
 		groupLabel: secondary?.kind === 'group' ? formatSignupGroupLabel(secondary.groupName) : null,

@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'bun:test';
 import {
-	awaitingSentLabel,
 	buildMandateRecipientSuggestions,
 	daysWaiting,
 	mandateStatusRowToInviteTarget,
@@ -9,6 +8,7 @@ import {
 	pickPrimarySubscriptionStatus,
 	resolveMandateInviteSeedEmail,
 	resolveMandateLifecycleStatus,
+	resolvePaymentInviteSentStatus,
 	sortByLongestWaiting,
 	sortMandateStatusRows,
 } from '../../../src/lib/subscriptions/awaitingMandateHelpers';
@@ -160,8 +160,14 @@ describe('awaitingMandateHelpers', () => {
 	});
 
 	it('prefers invite email and computes waiting days from last send', () => {
-		expect(awaitingSentLabel(null)).toBe('nog niet verstuurd');
-		expect(awaitingSentLabel('2026-10-20T10:00:00Z')).toBe('verstuurd op 20-10-2026');
+		expect(resolvePaymentInviteSentStatus(null)).toEqual({
+			tone: 'warning',
+			label: 'Nog niet verstuurd',
+		});
+		expect(resolvePaymentInviteSentStatus('2026-10-20T10:00:00Z')).toEqual({
+			tone: 'success',
+			label: 'Verstuurd op 20-10-2026',
+		});
 		const row = mapAwaitingMandateRow({
 			lessonAgreementId: 'agr-1',
 			studentUserId: 'stu-1',

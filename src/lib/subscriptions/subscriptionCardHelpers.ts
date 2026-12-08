@@ -21,13 +21,14 @@ const ACTION_FALLBACK_ERRORS: Record<SubscriptionAction, string> = {
 export function buildIssuePaymentLinkBody(
 	lessonAgreementId: string,
 	recipientEmail?: string,
-	options?: { notifyTeacher?: boolean },
+	options?: { notifyTeacher?: boolean; sendMail?: boolean },
 ): Record<string, unknown> {
 	const trimmed = recipientEmail?.trim();
 	return {
 		lesson_agreement_id: lessonAgreementId,
 		...(trimmed ? { recipient_email: trimmed } : {}),
 		...(options?.notifyTeacher ? { notify_teacher: true } : {}),
+		...(options?.sendMail === false ? { send_mail: false } : {}),
 	};
 }
 
@@ -162,22 +163,26 @@ export function resolveSubscriptionActionSuccess(action: SubscriptionAction, dat
 	}
 }
 
-type IssueAndOpenPayDecision = { kind: 'ok'; url: string; successMessage: string } | { kind: 'error'; message: string };
+type IssueAndOpenPayDecision = { kind: 'ok'; url: string } | { kind: 'error'; message: string };
+
+const OPEN_PAY_FALLBACK_ERROR = 'Kon het betaalscherm niet openen';
 
 /**
- * Staff “Open betaalscherm”: same as send-invite (mail + token), then open `/pay`.
- * Requires a successful issue payload with `payment_url`.
+ * Staff open-pay action: issue a fresh `/pay` URL without mailing.
+ * Requires a successful issue payload with `payment_url` (sent may be false).
  */
 export async function decideIssueAndOpenPay(data: unknown, error: unknown): Promise<IssueAndOpenPayDecision> {
-	const sendError = await resolveIssuePaymentLinkSendError(data, error);
-	if (sendError) return { kind: 'error', message: sendError };
+	const dataError = (data as { error?: unknown } | null)?.error;
+	if (typeof dataError === 'string') return { kind: 'error', message: dataError };
+	if (error) {
+		return {
+			kind: 'error',
+			message: await getInvokeErrorMessage(error, { fallback: OPEN_PAY_FALLBACK_ERROR }),
+		};
+	}
 	const url = resolveIssuedPaymentUrl(data);
 	if (!url) return { kind: 'error', message: 'Geen betaallink-URL ontvangen' };
-	return {
-		kind: 'ok',
-		url,
-		successMessage: resolveSubscriptionActionSuccess('send-invite', data),
-	};
+	return { kind: 'ok', url };
 }
 
 export function extractPortalUrl(data: unknown): string | null {

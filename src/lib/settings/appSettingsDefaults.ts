@@ -8,6 +8,7 @@ export const APP_SETTINGS_BOOTSTRAP: AppSettingsMap = {
 	school_year: {
 		start_month: 9,
 		end_month: 7,
+		lesson_weeks: 40,
 	},
 	agenda: {
 		start_hour: 8,

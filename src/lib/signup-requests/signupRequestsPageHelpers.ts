@@ -76,8 +76,6 @@ const EMPTY_SIGNUP_REQUEST_TRIAL_FIELDS: SignupRequestTrialFields = {
 export type SignupRequestRowBase = Tables<'lesson_signup_requests'> &
 	SignupRequestTrialFields & {
 		lesson_type_name: string | null;
-		lesson_type_icon: string | null;
-		lesson_type_color: string | null;
 		lesson_group_name: string | null;
 		is_group_lesson: boolean;
 		option_label: string | null;
@@ -87,8 +85,8 @@ export type SignupRequestRowBase = Tables<'lesson_signup_requests'> &
 export function mapSignupRequestBaseRow(
 	row: Tables<'lesson_signup_requests'> & {
 		lesson_types:
-			| { id: string; name: string; icon: string | null; color: string | null; is_group_lesson: boolean }
-			| { id: string; name: string; icon: string | null; color: string | null; is_group_lesson: boolean }[]
+			| { id: string; name: string; is_group_lesson: boolean }
+			| { id: string; name: string; is_group_lesson: boolean }[]
 			| null;
 		lesson_groups: { id: string; name: string } | { id: string; name: string }[] | null;
 	},
@@ -98,8 +96,6 @@ export function mapSignupRequestBaseRow(
 	return {
 		...row,
 		lesson_type_name: lessonType?.name ?? null,
-		lesson_type_icon: lessonType?.icon ?? null,
-		lesson_type_color: lessonType?.color ?? null,
 		lesson_group_name: lessonGroup?.name ?? null,
 		is_group_lesson: lessonType?.is_group_lesson ?? false,
 		option_label: null,

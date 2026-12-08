@@ -17,8 +17,18 @@ import { fetchUserRole, requireAuthenticatedClients } from '../_shared/supabase.
 import { isAdminRole } from '../_shared/supabaseHelpers.ts';
 import { resolveStripeCheckoutAgreementAccessError } from '../send-stripe-checkout-invite/sendStripeCheckoutInviteHelpers.ts';
 
-type Body = { lesson_agreement_id?: string; recipient_email?: string; notify_teacher?: boolean };
+type Body = {
+	lesson_agreement_id?: string;
+	recipient_email?: string;
+	notify_teacher?: boolean;
+	/** When false, issue a fresh `/pay` URL without mailing or recording an invite. Default: true. */
+	send_mail?: boolean;
+};
 type Authorized = Extract<Awaited<ReturnType<typeof authorizeIssue>>, { ok: true }>;
+
+function shouldSendIssueMail(sendMail: boolean | undefined): boolean {
+	return sendMail !== false;
+}
 
 async function authorizeIssue(authHeader: string, agreementId: string) {
 	const auth = await requireAuthenticatedClients(authHeader);
@@ -107,10 +117,25 @@ function buildIssuedPayload(
 	};
 }
 
-async function deliverIssuedLink(
+async function issuePaymentUrlOnly(req: Request, authorized: Authorized) {
+	const siteUrl = resolveSiteBaseUrl(req);
+	if (!siteUrl) return { ok: false as const, response: missingSiteBaseUrlResponse() };
+	const { paymentUrl } = await issueAgreementPaymentLink(authorized.auth.admin, siteUrl, authorized.agreement.id);
+	return {
+		ok: true as const,
+		payload: {
+			payment_url: paymentUrl,
+			sent: false,
+			teacher_notified: false,
+		},
+	};
+}
+
+async function deliverIssuedMail(
 	req: Request,
 	authorized: Authorized,
 	body: Pick<Body, 'recipient_email' | 'notify_teacher'>,
+	paymentUrl: string,
 ) {
 	const billing = await loadBillingRecipientForStudent(authorized.auth.admin, authorized.agreement.student_user_id);
 	const gated = resolveIssuedLinkRecipientGate(
@@ -120,9 +145,6 @@ async function deliverIssuedLink(
 		return { ok: false as const, response: jsonResponse(gated.status, { error: gated.error }) };
 	}
 
-	const siteUrl = resolveSiteBaseUrl(req);
-	if (!siteUrl) return { ok: false as const, response: missingSiteBaseUrlResponse() };
-	const { paymentUrl } = await issueAgreementPaymentLink(authorized.auth.admin, siteUrl, authorized.agreement.id);
 	const paymentCtaMarkdown = buildPaymentLinkEmailHtml(paymentUrl);
 	const mailErr = await sendPaymentLinkMail(
 		req,
@@ -144,6 +166,21 @@ async function deliverIssuedLink(
 		ok: true as const,
 		payload: buildIssuedPayload(paymentUrl, paymentCtaMarkdown, gated.recipient, teacherNotified),
 	};
+}
+
+async function deliverIssuedLink(
+	req: Request,
+	authorized: Authorized,
+	body: Pick<Body, 'recipient_email' | 'notify_teacher' | 'send_mail'>,
+) {
+	if (!shouldSendIssueMail(body.send_mail)) {
+		return issuePaymentUrlOnly(req, authorized);
+	}
+
+	const siteUrl = resolveSiteBaseUrl(req);
+	if (!siteUrl) return { ok: false as const, response: missingSiteBaseUrlResponse() };
+	const { paymentUrl } = await issueAgreementPaymentLink(authorized.auth.admin, siteUrl, authorized.agreement.id);
+	return deliverIssuedMail(req, authorized, body, paymentUrl);
 }
 
 export async function handleIssuePaymentLinkRequest(req: Request): Promise<Response> {

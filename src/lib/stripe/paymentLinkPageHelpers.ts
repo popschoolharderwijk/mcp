@@ -1,15 +1,21 @@
 /** Display helpers for the public /pay page. */
 
+import { formatAgreementLessonTypeLabel, formatAgreementPeriodLabel } from '@/lib/agreements/agreementOverviewHelpers';
 import { getInvokeErrorMessage } from '@/lib/auth/invokeError';
+import { AGE_TARIFF_LABELS } from '@/lib/billing/ageTariff';
 import { formatDbDateToUi } from '@/lib/date/date-format';
 
 export interface PaymentLinkPreview {
 	monthlyCents: number;
 	yearlyCents: number;
+	lessonsCount?: number;
+	pricePerLessonCents?: number;
+	billingMonths?: number;
 	catchUp: boolean;
 	catchUpCents: number | null;
 	catchUpFromMonth: string | null;
 	catchUpToMonth: string | null;
+	catchUpMonths?: number | null;
 }
 
 /** Display YYYY-MM as MM-YYYY for Dutch pay-page copy. */
@@ -17,31 +23,136 @@ function formatBillingMonthLabel(month: string): string {
 	return `${month.slice(5, 7)}-${month.slice(0, 4)}`;
 }
 
-/** Dutch catch-up notice on /pay, or null when preview has no catch-up amount. */
-export function buildCatchUpNoticeText(preview: PaymentLinkPreview): string | null {
-	if (!preview.catchUp || preview.catchUpCents == null) return null;
-	const range =
-		preview.catchUpFromMonth && preview.catchUpToMonth
-			? ` (${formatBillingMonthLabel(preview.catchUpFromMonth)} t/m ${formatBillingMonthLabel(preview.catchUpToMonth)})`
-			: '';
-	return `Omdat de startdatum al voorbij is, brengen we gemiste maanden${range} in één keer in rekening na je machtiging: ${formatCentsNl(preview.catchUpCents)} (augustus telt niet mee).`;
+function hasPaymentLinkCalculation(preview: PaymentLinkPreview): preview is PaymentLinkPreview & {
+	lessonsCount: number;
+	pricePerLessonCents: number;
+	billingMonths: number;
+} {
+	return (
+		typeof preview.lessonsCount === 'number' &&
+		preview.lessonsCount > 0 &&
+		typeof preview.pricePerLessonCents === 'number' &&
+		preview.pricePerLessonCents > 0 &&
+		typeof preview.billingMonths === 'number' &&
+		preview.billingMonths > 0
+	);
 }
 
-export interface PaymentLinkPartyProfile {
+export type PaymentLinkCalculationRow = {
+	/** Left column: arithmetic only (no restated total label). */
+	formula: string;
+	amountCents: number;
+};
+
+/**
+ * Formula → amount rows for the Berekening section.
+ * Empty when lessonsCount, pricePerLessonCents, or billingMonths are missing.
+ */
+export function buildPaymentLinkCalculationRows(preview: PaymentLinkPreview): PaymentLinkCalculationRow[] {
+	if (!hasPaymentLinkCalculation(preview)) return [];
+	const rows: PaymentLinkCalculationRow[] = [
+		{
+			formula: `Per schooljaar (${preview.lessonsCount} × ${formatCentsNl(preview.pricePerLessonCents)})`,
+			amountCents: preview.yearlyCents,
+		},
+		{
+			formula: `÷ ${preview.billingMonths} factuurmaanden`,
+			amountCents: preview.monthlyCents,
+		},
+	];
+	if (
+		preview.catchUp &&
+		preview.catchUpCents != null &&
+		typeof preview.catchUpMonths === 'number' &&
+		preview.catchUpMonths > 0
+	) {
+		rows.push({
+			formula: `${preview.catchUpMonths} gemiste maanden × maandtermijn`,
+			amountCents: preview.catchUpCents,
+		});
+	}
+	return rows;
+}
+
+/** Short date range under the catch-up invoice amount label, or null. */
+export function buildCatchUpRangeHint(preview: PaymentLinkPreview): string | null {
+	if (!preview.catchUp || !preview.catchUpFromMonth || !preview.catchUpToMonth) return null;
+	return `${formatBillingMonthLabel(preview.catchUpFromMonth)} t/m ${formatBillingMonthLabel(preview.catchUpToMonth)}`;
+}
+
+interface PaymentLinkPartyProfile {
 	first_name: string | null;
 	last_name: string | null;
 	avatar_url: string | null;
+	email?: string | null;
 }
+
+type PaymentLinkAgeTariff = 'youth' | 'adult';
 
 export interface PaymentLinkInfo {
 	valid: boolean;
 	arranged?: boolean;
 	lesson_type?: string;
+	duration_minutes?: number;
+	frequency?: string;
 	student?: PaymentLinkPartyProfile;
 	teacher?: PaymentLinkPartyProfile;
 	start_date?: string;
+	end_date?: string | null;
 	minimum_term_end?: string | null;
+	price_per_lesson_cents?: number | null;
+	age_tariff?: PaymentLinkAgeTariff | null;
 	preview?: PaymentLinkPreview | null;
+}
+
+/** Prefer agreement snapshot price; fall back to preview when snapshot missing. */
+export function resolvePaymentLinkPriceCents(info: PaymentLinkInfo): number | null {
+	if (typeof info.price_per_lesson_cents === 'number') return info.price_per_lesson_cents;
+	const fromPreview = info.preview?.pricePerLessonCents;
+	if (typeof fromPreview === 'number') return fromPreview;
+	return null;
+}
+
+/** Student party fields for overview display (missing → null). */
+export function paymentLinkStudentProfile(info: PaymentLinkInfo): {
+	first_name: string | null;
+	last_name: string | null;
+	avatar_url: string | null;
+	email: string | null;
+} {
+	return {
+		first_name: null,
+		last_name: null,
+		avatar_url: null,
+		email: null,
+		...info.student,
+	};
+}
+
+type PaymentLinkAgreementView = {
+	student: ReturnType<typeof paymentLinkStudentProfile>;
+	lessonTypeLabel: string;
+	pricePerLessonEuros: number | null;
+	ageTariffLabel: string;
+	periodLabel: string;
+	termText: string;
+};
+
+/** All agreement overview block fields for `/pay` (labels + price resolution). */
+export function buildPaymentLinkAgreementView(info: PaymentLinkInfo): PaymentLinkAgreementView {
+	const priceCents = resolvePaymentLinkPriceCents(info);
+	return {
+		student: paymentLinkStudentProfile(info),
+		lessonTypeLabel: formatAgreementLessonTypeLabel({
+			name: info.lesson_type,
+			durationMinutes: info.duration_minutes ?? null,
+			frequency: info.frequency ?? null,
+		}),
+		pricePerLessonEuros: priceCents == null ? null : priceCents / 100,
+		ageTariffLabel: info.age_tariff ? AGE_TARIFF_LABELS[info.age_tariff] : '',
+		periodLabel: formatAgreementPeriodLabel(info.start_date ?? '', info.end_date ?? null),
+		termText: formatTermText(info.minimum_term_end),
+	};
 }
 
 export function formatCentsNl(cents: number): string {

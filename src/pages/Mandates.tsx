@@ -1,9 +1,10 @@
 import { type ReactNode, useCallback, useEffect, useMemo, useState } from 'react';
 import { Navigate, useNavigate, useParams } from 'react-router-dom';
 import { toast } from 'sonner';
-import { AgreementDetailDialog } from '@/components/agreements/AgreementDetailDialog';
+import { AgreementOverviewPanel } from '@/components/agreements/AgreementOverviewPanel';
 import { StripeButton } from '@/components/stripe/StripeButton';
 import { isValidEmail } from '@/components/students/studentFormTypes';
+import { PaymentInviteSentIndicator } from '@/components/subscriptions/PaymentInviteSentIndicator';
 import { ActiveStatusIndicator } from '@/components/ui/active-status-indicator';
 import { Autocomplete } from '@/components/ui/autocomplete';
 import { Button } from '@/components/ui/button';
@@ -20,21 +21,19 @@ import {
 import { Label } from '@/components/ui/label';
 import { LessonTypeBadgeList, lessonTypeBadgeItemsFromName } from '@/components/ui/lesson-type-badge-list';
 import { PageHeader } from '@/components/ui/page-header';
-import { PageSkeleton } from '@/components/ui/page-skeleton';
+import { PageSkeleton, SectionSkeleton } from '@/components/ui/page-skeleton';
 import { PageTabs, PageTabsContent } from '@/components/ui/page-tabs';
 import { StatusIndicator } from '@/components/ui/status-indicator';
 import { SubmitButton } from '@/components/ui/submit-button';
-import { UserDisplay, UserDisplayStatic } from '@/components/ui/user-display';
+import { UserDisplayStatic } from '@/components/ui/user-display';
 import { NAV_DESCRIPTIONS, NAV_LABELS } from '@/config/nav-items';
 import { useAuth } from '@/hooks/useAuth';
 import { type PaymentInviteBusyKind, useResendPaymentInvite } from '@/hooks/useResendPaymentInvite';
 import { supabase } from '@/integrations/supabase/client';
 import { getInvokeErrorMessage } from '@/lib/auth/invokeError';
-import { formatDbDateToUi } from '@/lib/date/date-format';
 import { getDisplayName } from '@/lib/display-name';
 import {
 	type AwaitingMandateRow,
-	awaitingSentLabel,
 	buildMandateRecipientSuggestions,
 	filterAwaitingByInviteSent,
 	type MandateStatusRow,
@@ -64,6 +63,7 @@ import {
 	resolveMandatesTabRoute,
 } from '@/lib/subscriptions/mandatesTabsHelpers';
 import { resolveSubscriptionStatusIndicator } from '@/lib/subscriptions/subscriptionCardHelpers';
+import { type AgreementLoadResult, loadAgreementDetail } from '@/pages/agreementWizardLoaders';
 
 type MandateTablePerson = {
 	student: AwaitingMandateRow['student'];
@@ -99,8 +99,8 @@ function buildSharedMandateColumns<T extends MandateTablePerson>(): DataTableCol
 	];
 }
 
-function buildPendingColumns(): DataTableColumn<AwaitingMandateRow>[] {
-	return [
+function buildPendingColumns(inviteSent: boolean): DataTableColumn<AwaitingMandateRow>[] {
+	const columns: DataTableColumn<AwaitingMandateRow>[] = [
 		...buildSharedMandateColumns<AwaitingMandateRow>(),
 		{ key: 'recipient_email', label: 'Ontvanger', render: (r) => r.recipient_email ?? '-' },
 		{
@@ -108,23 +108,19 @@ function buildPendingColumns(): DataTableColumn<AwaitingMandateRow>[] {
 			label: 'Laatste betaalverzoek',
 			sortable: true,
 			sortValue: (r) => r.last_sent_at ?? '',
-			className: dataTableDateColumnClass(),
-			render: (r) =>
-				r.last_sent_at ? (
-					<DataTableDbDateCell value={r.last_sent_at.slice(0, 10)} />
-				) : (
-					<span className="text-muted-foreground">Nog niet verstuurd</span>
-				),
-		},
-		{
-			key: 'days_waiting',
-			label: 'Dagen wachten',
-			sortable: true,
-			sortValue: (r) => r.days_waiting,
-			className: 'w-32',
-			render: (r) => String(r.days_waiting),
+			render: (r) => <PaymentInviteSentIndicator lastSentAt={r.last_sent_at} />,
 		},
 	];
+	if (!inviteSent) return columns;
+	columns.push({
+		key: 'days_waiting',
+		label: 'Dagen wachten',
+		sortable: true,
+		sortValue: (r) => r.days_waiting,
+		className: 'w-32',
+		render: (r) => String(r.days_waiting),
+	});
+	return columns;
 }
 
 function SubscriptionStatusIndicator({ status }: { status: string | null }) {
@@ -164,20 +160,70 @@ function DetailRow({ label, value }: { label: string; value: ReactNode }) {
 
 type MandateInviteDialogMode = 'awaiting' | 'reoffer' | 'active';
 
+/** Content-sized shell; scrolls only when the overview exceeds the viewport. */
+const MANDATE_AGREEMENT_DIALOG_SHELL_CLASS =
+	'flex max-h-[min(90dvh,44rem)] w-full max-w-xl flex-col gap-4 overflow-hidden';
+
+type MandateAgreementLoadState =
+	| { status: 'loading' }
+	| { status: 'error' }
+	| { status: 'ready'; result: AgreementLoadResult };
+
+function useMandateAgreementLoad(agreementId: string): MandateAgreementLoadState {
+	const [state, setState] = useState<MandateAgreementLoadState>({ status: 'loading' });
+
+	useEffect(() => {
+		let cancelled = false;
+		setState({ status: 'loading' });
+		void loadAgreementDetail(agreementId).then((result) => {
+			if (cancelled) return;
+			if (!result) {
+				setState({ status: 'error' });
+				return;
+			}
+			setState({ status: 'ready', result });
+		});
+		return () => {
+			cancelled = true;
+		};
+	}, [agreementId]);
+
+	return state;
+}
+
+function MandateAgreementOverview({ agreementId }: { agreementId: string }) {
+	const state = useMandateAgreementLoad(agreementId);
+	if (state.status === 'loading') return <SectionSkeleton />;
+	if (state.status === 'error') {
+		return <p className="py-4 text-sm text-muted-foreground">Overeenkomst kon niet worden geladen.</p>;
+	}
+	const { agreement, roomName, agendaFocus } = state.result;
+	return (
+		<div className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
+			<AgreementOverviewPanel
+				agreement={agreement}
+				roomName={roomName}
+				agendaFocus={agendaFocus}
+				isPrivileged={false}
+				showSchedule={false}
+				onAgreementUpdated={() => undefined}
+			/>
+		</div>
+	);
+}
+
 const MANDATE_DIALOG_COPY: Record<MandateInviteDialogMode, { title: string; description: string }> = {
 	awaiting: {
 		title: 'Wacht op machtiging',
-		description:
-			'Stuur een betaalverzoek (desgewenst naar een ander adres), open het betaalscherm (stuurt eerst het verzoek en opent daarna de betaallink), of bekijk de lesovereenkomst.',
+		description: 'Stuur of open een betaalverzoek.',
 	},
 	reoffer: {
 		title: 'Opnieuw abonnement aanbieden',
-		description:
-			'Stuur opnieuw een betaalverzoek (desgewenst naar een ander adres), open het betaalscherm (stuurt eerst het verzoek en opent daarna de betaallink), of bekijk de lesovereenkomst.',
+		description: 'Stuur of open opnieuw een betaalverzoek.',
 	},
 	active: {
 		title: 'Actieve machtiging',
-		description: 'Bekijk de status of open de lesovereenkomst.',
+		description: 'Status van deze machtiging.',
 	},
 };
 
@@ -190,8 +236,13 @@ function MandateDialogModeRows(props: {
 	if (props.mode === 'awaiting') {
 		return (
 			<>
-				<DetailRow label="Betaalverzoek" value={awaitingSentLabel(props.row.last_sent_at)} />
-				<DetailRow label="Dagen wachten" value={String(props.row.days_waiting)} />
+				<DetailRow
+					label="Betaalverzoek"
+					value={<PaymentInviteSentIndicator lastSentAt={props.row.last_sent_at} />}
+				/>
+				{props.row.last_sent_at ? (
+					<DetailRow label="Dagen wachten" value={String(props.row.days_waiting)} />
+				) : null}
 			</>
 		);
 	}
@@ -206,40 +257,31 @@ function MandateDialogModeRows(props: {
 	);
 }
 
-function WaitingMandateDialogDetails(props: {
+function WaitingMandateDialogPaymentHeader(props: {
 	row: AwaitingMandateRow;
 	mode: MandateInviteDialogMode;
 	subscriptionStatus: string | null;
 	agreementActive: boolean | null;
-}) {
-	return (
-		<div className="space-y-3 py-2">
-			<DetailRow label="Leerling" value={<UserDisplay kind="student" profile={props.row.student} showEmail />} />
-			<DetailRow label="Lestype" value={props.row.lesson_type_name} />
-			<DetailRow label="Startdatum" value={formatDbDateToUi(props.row.start_date)} />
-			<MandateDialogModeRows
-				row={props.row}
-				mode={props.mode}
-				subscriptionStatus={props.subscriptionStatus}
-				agreementActive={props.agreementActive}
-			/>
-		</div>
-	);
-}
-
-function WaitingMandateDialogLinkActions(props: {
 	busy: boolean;
 	showPayLink: boolean;
 	resolvePayHref: () => Promise<string | null>;
-	onViewAgreement: () => void;
 }) {
 	return (
-		<div className="flex w-full flex-col gap-2 sm:flex-row sm:justify-between">
-			<Button type="button" variant="outline" disabled={props.busy} onClick={props.onViewAgreement}>
-				Bekijk overeenkomst
-			</Button>
+		<div className="flex w-full flex-col gap-3 border-t pt-3 sm:flex-row sm:items-start sm:justify-between sm:gap-4">
+			<div className="min-w-0 flex-1 space-y-3">
+				<MandateDialogModeRows
+					row={props.row}
+					mode={props.mode}
+					subscriptionStatus={props.subscriptionStatus}
+					agreementActive={props.agreementActive}
+				/>
+			</div>
 			{props.showPayLink ? (
-				<StripeButton disabled={props.busy} resolveHref={props.resolvePayHref}>
+				<StripeButton
+					className="shrink-0 sm:self-start"
+					disabled={props.busy}
+					resolveHref={props.resolvePayHref}
+				>
 					Open betaalscherm
 				</StripeButton>
 			) : null}
@@ -257,7 +299,7 @@ function WaitingMandateDialogSendRow(props: {
 	onResend: () => void;
 }) {
 	return (
-		<div className="w-full space-y-2 border-t pt-3">
+		<div className="w-full space-y-2">
 			<Label htmlFor="mandate-waiting-recipient">E-mail voor betaalverzoek</Label>
 			<div className="flex gap-2">
 				<Autocomplete
@@ -335,7 +377,7 @@ function useMandateInviteSelection<T extends { lesson_agreement_id: string }>(
 			},
 			resolvePayHref: async () => {
 				if (!selected) return null;
-				return openPayPage(selected.lesson_agreement_id, recipientEmail);
+				return openPayPage(selected.lesson_agreement_id);
 			},
 		},
 	};
@@ -368,23 +410,20 @@ function WaitingMandateDialogBody(props: {
 	subscriptionStatus: string | null;
 	agreementActive: boolean | null;
 	handlers: MandateInviteDialogHandlers;
-	onViewAgreement: () => void;
 }) {
 	const canResend = canSendMandateInvite(true, props.allowSend, props.handlers.busy, props.handlers.recipientEmail);
 	return (
-		<>
-			<WaitingMandateDialogDetails
-				row={props.row}
-				mode={props.mode}
-				subscriptionStatus={props.subscriptionStatus}
-				agreementActive={props.agreementActive}
-			/>
-			<DialogFooter className="gap-3 sm:flex-col sm:space-x-0">
-				<WaitingMandateDialogLinkActions
+		<div className="flex min-h-0 flex-1 flex-col gap-4 overflow-hidden">
+			<MandateAgreementOverview agreementId={props.row.lesson_agreement_id} />
+			<DialogFooter className="shrink-0 gap-3 sm:flex-col sm:space-x-0">
+				<WaitingMandateDialogPaymentHeader
+					row={props.row}
+					mode={props.mode}
+					subscriptionStatus={props.subscriptionStatus}
+					agreementActive={props.agreementActive}
 					busy={props.handlers.busy}
 					showPayLink={props.showPayLink}
 					resolvePayHref={props.handlers.resolvePayHref}
-					onViewAgreement={props.onViewAgreement}
 				/>
 				{props.showSend ? (
 					<WaitingMandateDialogSendRow
@@ -406,7 +445,7 @@ function WaitingMandateDialogBody(props: {
 					Sluiten
 				</Button>
 			</DialogFooter>
-		</>
+		</div>
 	);
 }
 
@@ -421,43 +460,28 @@ function WaitingMandateResendDialog(props: {
 	handlers: MandateInviteDialogHandlers;
 }) {
 	const copy = MANDATE_DIALOG_COPY[props.mode];
-	const [agreementPeekOpen, setAgreementPeekOpen] = useState(false);
-
-	useEffect(() => {
-		if (props.row === null) setAgreementPeekOpen(false);
-	}, [props.row]);
 
 	return (
-		<>
-			<Dialog open={props.row !== null} onOpenChange={props.handlers.onOpenChange}>
-				<DialogContent className="max-w-xl">
-					<DialogHeader>
-						<DialogTitle>{copy.title}</DialogTitle>
-						<DialogDescription>{copy.description}</DialogDescription>
-					</DialogHeader>
-					{props.row ? (
-						<WaitingMandateDialogBody
-							row={props.row}
-							mode={props.mode}
-							allowSend={props.allowSend}
-							showSend={props.showSend}
-							showPayLink={props.showPayLink}
-							subscriptionStatus={props.subscriptionStatus}
-							agreementActive={props.agreementActive}
-							handlers={props.handlers}
-							onViewAgreement={() => setAgreementPeekOpen(true)}
-						/>
-					) : null}
-				</DialogContent>
-			</Dialog>
-			{props.row ? (
-				<AgreementDetailDialog
-					open={agreementPeekOpen}
-					onOpenChange={setAgreementPeekOpen}
-					agreementId={props.row.lesson_agreement_id}
-				/>
-			) : null}
-		</>
+		<Dialog open={props.row !== null} onOpenChange={props.handlers.onOpenChange}>
+			<DialogContent className={MANDATE_AGREEMENT_DIALOG_SHELL_CLASS}>
+				<DialogHeader className="shrink-0">
+					<DialogTitle>{copy.title}</DialogTitle>
+					<DialogDescription>{copy.description}</DialogDescription>
+				</DialogHeader>
+				{props.row ? (
+					<WaitingMandateDialogBody
+						row={props.row}
+						mode={props.mode}
+						allowSend={props.allowSend}
+						showSend={props.showSend}
+						showPayLink={props.showPayLink}
+						subscriptionStatus={props.subscriptionStatus}
+						agreementActive={props.agreementActive}
+						handlers={props.handlers}
+					/>
+				) : null}
+			</DialogContent>
+		</Dialog>
 	);
 }
 
@@ -585,7 +609,7 @@ function useMandatePanelRows<T>(
 }
 
 function MandatesAwaitingPanel({ inviteSent, refreshToken }: { inviteSent: boolean; refreshToken: number }) {
-	const columns = useMemo(() => buildPendingColumns(), []);
+	const columns = useMemo(() => buildPendingColumns(inviteSent), [inviteSent]);
 	const fetchRows = useCallback(
 		async () => sortByLongestWaiting(filterAwaitingByInviteSent(await fetchAwaitingMandates(), inviteSent)),
 		[inviteSent],
@@ -605,7 +629,7 @@ function MandatesAwaitingPanel({ inviteSent, refreshToken }: { inviteSent: boole
 				columns={columns}
 				loading={loading}
 				emptyMessage={emptyMessage}
-				initialSortColumn="days_waiting"
+				initialSortColumn={inviteSent ? 'days_waiting' : 'start_date'}
 				searchValues={(r) => [...mandatePersonSearchValues(r), r.recipient_email]}
 				onSelect={setSelected}
 			/>

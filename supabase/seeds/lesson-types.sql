@@ -38,7 +38,7 @@ WHERE NOT EXISTS (SELECT 1 FROM public.lesson_types WHERE lesson_types.name = v.
 
 -- -----------------------------------------------------------------------------
 -- LESSON TYPE OPTIONS
--- Standard grid: 30 and 60 min × weekly/biweekly/monthly = 6 options per type.
+-- Standard grid: 30 and 60 min × weekly/biweekly = 4 options per type.
 -- (legacy price_per_lesson = duration; real tariffs are youth/adult cents below.)
 -- -----------------------------------------------------------------------------
 INSERT INTO public.lesson_type_options (lesson_type_id, duration_minutes, frequency, price_per_lesson)
@@ -48,10 +48,8 @@ CROSS JOIN (
   VALUES
     (30, 'weekly'::public.lesson_frequency, 30.00),
     (30, 'biweekly'::public.lesson_frequency, 30.00),
-    (30, 'monthly'::public.lesson_frequency, 30.00),
     (60, 'weekly'::public.lesson_frequency, 60.00),
-    (60, 'biweekly'::public.lesson_frequency, 60.00),
-    (60, 'monthly'::public.lesson_frequency, 60.00)
+    (60, 'biweekly'::public.lesson_frequency, 60.00)
 ) AS opt(duration_minutes, frequency, price_per_lesson)
 WHERE lt.name IN (
   'Gitaarles', 'Drumles', 'Zangles', 'Basles', 'Keyboardles',
@@ -66,9 +64,9 @@ WHERE lt.name IN (
   );
 
 -- Default youth/adult rates scale with duration (30 min base).
--- From https://popschoolharderwijk.nl/tarieven/ (per 1 september 2026): monthly =
--- (lessons_per_year × price_per_lesson) / 11 with 40 weekly / 20 biweekly lessons.
--- Weekly 30: €20.18 / €24.42; biweekly 30: €21.27 / €25.73; monthly 30: €22.25 / €26.90.
+-- From https://popschoolharderwijk.nl/tarieven/ (per 1 september 2026):
+-- (lesson_weeks × price_per_lesson) / billing_months with 40 weekly / 20 biweekly lessons.
+-- Weekly 30: €20.18 / €24.42; biweekly 30: €21.27 / €25.73.
 UPDATE public.lesson_type_options
 SET
   price_per_lesson_youth_cents = ROUND(2018::numeric * duration_minutes / 30)::integer,
@@ -81,11 +79,4 @@ SET
   price_per_lesson_youth_cents = ROUND(2127::numeric * duration_minutes / 30)::integer,
   price_per_lesson_adult_cents = ROUND(2573::numeric * duration_minutes / 30)::integer
 WHERE frequency = 'biweekly'
-  AND price_per_lesson_youth_cents IS NULL;
-
-UPDATE public.lesson_type_options
-SET
-  price_per_lesson_youth_cents = ROUND(2225::numeric * duration_minutes / 30)::integer,
-  price_per_lesson_adult_cents = ROUND(2690::numeric * duration_minutes / 30)::integer
-WHERE frequency = 'monthly'
   AND price_per_lesson_youth_cents IS NULL;

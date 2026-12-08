@@ -1,17 +1,25 @@
 // Public: validate payment-link token and return agreement + billing preview for /pay.
-import { buildBillingComputationFromLoadedData } from '../_shared/billingHelpers.ts';
+import { buildBillingComputationFromLoadedData, resolveSchoolYearConfig } from '../_shared/billingHelpers.ts';
 import { buildCatchUpInvoicePlan } from '../_shared/catchUpInvoiceHelpers.ts';
 import { jsonResponse } from '../_shared/http.ts';
 import { verifyAgreementPaymentLink } from '../_shared/paymentLink.ts';
 import {
 	buildArrangedPaymentLinkInfo,
-	buildOpenPaymentLinkInfo,
+	buildOpenPaymentLinkInfoFromComputed,
 	buildPaymentLinkParties,
 	buildPaymentLinkPreview,
 	type PaymentLinkInfoAgreement,
+	type PaymentLinkOverviewCalc,
+	type PaymentLinkPreviewAmounts,
 } from '../_shared/paymentLinkHelpers.ts';
 import { beginPublicPaymentLinkTokenRequest } from '../_shared/paymentLinkHttpHelpers.ts';
 import { createPaymentLinkAdminClient } from '../_shared/paymentLinkServiceClient.ts';
+import { billingMonthsPerSchoolYear } from '../_shared/schoolYearBoundsHelpers.ts';
+
+type PaymentLinkComputation = {
+	preview: PaymentLinkPreviewAmounts;
+	overview: PaymentLinkOverviewCalc;
+};
 
 async function loadPreviewParts(
 	admin: ReturnType<typeof createPaymentLinkAdminClient>,
@@ -26,7 +34,7 @@ async function loadPreviewParts(
 			.eq('duration_minutes', agreement.duration_minutes)
 			.eq('frequency', agreement.frequency)
 			.maybeSingle(),
-		admin.from('no_lesson_periods').select('start_date, end_date'),
+		admin.from('app_settings').select('value').eq('key', 'school_year').maybeSingle(),
 	]);
 }
 
@@ -43,33 +51,48 @@ function previewFromLoadedParts(
 		price_per_lesson_youth_cents: number | null;
 		price_per_lesson_adult_cents: number | null;
 	} | null,
-	periods: Array<{ start_date: string; end_date: string }> | null,
-) {
+	schoolYearValue: unknown,
+): PaymentLinkComputation | null {
 	if (!option) return null;
+	const schoolYear = resolveSchoolYearConfig(schoolYearValue);
 	const billing = buildBillingComputationFromLoadedData({
 		agreement,
 		option,
 		dateOfBirth: studentDob(student),
-		noLessonPeriods: periods == null ? [] : periods,
 		today,
+		schoolYearBounds: schoolYear.bounds,
+		lessonWeeks: schoolYear.lessonWeeks,
 	});
+	if (billing.yearly.yearlyCents <= 0) return null;
 	const catchUpPlan = buildCatchUpInvoicePlan({
 		startDate: agreement.start_date,
 		today,
 		monthlyCents: billing.yearly.monthlyCents,
 		periodStart: billing.periodStart,
 		periodEnd: billing.periodEnd,
+		schoolYearBounds: billing.schoolYearBounds,
 	});
-	return buildPaymentLinkPreview(billing.yearly, catchUpPlan);
+	const preview = buildPaymentLinkPreview(billing.yearly, catchUpPlan, {
+		pricePerLessonCents: billing.pricePerLessonCents,
+		billingMonths: billingMonthsPerSchoolYear(billing.schoolYearBounds),
+	});
+	if (!preview) return null;
+	return {
+		preview,
+		overview: {
+			pricePerLessonCents: billing.pricePerLessonCents,
+			ageTariff: billing.tariff,
+		},
+	};
 }
 
 async function computePreview(
 	admin: ReturnType<typeof createPaymentLinkAdminClient>,
 	agreement: PaymentLinkInfoAgreement,
 	today: string,
-) {
-	const [{ data: student }, { data: option }, { data: periods }] = await loadPreviewParts(admin, agreement);
-	return previewFromLoadedParts(agreement, today, student, option, periods);
+): Promise<PaymentLinkComputation | null> {
+	const [{ data: student }, { data: option }, { data: schoolYearRow }] = await loadPreviewParts(admin, agreement);
+	return previewFromLoadedParts(agreement, today, student, option, schoolYearRow?.value);
 }
 
 async function loadActiveAgreement(
@@ -97,7 +120,7 @@ async function loadPaymentLinkParties(
 	const [{ data: student }, { data: teacher }] = await Promise.all([
 		admin
 			.from('profiles')
-			.select('first_name, last_name, avatar_url')
+			.select('first_name, last_name, avatar_url, email')
 			.eq('user_id', agreement.student_user_id)
 			.maybeSingle(),
 		admin
@@ -109,19 +132,30 @@ async function loadPaymentLinkParties(
 	return buildPaymentLinkParties(student, teacher);
 }
 
+async function openPaymentLinkInfoPayload(
+	admin: ReturnType<typeof createPaymentLinkAdminClient>,
+	row: PaymentLinkInfoAgreement,
+	parties: Awaited<ReturnType<typeof loadPaymentLinkParties>>,
+) {
+	try {
+		return buildOpenPaymentLinkInfoFromComputed(
+			row,
+			parties,
+			await computePreview(admin, row, new Date().toISOString().slice(0, 10)),
+		);
+	} catch (e) {
+		console.error('payment-link-info preview', e);
+		return buildOpenPaymentLinkInfoFromComputed(row, parties, null);
+	}
+}
+
 async function respondPaymentLinkInfo(agreementId: string, token: string): Promise<Response> {
 	const admin = createPaymentLinkAdminClient();
 	const row = await loadActiveAgreement(admin, agreementId, token);
 	if (!row) return jsonResponse(200, { valid: false });
 	const parties = await loadPaymentLinkParties(admin, row);
 	if (row.stripe_schedule_id) return jsonResponse(200, buildArrangedPaymentLinkInfo(row, parties));
-	const today = new Date().toISOString().slice(0, 10);
-	try {
-		return jsonResponse(200, buildOpenPaymentLinkInfo(row, await computePreview(admin, row, today), parties));
-	} catch (e) {
-		console.error('payment-link-info preview', e);
-		return jsonResponse(200, buildOpenPaymentLinkInfo(row, null, parties));
-	}
+	return jsonResponse(200, await openPaymentLinkInfoPayload(admin, row, parties));
 }
 
 Deno.serve(async (req) => {

@@ -27,9 +27,11 @@ function parseSchoolYear(value: unknown): SchoolYearSetting | null {
 	if (!isRecord(value)) return null;
 	const start_month = value.start_month;
 	const end_month = value.end_month;
+	const lesson_weeks = asIntegerInRange(value.lesson_weeks, 1, 52);
 	if (typeof start_month !== 'number' || typeof end_month !== 'number') return null;
 	if (!isCalendarMonth(start_month) || !isCalendarMonth(end_month)) return null;
-	return { start_month, end_month };
+	if (lesson_weeks === null) return null;
+	return { start_month, end_month, lesson_weeks };
 }
 
 function parseAgenda(value: unknown): AgendaSetting | null {

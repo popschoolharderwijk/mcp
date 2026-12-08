@@ -18,7 +18,7 @@ export function SignupLessonTypeCellLineItem({ line }: SignupLessonTypeCellLineI
 	if (line.kind === 'lesson-type') {
 		return (
 			<div key={lineKey}>
-				<LessonTypeBadgeList lessonTypes={[line.lessonType]} />
+				<LessonTypeBadgeList lessonTypes={[{ id: line.lessonType.id, name: line.lessonType.name }]} />
 			</div>
 		);
 	}

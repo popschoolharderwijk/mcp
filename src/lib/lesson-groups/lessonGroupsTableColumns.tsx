@@ -27,14 +27,7 @@ export function buildLessonGroupColumns(navigate: NavigateFunction): DataTableCo
 				<LessonTypeBadgeList
 					lessonTypes={
 						group.lesson_type_name && group.lesson_type_name !== '—'
-							? [
-									{
-										id: group.lesson_type_id,
-										name: group.lesson_type_name,
-										icon: group.lesson_type_icon,
-										color: group.lesson_type_color,
-									},
-								]
+							? [{ id: group.lesson_type_id, name: group.lesson_type_name }]
 							: []
 					}
 				/>

@@ -97,7 +97,7 @@ export function resolveIssuePaymentRecipient(
 	return { ok: true, recipient: override.trim() };
 }
 
-/** After recipient resolve: require a payer address (issue-payment-link always mails). */
+/** After recipient resolve: require a payer address when issue-payment-link sends mail. */
 export function resolveIssuedLinkRecipientGate(
 	resolved: ReturnType<typeof resolveIssuePaymentRecipient>,
 ): { ok: true; recipient: string } | { ok: false; status: number; error: string } {
@@ -239,6 +239,7 @@ interface PaymentLinkPartyProfile {
 	first_name: string | null;
 	last_name: string | null;
 	avatar_url: string | null;
+	email: string | null;
 }
 
 interface PaymentLinkParties {
@@ -250,6 +251,7 @@ type PaymentLinkNameProfile = {
 	first_name: string | null;
 	last_name: string | null;
 	avatar_url: string | null;
+	email?: string | null;
 } | null;
 
 function toPaymentLinkPartyProfile(profile: PaymentLinkNameProfile): PaymentLinkPartyProfile {
@@ -257,6 +259,7 @@ function toPaymentLinkPartyProfile(profile: PaymentLinkNameProfile): PaymentLink
 		first_name: profile?.first_name ?? null,
 		last_name: profile?.last_name ?? null,
 		avatar_url: profile?.avatar_url ?? null,
+		email: profile?.email ?? null,
 	};
 }
 
@@ -270,28 +273,51 @@ export function buildPaymentLinkParties(
 	};
 }
 
+type PaymentLinkAgeTariff = 'youth' | 'adult';
+
+export type PaymentLinkOverviewCalc = {
+	pricePerLessonCents: number;
+	ageTariff: PaymentLinkAgeTariff;
+};
+
 interface PaymentLinkPreviewAmounts {
 	monthlyCents: number;
 	yearlyCents: number;
+	/** Billable lessons in the school year (from lesson weeks × frequency). */
+	lessonsCount: number;
+	pricePerLessonCents: number;
+	/** Months the yearly amount is spread over (school-year gap months excluded). */
+	billingMonths: number;
 	catchUp: boolean;
 	catchUpCents: number | null;
 	catchUpFromMonth: string | null;
 	catchUpToMonth: string | null;
+	/** Number of missed billing months in the catch-up invoice. */
+	catchUpMonths: number | null;
 }
 
 export function resolveLessonTypeName(lessonTypes: { name?: string } | null | undefined): string {
 	return lessonTypes?.name ?? 'Les';
 }
 
+function buildPaymentLinkAgreementFields(agreement: PaymentLinkInfoAgreement, parties: PaymentLinkParties) {
+	return {
+		lesson_type: resolveLessonTypeName(agreement.lesson_types),
+		duration_minutes: agreement.duration_minutes,
+		frequency: agreement.frequency,
+		student: parties.student,
+		teacher: parties.teacher,
+		start_date: agreement.start_date,
+		end_date: agreement.end_date,
+		minimum_term_end: agreement.minimum_term_end,
+	};
+}
+
 export function buildArrangedPaymentLinkInfo(agreement: PaymentLinkInfoAgreement, parties: PaymentLinkParties) {
 	return {
 		valid: true as const,
 		arranged: true as const,
-		lesson_type: resolveLessonTypeName(agreement.lesson_types),
-		student: parties.student,
-		teacher: parties.teacher,
-		start_date: agreement.start_date,
-		minimum_term_end: agreement.minimum_term_end,
+		...buildPaymentLinkAgreementFields(agreement, parties),
 	};
 }
 
@@ -299,21 +325,31 @@ export function buildPaymentLinkPreview(
 	yearly: {
 		monthlyCents: number;
 		yearlyCents: number;
+		lessonsCount: number;
 	} | null,
 	catchUpPlan: {
 		amountCents: number;
 		fromMonth: string;
 		toMonth: string;
+		lines: readonly unknown[];
+	} | null,
+	calc: {
+		pricePerLessonCents: number;
+		billingMonths: number;
 	} | null,
 ): PaymentLinkPreviewAmounts | null {
-	if (!yearly) return null;
+	if (!yearly || !calc) return null;
 	return {
 		monthlyCents: yearly.monthlyCents,
 		yearlyCents: yearly.yearlyCents,
+		lessonsCount: yearly.lessonsCount,
+		pricePerLessonCents: calc.pricePerLessonCents,
+		billingMonths: calc.billingMonths,
 		catchUp: catchUpPlan != null,
 		catchUpCents: catchUpPlan?.amountCents ?? null,
 		catchUpFromMonth: catchUpPlan?.fromMonth ?? null,
 		catchUpToMonth: catchUpPlan?.toMonth ?? null,
+		catchUpMonths: catchUpPlan ? catchUpPlan.lines.length : null,
 	};
 }
 
@@ -321,15 +357,23 @@ export function buildOpenPaymentLinkInfo(
 	agreement: PaymentLinkInfoAgreement,
 	preview: PaymentLinkPreviewAmounts | null,
 	parties: PaymentLinkParties,
+	overview: PaymentLinkOverviewCalc | null = null,
 ) {
 	return {
 		valid: true as const,
 		arranged: false as const,
-		lesson_type: resolveLessonTypeName(agreement.lesson_types),
-		student: parties.student,
-		teacher: parties.teacher,
-		start_date: agreement.start_date,
-		minimum_term_end: agreement.minimum_term_end,
+		...buildPaymentLinkAgreementFields(agreement, parties),
+		price_per_lesson_cents: overview?.pricePerLessonCents ?? null,
+		age_tariff: overview?.ageTariff ?? null,
 		preview,
 	};
+}
+
+/** Maps optional preview/overview compute result into the public open-link payload. */
+export function buildOpenPaymentLinkInfoFromComputed(
+	agreement: PaymentLinkInfoAgreement,
+	parties: PaymentLinkParties,
+	computed: { preview: PaymentLinkPreviewAmounts; overview: PaymentLinkOverviewCalc } | null,
+) {
+	return buildOpenPaymentLinkInfo(agreement, computed?.preview ?? null, parties, computed?.overview ?? null);
 }

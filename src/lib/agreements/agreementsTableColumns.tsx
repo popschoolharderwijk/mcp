@@ -48,7 +48,7 @@ export const AGREEMENT_COLUMNS: DataTableColumn<AgreementTableRow>[] = [
 		key: 'lesson_type',
 		label: 'Lestype',
 		className: 'w-[14%]',
-		render: (row) => <LessonTypeBadgeList lessonTypes={[row.lesson_type]} />,
+		render: (row) => <LessonTypeBadgeList lessonTypes={[{ id: row.lesson_type.id, name: row.lesson_type.name }]} />,
 	},
 	{
 		key: 'lesson',

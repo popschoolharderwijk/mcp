@@ -35,14 +35,17 @@ function renderStudentAge(student: StudentWithAgreements) {
 }
 
 function renderMyStudentLessonTypes(student: StudentWithAgreements) {
-	return <LessonTypeBadgeList lessonTypes={collectMyStudentLessonTypes(student)} />;
+	return (
+		<LessonTypeBadgeList lessonTypes={collectMyStudentLessonTypes(student).map(({ id, name }) => ({ id, name }))} />
+	);
 }
 
 function renderStudentAgreements(student: StudentWithAgreements) {
 	return (
 		<LessonTypeBadgeList
 			lessonTypes={student.agreements.map((agreement) => ({
-				...agreement.lesson_type,
+				id: agreement.lesson_type.id,
+				name: agreement.lesson_type.name,
 				meta: `${getFrequencyLabel(agreement.frequency)} · ${getDisplayName(agreement.teacher)}`,
 				inactive: !agreement.is_active,
 			}))}

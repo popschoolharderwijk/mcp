@@ -1,21 +1,53 @@
 /** Pure billing helpers shared by Deno edge functions (no Deno/Stripe/Supabase imports). */
-/** School-year bounds mirror src/lib/billing/schoolYear.ts + app_settings.school_year bootstrap. */
 
+import { amountsFromLessonWeeks } from '../../../src/lib/billing/billingLessonCountHelpers.ts';
 import { getFrequencyLabel } from '../../../src/lib/frequenciesHelpers.ts';
-import { resolveSchoolYearStartAndEndYear } from './schoolYearStartYearHelpers.ts';
+import {
+	billingMonthsPerSchoolYear,
+	clampToSchoolYear,
+	DEFAULT_SCHOOL_YEAR_BOUNDS,
+	getSchoolYearForDateString,
+	isNonBillingMonthString,
+	type SchoolYearBounds,
+	type SchoolYearWindow,
+} from './schoolYearBoundsHelpers.ts';
 
 export type LessonFrequency = 'daily' | 'weekly' | 'biweekly' | 'monthly';
 
-export interface SchoolYearBounds {
-	start_month: number;
-	end_month: number;
-}
+export type { SchoolYearBounds };
+export { clampToSchoolYear, getSchoolYearForDateString };
 
-/** Bootstrap default — keep in sync with supabase/seeds/bootstrap.sql app_settings.school_year. */
-const DEFAULT_SCHOOL_YEAR_BOUNDS: SchoolYearBounds = {
-	start_month: 9,
-	end_month: 7,
-};
+const DEFAULT_LESSON_WEEKS = 40;
+
+/** Read school-year JSON from app_settings; fall back to bootstrap defaults. */
+export function resolveSchoolYearConfig(value: unknown): {
+	bounds: SchoolYearBounds;
+	lessonWeeks: number;
+} {
+	if (typeof value === 'object' && value !== null && !Array.isArray(value)) {
+		const record = value as Record<string, unknown>;
+		const start_month = record.start_month;
+		const end_month = record.end_month;
+		const lesson_weeks = record.lesson_weeks;
+		if (
+			typeof start_month === 'number' &&
+			Number.isInteger(start_month) &&
+			start_month >= 1 &&
+			start_month <= 12 &&
+			typeof end_month === 'number' &&
+			Number.isInteger(end_month) &&
+			end_month >= 1 &&
+			end_month <= 12 &&
+			typeof lesson_weeks === 'number' &&
+			Number.isInteger(lesson_weeks) &&
+			lesson_weeks >= 1 &&
+			lesson_weeks <= 52
+		) {
+			return { bounds: { start_month, end_month }, lessonWeeks: lesson_weeks };
+		}
+	}
+	return { bounds: DEFAULT_SCHOOL_YEAR_BOUNDS, lessonWeeks: DEFAULT_LESSON_WEEKS };
+}
 
 /** Bootstrap VAT age threshold — sync with app_settings.vat. */
 const DEFAULT_VAT_AGE_THRESHOLD_YEARS = 21;
@@ -26,63 +58,6 @@ function pad(n: number): string {
 
 function ymd(d: Date): string {
 	return `${d.getUTCFullYear()}-${pad(d.getUTCMonth() + 1)}-${pad(d.getUTCDate())}`;
-}
-
-function monthDayOrdinal(month: number, day: number): number {
-	return month * 100 + day;
-}
-
-interface SchoolYearWindow {
-	start: string;
-	end: string;
-	startYear: number;
-}
-
-function lastDayOfMonthUtc(year: number, month: number): number {
-	return new Date(Date.UTC(year, month, 0)).getUTCDate();
-}
-
-export function getSchoolYearForDateString(
-	dateStr: string,
-	bounds: SchoolYearBounds = DEFAULT_SCHOOL_YEAR_BOUNDS,
-): SchoolYearWindow {
-	const d = new Date(`${dateStr}T12:00:00Z`);
-	const year = d.getUTCFullYear();
-	const month = d.getUTCMonth() + 1;
-	const day = d.getUTCDate();
-	const asOf = monthDayOrdinal(month, day);
-	const startOrd = monthDayOrdinal(bounds.start_month, 1);
-	const endOrd = monthDayOrdinal(bounds.end_month, lastDayOfMonthUtc(2024, bounds.end_month));
-
-	const { startYear, endYear } = resolveSchoolYearStartAndEndYear(year, asOf, startOrd, endOrd);
-	return {
-		startYear,
-		start: `${startYear}-${pad(bounds.start_month)}-01`,
-		end: `${endYear}-${pad(bounds.end_month)}-${pad(lastDayOfMonthUtc(endYear, bounds.end_month))}`,
-	};
-}
-
-function billingMonthsPerSchoolYear(bounds: SchoolYearBounds = DEFAULT_SCHOOL_YEAR_BOUNDS): number {
-	const sample = getSchoolYearForDateString(`${new Date().getUTCFullYear()}-10-15`, bounds);
-	const start = new Date(`${sample.start}T12:00:00Z`);
-	const end = new Date(`${sample.end}T12:00:00Z`);
-	return (end.getUTCFullYear() - start.getUTCFullYear()) * 12 + (end.getUTCMonth() - start.getUTCMonth()) + 1;
-}
-
-function isNonBillingDateString(dateStr: string, bounds: SchoolYearBounds = DEFAULT_SCHOOL_YEAR_BOUNDS): boolean {
-	const window = getSchoolYearForDateString(dateStr, bounds);
-	return dateStr < window.start || dateStr > window.end;
-}
-
-export function clampToSchoolYear(
-	sy: SchoolYearWindow,
-	agreementStart: string,
-	agreementEnd: string | null,
-): { start: string; end: string } | null {
-	const start = agreementStart > sy.start ? agreementStart : sy.start;
-	const end = agreementEnd && agreementEnd < sy.end ? agreementEnd : sy.end;
-	if (start > end) return null;
-	return { start, end };
 }
 
 /** Step a date by one frequency interval (UTC, mutates). */
@@ -130,41 +105,26 @@ export function getOccurrenceDates(
 	return out;
 }
 
-interface NoLessonPeriod {
-	start_date: string;
-	end_date: string;
-}
-
-function isInNoLessonPeriod(date: string, periods: ReadonlyArray<NoLessonPeriod>): boolean {
-	return periods.some((p) => date >= p.start_date && date <= p.end_date);
-}
-
 export interface YearlyResult {
 	lessonsCount: number;
 	yearlyCents: number;
 	monthlyCents: number;
-	lessonDates: string[];
 }
 
 export function calculateYearly(input: {
-	periodStart: string;
-	periodEnd: string;
-	dayOfWeek: number;
 	frequency: LessonFrequency;
 	pricePerLessonCents: number;
-	noLessonPeriods: ReadonlyArray<NoLessonPeriod>;
+	lessonWeeks?: number;
 	schoolYearBounds?: SchoolYearBounds;
 }): YearlyResult {
 	const bounds = input.schoolYearBounds ?? DEFAULT_SCHOOL_YEAR_BOUNDS;
-	const billingMonths = billingMonthsPerSchoolYear(bounds);
-	const all = getOccurrenceDates(input.dayOfWeek, input.periodStart, input.periodEnd, input.frequency);
-	const lessonDates = all.filter(
-		(d) => !isNonBillingDateString(d, bounds) && !isInNoLessonPeriod(d, input.noLessonPeriods),
-	);
-	const lessonsCount = lessonDates.length;
-	const yearlyCents = lessonsCount * input.pricePerLessonCents;
-	const monthlyCents = billingMonths > 0 ? Math.floor(yearlyCents / billingMonths) : 0;
-	return { lessonsCount, yearlyCents, monthlyCents, lessonDates };
+	const lessonWeeks = input.lessonWeeks ?? DEFAULT_LESSON_WEEKS;
+	return amountsFromLessonWeeks({
+		lessonWeeks,
+		pricePerLessonCents: input.pricePerLessonCents,
+		billingMonths: billingMonthsPerSchoolYear(bounds),
+		frequency: input.frequency,
+	});
 }
 
 export type AgeTariff = 'youth' | 'adult';
@@ -200,7 +160,7 @@ function collectBillingMonths(
 	const months: Date[] = [];
 	while (cursor <= end) {
 		const probe = `${cursor.getUTCFullYear()}-${pad(cursor.getUTCMonth() + 1)}-15`;
-		if (!isNonBillingDateString(probe, bounds)) months.push(new Date(cursor));
+		if (!isNonBillingMonthString(probe, bounds)) months.push(new Date(cursor));
 		cursor = new Date(Date.UTC(cursor.getUTCFullYear(), cursor.getUTCMonth() + 1, 1));
 	}
 	return months;
@@ -224,11 +184,16 @@ function phaseWindowForMonth(
 	};
 }
 
-/** Build one phase per billing month with a flat monthly amount. */
-export function buildPhases(periodStart: string, periodEnd: string, monthlyCents: number): BillingPhase[] {
+/** Build one phase per billing month with a flat monthly amount (skips school-year gap months). */
+export function buildPhases(
+	periodStart: string,
+	periodEnd: string,
+	monthlyCents: number,
+	schoolYearBounds: SchoolYearBounds = DEFAULT_SCHOOL_YEAR_BOUNDS,
+): BillingPhase[] {
 	const start = new Date(`${periodStart}T00:00:00Z`);
 	const end = new Date(`${periodEnd}T00:00:00Z`);
-	const months = collectBillingMonths(periodStart, periodEnd);
+	const months = collectBillingMonths(periodStart, periodEnd, schoolYearBounds);
 	return months.map((month, index) => {
 		const { startUnix, endUnix } = phaseWindowForMonth(months, index, start, end);
 		return {
@@ -290,6 +255,7 @@ export interface BillingComputation {
 	periodStart: string;
 	periodEnd: string;
 	schoolYear: SchoolYearWindow;
+	schoolYearBounds: SchoolYearBounds;
 }
 
 export function buildBillingComputationFromLoadedData(input: {
@@ -299,9 +265,9 @@ export function buildBillingComputationFromLoadedData(input: {
 		price_per_lesson_adult_cents: number | null;
 	};
 	dateOfBirth: string | null;
-	noLessonPeriods: ReadonlyArray<NoLessonPeriod>;
 	today: string;
 	schoolYearBounds?: SchoolYearBounds;
+	lessonWeeks?: number;
 	ageThresholdYears?: number;
 }): BillingComputation {
 	if (!input.agreement.is_active) throw new Error('Lesovereenkomst is niet actief');
@@ -319,12 +285,9 @@ export function buildBillingComputationFromLoadedData(input: {
 	}
 
 	const yearly = calculateYearly({
-		periodStart: window.start,
-		periodEnd: window.end,
-		dayOfWeek: input.agreement.day_of_week,
 		frequency: input.agreement.frequency,
 		pricePerLessonCents,
-		noLessonPeriods: input.noLessonPeriods,
+		lessonWeeks: input.lessonWeeks,
 		schoolYearBounds: bounds,
 	});
 
@@ -345,6 +308,7 @@ export function buildBillingComputationFromLoadedData(input: {
 		periodStart: window.start,
 		periodEnd: window.end,
 		schoolYear,
+		schoolYearBounds: bounds,
 	};
 }
 
@@ -357,9 +321,11 @@ export function assembleBillingContextFromLoadedRows(input: {
 		price_per_lesson_adult_cents: number | null;
 	};
 	student: { date_of_birth: string | null } | null | undefined;
-	noLessonPeriods: ReadonlyArray<NoLessonPeriod> | null | undefined;
 	lessonType: { name: string } | null | undefined;
 	today: string;
+	schoolYearBounds?: SchoolYearBounds;
+	lessonWeeks?: number;
+	ageThresholdYears?: number;
 }): {
 	billing: BillingComputation;
 	lessonTypeOptionId: string;
@@ -373,8 +339,10 @@ export function assembleBillingContextFromLoadedRows(input: {
 				price_per_lesson_adult_cents: input.option.price_per_lesson_adult_cents,
 			},
 			dateOfBirth: input.student?.date_of_birth ?? null,
-			noLessonPeriods: input.noLessonPeriods ?? [],
 			today: input.today,
+			schoolYearBounds: input.schoolYearBounds,
+			lessonWeeks: input.lessonWeeks,
+			ageThresholdYears: input.ageThresholdYears,
 		}),
 		lessonTypeOptionId: input.option.id,
 		lessonTypeName: input.lessonType?.name?.trim() || null,

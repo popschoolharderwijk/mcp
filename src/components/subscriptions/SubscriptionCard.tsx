@@ -2,13 +2,13 @@ import { useState } from 'react';
 import { LuCreditCard, LuMail, LuTags } from 'react-icons/lu';
 import { toast } from 'sonner';
 import { StripeButton } from '@/components/stripe/StripeButton';
+import { PaymentInviteSentIndicator } from '@/components/subscriptions/PaymentInviteSentIndicator';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { StatusIndicator } from '@/components/ui/status-indicator';
 import { useSubscription } from '@/hooks/useSubscription';
 import { supabase } from '@/integrations/supabase/client';
 import { formatDbDateToUi } from '@/lib/date/date-format';
-import { awaitingSentLabel } from '@/lib/subscriptions/awaitingMandateHelpers';
 import {
 	buildSubscriptionActionBody,
 	isPortalActionDisabled,
@@ -38,7 +38,7 @@ function StatusLine(props: {
 			<div className="flex items-center gap-2">
 				<span className="text-muted-foreground">Status:</span>
 				<StatusIndicator tone="warning" label="Wacht op machtiging" />
-				<span className="text-muted-foreground">{awaitingSentLabel(props.lastInviteAt)}</span>
+				<PaymentInviteSentIndicator lastSentAt={props.lastInviteAt} />
 			</div>
 		);
 	}

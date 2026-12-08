@@ -7,7 +7,10 @@ import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import {
 	resolveNoLessonPeriodEditorDialogTitle,
+	resolveNoLessonPeriodEndDateChange,
+	resolveNoLessonPeriodStartDateChange,
 	shouldShowNoLessonPeriodEndDateError,
+	shouldShowNoLessonPeriodWholeWeekError,
 } from '@/lib/settings/noLessonPeriodEditorHelpers';
 import type { NoLessonPeriodListItem } from '@/lib/settings/noLessonPeriodsManagerControllerHelpers';
 
@@ -25,6 +28,58 @@ interface NoLessonPeriodEditorDialogProps {
 	form: NoLessonPeriodFormState;
 	onFormChange: (form: NoLessonPeriodFormState) => void;
 	dialogActions: ComponentProps<typeof CrudFormDialogActions>;
+}
+
+function NoLessonPeriodDateValidation(props: { startDate: string; endDate: string }) {
+	if (shouldShowNoLessonPeriodEndDateError(props.startDate, props.endDate)) {
+		return <p className="text-xs text-destructive">Einddatum moet op of na startdatum liggen.</p>;
+	}
+	if (shouldShowNoLessonPeriodWholeWeekError(props.startDate, props.endDate)) {
+		return (
+			<p className="text-xs text-destructive">
+				Periode moet minstens één hele week (maandag t/m zondag) bevatten.
+			</p>
+		);
+	}
+	return null;
+}
+
+function NoLessonPeriodDateFields(props: {
+	form: NoLessonPeriodFormState;
+	onFormChange: (form: NoLessonPeriodFormState) => void;
+}) {
+	const { form, onFormChange } = props;
+	return (
+		<>
+			<div className="grid grid-cols-2 gap-4">
+				<div className="space-y-2">
+					<Label htmlFor="period-start">Startdatum</Label>
+					<DatePicker
+						id="period-start"
+						value={form.start_date || null}
+						onChange={(value) =>
+							onFormChange({ ...form, ...resolveNoLessonPeriodStartDateChange(form, value) })
+						}
+					/>
+				</div>
+				<div className="space-y-2">
+					<Label htmlFor="period-end">Einddatum</Label>
+					<DatePicker
+						id="period-end"
+						value={form.end_date || null}
+						onChange={(value) =>
+							onFormChange({ ...form, ...resolveNoLessonPeriodEndDateChange(form, value) })
+						}
+					/>
+				</div>
+			</div>
+			<p className="text-xs text-muted-foreground">
+				Alleen hele weken (maandag t/m zondag) tellen. Begint de periode in het weekend, dan start de eerste
+				vrije week op de maandag erna.
+			</p>
+			<NoLessonPeriodDateValidation startDate={form.start_date} endDate={form.end_date} />
+		</>
+	);
 }
 
 export function NoLessonPeriodEditorDialog({
@@ -52,27 +107,7 @@ export function NoLessonPeriodEditorDialog({
 								placeholder="Bijv. Kerstvakantie 2025"
 							/>
 						</div>
-						<div className="grid grid-cols-2 gap-4">
-							<div className="space-y-2">
-								<Label htmlFor="period-start">Startdatum</Label>
-								<DatePicker
-									id="period-start"
-									value={form.start_date || null}
-									onChange={(value) => onFormChange({ ...form, start_date: value ?? '' })}
-								/>
-							</div>
-							<div className="space-y-2">
-								<Label htmlFor="period-end">Einddatum</Label>
-								<DatePicker
-									id="period-end"
-									value={form.end_date || null}
-									onChange={(value) => onFormChange({ ...form, end_date: value ?? '' })}
-								/>
-							</div>
-						</div>
-						{shouldShowNoLessonPeriodEndDateError(form.start_date, form.end_date) && (
-							<p className="text-xs text-destructive">Einddatum moet op of na startdatum liggen.</p>
-						)}
+						<NoLessonPeriodDateFields form={form} onFormChange={onFormChange} />
 						<div className="space-y-2">
 							<Label htmlFor="period-description">Beschrijving (optioneel)</Label>
 							<Textarea

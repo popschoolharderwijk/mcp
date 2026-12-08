@@ -1,4 +1,5 @@
 import { differenceInCalendarDays, parseISO } from 'date-fns';
+import type { StatusTone } from '@/components/ui/status-indicator';
 import { formatDbDateToUi } from '@/lib/date/date-format';
 import type { UserOptional } from '@/types/users';
 
@@ -200,8 +201,18 @@ export function filterAwaitingByInviteSent<T extends { last_sent_at: string | nu
 	return rows.filter((row) => Boolean(row.last_sent_at) === inviteSent);
 }
 
-export function awaitingSentLabel(lastSentAt: string | null | undefined): string {
-	return lastSentAt ? `verstuurd op ${formatDbDateToUi(lastSentAt.slice(0, 10))}` : 'nog niet verstuurd';
+/** Status chip for whether a payment invite was sent. */
+export function resolvePaymentInviteSentStatus(lastSentAt: string | null | undefined): {
+	tone: StatusTone;
+	label: string;
+} {
+	if (!lastSentAt) {
+		return { tone: 'warning', label: 'Nog niet verstuurd' };
+	}
+	return {
+		tone: 'success',
+		label: `Verstuurd op ${formatDbDateToUi(lastSentAt.slice(0, 10))}`,
+	};
 }
 
 interface AwaitingMandateStudent extends UserOptional {

@@ -1,8 +1,9 @@
-import { LessonTypeBadge, type LessonTypeData } from '@/components/ui/lesson-type-badge';
 import { cn } from '@/lib/utils';
 
-export type LessonTypeBadgeListItem = LessonTypeData & {
+/** Table-cell lesson type row: name only (icons stay in selectors/agenda/detail). */
+export type LessonTypeBadgeListItem = {
 	id?: string;
+	name: string;
 	/** Secondary muted text on the same row (e.g. frequency · teacher). */
 	meta?: string;
 	inactive?: boolean;
@@ -33,7 +34,7 @@ export function LessonTypeBadgeList({ lessonTypes, className }: LessonTypeBadgeL
 					key={lessonType.id ?? `${lessonType.name}-${index}`}
 					className={cn('flex min-w-0 items-center gap-2', lessonType.inactive && 'opacity-60')}
 				>
-					<LessonTypeBadge lessonType={lessonType} size="sm" className="min-w-0 font-medium" />
+					<span className="min-w-0 truncate font-medium">{lessonType.name}</span>
 					{lessonType.meta ? (
 						<span className="min-w-0 truncate text-xs text-muted-foreground">{lessonType.meta}</span>
 					) : null}

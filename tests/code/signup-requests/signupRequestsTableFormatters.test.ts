@@ -14,14 +14,12 @@ describe('getSignupLessonTypeCellContent', () => {
 			getSignupLessonTypeCellContent({
 				lesson_type_id: 'lt-1',
 				lesson_type_name: 'Piano',
-				lesson_type_icon: 'piano',
-				lesson_type_color: '#112233',
 				lesson_group_name: 'Groep A',
 				is_group_lesson: true,
 				option_label: '45 min',
 			} as never),
 		).toEqual({
-			lessonType: { id: 'lt-1', name: 'Piano', icon: 'piano', color: '#112233' },
+			lessonType: { id: 'lt-1', name: 'Piano' },
 			groupLabel: 'Groep: Groep A',
 			showWaitlistBadge: false,
 			optionLabel: '45 min',
@@ -33,14 +31,12 @@ describe('getSignupLessonTypeCellContent', () => {
 			getSignupLessonTypeCellContent({
 				lesson_type_id: 'lt-1',
 				lesson_type_name: 'Piano',
-				lesson_type_icon: null,
-				lesson_type_color: null,
 				lesson_group_name: null,
 				is_group_lesson: true,
 				option_label: null,
 			} as never),
 		).toEqual({
-			lessonType: { id: 'lt-1', name: 'Piano', icon: null, color: null },
+			lessonType: { id: 'lt-1', name: 'Piano' },
 			groupLabel: null,
 			showWaitlistBadge: true,
 			optionLabel: null,
@@ -52,14 +48,12 @@ describe('getSignupLessonTypeCellContent', () => {
 			getSignupLessonTypeCellContent({
 				lesson_type_id: 'lt-2',
 				lesson_type_name: 'Gitaar',
-				lesson_type_icon: 'guitar',
-				lesson_type_color: '#abcdef',
 				lesson_group_name: null,
 				is_group_lesson: false,
 				option_label: null,
 			} as never),
 		).toEqual({
-			lessonType: { id: 'lt-2', name: 'Gitaar', icon: 'guitar', color: '#abcdef' },
+			lessonType: { id: 'lt-2', name: 'Gitaar' },
 			groupLabel: null,
 			showWaitlistBadge: false,
 			optionLabel: null,

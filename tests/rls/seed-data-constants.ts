@@ -16,6 +16,7 @@ export const APP_SETTINGS = {
 	SCHOOL_YEAR: {
 		start_month: 9,
 		end_month: 7,
+		lesson_weeks: 40,
 	},
 	AGENDA: {
 		start_hour: 8,
@@ -70,12 +71,17 @@ export const LESSON_GROUPS = {
 } as const;
 
 /**
- * no_lesson_periods rows from supabase/seeds/test.sql.
+ * no_lesson_periods rows from supabase/seeds/test.sql
+ * (Rijksoverheid regio Midden 2026-2027).
  */
 export const NO_LESSON_PERIODS = {
-	CHRISTMAS_ID: '76000000-0001-0000-0000-000000000000',
+	HERFST_ID: '76000000-0001-0000-0000-000000000000',
+	CHRISTMAS_ID: '76000000-0002-0000-0000-000000000000',
+	VOORJAAR_ID: '76000000-0003-0000-0000-000000000000',
+	MEI_ID: '76000000-0004-0000-0000-000000000000',
+	ZOMER_ID: '76000000-0005-0000-0000-000000000000',
 	/** Alphabetical order matching `.order('name')`. */
-	NAMES: ['Kerstvakantie'] as const,
+	NAMES: ['Herfstvakantie', 'Kerstvakantie', 'Meivakantie', 'Voorjaarsvakantie', 'Zomervakantie'] as const,
 } as const;
 
 /**
@@ -98,9 +104,9 @@ export const LESSON_TYPES = {
 } as const;
 
 export const LESSON_TYPE_OPTIONS = {
-	FULL_GRID_ROW_COUNT: 6,
-	/** All option rows across lesson types in lesson-types.sql (8 × 6). */
-	TOTAL: 48,
+	FULL_GRID_ROW_COUNT: 4,
+	/** All option rows across lesson types in lesson-types.sql (8 × 4). */
+	TOTAL: 32,
 } as const;
 
 /**

@@ -675,7 +675,7 @@ WHERE NOT EXISTS (
 -- Each row carries duration/frequency plus a temporary price_per_lesson
 -- placeholder (duration-as-euro). After student DOBs are set below, prices are
 -- rewritten from lesson_type_options youth/adult cents for that student's tariff.
--- Mix of 30/60 min and weekly/biweekly/monthly so mandate checkout
+-- Mix of 30/60 min and weekly/biweekly so mandate checkout
 -- creates distinct Stripe products. Slots are non-overlapping per teacher day.
 -- -----------------------------------------------------------------------------
 INSERT INTO public.lesson_agreements (student_user_id, teacher_user_id, lesson_type_id, duration_minutes, frequency, price_per_lesson, day_of_week, start_time, start_date, end_date, is_active)
@@ -718,8 +718,8 @@ FROM (VALUES
   ('student-015@test.nl', 'teacher-alice@test.nl', 'Drumles', 30, 'weekly'::public.lesson_frequency, 30.00, 1, '14:00', CURRENT_DATE - INTERVAL '45 days', CURRENT_DATE + INTERVAL '6 months', true),
   ('student-016@test.nl', 'teacher-alice@test.nl', 'Drumles', 30, 'weekly'::public.lesson_frequency, 30.00, 1, '14:30', CURRENT_DATE - INTERVAL '45 days', CURRENT_DATE + INTERVAL '6 months', true),
   ('student-017@test.nl', 'teacher-alice@test.nl', 'Drumles', 30, 'weekly'::public.lesson_frequency, 30.00, 1, '15:15', CURRENT_DATE - INTERVAL '45 days', CURRENT_DATE + INTERVAL '6 months', true),
-  ('student-018@test.nl', 'teacher-alice@test.nl', 'Drumles', 30, 'monthly'::public.lesson_frequency, 30.00, 1, '16:15', CURRENT_DATE - INTERVAL '45 days', CURRENT_DATE + INTERVAL '6 months', true),
-  ('student-019@test.nl', 'teacher-alice@test.nl', 'Drumles', 30, 'monthly'::public.lesson_frequency, 30.00, 1, '16:45', CURRENT_DATE - INTERVAL '45 days', CURRENT_DATE + INTERVAL '6 months', true),
+  ('student-018@test.nl', 'teacher-alice@test.nl', 'Drumles', 30, 'biweekly'::public.lesson_frequency, 30.00, 1, '16:15', CURRENT_DATE - INTERVAL '45 days', CURRENT_DATE + INTERVAL '6 months', true),
+  ('student-019@test.nl', 'teacher-alice@test.nl', 'Drumles', 30, 'biweekly'::public.lesson_frequency, 30.00, 1, '16:45', CURRENT_DATE - INTERVAL '45 days', CURRENT_DATE + INTERVAL '6 months', true),
   -- student-020: weekly Drumles with Alice (get_hours_report RLS fixtures)
   ('student-020@test.nl', 'teacher-alice@test.nl', 'Drumles', 30, 'weekly'::public.lesson_frequency, 30.00, 1, '17:30', CURRENT_DATE - INTERVAL '45 days', CURRENT_DATE + INTERVAL '6 months', true),
 
@@ -737,8 +737,8 @@ FROM (VALUES
   ('student-027@test.nl', 'teacher-bob@test.nl', 'Keyboardles', 30, 'weekly'::public.lesson_frequency, 30.00, 2, '14:00', CURRENT_DATE - INTERVAL '45 days', CURRENT_DATE + INTERVAL '6 months', true),
   ('student-028@test.nl', 'teacher-bob@test.nl', 'Keyboardles', 30, 'weekly'::public.lesson_frequency, 30.00, 2, '14:30', CURRENT_DATE - INTERVAL '45 days', CURRENT_DATE + INTERVAL '6 months', true),
   ('student-029@test.nl', 'teacher-bob@test.nl', 'Keyboardles', 30, 'biweekly'::public.lesson_frequency, 30.00, 2, '15:15', CURRENT_DATE - INTERVAL '45 days', CURRENT_DATE + INTERVAL '6 months', true),
-  ('student-030@test.nl', 'teacher-bob@test.nl', 'Keyboardles', 30, 'monthly'::public.lesson_frequency, 30.00, 2, '16:15', CURRENT_DATE - INTERVAL '45 days', CURRENT_DATE + INTERVAL '6 months', true),
-  ('student-031@test.nl', 'teacher-bob@test.nl', 'Keyboardles', 30, 'monthly'::public.lesson_frequency, 30.00, 2, '16:45', CURRENT_DATE - INTERVAL '45 days', CURRENT_DATE + INTERVAL '6 months', true),
+  ('student-030@test.nl', 'teacher-bob@test.nl', 'Keyboardles', 30, 'biweekly'::public.lesson_frequency, 30.00, 2, '16:15', CURRENT_DATE - INTERVAL '45 days', CURRENT_DATE + INTERVAL '6 months', true),
+  ('student-031@test.nl', 'teacher-bob@test.nl', 'Keyboardles', 30, 'biweekly'::public.lesson_frequency, 30.00, 2, '16:45', CURRENT_DATE - INTERVAL '45 days', CURRENT_DATE + INTERVAL '6 months', true),
   ('student-032@test.nl', 'teacher-bob@test.nl', 'Keyboardles', 30, 'weekly'::public.lesson_frequency, 30.00, 2, '17:00', CURRENT_DATE - INTERVAL '45 days', CURRENT_DATE + INTERVAL '6 months', true),
 
   -- ========================================================================
@@ -749,15 +749,15 @@ FROM (VALUES
   ('student-034@test.nl', 'teacher-charlie@test.nl', 'Saxofoonles', 30, 'weekly'::public.lesson_frequency, 30.00, 1, '14:30', CURRENT_DATE - INTERVAL '45 days', CURRENT_DATE + INTERVAL '6 months', true),
   ('student-035@test.nl', 'teacher-charlie@test.nl', 'Saxofoonles', 30, 'biweekly'::public.lesson_frequency, 30.00, 1, '15:15', CURRENT_DATE - INTERVAL '45 days', CURRENT_DATE + INTERVAL '6 months', true),
   ('student-036@test.nl', 'teacher-charlie@test.nl', 'Saxofoonles', 30, 'biweekly'::public.lesson_frequency, 30.00, 1, '15:45', CURRENT_DATE - INTERVAL '45 days', CURRENT_DATE + INTERVAL '6 months', true),
-  ('student-037@test.nl', 'teacher-charlie@test.nl', 'Saxofoonles', 30, 'monthly'::public.lesson_frequency, 30.00, 1, '16:30', CURRENT_DATE - INTERVAL '45 days', CURRENT_DATE + INTERVAL '6 months', true),
-  ('student-038@test.nl', 'teacher-charlie@test.nl', 'Saxofoonles', 30, 'monthly'::public.lesson_frequency, 30.00, 1, '17:00', CURRENT_DATE - INTERVAL '45 days', CURRENT_DATE + INTERVAL '6 months', true),
+  ('student-037@test.nl', 'teacher-charlie@test.nl', 'Saxofoonles', 30, 'biweekly'::public.lesson_frequency, 30.00, 1, '16:30', CURRENT_DATE - INTERVAL '45 days', CURRENT_DATE + INTERVAL '6 months', true),
+  ('student-038@test.nl', 'teacher-charlie@test.nl', 'Saxofoonles', 30, 'biweekly'::public.lesson_frequency, 30.00, 1, '17:00', CURRENT_DATE - INTERVAL '45 days', CURRENT_DATE + INTERVAL '6 months', true),
   -- Friday morning
   ('student-039@test.nl', 'teacher-charlie@test.nl', 'Saxofoonles', 30, 'weekly'::public.lesson_frequency, 30.00, 5, '08:00', CURRENT_DATE - INTERVAL '45 days', CURRENT_DATE + INTERVAL '6 months', true),
   ('student-040@test.nl', 'teacher-charlie@test.nl', 'Saxofoonles', 30, 'weekly'::public.lesson_frequency, 30.00, 5, '08:30', CURRENT_DATE - INTERVAL '45 days', CURRENT_DATE + INTERVAL '6 months', true),
   ('student-041@test.nl', 'teacher-charlie@test.nl', 'Saxofoonles', 30, 'biweekly'::public.lesson_frequency, 30.00, 5, '09:15', CURRENT_DATE - INTERVAL '45 days', CURRENT_DATE + INTERVAL '6 months', true),
   ('student-042@test.nl', 'teacher-charlie@test.nl', 'Saxofoonles', 30, 'biweekly'::public.lesson_frequency, 30.00, 5, '09:45', CURRENT_DATE - INTERVAL '45 days', CURRENT_DATE + INTERVAL '6 months', true),
-  ('student-043@test.nl', 'teacher-charlie@test.nl', 'Saxofoonles', 30, 'monthly'::public.lesson_frequency, 30.00, 5, '10:30', CURRENT_DATE - INTERVAL '45 days', CURRENT_DATE + INTERVAL '6 months', true),
-  ('student-044@test.nl', 'teacher-charlie@test.nl', 'Saxofoonles', 30, 'monthly'::public.lesson_frequency, 30.00, 5, '11:00', CURRENT_DATE - INTERVAL '45 days', CURRENT_DATE + INTERVAL '6 months', true),
+  ('student-043@test.nl', 'teacher-charlie@test.nl', 'Saxofoonles', 30, 'biweekly'::public.lesson_frequency, 30.00, 5, '10:30', CURRENT_DATE - INTERVAL '45 days', CURRENT_DATE + INTERVAL '6 months', true),
+  ('student-044@test.nl', 'teacher-charlie@test.nl', 'Saxofoonles', 30, 'biweekly'::public.lesson_frequency, 30.00, 5, '11:00', CURRENT_DATE - INTERVAL '45 days', CURRENT_DATE + INTERVAL '6 months', true),
 
   -- ========================================================================
   -- TEACHER 4 (Diana) - DJ / Beats
@@ -765,11 +765,11 @@ FROM (VALUES
   ('student-045@test.nl', 'teacher-diana@test.nl', 'DJ / Beats', 30, 'weekly'::public.lesson_frequency, 30.00, 2, '14:00', CURRENT_DATE - INTERVAL '45 days', CURRENT_DATE + INTERVAL '3 days', true),
   ('student-046@test.nl', 'teacher-diana@test.nl', 'DJ / Beats', 30, 'weekly'::public.lesson_frequency, 30.00, 2, '14:45', CURRENT_DATE - INTERVAL '45 days', CURRENT_DATE + INTERVAL '6 months', true),
   ('student-047@test.nl', 'teacher-diana@test.nl', 'DJ / Beats', 30, 'biweekly'::public.lesson_frequency, 30.00, 2, '15:30', CURRENT_DATE - INTERVAL '45 days', CURRENT_DATE + INTERVAL '6 months', true),
-  ('student-048@test.nl', 'teacher-diana@test.nl', 'DJ / Beats', 30, 'monthly'::public.lesson_frequency, 30.00, 2, '16:15', CURRENT_DATE - INTERVAL '45 days', CURRENT_DATE + INTERVAL '6 months', true),
+  ('student-048@test.nl', 'teacher-diana@test.nl', 'DJ / Beats', 30, 'biweekly'::public.lesson_frequency, 30.00, 2, '16:15', CURRENT_DATE - INTERVAL '45 days', CURRENT_DATE + INTERVAL '6 months', true),
   ('student-049@test.nl', 'teacher-diana@test.nl', 'DJ / Beats', 30, 'weekly'::public.lesson_frequency, 30.00, 4, '09:00', CURRENT_DATE - INTERVAL '45 days', CURRENT_DATE + INTERVAL '6 months', true),
   ('student-050@test.nl', 'teacher-diana@test.nl', 'DJ / Beats', 30, 'biweekly'::public.lesson_frequency, 30.00, 4, '09:45', CURRENT_DATE - INTERVAL '45 days', CURRENT_DATE + INTERVAL '6 months', true),
-  ('student-051@test.nl', 'teacher-diana@test.nl', 'DJ / Beats', 30, 'monthly'::public.lesson_frequency, 30.00, 4, '10:30', CURRENT_DATE - INTERVAL '45 days', CURRENT_DATE + INTERVAL '6 months', true),
-  ('student-052@test.nl', 'teacher-diana@test.nl', 'DJ / Beats', 30, 'monthly'::public.lesson_frequency, 30.00, 4, '11:15', CURRENT_DATE - INTERVAL '45 days', CURRENT_DATE + INTERVAL '6 months', true),
+  ('student-051@test.nl', 'teacher-diana@test.nl', 'DJ / Beats', 30, 'biweekly'::public.lesson_frequency, 30.00, 4, '10:30', CURRENT_DATE - INTERVAL '45 days', CURRENT_DATE + INTERVAL '6 months', true),
+  ('student-052@test.nl', 'teacher-diana@test.nl', 'DJ / Beats', 30, 'biweekly'::public.lesson_frequency, 30.00, 4, '11:15', CURRENT_DATE - INTERVAL '45 days', CURRENT_DATE + INTERVAL '6 months', true),
 
   -- ========================================================================
   -- TEACHER 6 (Frank) - Gitaarles
@@ -778,8 +778,8 @@ FROM (VALUES
   ('student-053@test.nl', 'teacher-frank@test.nl', 'Gitaarles', 60, 'weekly'::public.lesson_frequency, 60.00, 3, '09:00', CURRENT_DATE - INTERVAL '45 days', CURRENT_DATE + INTERVAL '6 months', true),
   ('student-054@test.nl', 'teacher-frank@test.nl', 'Gitaarles', 30, 'weekly'::public.lesson_frequency, 30.00, 3, '10:00', CURRENT_DATE - INTERVAL '45 days', CURRENT_DATE + INTERVAL '6 months', true),
   ('student-055@test.nl', 'teacher-frank@test.nl', 'Gitaarles', 30, 'biweekly'::public.lesson_frequency, 30.00, 3, '11:30', CURRENT_DATE - INTERVAL '45 days', CURRENT_DATE + INTERVAL '6 months', true),
-  ('student-056@test.nl', 'teacher-frank@test.nl', 'Gitaarles', 30, 'monthly'::public.lesson_frequency, 30.00, 3, '12:30', CURRENT_DATE - INTERVAL '45 days', CURRENT_DATE + INTERVAL '6 months', true),
-  ('student-057@test.nl', 'teacher-frank@test.nl', 'Gitaarles', 30, 'monthly'::public.lesson_frequency, 30.00, 3, '13:15', CURRENT_DATE - INTERVAL '45 days', CURRENT_DATE + INTERVAL '6 months', true),
+  ('student-056@test.nl', 'teacher-frank@test.nl', 'Gitaarles', 30, 'biweekly'::public.lesson_frequency, 30.00, 3, '12:30', CURRENT_DATE - INTERVAL '45 days', CURRENT_DATE + INTERVAL '6 months', true),
+  ('student-057@test.nl', 'teacher-frank@test.nl', 'Gitaarles', 30, 'biweekly'::public.lesson_frequency, 30.00, 3, '13:15', CURRENT_DATE - INTERVAL '45 days', CURRENT_DATE + INTERVAL '6 months', true),
   ('student-058@test.nl', 'teacher-frank@test.nl', 'Gitaarles', 30, 'weekly'::public.lesson_frequency, 30.00, 3, '13:45', CURRENT_DATE - INTERVAL '45 days', CURRENT_DATE + INTERVAL '6 months', true),
   -- Friday (Frank Fri 12:00–19:00)
   ('student-059@test.nl', 'teacher-frank@test.nl', 'Gitaarles', 30, 'weekly'::public.lesson_frequency, 30.00, 5, '12:00', CURRENT_DATE - INTERVAL '45 days', CURRENT_DATE + INTERVAL '6 months', true),
@@ -787,7 +787,7 @@ FROM (VALUES
   ('student-009@test.nl', 'teacher-frank@test.nl', 'Gitaarles', 30, 'weekly'::public.lesson_frequency, 30.00, 5, '14:30', CURRENT_DATE - INTERVAL '45 days', CURRENT_DATE + INTERVAL '6 months', true),
   ('student-010@test.nl', 'teacher-frank@test.nl', 'Gitaarles', 30, 'weekly'::public.lesson_frequency, 30.00, 5, '15:15', CURRENT_DATE - INTERVAL '45 days', CURRENT_DATE + INTERVAL '6 months', true),
   ('student-011@test.nl', 'teacher-frank@test.nl', 'Gitaarles', 30, 'biweekly'::public.lesson_frequency, 30.00, 5, '15:45', CURRENT_DATE - INTERVAL '45 days', CURRENT_DATE + INTERVAL '6 months', true),
-  ('student-012@test.nl', 'teacher-frank@test.nl', 'Gitaarles', 30, 'monthly'::public.lesson_frequency, 30.00, 5, '17:45', CURRENT_DATE - INTERVAL '45 days', CURRENT_DATE + INTERVAL '6 months', true),
+  ('student-012@test.nl', 'teacher-frank@test.nl', 'Gitaarles', 30, 'biweekly'::public.lesson_frequency, 30.00, 5, '17:45', CURRENT_DATE - INTERVAL '45 days', CURRENT_DATE + INTERVAL '6 months', true),
 
   -- ========================================================================
   -- TEACHER 7 (Grace) - Drumles
@@ -801,8 +801,8 @@ FROM (VALUES
   ('student-024@test.nl', 'teacher-grace@test.nl', 'Drumles', 30, 'weekly'::public.lesson_frequency, 30.00, 1, '12:30', CURRENT_DATE - INTERVAL '45 days', CURRENT_DATE + INTERVAL '6 months', true),
   -- Thursday (Grace Thu 09:00–15:00)
   ('student-025@test.nl', 'teacher-grace@test.nl', 'Drumles', 30, 'weekly'::public.lesson_frequency, 30.00, 4, '09:00', CURRENT_DATE - INTERVAL '45 days', CURRENT_DATE + INTERVAL '6 months', true),
-  ('student-026@test.nl', 'teacher-grace@test.nl', 'Drumles', 30, 'monthly'::public.lesson_frequency, 30.00, 4, '09:30', CURRENT_DATE - INTERVAL '45 days', CURRENT_DATE + INTERVAL '6 months', true),
-  ('student-027@test.nl', 'teacher-grace@test.nl', 'Drumles', 30, 'monthly'::public.lesson_frequency, 30.00, 4, '10:15', CURRENT_DATE - INTERVAL '45 days', CURRENT_DATE + INTERVAL '6 months', true),
+  ('student-026@test.nl', 'teacher-grace@test.nl', 'Drumles', 30, 'biweekly'::public.lesson_frequency, 30.00, 4, '09:30', CURRENT_DATE - INTERVAL '45 days', CURRENT_DATE + INTERVAL '6 months', true),
+  ('student-027@test.nl', 'teacher-grace@test.nl', 'Drumles', 30, 'biweekly'::public.lesson_frequency, 30.00, 4, '10:15', CURRENT_DATE - INTERVAL '45 days', CURRENT_DATE + INTERVAL '6 months', true),
   ('student-028@test.nl', 'teacher-grace@test.nl', 'Drumles', 30, 'biweekly'::public.lesson_frequency, 30.00, 4, '11:15', CURRENT_DATE - INTERVAL '45 days', CURRENT_DATE + INTERVAL '6 months', true),
   ('student-029@test.nl', 'teacher-grace@test.nl', 'Drumles', 30, 'weekly'::public.lesson_frequency, 30.00, 4, '11:45', CURRENT_DATE - INTERVAL '45 days', CURRENT_DATE + INTERVAL '6 months', true),
   ('student-030@test.nl', 'teacher-grace@test.nl', 'Drumles', 30, 'weekly'::public.lesson_frequency, 30.00, 4, '13:45', CURRENT_DATE - INTERVAL '45 days', CURRENT_DATE + INTERVAL '6 months', true),
@@ -816,14 +816,14 @@ FROM (VALUES
   ('student-033@test.nl', 'teacher-henry@test.nl', 'Zangles', 60, 'weekly'::public.lesson_frequency, 60.00, 2, '10:15', CURRENT_DATE - INTERVAL '45 days', CURRENT_DATE + INTERVAL '6 months', true),
   ('student-034@test.nl', 'teacher-henry@test.nl', 'Zangles', 30, 'biweekly'::public.lesson_frequency, 30.00, 2, '11:15', CURRENT_DATE - INTERVAL '45 days', CURRENT_DATE + INTERVAL '6 months', true),
   ('student-035@test.nl', 'teacher-henry@test.nl', 'Zangles', 30, 'biweekly'::public.lesson_frequency, 30.00, 2, '11:45', CURRENT_DATE - INTERVAL '45 days', CURRENT_DATE + INTERVAL '6 months', true),
-  ('student-036@test.nl', 'teacher-henry@test.nl', 'Zangles', 30, 'monthly'::public.lesson_frequency, 30.00, 2, '12:30', CURRENT_DATE - INTERVAL '45 days', CURRENT_DATE + INTERVAL '6 months', true),
+  ('student-036@test.nl', 'teacher-henry@test.nl', 'Zangles', 30, 'biweekly'::public.lesson_frequency, 30.00, 2, '12:30', CURRENT_DATE - INTERVAL '45 days', CURRENT_DATE + INTERVAL '6 months', true),
   -- Friday (Henry Fri 09:00–15:00)
   ('student-037@test.nl', 'teacher-henry@test.nl', 'Zangles', 30, 'weekly'::public.lesson_frequency, 30.00, 5, '09:00', CURRENT_DATE - INTERVAL '45 days', CURRENT_DATE + INTERVAL '6 months', true),
   ('student-038@test.nl', 'teacher-henry@test.nl', 'Zangles', 30, 'weekly'::public.lesson_frequency, 30.00, 5, '09:30', CURRENT_DATE - INTERVAL '45 days', CURRENT_DATE + INTERVAL '6 months', true),
   ('student-039@test.nl', 'teacher-henry@test.nl', 'Zangles', 30, 'biweekly'::public.lesson_frequency, 30.00, 5, '10:15', CURRENT_DATE - INTERVAL '45 days', CURRENT_DATE + INTERVAL '6 months', true),
   ('student-040@test.nl', 'teacher-henry@test.nl', 'Zangles', 30, 'weekly'::public.lesson_frequency, 30.00, 5, '11:15', CURRENT_DATE - INTERVAL '45 days', CURRENT_DATE + INTERVAL '6 months', true),
-  ('student-041@test.nl', 'teacher-henry@test.nl', 'Zangles', 30, 'monthly'::public.lesson_frequency, 30.00, 5, '13:15', CURRENT_DATE - INTERVAL '45 days', CURRENT_DATE + INTERVAL '6 months', true),
-  ('student-042@test.nl', 'teacher-henry@test.nl', 'Zangles', 30, 'monthly'::public.lesson_frequency, 30.00, 5, '13:45', CURRENT_DATE - INTERVAL '45 days', CURRENT_DATE + INTERVAL '6 months', true),
+  ('student-041@test.nl', 'teacher-henry@test.nl', 'Zangles', 30, 'biweekly'::public.lesson_frequency, 30.00, 5, '13:15', CURRENT_DATE - INTERVAL '45 days', CURRENT_DATE + INTERVAL '6 months', true),
+  ('student-042@test.nl', 'teacher-henry@test.nl', 'Zangles', 30, 'biweekly'::public.lesson_frequency, 30.00, 5, '13:45', CURRENT_DATE - INTERVAL '45 days', CURRENT_DATE + INTERVAL '6 months', true),
 
   -- ========================================================================
   -- TEACHER 9 (Iris) - Basles
@@ -834,14 +834,14 @@ FROM (VALUES
   ('student-045@test.nl', 'teacher-iris@test.nl', 'Basles', 60, 'weekly'::public.lesson_frequency, 60.00, 3, '11:15', CURRENT_DATE - INTERVAL '45 days', CURRENT_DATE + INTERVAL '6 months', true),
   ('student-046@test.nl', 'teacher-iris@test.nl', 'Basles', 30, 'biweekly'::public.lesson_frequency, 30.00, 3, '12:15', CURRENT_DATE - INTERVAL '45 days', CURRENT_DATE + INTERVAL '6 months', true),
   ('student-047@test.nl', 'teacher-iris@test.nl', 'Basles', 30, 'biweekly'::public.lesson_frequency, 30.00, 3, '12:45', CURRENT_DATE - INTERVAL '45 days', CURRENT_DATE + INTERVAL '6 months', true),
-  ('student-048@test.nl', 'teacher-iris@test.nl', 'Basles', 30, 'monthly'::public.lesson_frequency, 30.00, 3, '13:30', CURRENT_DATE - INTERVAL '45 days', CURRENT_DATE + INTERVAL '6 months', true),
+  ('student-048@test.nl', 'teacher-iris@test.nl', 'Basles', 30, 'biweekly'::public.lesson_frequency, 30.00, 3, '13:30', CURRENT_DATE - INTERVAL '45 days', CURRENT_DATE + INTERVAL '6 months', true),
   -- Thursday (Iris Thu 12:00–19:00)
   ('student-049@test.nl', 'teacher-iris@test.nl', 'Basles', 30, 'weekly'::public.lesson_frequency, 30.00, 4, '12:00', CURRENT_DATE - INTERVAL '45 days', CURRENT_DATE + INTERVAL '6 months', true),
   ('student-050@test.nl', 'teacher-iris@test.nl', 'Basles', 30, 'weekly'::public.lesson_frequency, 30.00, 4, '12:30', CURRENT_DATE - INTERVAL '45 days', CURRENT_DATE + INTERVAL '6 months', true),
   ('student-051@test.nl', 'teacher-iris@test.nl', 'Basles', 30, 'biweekly'::public.lesson_frequency, 30.00, 4, '13:15', CURRENT_DATE - INTERVAL '45 days', CURRENT_DATE + INTERVAL '6 months', true),
   ('student-052@test.nl', 'teacher-iris@test.nl', 'Basles', 30, 'weekly'::public.lesson_frequency, 30.00, 4, '14:15', CURRENT_DATE - INTERVAL '45 days', CURRENT_DATE + INTERVAL '6 months', true),
-  ('student-053@test.nl', 'teacher-iris@test.nl', 'Basles', 30, 'monthly'::public.lesson_frequency, 30.00, 4, '16:15', CURRENT_DATE - INTERVAL '45 days', CURRENT_DATE + INTERVAL '6 months', true),
-  ('student-054@test.nl', 'teacher-iris@test.nl', 'Basles', 30, 'monthly'::public.lesson_frequency, 30.00, 4, '16:45', CURRENT_DATE - INTERVAL '45 days', CURRENT_DATE + INTERVAL '6 months', true)
+  ('student-053@test.nl', 'teacher-iris@test.nl', 'Basles', 30, 'biweekly'::public.lesson_frequency, 30.00, 4, '16:15', CURRENT_DATE - INTERVAL '45 days', CURRENT_DATE + INTERVAL '6 months', true),
+  ('student-054@test.nl', 'teacher-iris@test.nl', 'Basles', 30, 'biweekly'::public.lesson_frequency, 30.00, 4, '16:45', CURRENT_DATE - INTERVAL '45 days', CURRENT_DATE + INTERVAL '6 months', true)
 
   -- ========================================================================
   -- NOTE: Teacher 10 (Jack) has NO lesson agreements (no students)
@@ -2421,15 +2421,48 @@ DROP TABLE IF EXISTS dev_teacher_funnel;
 
 -- -----------------------------------------------------------------------------
 -- NO-LESSON PERIODS
+-- Regio Midden 2026-2027 (rijksoverheid.nl schoolvakantie-overzicht).
 -- -----------------------------------------------------------------------------
 INSERT INTO public.no_lesson_periods (id, name, start_date, end_date, description, created_by)
 VALUES
   (
     '76000000-0001-0000-0000-000000000000',
+    'Herfstvakantie',
+    '2026-10-17',
+    '2026-10-25',
+    'Regio Midden 2026-2027.',
+    '10000000-0001-0000-0000-000000000000'
+  ),
+  (
+    '76000000-0002-0000-0000-000000000000',
     'Kerstvakantie',
-    '2026-12-21',
-    '2027-01-04',
-    'Schoolvakantie, lessen hervatten daarna.',
+    '2026-12-19',
+    '2027-01-03',
+    'Regio Midden 2026-2027.',
+    '10000000-0001-0000-0000-000000000000'
+  ),
+  (
+    '76000000-0003-0000-0000-000000000000',
+    'Voorjaarsvakantie',
+    '2027-02-20',
+    '2027-02-28',
+    'Regio Midden 2026-2027.',
+    '10000000-0001-0000-0000-000000000000'
+  ),
+  (
+    '76000000-0004-0000-0000-000000000000',
+    'Meivakantie',
+    '2027-04-24',
+    '2027-05-02',
+    'Regio Midden 2026-2027.',
+    '10000000-0001-0000-0000-000000000000'
+  ),
+  (
+    '76000000-0005-0000-0000-000000000000',
+    'Zomervakantie',
+    '2027-07-17',
+    '2027-08-29',
+    'Regio Midden 2026-2027.',
     '10000000-0001-0000-0000-000000000000'
   );
 

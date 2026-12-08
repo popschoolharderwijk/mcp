@@ -35,30 +35,30 @@ describe('subscriptionCardHelpers', () => {
 			lesson_agreement_id: 'agr-1',
 			notify_teacher: true,
 		});
+		expect(buildIssuePaymentLinkBody('agr-1', undefined, { sendMail: false })).toEqual({
+			lesson_agreement_id: 'agr-1',
+			send_mail: false,
+		});
 		expect(resolveIssuedPaymentUrl({ payment_url: 'http://127.0.0.1:8081/pay?t=abc' })).toBe(
 			'http://127.0.0.1:8081/pay?t=abc',
 		);
 		expect(resolveIssuedPaymentUrl({})).toBeNull();
 	});
 
-	it('opens pay URL only after a successful invite issue', async () => {
+	it('opens pay URL from issue payload without requiring sent mail', async () => {
 		expect(await decideIssueAndOpenPay({ error: 'Geen toegang' }, null)).toEqual({
 			kind: 'error',
 			message: 'Geen toegang',
 		});
-		expect(await decideIssueAndOpenPay({ recipient: 'a@b.nl', sent: true }, null)).toEqual({
+		expect(await decideIssueAndOpenPay({ sent: false }, null)).toEqual({
 			kind: 'error',
 			message: 'Geen betaallink-URL ontvangen',
 		});
 		expect(
-			await decideIssueAndOpenPay(
-				{ recipient: 'a@b.nl', sent: true, payment_url: 'http://127.0.0.1:8081/pay?t=abc' },
-				null,
-			),
+			await decideIssueAndOpenPay({ sent: false, payment_url: 'http://127.0.0.1:8081/pay?t=abc' }, null),
 		).toEqual({
 			kind: 'ok',
 			url: 'http://127.0.0.1:8081/pay?t=abc',
-			successMessage: 'Betaaluitnodiging verstuurd naar a@b.nl',
 		});
 	});
 

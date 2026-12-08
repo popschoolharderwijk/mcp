@@ -25,7 +25,7 @@ export async function fetchLessonGroupTableRows(client: SupabaseClient): Promise
 	const groupIds = groups.map((group) => group.id);
 
 	const [lessonTypesRes, profilesRes, membersRes] = await Promise.all([
-		client.from('lesson_types').select('id, name, icon, color').in('id', lessonTypeIds),
+		client.from('lesson_types').select('id, name').in('id', lessonTypeIds),
 		client
 			.from('view_profiles_with_display_name')
 			.select('user_id, first_name, last_name, email, avatar_url')

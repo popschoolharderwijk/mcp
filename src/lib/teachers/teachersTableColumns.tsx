@@ -29,7 +29,7 @@ export function buildTeachersColumns(): DataTableColumn<TeacherWithLessonTypes>[
 			key: 'lesson_types',
 			label: 'Lestypen',
 			sortable: false,
-			render: (t) => <LessonTypeBadgeList lessonTypes={t.lesson_types} />,
+			render: (t) => <LessonTypeBadgeList lessonTypes={t.lesson_types.map(({ id, name }) => ({ id, name }))} />,
 			className: 'w-[28%] min-w-0',
 		},
 		{

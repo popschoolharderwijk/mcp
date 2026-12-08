@@ -9,7 +9,7 @@
 -- Application settings (key → jsonb). Values mirrored in tests/rls/seed-data-constants.ts APP_SETTINGS
 -- and src/lib/settings/appSettingsDefaults.ts.
 INSERT INTO public.app_settings (key, value) VALUES
-	('school_year', '{"start_month":9,"end_month":7}'::jsonb),
+	('school_year', '{"start_month":9,"end_month":7,"lesson_weeks":40}'::jsonb),
 	('agenda', '{"start_hour":8,"end_hour":21,"slot_minutes":30}'::jsonb),
 	('vat', '{"age_threshold_years":21,"standard_rate_percent":21}'::jsonb),
 	('branding', '{"primary_hex":"#c4ab7c"}'::jsonb),

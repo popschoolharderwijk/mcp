@@ -6,7 +6,7 @@ export interface Body {
 	day_of_week: number;
 	start_time: string;
 	duration_minutes: number;
-	frequency: 'weekly' | 'biweekly' | 'monthly';
+	frequency: 'weekly' | 'biweekly';
 	price_per_lesson: number;
 	start_date: string;
 	end_date: string | null;
@@ -22,4 +22,4 @@ export interface LessonTypeRow {
 
 export const TIME_RE = /^([01]\d|2[0-3]):[0-5]\d(:[0-5]\d)?$/;
 export const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
-export const VALID_FREQUENCIES = new Set(['weekly', 'biweekly', 'monthly']);
+export const VALID_FREQUENCIES = new Set(['weekly', 'biweekly']);

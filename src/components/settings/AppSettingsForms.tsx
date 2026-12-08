@@ -1,14 +1,29 @@
 import { type Dispatch, type ReactNode, type SetStateAction, useEffect, useState } from 'react';
-import { LuLoaderCircle } from 'react-icons/lu';
+import { LuLoaderCircle, LuTriangleAlert } from 'react-icons/lu';
 import { toast } from 'sonner';
+import { Alert } from '@/components/ui/alert';
+import {
+	AlertDialog,
+	AlertDialogCancel,
+	AlertDialogContent,
+	AlertDialogDescription,
+	AlertDialogFooter,
+	AlertDialogHeader,
+	AlertDialogMedia,
+	AlertDialogTitle,
+} from '@/components/ui/alert-dialog';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { ColorPicker } from '@/components/ui/color-picker';
+import { DetailField, DetailFields } from '@/components/ui/detail-field';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { SubmitButton } from '@/components/ui/submit-button';
 import { NAV_LABELS } from '@/config/nav-items';
-import { describeSchoolYearBounds } from '@/lib/billing/schoolYear';
+import { supabase } from '@/integrations/supabase/client';
+import type { NoLessonPeriodDateRange } from '@/lib/billing/lessonWeeksCheckHelpers';
+import { schoolYearOverview } from '@/lib/billing/schoolYear';
 import { MONTH_LABELS_NL } from '@/lib/date/month-labels';
 import {
 	AGENDA_SLOT_MINUTE_OPTIONS,
@@ -29,6 +44,165 @@ import type {
 	TrialLessonsSetting,
 	VatSetting,
 } from '@/lib/settings/appSettingsTypes';
+
+function isSchoolYearLessonWeeksValid(lessonWeeks: number): boolean {
+	return Number.isInteger(lessonWeeks) && lessonWeeks >= 1 && lessonWeeks <= 52;
+}
+
+function parseLessonWeeksInput(raw: string): number {
+	return raw === '' ? Number.NaN : Number(raw);
+}
+
+function SchoolYearLessonWeeksField(props: {
+	canEdit: boolean;
+	lessonWeeks: number;
+	valid: boolean;
+	onChange: (lessonWeeks: number) => void;
+}) {
+	return (
+		<div className="space-y-2">
+			<Label htmlFor="school-year-lesson-weeks">Aantal lesweken</Label>
+			<Input
+				id="school-year-lesson-weeks"
+				type="number"
+				min={1}
+				max={52}
+				disabled={!props.canEdit}
+				value={Number.isFinite(props.lessonWeeks) ? props.lessonWeeks : ''}
+				aria-invalid={!props.valid}
+				aria-describedby={props.valid ? undefined : 'school-year-lesson-weeks-error'}
+				onChange={(e) => props.onChange(parseLessonWeeksInput(e.target.value))}
+			/>
+			{props.valid ? null : (
+				<p id="school-year-lesson-weeks-error" className="text-xs text-destructive">
+					Voer een heel getal tussen 1 en 52 in.
+				</p>
+			)}
+		</div>
+	);
+}
+
+function shouldShowLessonWeeksMismatch(
+	noLessonPeriods: NoLessonPeriodDateRange[] | null,
+	lessonWeeksValid: boolean,
+	remainingLessonWeeks: number,
+	lessonWeeks: number,
+): boolean {
+	if (noLessonPeriods === null || !lessonWeeksValid) return false;
+	return remainingLessonWeeks !== lessonWeeks;
+}
+
+function SchoolYearMismatchAlert(props: { remainingLessonWeeks: number; lessonWeeks: number }) {
+	return (
+		<Alert variant="warning" className="mt-3">
+			<div className="flex gap-2.5">
+				<LuTriangleAlert className="mt-0.5 h-4 w-4 shrink-0" aria-hidden />
+				<div className="space-y-1">
+					<p className="font-medium">Lesweken komen niet overeen</p>
+					<p className="text-sm">
+						Het berekende aantal ({props.remainingLessonWeeks}) wijkt af van de instelling (
+						{props.lessonWeeks}). Controleer de lesvrije periodes (hele weken) of pas het aantal lesweken
+						aan.
+					</p>
+				</div>
+			</div>
+		</Alert>
+	);
+}
+
+function useNoLessonPeriodRanges(): NoLessonPeriodDateRange[] | null {
+	const [noLessonPeriods, setNoLessonPeriods] = useState<NoLessonPeriodDateRange[] | null>(null);
+	useEffect(() => {
+		let cancelled = false;
+		void (async () => {
+			const { data, error } = await supabase.from('no_lesson_periods').select('start_date, end_date');
+			if (cancelled) return;
+			setNoLessonPeriods(error || !data ? null : data);
+		})();
+		return () => {
+			cancelled = true;
+		};
+	}, []);
+	return noLessonPeriods;
+}
+
+function SchoolYearSummaryPanel(props: {
+	overview: ReturnType<typeof schoolYearOverview>;
+	lessonWeeks: number;
+	lessonWeeksValid: boolean;
+	showMismatch: boolean;
+}) {
+	return (
+		<div className="rounded-md border border-border bg-muted/30 p-3">
+			<p className="mb-2 text-xs font-medium uppercase tracking-wide text-muted-foreground">Samenvatting</p>
+			<DetailFields columns={1} className="gap-y-3 sm:grid-cols-2">
+				<DetailField label="Start">{props.overview.startLabel}</DetailField>
+				<DetailField label="Einde">{props.overview.endLabel}</DetailField>
+				<DetailField label="Lesweken (instelling)">
+					{props.lessonWeeksValid ? props.lessonWeeks : '—'}
+				</DetailField>
+				<DetailField label="Lesweken na aftrek lesvrij">{props.overview.remainingLessonWeeks}</DetailField>
+				<DetailField label="Betaalmomenten" className="sm:col-span-2">
+					{props.overview.nonBillingMonthsLabel
+						? `${props.overview.billingMonths} (${props.overview.nonBillingMonthsLabel} niet gefactureerd)`
+						: props.overview.billingMonths}
+				</DetailField>
+			</DetailFields>
+			{props.showMismatch ? (
+				<SchoolYearMismatchAlert
+					remainingLessonWeeks={props.overview.remainingLessonWeeks}
+					lessonWeeks={props.lessonWeeks}
+				/>
+			) : null}
+		</div>
+	);
+}
+
+function SchoolYearSaveConfirmDialog(props: {
+	open: boolean;
+	onOpenChange: (open: boolean) => void;
+	onConfirm: () => Promise<void>;
+}) {
+	const [saving, setSaving] = useState(false);
+	return (
+		<AlertDialog open={props.open} onOpenChange={props.onOpenChange}>
+			<AlertDialogContent>
+				<AlertDialogHeader>
+					<AlertDialogMedia>
+						<LuTriangleAlert className="h-5 w-5 text-amber-500" />
+					</AlertDialogMedia>
+					<AlertDialogTitle>Schooljaar wijzigen?</AlertDialogTitle>
+					<AlertDialogDescription>
+						Aanpassingen aan startmaand, eindmaand of aantal lesweken hebben directe invloed op nieuwe
+						lesovereenkomsten en betalingen. Weet je zeker dat je wilt opslaan?
+					</AlertDialogDescription>
+				</AlertDialogHeader>
+				<AlertDialogFooter>
+					<AlertDialogCancel asChild>
+						<Button variant="outline" disabled={saving}>
+							Annuleren
+						</Button>
+					</AlertDialogCancel>
+					<SubmitButton
+						loading={saving}
+						loadingLabel="Opslaan..."
+						onClick={async () => {
+							setSaving(true);
+							try {
+								await props.onConfirm();
+								props.onOpenChange(false);
+							} finally {
+								setSaving(false);
+							}
+						}}
+					>
+						Opslaan
+					</SubmitButton>
+				</AlertDialogFooter>
+			</AlertDialogContent>
+		</AlertDialog>
+	);
+}
 
 interface SaveProps<T> {
 	canEdit: boolean;
@@ -162,32 +336,61 @@ function MonthSelect({
 
 export function SchoolYearSettingsForm({ canEdit, initial, saving, onSave }: SaveProps<SchoolYearSetting>) {
 	const [form, setForm] = useSyncedSettingsForm(initial);
+	const [confirmOpen, setConfirmOpen] = useState(false);
+	const noLessonPeriods = useNoLessonPeriodRanges();
+	const overview = schoolYearOverview(form, undefined, noLessonPeriods ?? []);
+	const lessonWeeksValid = isSchoolYearLessonWeeksValid(form.lesson_weeks);
+	const showMismatch = shouldShowLessonWeeksMismatch(
+		noLessonPeriods,
+		lessonWeeksValid,
+		overview.remainingLessonWeeks,
+		form.lesson_weeks,
+	);
 
 	return (
-		<SettingsFormCard title="Schooljaar">
-			<div className="grid gap-4 sm:grid-cols-2">
-				<MonthSelect
-					label="Startmaand"
-					value={form.start_month}
-					disabled={!canEdit}
-					onChange={(start_month) => setForm((f) => ({ ...f, start_month }))}
+		<>
+			<SettingsFormCard title="Schooljaar">
+				<div className="grid gap-4 sm:grid-cols-3">
+					<MonthSelect
+						label="Startmaand"
+						value={form.start_month}
+						disabled={!canEdit}
+						onChange={(start_month) => setForm((f) => ({ ...f, start_month }))}
+					/>
+					<MonthSelect
+						label="Eindmaand"
+						value={form.end_month}
+						disabled={!canEdit}
+						onChange={(end_month) => setForm((f) => ({ ...f, end_month }))}
+					/>
+					<SchoolYearLessonWeeksField
+						canEdit={canEdit}
+						lessonWeeks={form.lesson_weeks}
+						valid={lessonWeeksValid}
+						onChange={(lesson_weeks) => setForm((f) => ({ ...f, lesson_weeks }))}
+					/>
+				</div>
+				<SchoolYearSummaryPanel
+					overview={overview}
+					lessonWeeks={form.lesson_weeks}
+					lessonWeeksValid={lessonWeeksValid}
+					showMismatch={showMismatch}
 				/>
-				<MonthSelect
-					label="Eindmaand"
-					value={form.end_month}
-					disabled={!canEdit}
-					onChange={(end_month) => setForm((f) => ({ ...f, end_month }))}
+				<SettingsFormActions
+					canEdit={canEdit}
+					saving={saving}
+					saveDisabled={!lessonWeeksValid || settingsValuesEqual(form, initial)}
+					resetDisabled={settingsValuesEqual(form, APP_SETTINGS_BOOTSTRAP.school_year)}
+					onReset={() => setForm({ ...APP_SETTINGS_BOOTSTRAP.school_year })}
+					onSave={() => setConfirmOpen(true)}
 				/>
-			</div>
-			<p className="text-sm text-muted-foreground">{describeSchoolYearBounds(form)}</p>
-			<SettingsFormActions
-				canEdit={canEdit}
-				saving={saving}
-				resetDisabled={settingsValuesEqual(form, APP_SETTINGS_BOOTSTRAP.school_year)}
-				onReset={() => setForm({ ...APP_SETTINGS_BOOTSTRAP.school_year })}
-				onSave={() => void onSave(form)}
+			</SettingsFormCard>
+			<SchoolYearSaveConfirmDialog
+				open={confirmOpen}
+				onOpenChange={setConfirmOpen}
+				onConfirm={() => onSave(form)}
 			/>
-		</SettingsFormCard>
+		</>
 	);
 }
 

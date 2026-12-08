@@ -3,22 +3,19 @@ import { LuPencil } from 'react-icons/lu';
 import { useAppSettingsContext } from '@/components/AppSettingsProvider';
 import { LessonScheduleSummary } from '@/components/agenda/LessonScheduleSummary';
 import { AgreementLessonOptionEditDialog } from '@/components/agreements/AgreementLessonOptionEditDialog';
+import { AgreementOverviewSummary } from '@/components/agreements/AgreementOverviewSummary';
 import { AgreementPeriodEditDialog } from '@/components/agreements/AgreementPeriodEditDialog';
 import { AgreementTeacherSlotEditDialog } from '@/components/agreements/AgreementTeacherSlotEditDialog';
-import { formatLessonPrice } from '@/components/agreements/confirmStepHelpers';
 import { Button } from '@/components/ui/button';
-import { DetailField, DetailFields } from '@/components/ui/detail-field';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
-import { UserDisplay } from '@/components/ui/user-display';
 import {
 	agreementLessonOptionEditBlockedReason,
 	canInlineEditAgreementFields,
 	canInlineEditAgreementLessonOption,
 } from '@/lib/agreements/agreementDetailEditHelpers';
+import { formatAgreementLessonTypeLabel, formatAgreementPeriodLabel } from '@/lib/agreements/agreementOverviewHelpers';
 import { mapConfirmSelectedLessonTypeValues } from '@/lib/agreements/confirmStepSummaryRowsHelpers';
 import { AGE_TARIFF_LABELS, pickAgeTariff } from '@/lib/billing/ageTariff';
-import { formatDbDateToUi } from '@/lib/date/date-format';
-import { frequencyLabels } from '@/lib/frequencies';
 import { formatRecurringLessonSlotLabel } from '@/lib/lessons/lessonScheduleSummaryHelpers';
 import type { AgreementAgendaFocus } from '@/pages/agreementWizardLoaders';
 import type { AgreementTableRow, WizardLessonTypeInfo } from '@/types/lesson-agreements';
@@ -116,19 +113,6 @@ function overviewLessonOptionEditAction(
 	return <OverviewEditButton disabledReason={disabledReason} />;
 }
 
-function formatAgreementPeriodLabel(startDate: string, endDate: string | null): string {
-	const startLabel = startDate ? formatDbDateToUi(startDate) : '-';
-	const endLabel = endDate?.trim() ? formatDbDateToUi(endDate) : 'Geen';
-	return `${startLabel} t/m ${endLabel}`;
-}
-
-function formatAgreementLessonTypeLabel(lessonType: WizardLessonTypeInfo): string {
-	const values = mapConfirmSelectedLessonTypeValues(lessonType);
-	const frequencyLabel = values.frequency ? frequencyLabels[values.frequency] : null;
-	if (!values.lessonTypeName || !frequencyLabel) return '-';
-	return `${values.lessonTypeName} (${frequencyLabel})`;
-}
-
 function AgreementOverviewEditDialogs(props: {
 	agreement: AgreementTableRow;
 	roomName: string | null;
@@ -171,6 +155,8 @@ interface AgreementOverviewPanelProps {
 	agendaFocus: AgreementAgendaFocus | null;
 	isPrivileged: boolean;
 	onAgreementUpdated: () => void;
+	/** When false, hide teacher + slot/duration/location (default true). */
+	showSchedule?: boolean;
 }
 
 export function AgreementOverviewPanel({
@@ -179,6 +165,7 @@ export function AgreementOverviewPanel({
 	agendaFocus,
 	isPrivileged,
 	onAgreementUpdated,
+	showSchedule = true,
 }: AgreementOverviewPanelProps) {
 	const { settings } = useAppSettingsContext();
 	const [optionDialogOpen, setOptionDialogOpen] = useState(false);
@@ -199,43 +186,36 @@ export function AgreementOverviewPanel({
 
 	return (
 		<>
-			<div className="rounded-lg border px-4">
-				<DetailFields columns={1} divided>
-					<DetailField label="Leerling">
-						<UserDisplay kind="student" profile={student} showEmail />
-					</DetailField>
-					<DetailField
-						label="Lestype"
-						actions={overviewLessonOptionEditAction(isPrivileged, agreement, () =>
-							setOptionDialogOpen(true),
-						)}
-					>
-						{formatAgreementLessonTypeLabel(lessonType)}
-					</DetailField>
-					<DetailField label="Prijs">
-						<span className="inline-flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
-							<span>{formatLessonPrice(lessonTypeValues.pricePerLesson)}</span>
-							<span className="text-xs text-muted-foreground">{AGE_TARIFF_LABELS[ageTariff]}</span>
-						</span>
-					</DetailField>
-					<DetailField
-						label="Periode"
-						actions={overviewEditAction(canEditFields, () => setPeriodDialogOpen(true))}
-					>
-						{formatAgreementPeriodLabel(agreement.start_date, agreement.end_date)}
-					</DetailField>
-					<LessonScheduleSummary
-						teacher={teacher}
-						teacherUserId={agreement.teacher_user_id}
-						scheduleFieldLabel="Tijdslot"
-						scheduleLabel={scheduleLabel}
-						durationMinutes={agreement.duration_minutes}
-						roomName={roomName}
-						agendaFocus={agendaFocus}
-						teacherActions={overviewEditAction(canEditFields, () => setTeacherDialogOpen(true))}
-					/>
-				</DetailFields>
-			</div>
+			<AgreementOverviewSummary
+				student={student}
+				studentInteractive
+				lessonTypeLabel={formatAgreementLessonTypeLabel({
+					name: lessonType.name,
+					durationMinutes: lessonType.duration_minutes,
+					frequency: lessonType.frequency,
+				})}
+				lessonTypeActions={overviewLessonOptionEditAction(isPrivileged, agreement, () =>
+					setOptionDialogOpen(true),
+				)}
+				pricePerLessonEuros={lessonTypeValues.pricePerLesson}
+				ageTariffLabel={AGE_TARIFF_LABELS[ageTariff]}
+				periodLabel={formatAgreementPeriodLabel(agreement.start_date, agreement.end_date)}
+				periodActions={overviewEditAction(canEditFields, () => setPeriodDialogOpen(true))}
+				schedule={
+					showSchedule ? (
+						<LessonScheduleSummary
+							teacher={teacher}
+							teacherUserId={agreement.teacher_user_id}
+							scheduleFieldLabel="Tijdslot"
+							scheduleLabel={scheduleLabel}
+							durationMinutes={agreement.duration_minutes}
+							roomName={roomName}
+							agendaFocus={agendaFocus}
+							teacherActions={overviewEditAction(canEditFields, () => setTeacherDialogOpen(true))}
+						/>
+					) : null
+				}
+			/>
 
 			<AgreementOverviewEditDialogs
 				agreement={agreement}

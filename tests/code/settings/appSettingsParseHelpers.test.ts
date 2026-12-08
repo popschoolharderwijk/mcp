@@ -12,6 +12,16 @@ describe('parseAppSettingValue', () => {
 			parseAppSettingValue('school_year', {
 				start_month: 13,
 				end_month: 7,
+				lesson_weeks: 40,
+			}),
+		).toBeNull();
+	});
+
+	it('rejects school_year without lesson_weeks', () => {
+		expect(
+			parseAppSettingValue('school_year', {
+				start_month: 9,
+				end_month: 7,
 			}),
 		).toBeNull();
 	});

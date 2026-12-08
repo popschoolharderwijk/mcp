@@ -1,12 +1,13 @@
 /**
  * Catch-up invoice math: when the mandate arrives after the agreement start month,
  * missed billing months (through the current calendar month) go on one separate invoice.
- * Non-billing months (August under Sep–Jul school year) are omitted — no €0 lines.
+ * Non-billing months (school-year gap via isNonBillingMonthString) are omitted — no €0 lines.
  * No Deno/Stripe/Supabase imports (Bun-testable).
  */
 
-import { type BillingPhase, getSchoolYearForDateString, type SchoolYearBounds } from './billingHelpers.ts';
+import type { BillingPhase, SchoolYearBounds } from './billingHelpers.ts';
 import { needsCatchUpInvoice } from './paymentLinkHelpers.ts';
+import { isNonBillingMonthString } from './schoolYearBoundsHelpers.ts';
 
 interface CatchUpLineItem {
 	month: string;
@@ -28,12 +29,6 @@ function monthLabel(year: number, month: number): string {
 	return `${year}-${pad(month)}`;
 }
 
-function isNonBillingMonth(year: number, month: number, bounds?: SchoolYearBounds): boolean {
-	const probe = `${year}-${pad(month)}-15`;
-	const window = getSchoolYearForDateString(probe, bounds);
-	return probe < window.start || probe > window.end;
-}
-
 /** Billing months YYYY-MM from periodStart through periodEnd (exclusive of non-billing). */
 export function listBillingMonthLabels(periodStart: string, periodEnd: string, bounds?: SchoolYearBounds): string[] {
 	const start = new Date(`${periodStart}T00:00:00Z`);
@@ -43,7 +38,8 @@ export function listBillingMonthLabels(periodStart: string, periodEnd: string, b
 	while (cursor <= end) {
 		const year = cursor.getUTCFullYear();
 		const month = cursor.getUTCMonth() + 1;
-		if (!isNonBillingMonth(year, month, bounds)) {
+		const probe = `${year}-${pad(month)}-15`;
+		if (!isNonBillingMonthString(probe, bounds)) {
 			labels.push(monthLabel(year, month));
 		}
 		cursor = new Date(Date.UTC(year, month, 1));
