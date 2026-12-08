@@ -19,7 +19,7 @@ const SIGNUP_REQUEST_STATUS_META = {
 	awaiting_confirmation: { tone: 'muted', label: 'Wacht op e-mailbevestiging', open: false },
 	pending: { tone: 'warning', label: 'In afwachting', open: true },
 	trial_scheduled: { tone: 'info', label: 'Proefles ingepland', open: true },
-	trial_given: { tone: 'info', label: 'Proefles gegeven', open: true },
+	trial_given: { tone: 'primary', label: 'Proefles gegeven', open: true },
 	agreement_requested: { tone: 'success', label: 'Wil doorgaan', open: true },
 	agreement_declined: { tone: 'destructive', label: 'Stopt', open: false },
 	agreement_created: { tone: 'success', label: 'Overeenkomst gemaakt', open: false },
@@ -112,6 +112,10 @@ export function canScheduleTrialForSignupRequest(status: SignupRequestStatus): b
 
 export function canMarkTrialGivenForSignupRequest(status: SignupRequestStatus): boolean {
 	return status === 'trial_scheduled';
+}
+
+export function canUnmarkTrialGivenForSignupRequest(status: SignupRequestStatus): boolean {
+	return status === 'trial_given';
 }
 
 export function canCancelTrialForSignupRequest(status: SignupRequestStatus): boolean {

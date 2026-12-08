@@ -171,6 +171,7 @@ describe('getSignupRequestRowActionState', () => {
 			showTrialSchedule: true,
 			showTrialCancel: false,
 			showTrialGiven: false,
+			showTrialUnmarkGiven: false,
 			showReject: true,
 			isBusy: false,
 		});
@@ -182,6 +183,7 @@ describe('getSignupRequestRowActionState', () => {
 			showTrialSchedule: false,
 			showTrialCancel: true,
 			showTrialGiven: true,
+			showTrialUnmarkGiven: false,
 			showReject: true,
 			isBusy: false,
 		});
@@ -193,6 +195,7 @@ describe('getSignupRequestRowActionState', () => {
 			showTrialSchedule: false,
 			showTrialCancel: false,
 			showTrialGiven: false,
+			showTrialUnmarkGiven: false,
 			showReject: true,
 			isBusy: false,
 		});
@@ -204,17 +207,19 @@ describe('getSignupRequestRowActionState', () => {
 			showTrialSchedule: false,
 			showTrialCancel: false,
 			showTrialGiven: false,
+			showTrialUnmarkGiven: false,
 			showReject: false,
 			isBusy: false,
 		});
 	});
 
-	it('hides cancel after the trial was given', () => {
+	it('offers unmark after the trial was given', () => {
 		expect(getSignupRequestRowActionState('trial_given', 'req-1', null, true)).toEqual({
 			showProcess: true,
 			showTrialSchedule: false,
 			showTrialCancel: false,
 			showTrialGiven: false,
+			showTrialUnmarkGiven: true,
 			showReject: true,
 			isBusy: false,
 		});
@@ -226,6 +231,7 @@ describe('getSignupRequestRowActionState', () => {
 			showTrialSchedule: false,
 			showTrialCancel: false,
 			showTrialGiven: false,
+			showTrialUnmarkGiven: false,
 			showReject: true,
 			isBusy: false,
 		});
@@ -237,6 +243,7 @@ describe('getSignupRequestRowActionState', () => {
 			showTrialSchedule: true,
 			showTrialCancel: false,
 			showTrialGiven: false,
+			showTrialUnmarkGiven: false,
 			showReject: true,
 			isBusy: true,
 		});
@@ -244,6 +251,20 @@ describe('getSignupRequestRowActionState', () => {
 });
 
 describe('listSignupRequestDialogActions', () => {
+	it('keeps reject and process in the footer for pending without a trial schedule action', () => {
+		expect(
+			listSignupRequestDialogActions(
+				{
+					id: 'req-1',
+					status: 'pending',
+					trial_id: null,
+					trial_cancelled_at: null,
+				},
+				null,
+			).map((action) => action.id),
+		).toEqual(['reject', 'process']);
+	});
+
 	it('includes reject and process in the footer when a trial is scheduled', () => {
 		expect(
 			listSignupRequestDialogActions(
@@ -293,6 +314,35 @@ describe('listSignupRequestDialogActions', () => {
 });
 
 describe('listSignupRequestDialogTrialActions', () => {
+	it('offers trial schedule for staff on a pending request without an active trial', () => {
+		expect(
+			listSignupRequestDialogTrialActions(
+				{
+					id: 'req-1',
+					status: 'pending',
+					trial_id: null,
+					trial_cancelled_at: null,
+				},
+				null,
+			).map((action) => action.id),
+		).toEqual(['trial']);
+	});
+
+	it('hides trial schedule for teachers on a pending request', () => {
+		expect(
+			listSignupRequestDialogTrialActions(
+				{
+					id: 'req-1',
+					status: 'pending',
+					trial_id: null,
+					trial_cancelled_at: null,
+				},
+				null,
+				'teacher',
+			),
+		).toEqual([]);
+	});
+
 	it('includes cancel and mark_given for an active scheduled trial', () => {
 		expect(
 			listSignupRequestDialogTrialActions(
@@ -320,6 +370,35 @@ describe('listSignupRequestDialogTrialActions', () => {
 				'teacher',
 			).map((action) => action.id),
 		).toEqual(['mark_given']);
+	});
+
+	it('offers unmark_given for staff when the trial was given', () => {
+		expect(
+			listSignupRequestDialogTrialActions(
+				{
+					id: 'req-1',
+					status: 'trial_given',
+					trial_id: 'trial-1',
+					trial_cancelled_at: null,
+				},
+				null,
+			).map((action) => action.id),
+		).toEqual(['unmark_given']);
+	});
+
+	it('hides unmark_given for teachers when the trial was given', () => {
+		expect(
+			listSignupRequestDialogTrialActions(
+				{
+					id: 'req-1',
+					status: 'trial_given',
+					trial_id: 'trial-1',
+					trial_cancelled_at: null,
+				},
+				null,
+				'teacher',
+			),
+		).toEqual([]);
 	});
 
 	it('returns no trial actions when the row is null', () => {

@@ -3,6 +3,7 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } f
 import { formatDbDateLong } from '@/lib/date/date-format';
 import type { SignupRequestStatus } from '@/lib/signup-requests/signupRequestStatuses';
 import type { SignupRequestTrialFields } from '@/lib/signup-requests/signupRequestsPageHelpers';
+import { formatSignupRequestDialogTitle } from '@/lib/students/signupRequestDialogHelpers';
 
 export type SignupRequestDetail = {
 	id: string;
@@ -35,7 +36,13 @@ export function SignupRequestDialog({ open, onOpenChange, request }: SignupReque
 		<Dialog open={open} onOpenChange={onOpenChange}>
 			<DialogContent className="max-w-xl">
 				<DialogHeader>
-					<DialogTitle>Aanmelding</DialogTitle>
+					<DialogTitle>
+						{formatSignupRequestDialogTitle({
+							firstName: request.first_name,
+							lastName: request.last_name,
+							lessonTypeName: request.lesson_type_name,
+						})}
+					</DialogTitle>
 					<DialogDescription>Ontvangen op {formatDbDateLong(request.created_at)}</DialogDescription>
 				</DialogHeader>
 				<SignupRequestDialogBody request={request} />

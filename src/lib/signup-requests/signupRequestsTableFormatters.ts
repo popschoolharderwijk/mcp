@@ -5,6 +5,7 @@ import {
 	canMarkTrialGivenForSignupRequest,
 	canProcessSignupRequest,
 	canScheduleTrialForSignupRequest,
+	canUnmarkTrialGivenForSignupRequest,
 } from '@/lib/signup-requests/signupRequestStatuses';
 import type { SignupRequestRowBase } from '@/lib/signup-requests/signupRequestsPageHelpers';
 
@@ -92,11 +93,19 @@ interface SignupRequestRowActionState {
 	showTrialSchedule: boolean;
 	showTrialCancel: boolean;
 	showTrialGiven: boolean;
+	showTrialUnmarkGiven: boolean;
 	showReject: boolean;
 	isBusy: boolean;
 }
 
-export type SignupRequestDialogActionId = 'delete' | 'reject' | 'trial' | 'cancel_trial' | 'mark_given' | 'process';
+export type SignupRequestDialogActionId =
+	| 'delete'
+	| 'reject'
+	| 'trial'
+	| 'cancel_trial'
+	| 'mark_given'
+	| 'unmark_given'
+	| 'process';
 
 export type SignupRequestAudience = 'staff' | 'teacher';
 
@@ -116,6 +125,7 @@ export function getSignupRequestRowActionState(
 		showTrialSchedule: canScheduleTrialForSignupRequest(status) && !hasActiveTrial,
 		showTrialCancel: canCancelTrialForSignupRequest(status) && hasActiveTrial,
 		showTrialGiven: canMarkTrialGivenForSignupRequest(status) && hasActiveTrial,
+		showTrialUnmarkGiven: canUnmarkTrialGivenForSignupRequest(status) && hasActiveTrial,
 		showReject: canProcessSignupRequest(status),
 		isBusy: busyId === rowId,
 	};
@@ -145,12 +155,11 @@ export function listSignupRequestDialogActions(
 	// Reject while the funnel is open; delete cleans up closed statuses.
 	if (state.showReject) actions.push({ id: 'reject', disabled: state.isBusy });
 	else actions.push({ id: 'delete', disabled: state.isBusy });
-	if (state.showTrialSchedule) actions.push({ id: 'trial', disabled: state.isBusy });
 	if (state.showProcess) actions.push({ id: 'process', disabled: state.isBusy });
 	return actions;
 }
 
-/** Trial-section actions shown under the Proefles block. */
+/** Trial-tab actions shown under the Proefles panel. */
 export function listSignupRequestDialogTrialActions(
 	row: SignupRequestDialogActionRow | null,
 	busyId: string | null,
@@ -159,9 +168,15 @@ export function listSignupRequestDialogTrialActions(
 	if (!row) return [];
 	const state = signupRequestDialogActionState(row, busyId);
 	const actions: SignupRequestDialogActionItem[] = [];
+	if (audience === 'staff' && state.showTrialSchedule) {
+		actions.push({ id: 'trial', disabled: state.isBusy });
+	}
 	if (audience === 'staff' && state.showTrialCancel) {
 		actions.push({ id: 'cancel_trial', disabled: state.isBusy });
 	}
 	if (state.showTrialGiven) actions.push({ id: 'mark_given', disabled: state.isBusy });
+	if (audience === 'staff' && state.showTrialUnmarkGiven) {
+		actions.push({ id: 'unmark_given', disabled: state.isBusy });
+	}
 	return actions;
 }

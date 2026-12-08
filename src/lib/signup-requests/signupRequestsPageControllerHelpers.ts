@@ -149,3 +149,16 @@ export async function markSignupTrialGiven(row: SignupRequestRowBase): Promise<v
 	}
 	toast.success('Proefles gemarkeerd als gegeven');
 }
+
+export async function unmarkSignupTrialGiven(row: SignupRequestRowBase): Promise<void> {
+	if (!row.trial_id) {
+		toast.error('Geen actieve proefles gevonden');
+		return;
+	}
+	const { error } = await supabase.from('trial_lessons').update({ given_at: null }).eq('id', row.trial_id);
+	if (error) {
+		toast.error('Kon proefles niet herstellen');
+		throw error;
+	}
+	toast.success('Proefles niet meer als gegeven gemarkeerd');
+}

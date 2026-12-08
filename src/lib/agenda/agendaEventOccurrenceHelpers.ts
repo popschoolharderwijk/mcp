@@ -1,10 +1,9 @@
-import type { LessonFrequency } from '@/types/lesson-agreements';
-
 interface AgendaEventOccurrenceInput {
 	start_date: string;
 	end_date: string | null;
 	recurring: boolean;
-	recurring_frequency: LessonFrequency | string | null;
+	/** DB `lesson_frequency` or free-form; occurrence math compares string literals. */
+	recurring_frequency: string | null;
 	recurring_end_date: string | null;
 }
 
