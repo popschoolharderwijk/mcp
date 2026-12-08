@@ -34,7 +34,7 @@ const ROUTE_BREADCRUMBS: RouteBreadcrumb[] = [
 		pattern: '/lesson-types/new',
 		items: [
 			{ label: NAV_LABELS.lessonTypes, href: '/lesson-types' },
-			{ label: 'Nieuwe lessoort', href: '/lesson-types/new' },
+			{ label: 'Nieuw lestype', href: '/lesson-types/new' },
 		],
 	},
 	// /lesson-types/:id – base only; page adds lesson type name via suffix
@@ -85,7 +85,7 @@ const ROUTE_BREADCRUMBS: RouteBreadcrumb[] = [
 	{ pattern: '/trial-lessons', items: [{ label: NAV_LABELS.trialLessons, href: '/trial-lessons' }] },
 	{ pattern: '/my-trial', items: [{ label: NAV_LABELS.myTrial, href: '/my-trial' }] },
 	{
-		pattern: /^\/agreements\/[^/]+(?:\/(?:edit|overview|stripe))?$/,
+		pattern: /^\/agreements\/[^/]+(?:\/(?:edit|overview|stripe|manage))?$/,
 		items: [{ label: NAV_LABELS.agreements, href: '/agreements' }],
 	},
 	{

@@ -3,6 +3,7 @@ import type { NavigateFunction } from 'react-router-dom';
 import { ActiveStatusIndicator } from '@/components/ui/active-status-indicator';
 import { Button } from '@/components/ui/button';
 import type { DataTableColumn } from '@/components/ui/data-table';
+import { DataTableLessonTypeCell } from '@/components/ui/data-table-lesson-type-cell';
 import { UserDisplayStatic } from '@/components/ui/user-display';
 import { DAY_NAMES } from '@/lib/date/day-index';
 import { frequencyLabels } from '@/lib/frequencies';
@@ -22,7 +23,7 @@ export function buildLessonGroupColumns(navigate: NavigateFunction): DataTableCo
 			label: 'Lestype',
 			sortable: true,
 			sortValue: (group) => group.lesson_type_name.toLowerCase(),
-			render: (group) => <span className="text-muted-foreground">{group.lesson_type_name}</span>,
+			render: (group) => <DataTableLessonTypeCell name={group.lesson_type_name} />,
 		},
 		{
 			key: 'teacher',

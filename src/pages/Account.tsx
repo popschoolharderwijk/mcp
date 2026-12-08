@@ -54,7 +54,9 @@ export default function Account({ defaultTab = 'appearance' }: AccountProps) {
 				<TabsList>
 					<TabsTrigger value="appearance">Weergave</TabsTrigger>
 					<TabsTrigger value="security">Beveiliging</TabsTrigger>
-					<TabsTrigger value="danger">Account</TabsTrigger>
+					<TabsTrigger value="danger" tone="destructive">
+						Account
+					</TabsTrigger>
 				</TabsList>
 
 				<TabsContent value="appearance" className="space-y-6 mt-6">

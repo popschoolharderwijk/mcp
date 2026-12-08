@@ -111,20 +111,20 @@ function TeacherLessonTypeSelector({
 	if (loadingLessonTypes) {
 		return (
 			<div className="flex items-center gap-2 text-sm text-muted-foreground py-2">
-				<LoadingSpinner size="md" label="Lessoorten laden..." />
+				<LoadingSpinner size="md" label="Lestypen laden..." />
 			</div>
 		);
 	}
 	if (lessonTypes.length === 0) {
-		return <p className="text-sm text-muted-foreground py-2">Geen actieve lessoorten beschikbaar.</p>;
+		return <p className="text-sm text-muted-foreground py-2">Geen actieve lestypen beschikbaar.</p>;
 	}
 	return (
 		<LessonTypeSelector
 			value={selectedIds}
 			onChange={onChange}
 			options={lessonTypes}
-			placeholder="Selecteer lessoorten..."
-			searchPlaceholder="Zoek lessoort..."
+			placeholder="Selecteer lestypen..."
+			searchPlaceholder="Zoek lestype..."
 		/>
 	);
 }
@@ -227,7 +227,7 @@ export function TeacherFormDialog({ open, onOpenChange, onSuccess, teacher }: Te
 						/>
 					</div>
 					<div className="space-y-1.5">
-						<Label className="text-sm">Lessoorten</Label>
+						<Label className="text-sm">Lestypen</Label>
 						<TeacherLessonTypeSelector
 							loadingLessonTypes={loadingLessonTypes}
 							lessonTypes={lessonTypes}

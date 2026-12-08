@@ -122,7 +122,7 @@ describe('createScheduleTrialLessonSubmitHandler', () => {
 		);
 
 		await handler({ preventDefault: () => {} } as FormEvent);
-		expect(toastMessages).toEqual([{ type: 'error', message: 'Selecteer een lessoort' }]);
+		expect(toastMessages).toEqual([{ type: 'error', message: 'Selecteer een lestype' }]);
 		expect(onSuccessCalls).toBe(0);
 	});
 

@@ -16,9 +16,9 @@ export function resolveLessonTypeTitle(
 		return trimmedName;
 	}
 	if (isEditMode) {
-		return existingName ?? 'Lessoort';
+		return existingName ?? 'Lestype';
 	}
-	return 'Nieuwe lessoort';
+	return 'Nieuw lestype';
 }
 
 type LessonTypeInfoViewState = 'redirect' | 'loading' | 'content';

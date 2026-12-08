@@ -179,7 +179,7 @@ describe('awaitingMandateHelpers', () => {
 		});
 		expect(row.recipient_email).toBe('ouder@ex.com');
 		expect(row.parent_email).toBe('ouder@ex.com');
-		expect(row.lesson_type_name).toBe('Lessoort');
+		expect(row.lesson_type_name).toBe('Lestype');
 		expect(row.days_waiting).toBe(10);
 	});
 

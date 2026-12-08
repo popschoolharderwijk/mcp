@@ -54,7 +54,7 @@ export function useLessonTypeSubmit({
 			navigate('/lesson-types');
 		} catch (error) {
 			console.error('Error saving lesson type:', error);
-			toast.error('Fout bij opslaan lessoort', { description: 'Er is een onbekende fout opgetreden.' });
+			toast.error('Fout bij opslaan lestype', { description: 'Er is een onbekende fout opgetreden.' });
 		} finally {
 			setSaving(false);
 		}

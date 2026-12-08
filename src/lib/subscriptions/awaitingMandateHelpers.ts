@@ -254,9 +254,9 @@ export function buildMandateRecipientSuggestions(input: {
 }
 
 function unwrapJoinedName(value: { name: string } | { name: string }[] | null | undefined): string {
-	if (!value) return 'Lessoort';
+	if (!value) return 'Lestype';
 	const row = Array.isArray(value) ? value[0] : value;
-	return row?.name ?? 'Lessoort';
+	return row?.name ?? 'Lestype';
 }
 
 export function mapAwaitingMandateRow(input: {

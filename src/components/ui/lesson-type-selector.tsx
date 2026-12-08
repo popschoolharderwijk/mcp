@@ -34,8 +34,8 @@ export function LessonTypeSelector({
 	value,
 	onChange,
 	options,
-	placeholder = 'Selecteer lessoorten...',
-	searchPlaceholder = 'Zoek lessoort...',
+	placeholder = 'Selecteer lestypen...',
+	searchPlaceholder = 'Zoek lestype...',
 	className,
 	disabled = false,
 }: LessonTypeSelectorProps) {
@@ -98,7 +98,7 @@ export function LessonTypeSelector({
 								onValueChange={setSearchQuery}
 							/>
 							<CommandList className="max-h-[350px] overflow-y-auto">
-								<CommandEmpty>Geen lessoort gevonden.</CommandEmpty>
+								<CommandEmpty>Geen lestype gevonden.</CommandEmpty>
 								<CommandGroup>
 									{filteredOptions.map((option) => (
 										<CommandItem

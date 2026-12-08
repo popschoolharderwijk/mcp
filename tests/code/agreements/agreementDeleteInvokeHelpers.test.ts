@@ -27,7 +27,14 @@ describe('resolveDeleteAgreementInvokeResult', () => {
 		});
 	});
 
-	it('returns ok when the edge function reports success', () => {
-		expect(resolveDeleteAgreementInvokeResult({ ok: true }, null)).toEqual({ ok: true });
+	it('returns ok and whether Stripe was unlinked on success', () => {
+		expect(resolveDeleteAgreementInvokeResult({ ok: true }, null)).toEqual({
+			ok: true,
+			stripeUnlinked: false,
+		});
+		expect(resolveDeleteAgreementInvokeResult({ ok: true, stripeUnlinked: true }, null)).toEqual({
+			ok: true,
+			stripeUnlinked: true,
+		});
 	});
 });

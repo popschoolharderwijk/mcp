@@ -2,8 +2,8 @@ import type { NavigateFunction } from 'react-router-dom';
 import { LessonAgreementItem } from '@/components/students/LessonAgreementItem';
 import type { SignupRequestDetail } from '@/components/students/SignupRequestDialog';
 import { ActiveStatusIndicator } from '@/components/ui/active-status-indicator';
-import { Badge } from '@/components/ui/badge';
 import type { DataTableColumn } from '@/components/ui/data-table';
+import { DataTableLessonTypeCell } from '@/components/ui/data-table-lesson-type-cell';
 import { UserDisplayStatic } from '@/components/ui/user-display';
 import { collectMyStudentLessonTypes } from '@/lib/students/myStudentsPageHelpers';
 import { buildStudentDetailPath } from '@/lib/students/studentDetailTabsHelpers';
@@ -33,18 +33,10 @@ function renderStudentPhone(student: StudentWithAgreements) {
 function renderMyStudentLessonTypes(student: StudentWithAgreements) {
 	const lessonTypes = collectMyStudentLessonTypes(student);
 	if (lessonTypes.length === 0) {
-		return <span className="text-muted-foreground text-sm">-</span>;
+		return <DataTableLessonTypeCell name={null} />;
 	}
 
-	return (
-		<div className="flex flex-wrap gap-1">
-			{lessonTypes.map((lessonType) => (
-				<Badge key={lessonType.key} variant="secondary" className="text-xs">
-					{lessonType.name}
-				</Badge>
-			))}
-		</div>
-	);
+	return <DataTableLessonTypeCell name={lessonTypes.map((lessonType) => lessonType.name).join(', ')} />;
 }
 
 function renderMyStudentAgreements(student: StudentWithAgreements) {
@@ -144,7 +136,7 @@ export function buildMyStudentColumns(): DataTableColumn<StudentWithAgreements>[
 		},
 		{
 			key: 'lesson_types',
-			label: 'Lessoorten',
+			label: 'Lestypen',
 			sortable: false,
 			render: renderMyStudentLessonTypes,
 		},

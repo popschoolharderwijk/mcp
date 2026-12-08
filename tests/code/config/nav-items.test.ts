@@ -4,7 +4,7 @@ import { NAV_DESCRIPTIONS, NAV_ICONS, NAV_LABELS } from '../../../src/config/nav
 describe('NAV_LABELS and NAV_ICONS', () => {
 	it('uses canonical names for agreements and lesson types', () => {
 		expect(NAV_LABELS.agreements).toBe('Overeenkomsten');
-		expect(NAV_LABELS.lessonTypes).toBe('Lessoorten');
+		expect(NAV_LABELS.lessonTypes).toBe('Lestypen');
 	});
 
 	it('keeps Beheer and Administratie as separate section labels', () => {
@@ -21,7 +21,7 @@ describe('NAV_LABELS and NAV_ICONS', () => {
 		expect(NAV_ICONS.students).toBeDefined();
 		expect(NAV_LABELS.agreements).toBe('Overeenkomsten');
 		expect(NAV_ICONS.agreements).toBeDefined();
-		expect(NAV_LABELS.lessonTypes).toBe('Lessoorten');
+		expect(NAV_LABELS.lessonTypes).toBe('Lestypen');
 		expect(NAV_ICONS.lessonTypes).toBeDefined();
 	});
 });
@@ -62,6 +62,6 @@ describe('NAV_DESCRIPTIONS', () => {
 
 	it('locks agreements and lessonTypes page blurbs', () => {
 		expect(NAV_DESCRIPTIONS.agreements).toBe('Beheer lesovereenkomsten tussen leerlingen en docenten');
-		expect(NAV_DESCRIPTIONS.lessonTypes).toBe('Beheer alle lessoorten en hun configuratie');
+		expect(NAV_DESCRIPTIONS.lessonTypes).toBe('Beheer alle lestypen en hun configuratie');
 	});
 });

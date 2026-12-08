@@ -27,7 +27,7 @@ describe('validateBasicFields', () => {
 	it('rejects an invalid lesson type id', async () => {
 		const response = validateBasicFields({ ...baseBody, lesson_type_id: 'bad' });
 		expect(response?.status).toBe(400);
-		expect(await readError(response as Response)).toBe('Ongeldige lessoort');
+		expect(await readError(response as Response)).toBe('Ongeldig lestype');
 	});
 
 	it('rejects an invalid lesson group id', async () => {

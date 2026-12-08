@@ -52,12 +52,12 @@ export function resolveLessonTypeSubmitLabels(isEditMode: boolean): {
 		return {
 			submitLabel: 'Opslaan',
 			savingLabel: 'Opslaan...',
-			successMessage: 'Lessoort bijgewerkt',
+			successMessage: 'Lestype bijgewerkt',
 		};
 	}
 	return {
 		submitLabel: 'Toevoegen',
 		savingLabel: 'Toevoegen...',
-		successMessage: 'Lessoort aangemaakt',
+		successMessage: 'Lestype aangemaakt',
 	};
 }

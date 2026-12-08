@@ -36,7 +36,7 @@ export interface PaymentLinkPartyProfile {
 export interface PaymentLinkInfo {
 	valid: boolean;
 	arranged?: boolean;
-	lesson_form?: string;
+	lesson_type?: string;
 	student?: PaymentLinkPartyProfile;
 	teacher?: PaymentLinkPartyProfile;
 	start_date?: string;

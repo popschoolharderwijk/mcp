@@ -547,8 +547,8 @@ export function SignupRequestsPage({ view }: { view: SignupRequestsView }) {
 					onSearchChange={setSearchQuery}
 					searchPlaceholder={
 						includeTrialTeacherSearch
-							? 'Zoeken op naam, e-mail, lessoort of docent...'
-							: 'Zoeken op naam, e-mail of lessoort...'
+							? 'Zoeken op naam, e-mail, lestype of docent...'
+							: 'Zoeken op naam, e-mail of lestype...'
 					}
 					searchFields={buildSignupRequestSearchFields(includeTrialTeacherSearch)}
 					getRowKey={(row) => row.id}

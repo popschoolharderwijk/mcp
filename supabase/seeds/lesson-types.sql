@@ -116,25 +116,27 @@ WHERE lt.name = 'DJ / Beats'
       AND lto.price_per_lesson = opt.price_per_lesson
   );
 
--- Default youth/adult rates scale with duration (30 min base from stripe_billing).
--- Weekly 30: €19.50 / €23.60; biweekly 30: €20.55 / €24.98; monthly 30: €21.50 / €26.00.
+-- Default youth/adult rates scale with duration (30 min base).
+-- From https://popschoolharderwijk.nl/tarieven/ (per 1 september 2026): monthly =
+-- (lessons_per_year × price_per_lesson) / 11 with 40 weekly / 20 biweekly lessons.
+-- Weekly 30: €20.18 / €24.42; biweekly 30: €21.27 / €25.73; monthly 30: €22.25 / €26.90.
 UPDATE public.lesson_type_options
 SET
-  price_per_lesson_youth_cents = ROUND(1950::numeric * duration_minutes / 30)::integer,
-  price_per_lesson_adult_cents = ROUND(2360::numeric * duration_minutes / 30)::integer
+  price_per_lesson_youth_cents = ROUND(2018::numeric * duration_minutes / 30)::integer,
+  price_per_lesson_adult_cents = ROUND(2442::numeric * duration_minutes / 30)::integer
 WHERE frequency = 'weekly'
   AND price_per_lesson_youth_cents IS NULL;
 
 UPDATE public.lesson_type_options
 SET
-  price_per_lesson_youth_cents = ROUND(2055::numeric * duration_minutes / 30)::integer,
-  price_per_lesson_adult_cents = ROUND(2498::numeric * duration_minutes / 30)::integer
+  price_per_lesson_youth_cents = ROUND(2127::numeric * duration_minutes / 30)::integer,
+  price_per_lesson_adult_cents = ROUND(2573::numeric * duration_minutes / 30)::integer
 WHERE frequency = 'biweekly'
   AND price_per_lesson_youth_cents IS NULL;
 
 UPDATE public.lesson_type_options
 SET
-  price_per_lesson_youth_cents = ROUND(2150::numeric * duration_minutes / 30)::integer,
-  price_per_lesson_adult_cents = ROUND(2600::numeric * duration_minutes / 30)::integer
+  price_per_lesson_youth_cents = ROUND(2225::numeric * duration_minutes / 30)::integer,
+  price_per_lesson_adult_cents = ROUND(2690::numeric * duration_minutes / 30)::integer
 WHERE frequency = 'monthly'
   AND price_per_lesson_youth_cents IS NULL;

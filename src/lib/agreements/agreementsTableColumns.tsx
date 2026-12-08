@@ -5,7 +5,7 @@ import {
 	DataTableDbDateCell,
 	dataTableDateColumnClass,
 } from '@/components/ui/data-table-date-cell';
-import { LessonTypeBadge } from '@/components/ui/lesson-type-badge';
+import { DataTableLessonTypeCell } from '@/components/ui/data-table-lesson-type-cell';
 import { UserDisplayStatic } from '@/components/ui/user-display';
 import { formatDbDateToUi } from '@/lib/date/date-format';
 import { DAY_NAMES } from '@/lib/date/day-index';
@@ -46,9 +46,9 @@ export const AGREEMENT_COLUMNS: DataTableColumn<AgreementTableRow>[] = [
 	},
 	{
 		key: 'lesson_type',
-		label: 'Lessoort',
+		label: 'Lestype',
 		className: 'w-[14%]',
-		render: (row) => <LessonTypeBadge lessonType={row.lesson_type} size="sm" />,
+		render: (row) => <DataTableLessonTypeCell name={row.lesson_type.name} />,
 	},
 	{
 		key: 'lesson',

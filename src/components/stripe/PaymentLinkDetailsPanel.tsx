@@ -89,8 +89,8 @@ export function PaymentLinkDetailsPanel({ info, loading, error, onStart }: Props
 					<dl className="grid grid-cols-[max-content_1fr] gap-x-4 gap-y-3">
 						<PartyRow label="Leerling" profile={info.student} />
 						<PartyRow label="Docent" profile={info.teacher} />
-						<dt className="text-muted-foreground">Lesvorm</dt>
-						<dd>{info.lesson_form}</dd>
+						<dt className="text-muted-foreground">Lestype</dt>
+						<dd>{info.lesson_type}</dd>
 						{preview ? <PreviewAmountRows preview={preview} /> : null}
 						<dt className="text-muted-foreground">Looptijd</dt>
 						<dd>{formatTermText(info.minimum_term_end)}</dd>

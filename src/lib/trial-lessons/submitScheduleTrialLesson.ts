@@ -65,7 +65,7 @@ export function createScheduleTrialLessonSubmitHandler(
 			return;
 		}
 		if (!input.hasSignupRequest && !input.lessonTypeId) {
-			toast.error('Selecteer een lessoort');
+			toast.error('Selecteer een lestype');
 			return;
 		}
 		const selected = getSelected();

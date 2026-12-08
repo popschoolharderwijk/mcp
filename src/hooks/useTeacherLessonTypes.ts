@@ -94,8 +94,8 @@ export function useTeacherLessonTypes(teacherUserId: string, canEdit: boolean) {
 	);
 
 	const handleAddLessonType = useCallback(
-		async (lessonTypeId: string) => {
-			if (!canEdit) return;
+		async (lessonTypeId: string): Promise<boolean> => {
+			if (!canEdit) return false;
 
 			setSaving(true);
 			setAddPopoverOpen(false);
@@ -107,21 +107,22 @@ export function useTeacherLessonTypes(teacherUserId: string, canEdit: boolean) {
 
 			if (error) {
 				console.error('Error adding lesson type:', error);
-				toast.error('Fout bij toevoegen lessoort');
+				toast.error('Fout bij toevoegen lestype');
 				setSaving(false);
-				return;
+				return false;
 			}
 
-			toast.success('Lessoort toegevoegd');
+			toast.success('Lestype toegevoegd');
 			await loadLessonTypes();
 			setSaving(false);
+			return true;
 		},
 		[canEdit, teacherUserId, loadLessonTypes],
 	);
 
 	const handleRemoveLessonType = useCallback(
-		async (lessonTypeId: string) => {
-			if (!canEdit) return;
+		async (lessonTypeId: string): Promise<boolean> => {
+			if (!canEdit) return false;
 
 			setSaving(true);
 
@@ -134,19 +135,20 @@ export function useTeacherLessonTypes(teacherUserId: string, canEdit: boolean) {
 			if (error) {
 				console.error('Error removing lesson type:', error);
 				if (error.message.includes('Cannot remove lesson type from teacher')) {
-					toast.error('Kan lessoort niet verwijderen', {
-						description: 'Er bestaan nog lesovereenkomsten voor deze docent en lessoort.',
+					toast.error('Kan lestype niet verwijderen', {
+						description: 'Er bestaan nog lesovereenkomsten voor deze docent en lestype.',
 					});
 				} else {
-					toast.error('Fout bij verwijderen lessoort');
+					toast.error('Fout bij verwijderen lestype');
 				}
 				setSaving(false);
-				return;
+				return false;
 			}
 
-			toast.success('Lessoort verwijderd');
+			toast.success('Lestype verwijderd');
 			await loadLessonTypes();
 			setSaving(false);
+			return true;
 		},
 		[canEdit, teacherUserId, loadLessonTypes],
 	);

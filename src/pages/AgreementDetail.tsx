@@ -16,7 +16,7 @@ import type { AgreementAgendaFocus } from '@/pages/agreementWizardLoaders';
 import type { AgreementTableRow } from '@/types/lesson-agreements';
 
 function agreementDetailHeaderTitle(agreement: AgreementTableRow): string {
-	return `Overeenkomst ${agreement.lesson_type.name} · ${getDisplayName(agreement.student)}`;
+	return `Overeenkomst ${getDisplayName(agreement.student)} (${agreement.lesson_type.name})`;
 }
 
 function agreementDetailAvatarBadge(lessonType: AgreementTableRow['lesson_type']): ReactNode {

@@ -18,7 +18,11 @@ interface AgreementManagePanelProps {
 }
 
 async function deleteAgreementWithStripeUnlink(lessonAgreementId: string): Promise<DeleteAgreementResult> {
-	const { data, error } = await supabase.functions.invoke<{ ok?: boolean; error?: string }>('delete-agreement', {
+	const { data, error } = await supabase.functions.invoke<{
+		ok?: boolean;
+		error?: string;
+		stripeUnlinked?: boolean;
+	}>('delete-agreement', {
 		body: { lesson_agreement_id: lessonAgreementId },
 	});
 
@@ -33,7 +37,9 @@ function reportAgreementDeleteOutcome(result: DeleteAgreementResult): void {
 		toast.error('Fout bij verwijderen overeenkomst', { description: result.message });
 		return;
 	}
-	toast.success('Overeenkomst verwijderd');
+	toast.success(
+		result.stripeUnlinked ? 'Overeenkomst en Stripe koppeling zijn verwijderd' : 'Overeenkomst verwijderd',
+	);
 }
 
 export function AgreementManagePanel({ agreement, onDeleted }: AgreementManagePanelProps) {

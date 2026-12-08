@@ -19,11 +19,11 @@ export async function runLessonTypeDelete(params: RunLessonTypeDeleteParams): Pr
 
 		if (error) {
 			const translatedMessage = translateLessonTypeDeleteError(error.message);
-			toast.error('Fout bij verwijderen lessoort', { description: translatedMessage });
+			toast.error('Fout bij verwijderen lestype', { description: translatedMessage });
 			throw new Error(translatedMessage);
 		}
 
-		toast.success('Lessoort verwijderd', {
+		toast.success('Lestype verwijderd', {
 			description: `${params.lessonType.name} is verwijderd.`,
 		});
 
@@ -31,7 +31,7 @@ export async function runLessonTypeDelete(params: RunLessonTypeDeleteParams): Pr
 		params.setDeleteDialog(null);
 	} catch (error) {
 		console.error('Error deleting lesson type:', error);
-		toast.error('Fout bij verwijderen lessoort', {
+		toast.error('Fout bij verwijderen lestype', {
 			description: 'Er is een netwerkfout opgetreden. Probeer het later opnieuw.',
 		});
 		throw error;

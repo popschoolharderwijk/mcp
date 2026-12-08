@@ -19,7 +19,7 @@ export function validateScheduleBody(body: Body): Response | null {
 		return jsonResponse(400, { error: 'Ongeldig request id' });
 	}
 	if (body.lesson_type_id && !UUID_RE.test(body.lesson_type_id)) {
-		return jsonResponse(400, { error: 'Ongeldige lessoort' });
+		return jsonResponse(400, { error: 'Ongeldig lestype' });
 	}
 	if (body.lesson_type_option_id && !UUID_RE.test(body.lesson_type_option_id)) {
 		return jsonResponse(400, { error: 'Ongeldige optie' });
@@ -39,7 +39,7 @@ export function validateStudentData(
 		return jsonResponse(400, { error: 'Ongeldig e-mailadres' });
 	}
 	if (!lessonTypeId) {
-		return jsonResponse(400, { error: 'Lessoort is verplicht' });
+		return jsonResponse(400, { error: 'Lestype is verplicht' });
 	}
 	const namesError = getRequiredProfileNamesError(studentFirstName, studentLastName);
 	if (namesError) return jsonResponse(400, { error: namesError });

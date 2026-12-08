@@ -26,6 +26,7 @@ export default function TeacherDetail() {
 			<TeacherDetailTabs
 				targetTeacherUserId={screen.targetTeacherUserId}
 				teacherProfile={screen.teacherProfile}
+				lessonTypesCount={page.lessonTypesCount}
 				agreementsCount={page.agreementsCount}
 				availabilityCount={page.availabilityCount}
 				canAccess={page.canAccess}
@@ -34,6 +35,7 @@ export default function TeacherDetail() {
 				activeTab={page.activeTab}
 				onTabChange={page.onTabChange}
 				onProfileUpdate={page.onProfileUpdate}
+				onLessonTypesMutated={page.onLessonTypesMutated}
 				onAvailabilityMutated={page.onAvailabilityMutated}
 				onDeleteClick={() => page.setDeleteDialogOpen(true)}
 			/>

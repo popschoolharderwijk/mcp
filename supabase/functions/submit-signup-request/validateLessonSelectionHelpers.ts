@@ -15,7 +15,7 @@ interface LessonTypeOptionValidationRow {
 export function validateActiveLessonType(
 	lessonType: Pick<LessonTypeRow, 'is_active'> | null | undefined,
 ): Response | null {
-	if (!lessonType?.is_active) return bad('Lessoort niet beschikbaar', 404);
+	if (!lessonType?.is_active) return bad('Lestype niet beschikbaar', 404);
 	return null;
 }
 

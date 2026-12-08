@@ -1,4 +1,5 @@
 import { Badge } from '@/components/ui/badge';
+import { DataTableLessonTypeCell } from '@/components/ui/data-table-lesson-type-cell';
 import type { SignupLessonTypeCellLine } from '@/lib/signup-requests/signupRequestsTableCellHelpers';
 
 interface SignupLessonTypeCellLineItemProps {
@@ -14,9 +15,16 @@ export function SignupLessonTypeCellLineItem({ line }: SignupLessonTypeCellLineI
 	const lineKey = signupLessonTypeCellLineKey(line);
 
 	if (line.kind === 'text') {
+		if (line.muted) {
+			return (
+				<div key={lineKey} className="text-xs text-muted-foreground">
+					{line.text}
+				</div>
+			);
+		}
 		return (
-			<div key={lineKey} className={line.muted ? 'text-xs text-muted-foreground' : undefined}>
-				{line.text}
+			<div key={lineKey}>
+				<DataTableLessonTypeCell name={line.text} />
 			</div>
 		);
 	}

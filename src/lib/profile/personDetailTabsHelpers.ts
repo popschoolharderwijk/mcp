@@ -1,8 +1,16 @@
-export type PersonDetailTabId = 'profile' | 'address' | 'agreements' | 'availability' | 'agenda' | 'danger';
+export type PersonDetailTabId =
+	| 'profile'
+	| 'address'
+	| 'lesson-types'
+	| 'agreements'
+	| 'availability'
+	| 'agenda'
+	| 'danger';
 
 const PERSON_DETAIL_TABS = new Set<PersonDetailTabId>([
 	'profile',
 	'address',
+	'lesson-types',
 	'agreements',
 	'availability',
 	'agenda',
@@ -25,7 +33,11 @@ export function isPersonDetailTabId(value: string): value is PersonDetailTabId {
 type PersonDetailTabParseOptions = {
 	includeAgenda?: boolean;
 	includeDanger?: boolean;
+	/** Teacher-only tabs: lesson-types, agreements, availability. */
+	includeTeacherTabs?: boolean;
 };
+
+const TEACHER_ONLY_TABS = new Set<PersonDetailTabId>(['lesson-types', 'agreements', 'availability']);
 
 export function parsePersonDetailTab(
 	tab: string | undefined,
@@ -33,9 +45,11 @@ export function parsePersonDetailTab(
 ): PersonDetailTabId {
 	const includeAgenda = options?.includeAgenda ?? true;
 	const includeDanger = options?.includeDanger ?? false;
+	const includeTeacherTabs = options?.includeTeacherTabs ?? false;
 	if (!tab || !isPersonDetailTabId(tab)) return DEFAULT_PERSON_DETAIL_TAB;
 	if (!includeAgenda && tab === 'agenda') return DEFAULT_PERSON_DETAIL_TAB;
 	if (!includeDanger && tab === 'danger') return DEFAULT_PERSON_DETAIL_TAB;
+	if (!includeTeacherTabs && TEACHER_ONLY_TABS.has(tab)) return DEFAULT_PERSON_DETAIL_TAB;
 	return tab;
 }
 
@@ -63,7 +77,11 @@ export function buildPersonDetailPath(basePath: string, tab: PersonDetailTabId =
 	return resolvePersonDetailTabRoute(basePath, tab);
 }
 
-const PERSON_DANGER_TAB_ITEM = { value: 'danger' as const, label: 'Account' };
+const PERSON_DANGER_TAB_ITEM = {
+	value: 'danger' as const,
+	label: 'Account',
+	tone: 'destructive' as const,
+};
 
 export function appendPersonDangerTabItem<T extends { value: string; label: string }>(
 	items: T[],
@@ -114,6 +132,10 @@ function buildAvailabilityTabLabel(availabilityCount: number): string {
 	return `Beschikbaarheid (${availabilityCount})`;
 }
 
+function buildLessonTypesTabLabel(lessonTypesCount: number): string {
+	return `Lestypen (${lessonTypesCount})`;
+}
+
 export function resolvePersonDetailIncludeDanger(params: {
 	isPeek: boolean;
 	isOwnProfile: boolean;
@@ -134,6 +156,7 @@ export function resolveShowPersonDangerTab(
 }
 
 export function buildTeacherDetailTabItems(
+	lessonTypesCount: number,
 	agreementsCount: number,
 	availabilityCount: number,
 	options?: { includeAgenda?: boolean; includeDanger?: boolean },
@@ -143,6 +166,7 @@ export function buildTeacherDetailTabItems(
 	const items: { value: PersonDetailTabId; label: string }[] = [
 		{ value: 'profile', label: 'Profiel' },
 		{ value: 'address', label: 'Adres' },
+		{ value: 'lesson-types', label: buildLessonTypesTabLabel(lessonTypesCount) },
 		{ value: 'agreements', label: buildAgreementsTabLabel(agreementsCount) },
 		{ value: 'availability', label: buildAvailabilityTabLabel(availabilityCount) },
 	];

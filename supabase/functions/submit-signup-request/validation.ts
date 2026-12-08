@@ -18,7 +18,7 @@ export function validateBasicFields(body: {
 	last_name?: string;
 	email?: string;
 }): Response | null {
-	if (!body.lesson_type_id || !UUID_RE.test(body.lesson_type_id)) return bad('Ongeldige lessoort');
+	if (!body.lesson_type_id || !UUID_RE.test(body.lesson_type_id)) return bad('Ongeldig lestype');
 	if (body.lesson_group_id && !UUID_RE.test(body.lesson_group_id)) return bad('Ongeldige groep');
 	if (body.lesson_type_option_id && !UUID_RE.test(body.lesson_type_option_id)) return bad('Ongeldige optie');
 	if (!body.first_name?.trim() || !body.last_name?.trim()) return bad('Naam is verplicht');

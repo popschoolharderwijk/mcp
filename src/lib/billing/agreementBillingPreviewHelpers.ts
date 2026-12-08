@@ -58,7 +58,7 @@ export function computeAgreementBillingPreview(
 	if (!option) {
 		return {
 			ok: false,
-			error: 'Geen prijs ingesteld voor deze duur/frequentie. Stel deze in bij het lessoort.',
+			error: 'Geen prijs ingesteld voor deze duur/frequentie. Stel deze in bij het lestype.',
 			preview: null,
 		};
 	}

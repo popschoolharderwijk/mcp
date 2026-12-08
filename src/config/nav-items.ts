@@ -40,9 +40,9 @@ const NAV_ITEMS = {
 		description: 'Beheer alle gebruikers en hun rollen',
 	},
 	lessonTypes: {
-		label: 'Lessoorten',
+		label: 'Lestypen',
 		icon: LuMusic2,
-		description: 'Beheer alle lessoorten en hun configuratie',
+		description: 'Beheer alle lestypen en hun configuratie',
 	},
 	rooms: {
 		label: 'Lokalen',
@@ -121,7 +121,7 @@ const NAV_ITEMS = {
 	reports: {
 		label: 'Rapportage',
 		icon: LuChartBar,
-		description: 'Urenrapportage per docent, lessoort en leeftijdscategorie',
+		description: 'Urenrapportage per docent, lestype en leeftijdscategorie',
 	},
 	noLessonPeriods: { label: 'Lesvrije periodes', icon: LuCalendarOff },
 	emailTemplates: { label: 'E-mailtemplates', icon: LuMail },

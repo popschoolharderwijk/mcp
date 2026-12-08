@@ -117,7 +117,7 @@ function SignupRequestSignupSection({ request }: { request: SignupRequestDetail 
 	return (
 		<div className="space-y-4">
 			<DetailFields>
-				<DetailField label="Lessoort">{request.lesson_type_name}</DetailField>
+				<DetailField label="Lestype">{request.lesson_type_name}</DetailField>
 				<DetailField label="Groep">{request.lesson_group_name}</DetailField>
 				<DetailField label="Opmerkingen">
 					{request.notes ? <span className="whitespace-pre-line">{request.notes}</span> : null}

@@ -5,9 +5,10 @@ import { useTeacherLessonTypes } from '@/hooks/useTeacherLessonTypes';
 interface TeacherLessonTypesSectionProps {
 	teacherUserId: string;
 	canEdit: boolean;
+	onMutated?: () => void;
 }
 
-export function TeacherLessonTypesSection({ teacherUserId, canEdit }: TeacherLessonTypesSectionProps) {
+export function TeacherLessonTypesSection({ teacherUserId, canEdit, onMutated }: TeacherLessonTypesSectionProps) {
 	const {
 		lessonTypes,
 		loading,
@@ -31,8 +32,14 @@ export function TeacherLessonTypesSection({ teacherUserId, canEdit }: TeacherLes
 			addPopoverOpen={addPopoverOpen}
 			availableLessonTypes={availableLessonTypes}
 			onAddPopoverOpenChange={setAddPopoverOpen}
-			onAddLessonType={handleAddLessonType}
-			onRemoveLessonType={handleRemoveLessonType}
+			onAddLessonType={async (lessonTypeId) => {
+				const ok = await handleAddLessonType(lessonTypeId);
+				if (ok) onMutated?.();
+			}}
+			onRemoveLessonType={async (lessonTypeId) => {
+				const ok = await handleRemoveLessonType(lessonTypeId);
+				if (ok) onMutated?.();
+			}}
 		/>
 	);
 }

@@ -102,12 +102,12 @@ export function UserStepCreateContent({
 				label="Leerling"
 			/>
 			<div className="space-y-3">
-				<Label className="text-base">Lessoort</Label>
+				<Label className="text-base">Lestype</Label>
 				<LessonTypeSelect
 					options={lessonTypes}
 					value={selectedLessonTypeId}
 					onChange={onLessonTypeChange}
-					placeholder="Selecteer lessoort..."
+					placeholder="Selecteer lestype..."
 				/>
 			</div>
 			{selectedLessonTypeId && lessonTypeOptions.length > 0 && (

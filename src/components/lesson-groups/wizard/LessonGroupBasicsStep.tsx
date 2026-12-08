@@ -25,15 +25,15 @@ export function LessonGroupBasicsStep({ wizard }: LessonGroupBasicsStepProps) {
 				/>
 			</div>
 			<div>
-				<Label>Lessoort (groepsles)</Label>
+				<Label>Lestype (groepsles)</Label>
 				<LessonTypeSelect
 					options={lessonTypes}
 					value={form.lessonTypeId}
 					onChange={formUpdaters.setLessonTypeId}
 					placeholder={
 						lessonTypes.length === 0
-							? 'Geen groepslessen beschikbaar — maak eerst een groep-lessoort aan'
-							: 'Selecteer lessoort...'
+							? 'Geen groepslessen beschikbaar — maak eerst een groep-lestype aan'
+							: 'Selecteer lestype...'
 					}
 				/>
 			</div>

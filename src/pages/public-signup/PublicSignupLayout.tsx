@@ -6,7 +6,7 @@ import type { PublicSignupFlowProps } from './types';
 
 export function PublicSignupLayout(props: PublicSignupFlowProps) {
 	const steps = [
-		{ id: 'lesson-type', label: 'Lessoort' },
+		{ id: 'lesson-type', label: 'Lestype' },
 		{ id: 'choice', label: resolveSignupChoiceStepLabel(props.selectedType?.is_group_lesson) },
 		{ id: 'details', label: 'Gegevens' },
 		{ id: 'overview', label: 'Overzicht' },

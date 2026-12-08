@@ -5,7 +5,7 @@ import {
 	buildOpenPaymentLinkInfo,
 	buildPaymentLinkParties,
 	buildPaymentLinkPreview,
-	resolveLessonFormName,
+	resolveLessonTypeName,
 } from '../../../supabase/functions/_shared/paymentLinkHelpers';
 import {
 	invalidPaymentLinkParamsResponse,
@@ -42,13 +42,13 @@ const parties = {
 };
 
 describe('paymentLinkInfoHelpers', () => {
-	it('resolves lesson form and arranged payload', () => {
-		expect(resolveLessonFormName(null)).toBe('Les');
-		expect(resolveLessonFormName({ name: 'Gitaar' })).toBe('Gitaar');
+	it('resolves lesson type name and arranged payload', () => {
+		expect(resolveLessonTypeName(null)).toBe('Les');
+		expect(resolveLessonTypeName({ name: 'Gitaar' })).toBe('Gitaar');
 		expect(buildArrangedPaymentLinkInfo({ ...agreement, stripe_schedule_id: 'sch_1' }, parties)).toEqual({
 			valid: true,
 			arranged: true,
-			lesson_form: 'Piano',
+			lesson_type: 'Piano',
 			student: parties.student,
 			teacher: parties.teacher,
 			start_date: '2026-09-01',

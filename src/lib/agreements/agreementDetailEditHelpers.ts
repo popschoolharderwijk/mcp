@@ -86,13 +86,28 @@ export function canInlineEditAgreementFields(
 	return true;
 }
 
+/** Dutch UI reason when staff cannot change the lesson option; null when editable. */
+export function agreementLessonOptionEditBlockedReason(
+	agreement: Pick<AgreementTableRow, 'duo_pair_id' | 'lesson_group_id' | 'stripe_schedule_id'>,
+): string | null {
+	if (agreement.duo_pair_id) {
+		return 'Lestype kan niet worden gewijzigd bij een duo-overeenkomst.';
+	}
+	if (agreement.lesson_group_id) {
+		return 'Lestype kan niet worden gewijzigd bij een groepsles.';
+	}
+	if (hasAgreementStripeSchedule(agreement)) {
+		return 'Lestype kan niet worden gewijzigd door de gekoppelde Stripe-facturering.';
+	}
+	return null;
+}
+
 export function canInlineEditAgreementLessonOption(
 	agreement: Pick<AgreementTableRow, 'duo_pair_id' | 'lesson_group_id' | 'stripe_schedule_id'>,
 	isPrivileged: boolean,
 ): boolean {
-	if (!canInlineEditAgreementFields(agreement, isPrivileged)) return false;
-	if (hasAgreementStripeSchedule(agreement)) return false;
-	return true;
+	if (!isPrivileged) return false;
+	return agreementLessonOptionEditBlockedReason(agreement) === null;
 }
 
 export function getCurrentAgreementSlotForTeacher(

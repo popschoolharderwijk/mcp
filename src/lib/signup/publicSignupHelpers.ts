@@ -260,7 +260,7 @@ export function buildSignupOverviewRows(input: {
 	option: OptionSnapshot | null;
 	form: SignupFormFields;
 }): SignupOverviewRow[] {
-	const rows: SignupOverviewRow[] = [{ label: 'Lessoort', value: input.lessonTypeName }];
+	const rows: SignupOverviewRow[] = [{ label: 'Lestype', value: input.lessonTypeName }];
 
 	if (input.isGroupLesson) {
 		let groupValue = 'Nog geen groep gekozen';

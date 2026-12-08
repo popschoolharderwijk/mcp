@@ -279,7 +279,7 @@ interface PaymentLinkPreviewAmounts {
 	catchUpToMonth: string | null;
 }
 
-export function resolveLessonFormName(lessonTypes: { name?: string } | null | undefined): string {
+export function resolveLessonTypeName(lessonTypes: { name?: string } | null | undefined): string {
 	return lessonTypes?.name ?? 'Les';
 }
 
@@ -287,7 +287,7 @@ export function buildArrangedPaymentLinkInfo(agreement: PaymentLinkInfoAgreement
 	return {
 		valid: true as const,
 		arranged: true as const,
-		lesson_form: resolveLessonFormName(agreement.lesson_types),
+		lesson_type: resolveLessonTypeName(agreement.lesson_types),
 		student: parties.student,
 		teacher: parties.teacher,
 		start_date: agreement.start_date,
@@ -325,7 +325,7 @@ export function buildOpenPaymentLinkInfo(
 	return {
 		valid: true as const,
 		arranged: false as const,
-		lesson_form: resolveLessonFormName(agreement.lesson_types),
+		lesson_type: resolveLessonTypeName(agreement.lesson_types),
 		student: parties.student,
 		teacher: parties.teacher,
 		start_date: agreement.start_date,

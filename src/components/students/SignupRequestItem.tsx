@@ -45,7 +45,7 @@ export function SignupRequestItem({ request, className }: SignupRequestItemProps
 						</button>
 					</TooltipTrigger>
 					<TooltipContent>
-						<p>Aanmelding voor {request.lesson_type_name ?? 'lessoort'}</p>
+						<p>Aanmelding voor {request.lesson_type_name ?? 'lestype'}</p>
 					</TooltipContent>
 				</Tooltip>
 			</TooltipProvider>

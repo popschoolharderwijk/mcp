@@ -39,7 +39,7 @@ Popschool Harderwijk`,
 Je proefles is ingepland met de volgende gegevens:
 
 - **Docent:** {{docent_naam}}
-- **Lessoort:** {{les_type}}
+- **Lestype:** {{les_type}}
 - **Datum:** {{datum}}
 - **Tijd:** {{tijd}} ({{duur}} minuten)
 - **Lokaal:** {{lokaal}}
@@ -56,7 +56,7 @@ Popschool Harderwijk`,
 Er is een proefles voor je ingepland.
 
 - **Leerling:** {{leerling_naam}}
-- **Lessoort:** {{les_type}}
+- **Lestype:** {{les_type}}
 - **Datum:** {{datum}}
 - **Tijd:** {{tijd}} ({{duur}} minuten)
 - **Lokaal:** {{lokaal}}
@@ -73,7 +73,7 @@ Popschool Harderwijk`,
 Fijn dat je bij ons komt lessen! Je lesovereenkomst is aangemaakt met de volgende gegevens:
 
 - **Docent:** {{docent_naam}}
-- **Lessoort:** {{les_type}}
+- **Lestype:** {{les_type}}
 - **Frequentie:** {{frequentie}}
 - **Dag & tijd:** {{dag}} om {{tijd}}
 - **Lokaal:** {{lokaal}}
@@ -93,7 +93,7 @@ Popschool Harderwijk`,
 Er is een nieuwe lesovereenkomst aan je gekoppeld:
 
 - **Leerling:** {{leerling_naam}}
-- **Lessoort:** {{les_type}}
+- **Lestype:** {{les_type}}
 - **Frequentie:** {{frequentie}}
 - **Dag & tijd:** {{dag}} om {{tijd}}
 - **Lokaal:** {{lokaal}}

@@ -13,7 +13,7 @@ export enum LGStep {
 export const LG_STEP_ORDER: LGStep[] = [LGStep.Basics, LGStep.Teacher, LGStep.Members, LGStep.Confirm];
 
 export const LG_STEPS: WizardStepDef<LGStep>[] = [
-	{ key: LGStep.Basics, label: 'Groep & lessoort', icon: LuMusic2 },
+	{ key: LGStep.Basics, label: 'Groep & lestype', icon: LuMusic2 },
 	{ key: LGStep.Teacher, label: 'Docent & tijdslot', icon: LuCalendarClock },
 	{ key: LGStep.Members, label: 'Leerlingen', icon: LuUsers },
 	{ key: LGStep.Confirm, label: 'Overzicht', icon: LuClipboardCheck },

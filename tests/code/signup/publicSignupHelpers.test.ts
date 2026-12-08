@@ -68,7 +68,7 @@ describe('buildSignupOverviewRows', () => {
 				form: baseForm,
 			}),
 		).toEqual([
-			{ label: 'Lessoort', value: 'Gitaar' },
+			{ label: 'Lestype', value: 'Gitaar' },
 			{ label: 'Lesoptie', value: '30 min · Wekelijks · €25.00 per les' },
 			{ label: 'Naam', value: 'Anna Bakker' },
 			{ label: 'E-mail', value: 'anna@example.com' },
@@ -89,7 +89,7 @@ describe('buildSignupOverviewRows', () => {
 				form: { ...baseForm, phone_number: '', date_of_birth: '', notes: '' },
 			}),
 		).toEqual([
-			{ label: 'Lessoort', value: 'Band' },
+			{ label: 'Lestype', value: 'Band' },
 			{ label: 'Groep', value: 'Wachtlijst' },
 			{ label: 'Naam', value: 'Anna Bakker' },
 			{ label: 'E-mail', value: 'anna@example.com' },

@@ -5,7 +5,7 @@ import {
 	DataTableDbDateCell,
 	dataTableDateColumnClass,
 } from '@/components/ui/data-table-date-cell';
-import { LessonTypeBadge } from '@/components/ui/lesson-type-badge';
+import { DataTableLessonTypeCell } from '@/components/ui/data-table-lesson-type-cell';
 import { UserDisplayStatic } from '@/components/ui/user-display';
 import type { TeacherWithLessonTypes } from '@/types/teachers';
 
@@ -27,18 +27,14 @@ export function buildTeachersColumns(): DataTableColumn<TeacherWithLessonTypes>[
 		},
 		{
 			key: 'lesson_types',
-			label: 'Lessoorten',
+			label: 'Lestypen',
 			sortable: false,
 			render: (t) => {
 				if (t.lesson_types.length === 0) {
-					return <span className="text-muted-foreground text-sm">-</span>;
+					return <DataTableLessonTypeCell name={null} />;
 				}
 				return (
-					<div className="flex items-center gap-1.5">
-						{t.lesson_types.map((lt) => (
-							<LessonTypeBadge key={lt.id} lessonType={lt} showName={false} />
-						))}
-					</div>
+					<DataTableLessonTypeCell name={t.lesson_types.map((lt) => lt.name).join(', ')} />
 				);
 			},
 			className: 'min-w-32',

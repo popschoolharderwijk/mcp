@@ -7,8 +7,10 @@ import { AgreementTeacherSlotEditDialog } from '@/components/agreements/Agreemen
 import { formatLessonPrice } from '@/components/agreements/confirmStepHelpers';
 import { Button } from '@/components/ui/button';
 import { DetailField, DetailFields } from '@/components/ui/detail-field';
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
 import { UserDisplay } from '@/components/ui/user-display';
 import {
+	agreementLessonOptionEditBlockedReason,
 	canInlineEditAgreementFields,
 	canInlineEditAgreementLessonOption,
 } from '@/lib/agreements/agreementDetailEditHelpers';
@@ -54,18 +56,62 @@ function mapAgreementTeacherProfile(agreement: AgreementTableRow): UserOptional 
 	};
 }
 
-function OverviewEditButton({ onClick }: { onClick: () => void }) {
-	return (
-		<Button type="button" variant="outline" size="sm" onClick={onClick}>
+function OverviewEditButton({ onClick, disabledReason }: { onClick?: () => void; disabledReason?: string }) {
+	const blocked = Boolean(disabledReason);
+	const button = (
+		<Button
+			type="button"
+			variant="outline"
+			size="sm"
+			aria-disabled={blocked || undefined}
+			className={blocked ? 'opacity-50' : undefined}
+			onClick={(event) => {
+				if (blocked) {
+					event.preventDefault();
+					return;
+				}
+				onClick?.();
+			}}
+			onKeyDown={(event) => {
+				if (!blocked) return;
+				if (event.key !== 'Enter' && event.key !== ' ') return;
+				event.preventDefault();
+			}}
+		>
 			<LuPencil className="mr-2 h-4 w-4" />
 			Bewerken
 		</Button>
+	);
+	if (!disabledReason) return button;
+	return (
+		<TooltipProvider delayDuration={0}>
+			<Tooltip>
+				<TooltipTrigger asChild>{button}</TooltipTrigger>
+				<TooltipContent>
+					<p>{disabledReason}</p>
+				</TooltipContent>
+			</Tooltip>
+		</TooltipProvider>
 	);
 }
 
 function overviewEditAction(canEdit: boolean, onClick: () => void) {
 	if (!canEdit) return undefined;
 	return <OverviewEditButton onClick={onClick} />;
+}
+
+function overviewLessonOptionEditAction(
+	isPrivileged: boolean,
+	agreement: Pick<AgreementTableRow, 'duo_pair_id' | 'lesson_group_id' | 'stripe_schedule_id'>,
+	onClick: () => void,
+) {
+	if (!isPrivileged) return undefined;
+	if (canInlineEditAgreementLessonOption(agreement, isPrivileged)) {
+		return <OverviewEditButton onClick={onClick} />;
+	}
+	const disabledReason = agreementLessonOptionEditBlockedReason(agreement);
+	if (!disabledReason) return undefined;
+	return <OverviewEditButton disabledReason={disabledReason} />;
 }
 
 function formatAgreementPeriodLabel(startDate: string, endDate: string | null): string {
@@ -142,7 +188,6 @@ export function AgreementOverviewPanel({
 	const scheduleLabel = formatRecurringLessonSlotLabel(agreement.day_of_week, agreement.start_time);
 	const lessonTypeValues = mapConfirmSelectedLessonTypeValues(lessonType);
 	const canEditFields = canInlineEditAgreementFields(agreement, isPrivileged);
-	const canEditLessonOption = canInlineEditAgreementLessonOption(agreement, isPrivileged);
 
 	return (
 		<>
@@ -152,8 +197,10 @@ export function AgreementOverviewPanel({
 						<UserDisplay kind="student" profile={student} showEmail />
 					</DetailField>
 					<DetailField
-						label="Lessoort"
-						actions={overviewEditAction(canEditLessonOption, () => setOptionDialogOpen(true))}
+						label="Lestype"
+						actions={overviewLessonOptionEditAction(isPrivileged, agreement, () =>
+							setOptionDialogOpen(true),
+						)}
 					>
 						{formatAgreementLessonTypeLabel(lessonType)}
 					</DetailField>

@@ -7,16 +7,21 @@ description: >
   scoped diff (e.g. /check staged plan ./plans/foo.md). Optional continuation:
   after /check staged and fixes, /check unstaged re-grades prior Findings using
   worktree file contents (not only the new hunk). Emits an agent-handoff block
-  pasteable as input for a follow-up coding agent. Use when the user says
-  /check, asks to review staged/unstaged/branch changes, wants plan-vs-diff
-  verification, or re-checks after fixing reported issues. Not a project lint
-  script (do not confuse with Biome/`bun run check`/etc.).
+  pasteable as a FIX brief for a follow-up coding agent (implement Tasks — do not
+  re-run /check on paste alone). Use when the user says /check, asks to review
+  staged/unstaged/branch changes, wants plan-vs-diff verification, or re-checks
+  after fixing reported issues. Not a project lint script (do not confuse with
+  Biome/`bun run check`/etc.).
 ---
 
 # Check
 
 Read-only review. **Do not** edit, stage, commit, or “fix while reviewing”
 unless the user explicitly asks after the report.
+
+**Handoff ≠ re-check:** the closing `agent-handoff` block is for a **coding** agent
+to **fix** `## Tasks`. Pasting that block alone must not trigger this skill —
+only an explicit `/check …` (or “re-check”) does. See [`handoff.md`](handoff.md).
 
 ## Load once (mandatory)
 

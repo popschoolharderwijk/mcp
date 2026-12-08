@@ -82,7 +82,7 @@ function ScheduleTrialLessonSlotsPanel({
 			<div className="rounded-md border">
 				<ScrollArea className="h-72">
 					{!hasLessonType ? (
-						<div className="p-6 text-center text-sm text-muted-foreground">Kies eerst een lessoort.</div>
+						<div className="p-6 text-center text-sm text-muted-foreground">Kies eerst een lestype.</div>
 					) : loading ? (
 						<div className="flex items-center justify-center gap-2 p-6 text-sm text-muted-foreground">
 							<LuLoaderCircle className="h-4 w-4 animate-spin" />
@@ -217,12 +217,12 @@ function ScheduleTrialLessonFormPrimaryFields({
 				/>
 			)}
 			<div>
-				<Label>Lessoort</Label>
+				<Label>Lestype</Label>
 				<LessonTypeSelect
 					options={lessonTypes}
 					value={lessonTypeId}
 					onChange={onLessonTypeChange}
-					placeholder="Selecteer lessoort..."
+					placeholder="Selecteer lestype..."
 				/>
 			</div>
 			<ScheduleTrialLessonDateFields

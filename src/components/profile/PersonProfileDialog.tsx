@@ -155,6 +155,7 @@ function PersonProfileReadyBody({
 				variant="peek"
 				targetTeacherUserId={state.teacher.user_id}
 				teacherProfile={state.teacher}
+				lessonTypesCount={0}
 				agreementsCount={0}
 				availabilityCount={0}
 				canAccess={false}
@@ -162,6 +163,7 @@ function PersonProfileReadyBody({
 				activeTab={activeTab as PersonDetailTabId}
 				onTabChange={onTabChange}
 				onProfileUpdate={() => undefined}
+				onLessonTypesMutated={() => undefined}
 				onAvailabilityMutated={() => undefined}
 			/>
 		);

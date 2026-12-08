@@ -8,6 +8,7 @@ import { Autocomplete } from '@/components/ui/autocomplete';
 import { Button } from '@/components/ui/button';
 import { DataTable, type DataTableColumn } from '@/components/ui/data-table';
 import { DataTableDbDateCell, dataTableDateColumnClass } from '@/components/ui/data-table-date-cell';
+import { DataTableLessonTypeCell } from '@/components/ui/data-table-lesson-type-cell';
 import {
 	Dialog,
 	DialogContent,
@@ -79,7 +80,13 @@ function buildSharedMandateColumns<T extends MandateTablePerson>(): DataTableCol
 			className: 'w-64 max-w-64 min-w-0',
 			render: (r) => <UserDisplayStatic profile={r.student} showEmail />,
 		},
-		{ key: 'lesson_type_name', label: 'Lesvorm', sortable: true, sortValue: (r) => r.lesson_type_name },
+		{
+			key: 'lesson_type_name',
+			label: 'Lestype',
+			sortable: true,
+			sortValue: (r) => r.lesson_type_name,
+			render: (r) => <DataTableLessonTypeCell name={r.lesson_type_name} />,
+		},
 		{
 			key: 'start_date',
 			label: 'Startdatum',
@@ -207,7 +214,7 @@ function WaitingMandateDialogDetails(props: {
 	return (
 		<div className="space-y-3 py-2">
 			<DetailRow label="Leerling" value={<UserDisplay kind="student" profile={props.row.student} showEmail />} />
-			<DetailRow label="Lesvorm" value={props.row.lesson_type_name} />
+			<DetailRow label="Lestype" value={props.row.lesson_type_name} />
 			<DetailRow label="Startdatum" value={formatDbDateToUi(props.row.start_date)} />
 			<MandateDialogModeRows
 				row={props.row}

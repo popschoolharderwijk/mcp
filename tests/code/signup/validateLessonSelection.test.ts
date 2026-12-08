@@ -60,7 +60,7 @@ describe('validateLessonSelection', () => {
 		const result = await validateLessonSelection(supabase, baseBody);
 		expect(result.ok).toBe(false);
 		expect(await readError((result as { ok: false; response: Response }).response)).toBe(
-			'Lessoort niet beschikbaar',
+			'Lestype niet beschikbaar',
 		);
 	});
 

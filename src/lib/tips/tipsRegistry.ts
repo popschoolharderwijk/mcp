@@ -68,7 +68,7 @@ export const TIPS_REGISTRY: readonly TipDefinition[] = [
 	{
 		id: 'agenda-lesson-type-filter',
 		title: 'Afspraken filteren',
-		body: 'Kies in het filterveld wat je wilt zien: alle afspraken, alles behalve lessen, of één lessoort.',
+		body: 'Kies in het filterveld wat je wilt zien: alle afspraken, alles behalve lessen, of één lestype.',
 		routes: ['/agenda'],
 		target: 'agenda-lesson-type-filter',
 		completeOn: ['target-click'],

@@ -38,11 +38,11 @@ describe('resolveLessonTypeTitle', () => {
 	});
 
 	it('returns default edit title when no names exist', () => {
-		expect(resolveLessonTypeTitle('', true, undefined)).toBe('Lessoort');
+		expect(resolveLessonTypeTitle('', true, undefined)).toBe('Lestype');
 	});
 
 	it('returns new lesson type title in create mode', () => {
-		expect(resolveLessonTypeTitle('', false, undefined)).toBe('Nieuwe lessoort');
+		expect(resolveLessonTypeTitle('', false, undefined)).toBe('Nieuw lestype');
 	});
 });
 

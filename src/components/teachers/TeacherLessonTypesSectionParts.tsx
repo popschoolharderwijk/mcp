@@ -89,7 +89,7 @@ export function TeacherLessonTypesSectionBody({
 	return (
 		<Card>
 			<CardHeader className="flex flex-row items-center justify-between pb-2">
-				<CardTitle className="text-lg">Huidige lessoorten</CardTitle>
+				<CardTitle>Lestypen</CardTitle>
 				{showAddPopover && (
 					<TeacherLessonTypesAddPopover
 						open={addPopoverOpen}
@@ -102,7 +102,7 @@ export function TeacherLessonTypesSectionBody({
 			</CardHeader>
 			<CardContent>
 				{lessonTypes.length === 0 ? (
-					<p className="text-sm text-muted-foreground">Geen lessoorten toegewezen</p>
+					<p className="text-sm text-muted-foreground">Geen lestypen toegewezen</p>
 				) : (
 					<div className="flex flex-wrap gap-2">
 						{lessonTypes.map((lessonType) => (

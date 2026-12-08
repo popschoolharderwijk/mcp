@@ -41,7 +41,7 @@ export function LessonTypeFormCard({
 	return (
 		<Card>
 			<CardHeader>
-				<CardTitle>Lessoort</CardTitle>
+				<CardTitle>Lestype</CardTitle>
 				<CardDescription></CardDescription>
 			</CardHeader>
 			<CardContent className="space-y-4">

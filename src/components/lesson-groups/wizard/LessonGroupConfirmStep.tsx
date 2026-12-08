@@ -55,7 +55,7 @@ export function LessonGroupConfirmStep({ wizard }: LessonGroupConfirmStepProps) 
 						value={<span className="font-medium">{resolveLessonGroupNameDisplay(form.name)}</span>}
 					/>
 					<ConfirmRow
-						label="Lessoort"
+						label="Lestype"
 						value={selectedLessonType ? <LessonTypeBadge lessonType={selectedLessonType} /> : '-'}
 					/>
 					<ConfirmRow label="Schema" value={<span>{scheduleText}</span>} />

@@ -48,7 +48,7 @@ function ConfirmLessonTypeRow({
 }) {
 	const frequencyLabel = frequency ? frequencyLabels[frequency] : null;
 	return (
-		<ConfirmStepRow label="Lessoort" alwaysSame>
+		<ConfirmStepRow label="Lestype" alwaysSame>
 			<span>{lessonTypeName && frequencyLabel ? `${lessonTypeName} (${frequencyLabel})` : '-'}</span>
 		</ConfirmStepRow>
 	);

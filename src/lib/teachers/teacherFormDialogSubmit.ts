@@ -23,7 +23,7 @@ async function runTeacherFormCreate(
 	const linkError = await linkTeacherLessonTypes(teacherData.user_id, form.lesson_type_ids);
 	if (linkError) {
 		toast.warning('Docent aangemaakt', {
-			description: 'Docent is aangemaakt, maar lessoorten konden niet worden gekoppeld.',
+			description: 'Docent is aangemaakt, maar lestypen konden niet worden gekoppeld.',
 		});
 	} else {
 		toast.success('Docent aangemaakt');
@@ -53,11 +53,11 @@ async function runTeacherFormEdit(teacher: Teacher, form: TeacherFormState): Pro
 
 	const { addError, removeError } = await syncTeacherLessonTypes(teacher.user_id, form.lesson_type_ids);
 	if (addError) {
-		toast.error('Fout bij toevoegen lessoorten', { description: addError });
+		toast.error('Fout bij toevoegen lestypen', { description: addError });
 		return { ok: false };
 	}
 	if (removeError) {
-		toast.error('Fout bij verwijderen lessoorten', { description: removeError });
+		toast.error('Fout bij verwijderen lestypen', { description: removeError });
 		return { ok: false };
 	}
 

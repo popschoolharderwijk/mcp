@@ -32,6 +32,7 @@ export function resolveTeacherDetailTabRedirect(
 	return resolvePersonDetailTabRedirect(basePath, tabParam, {
 		includeAgenda: resolveTeacherDetailIncludeAgenda(basePath),
 		includeDanger,
+		includeTeacherTabs: true,
 	});
 }
 
@@ -76,7 +77,11 @@ export function resolveTeacherDetailRouteState(params: {
 		basePath,
 		includeAgenda,
 		includeDanger,
-		activeTab: parsePersonDetailTab(params.tabParam, { includeAgenda, includeDanger }),
+		activeTab: parsePersonDetailTab(params.tabParam, {
+			includeAgenda,
+			includeDanger,
+			includeTeacherTabs: true,
+		}),
 		tabRedirectTo: params.authLoading
 			? null
 			: resolveTeacherDetailTabRedirect(basePath, params.tabParam, includeDanger),

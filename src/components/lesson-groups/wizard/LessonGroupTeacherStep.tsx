@@ -12,7 +12,7 @@ export function LessonGroupTeacherStep({ wizard }: LessonGroupTeacherStepProps) 
 		return (
 			<div className="space-y-2 py-2">
 				<p className="text-sm text-muted-foreground">
-					Geen actieve docenten gevonden die deze lessoort aanbieden. Koppel het lestype eerst aan een docent.
+					Geen actieve docenten gevonden die dit lestype aanbieden. Koppel dit lestype eerst aan een docent.
 				</p>
 			</div>
 		);

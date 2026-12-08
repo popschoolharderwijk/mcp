@@ -40,7 +40,7 @@ async function updateExistingLessonTypeRecord(
 ): Promise<{ ok: true; lessonTypeId: string } | { ok: false }> {
 	const { error } = await supabase.from('lesson_types').update(typePayload).eq('id', lessonTypeId);
 	if (error) {
-		toast.error('Fout bij bijwerken lessoort', { description: error.message });
+		toast.error('Fout bij bijwerken lestype', { description: error.message });
 		return { ok: false };
 	}
 	return { ok: true, lessonTypeId };
@@ -51,7 +51,7 @@ async function insertNewLessonTypeRecord(
 ): Promise<{ ok: true; lessonTypeId: string } | { ok: false }> {
 	const { data: inserted, error } = await supabase.from('lesson_types').insert(typePayload).select('id').single();
 	if (error) {
-		toast.error('Fout bij aanmaken lessoort', { description: error.message });
+		toast.error('Fout bij aanmaken lestype', { description: error.message });
 		return { ok: false };
 	}
 	return { ok: true, lessonTypeId: inserted?.id ?? '' };

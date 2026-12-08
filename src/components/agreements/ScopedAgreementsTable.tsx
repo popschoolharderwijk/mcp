@@ -49,11 +49,11 @@ export function ScopedAgreementsTable({ studentUserId, teacherUserId, canMutate 
 
 	return (
 		<div className="space-y-4">
-			{canMutate && (
+			{canMutate && studentUserId ? (
 				<div className="flex justify-end">
 					<AgreementsPageCreateButton navigate={navigate} studentUserId={studentUserId} />
 				</div>
-			)}
+			) : null}
 
 			<AgreementsDataTable
 				agreements={agreements}

@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'bun:test';
 import type { SlotWithStatus } from '../../../src/lib/agreementSlots';
 import {
+	agreementLessonOptionEditBlockedReason,
 	buildAgreementTeacherSlotUpdatePayload,
 	canInlineEditAgreementFields,
 	canInlineEditAgreementLessonOption,
@@ -177,6 +178,21 @@ describe('agreementDetailEditHelpers', () => {
 		expect(canInlineEditAgreementFields({ ...solo, duo_pair_id: 'duo-1' }, true)).toBe(false);
 		expect(canInlineEditAgreementFields({ ...solo, lesson_group_id: 'group-1' }, true)).toBe(false);
 		expect(canInlineEditAgreementLessonOption(solo, true)).toBe(true);
+		expect(canInlineEditAgreementLessonOption(solo, false)).toBe(false);
 		expect(canInlineEditAgreementLessonOption({ ...solo, stripe_schedule_id: 'sub_sched_1' }, true)).toBe(false);
+	});
+
+	it('explains why lesson option edits are blocked', () => {
+		const solo = { duo_pair_id: null, lesson_group_id: null, stripe_schedule_id: null };
+		expect(agreementLessonOptionEditBlockedReason(solo)).toBeNull();
+		expect(agreementLessonOptionEditBlockedReason({ ...solo, duo_pair_id: 'duo-1' })).toBe(
+			'Lestype kan niet worden gewijzigd bij een duo-overeenkomst.',
+		);
+		expect(agreementLessonOptionEditBlockedReason({ ...solo, lesson_group_id: 'group-1' })).toBe(
+			'Lestype kan niet worden gewijzigd bij een groepsles.',
+		);
+		expect(agreementLessonOptionEditBlockedReason({ ...solo, stripe_schedule_id: 'sub_sched_1' })).toBe(
+			'Lestype kan niet worden gewijzigd door de gekoppelde Stripe-facturering.',
+		);
 	});
 });

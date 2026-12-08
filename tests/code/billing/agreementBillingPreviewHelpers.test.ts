@@ -63,7 +63,7 @@ describe('computeAgreementBillingPreview', () => {
 		const result = computeAgreementBillingPreview(agreement, null, null, [], '2026-09-01');
 		expect(result).toEqual({
 			ok: false,
-			error: 'Geen prijs ingesteld voor deze duur/frequentie. Stel deze in bij het lessoort.',
+			error: 'Geen prijs ingesteld voor deze duur/frequentie. Stel deze in bij het lestype.',
 			preview: null,
 		});
 	});

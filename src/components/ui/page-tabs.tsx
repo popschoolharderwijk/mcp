@@ -6,6 +6,8 @@ import { cn } from '@/lib/utils';
 export interface PageTabItem<T extends string> {
 	value: T;
 	label: ReactNode;
+	/** Destructive tone for danger-zone tabs (e.g. Account). */
+	tone?: 'default' | 'destructive';
 }
 
 interface PageTabsProps<T extends string> {
@@ -63,7 +65,7 @@ export function PageTabs<T extends string>({
 					<div className="flex shrink-0 flex-wrap items-center justify-between gap-2">
 						<TabsList>
 							{items.map((item) => (
-								<TabsTrigger key={item.value} value={item.value}>
+								<TabsTrigger key={item.value} value={item.value} tone={item.tone}>
 									{item.label}
 								</TabsTrigger>
 							))}

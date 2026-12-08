@@ -14,4 +14,4 @@ export const emptyLessonTypeForm: LessonTypeFormState = {
 export const DURATION_OPTIONS = [30, 45, 60, 90, 120] as const;
 export const DEFAULT_DURATION_MINUTES = DURATION_OPTIONS[0];
 
-export const DUPLICATE_OPTION_MESSAGE = 'Deze combinatie van duur en frequentie bestaat al voor deze lessoort.';
+export const DUPLICATE_OPTION_MESSAGE = 'Deze combinatie van duur en frequentie bestaat al voor dit lestype.';

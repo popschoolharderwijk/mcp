@@ -4,10 +4,14 @@ const AGREEMENT_DETAIL_TABS = new Set<AgreementDetailTabId>(['overview', 'stripe
 
 const DEFAULT_AGREEMENT_DETAIL_TAB: AgreementDetailTabId = 'overview';
 
-const AGREEMENT_DETAIL_TAB_ITEMS: { value: AgreementDetailTabId; label: string }[] = [
+const AGREEMENT_DETAIL_TAB_ITEMS: {
+	value: AgreementDetailTabId;
+	label: string;
+	tone?: 'default' | 'destructive';
+}[] = [
 	{ value: 'overview', label: 'Overzicht' },
 	{ value: 'stripe', label: 'Stripe' },
-	{ value: 'manage', label: 'Beheer' },
+	{ value: 'manage', label: 'Beheer', tone: 'destructive' },
 ];
 
 export function isAgreementDetailTabId(value: string): value is AgreementDetailTabId {
@@ -43,7 +47,7 @@ export function resolveAgreementDetailTabRedirect(
 	return canonical;
 }
 
-export function buildAgreementDetailTabItems(canManage: boolean): { value: AgreementDetailTabId; label: string }[] {
+export function buildAgreementDetailTabItems(canManage: boolean): typeof AGREEMENT_DETAIL_TAB_ITEMS {
 	if (canManage) return [...AGREEMENT_DETAIL_TAB_ITEMS];
 	return AGREEMENT_DETAIL_TAB_ITEMS.filter((item) => item.value === 'overview');
 }

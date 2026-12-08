@@ -14,7 +14,7 @@ export const DEV_TEACHERS: DevUser[] = [
 	{ email: 'teacher-grace@test.nl', firstName: 'Grace', description: 'Drums' },
 	{ email: 'teacher-henry@test.nl', firstName: 'Hendrik', description: 'Zang' },
 	{ email: 'teacher-iris@test.nl', firstName: 'Iris', description: 'Bas' },
-	{ email: 'teacher-jack@test.nl', firstName: 'Jacques', description: 'Geen lessoort' },
+	{ email: 'teacher-jack@test.nl', firstName: 'Jacques', description: 'Geen lestype' },
 ];
 
 export const DEV_STUDENTS: DevUser[] = [
