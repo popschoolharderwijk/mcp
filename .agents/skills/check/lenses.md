@@ -63,4 +63,4 @@ Also flag:
 |----------|----------|
 | `blocker` | Wrong/unsafe behavior, authz hole, data loss, broken invariant |
 | `should-fix` | Real quality/bloat/theater/UI issue that should not merge as-is |
-| `nit` | Small clarity/consistency polish; do not flood the report |
+| `nit` | Small clarity/consistency polish; do not flood the report. Still always becomes a handoff Task when reported (see [`handoff.md`](handoff.md)) |

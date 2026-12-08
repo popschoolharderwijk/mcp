@@ -1,4 +1,5 @@
 import { LuUsers } from 'react-icons/lu';
+import { useAppSettingsContext } from '@/components/AppSettingsProvider';
 import { LessonTypeOptionSelect, type OptionSnapshot } from '@/components/lesson-type-options/LessonTypeOptionSelect';
 import { ExistingOrNewUserSelect } from '@/components/ui/existing-or-new-user-select';
 import { Label } from '@/components/ui/label';
@@ -94,6 +95,7 @@ export function UserStepCreateContent({
 	onPartnerStudentUserIdChange,
 	onPartnerUserChange,
 }: UserStepCreateContentProps) {
+	const { settings } = useAppSettingsContext();
 	return (
 		<div id="wizard-step-user" className="space-y-6 py-6">
 			<ExistingOrNewUserSelect
@@ -125,6 +127,7 @@ export function UserStepCreateContent({
 						onChange={onOptionSnapshotChange}
 						dateOfBirth={dateOfBirth}
 						onDate={startDate}
+						ageThresholdYears={settings.vat.age_threshold_years}
 					/>
 				</div>
 			)}

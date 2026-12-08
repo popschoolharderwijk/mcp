@@ -184,7 +184,7 @@ On continuation: **Findings** = new issues in this scope + still-open priors res
 4. **No edits** (including plan file).
 5. No green-gate / full CI claims unless asked.
 6. No Bugbot/security-review unless user named them.
-7. Few sharp findings > nit flood.
+7. Few sharp findings > nit flood — but **every reported nit is a handoff Task** (fix agent must fix nits too; never park under `Do not touch`).
 8. **`/check` ≠ project lint scripts** — do not run the repo’s lint/CI scripts just because the name matches.
-9. Handoff must be paste-ready: short when clean; full when Tasks remain (task-first, IDs match Findings/Plan fit).
-10. **Continuation default** — prior `/check` in chat ⇒ re-grade those IDs; `fresh` to opt out. Fixes in `unstaged` after a `staged` review count toward prior Accept.
+9. Handoff must be paste-ready: short when clean; full when Tasks remain (task-first, IDs match Findings/Plan fit, including nits).
+10. **Continuation default** — prior `/check` in chat ⇒ re-grade those IDs (including nits); `fresh` to opt out. Fixes in `unstaged` after a `staged` review count toward prior Accept.

@@ -20,8 +20,8 @@ Only the user invoking `/check …` (or explicit “re-check / continue check”
 
 | Situation | Handoff |
 |-----------|---------|
-| **No actionable Tasks** (verdict `ship` / `ship-with-nits` with only omitted nits; or continuation cleared all IDs) | **Short** — see below |
-| **One or more Tasks** remain | **Full** — see below |
+| **No actionable Tasks** (verdict `ship` / continuation cleared all IDs including nits) | **Short** — see below |
+| **One or more Tasks** remain (including open `nit` findings) | **Full** — see below |
 
 Humans scanning a clean check should see **Tasks: none** in the first few lines — never bury that under Resolved/Constraints walls.
 
@@ -36,10 +36,12 @@ Use when `## Tasks` would be empty. **Hard cap ~6 lines.** No Constraints, no Re
 # Agent handoff from /check
 Status: clean
 Scope: <staged|unstaged|branch>
-Verdict: <ship|ship-with-nits>
+Verdict: ship
 Tasks: none
 ```
 ````
+
+`ship-with-nits` is for the **human Verdict** / full handoff when remaining Tasks are only `nit` severity — those nits still appear under `## Tasks` and must be fixed. Never use short handoff while any nit Task remains.
 
 Optional one-liner only if useful for the next `/check continue` (still keep the block tiny):
 
@@ -68,9 +70,10 @@ Plan: <path|none>
 ## Tasks
 1. [F1][blocker] path/to/file.ts — <imperative action>. Accept: <…>
 2. [F2][should-fix] path — <action>. Accept: <…>
+3. [F3][nit] path — <action>. Accept: <…>
 
 ## Do not touch
-- <nit ids omitted, or “—”>
+- <truly out-of-scope paths / intentional non-goals, or “—”>
 ```
 ````
 
@@ -83,8 +86,8 @@ Keep full handoffs **task-first**: Tasks near the top. Drop Resolved/Constraints
 3. **Stable IDs** — `F1`/`P1` match Findings / Plan fit; continuation **keeps** prior IDs.
 4. **Files first** — every task lists exact repo paths (and approximate line if known).
 5. **Acceptance** — one line per task.
-6. **Order** — `blocker` → `should-fix` → plan Missing/Deviant → `nit` only if requested.
-7. **Skip nits by default** — omit from Tasks unless verdict is nits-only ship decision the user asked to polish.
+6. **Order** — `blocker` → `should-fix` → plan Missing/Deviant → `nit`.
+7. **Always include nits** — every open `nit` Finding/Plan gap is a Task. Next agent must fix nits too. Do **not** park nits under `Do not touch`. Prefer few sharp nits over a flood (see lenses), but once reported they ship in the handoff.
 8. **Language** — English handoff; human report stays user-language caveman.
 9. **`/check` does not edit** — full handoff orders the *next* agent to edit.
 

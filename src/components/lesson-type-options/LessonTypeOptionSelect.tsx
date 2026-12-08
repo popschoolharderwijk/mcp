@@ -1,20 +1,13 @@
-import { resolveLessonOptionPriceEuros } from '@/lib/billing/ageTariff';
+import {
+	buildLessonOptionPriceSnapshot,
+	type LessonOptionPriceSnapshot,
+	type TariffPricedOption,
+} from '@/lib/billing/ageTariff';
 import { formatLessonOptionSummary } from '@/lib/frequencies';
-import type { LessonFrequency } from '@/types/lesson-agreements';
 
-export interface OptionSnapshot {
-	duration_minutes: number;
-	frequency: LessonFrequency;
-	price_per_lesson: number;
-}
+export type OptionSnapshot = LessonOptionPriceSnapshot;
 
-export type LessonTypeOptionSelectRow = {
-	id: string;
-	duration_minutes: number;
-	frequency: LessonFrequency;
-	price_per_lesson_youth_cents: number | null;
-	price_per_lesson_adult_cents: number | null;
-};
+type LessonTypeOptionSelectRow = TariffPricedOption & { id: string };
 
 interface Props {
 	options: LessonTypeOptionSelectRow[];
@@ -24,6 +17,8 @@ interface Props {
 	dateOfBirth: string | null | undefined;
 	/** Agreement reference date for tariff (usually start_date). */
 	onDate: string;
+	/** From app_settings.vat.age_threshold_years when available. */
+	ageThresholdYears?: number;
 	placeholder?: string;
 	id?: string;
 }
@@ -35,30 +30,13 @@ function findOptionId(options: LessonTypeOptionSelectRow[], snap: OptionSnapshot
 	);
 }
 
-function resolveOptionSnapshot(
-	option: LessonTypeOptionSelectRow,
-	dateOfBirth: string | null | undefined,
-	onDate: string,
-): OptionSnapshot | null {
-	const price_per_lesson = resolveLessonOptionPriceEuros({
-		option,
-		dateOfBirth,
-		onDate,
-	});
-	if (price_per_lesson == null) return null;
-	return {
-		duration_minutes: option.duration_minutes,
-		frequency: option.frequency,
-		price_per_lesson,
-	};
-}
-
 export function LessonTypeOptionSelect({
 	options,
 	value,
 	onChange,
 	dateOfBirth,
 	onDate,
+	ageThresholdYears,
 	placeholder = 'Selecteer optie...',
 	id,
 }: Props) {
@@ -75,12 +53,12 @@ export function LessonTypeOptionSelect({
 				}
 				const opt = options.find((o) => o.id === next);
 				if (!opt) return;
-				onChange(resolveOptionSnapshot(opt, dateOfBirth, onDate));
+				onChange(buildLessonOptionPriceSnapshot(opt, dateOfBirth, onDate, ageThresholdYears));
 			}}
 		>
 			<option value="">{placeholder}</option>
 			{options.map((opt) => {
-				const priced = resolveOptionSnapshot(opt, dateOfBirth, onDate);
+				const priced = buildLessonOptionPriceSnapshot(opt, dateOfBirth, onDate, ageThresholdYears);
 				return (
 					<option key={opt.id} value={opt.id} disabled={!priced}>
 						{priced ? formatLessonOptionSummary(priced) : `${opt.duration_minutes} min · geen tariefprijs`}

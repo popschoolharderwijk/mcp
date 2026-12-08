@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { useAppSettingsContext } from '@/components/AppSettingsProvider';
 import {
 	AgreementDetailEditDialogShell,
 	runAgreementDetailEditSave,
@@ -12,7 +13,7 @@ import {
 	hasAgreementLessonOptionChanged,
 } from '@/lib/agreements/agreementDetailEditHelpers';
 import { updateAgreementLessonOption } from '@/lib/agreements/agreementDetailEditSave';
-import { resolveLessonOptionPriceEuros } from '@/lib/billing/ageTariff';
+import { resolveUpdatedOptionTariffSnapshot } from '@/lib/billing/ageTariff';
 import type { AgreementTableRow } from '@/types/lesson-agreements';
 
 interface AgreementLessonOptionEditDialogProps {
@@ -22,46 +23,70 @@ interface AgreementLessonOptionEditDialogProps {
 	onSaved: () => void;
 }
 
+function studentDobFromAgreement(agreement: AgreementTableRow): {
+	dateOfBirth: string | null;
+	dobLoaded: boolean;
+} {
+	if (agreement.student.date_of_birth !== undefined) {
+		return { dateOfBirth: agreement.student.date_of_birth, dobLoaded: true };
+	}
+	return { dateOfBirth: null, dobLoaded: false };
+}
+
 export function AgreementLessonOptionEditDialog({
 	open,
 	agreement,
 	onOpenChange,
 	onSaved,
 }: AgreementLessonOptionEditDialogProps) {
+	const { settings } = useAppSettingsContext();
+	const ageThresholdYears = settings.vat.age_threshold_years;
 	const options = useWizardLessonTypeOptions(open ? agreement.lesson_type_id : null);
-	const [dateOfBirth, setDateOfBirth] = useState<string | null>(null);
+	const initialDob = studentDobFromAgreement(agreement);
+	const [dateOfBirth, setDateOfBirth] = useState<string | null>(initialDob.dateOfBirth);
+	const [dobLoaded, setDobLoaded] = useState(initialDob.dobLoaded);
 	const [snapshot, setSnapshot] = useState<OptionSnapshot>(() => agreementOptionSnapshotFromRow(agreement));
 	const [saving, setSaving] = useState(false);
 
 	useEffect(() => {
 		if (!open) return;
 		setSnapshot(agreementOptionSnapshotFromRow(agreement));
+		const fromAgreement = studentDobFromAgreement(agreement);
+		if (fromAgreement.dobLoaded) {
+			setDateOfBirth(fromAgreement.dateOfBirth);
+			setDobLoaded(true);
+			return;
+		}
+		setDobLoaded(false);
+		let cancelled = false;
 		void supabase
 			.from('profiles')
 			.select('date_of_birth')
 			.eq('user_id', agreement.student_user_id)
 			.maybeSingle()
 			.then(({ data }) => {
+				if (cancelled) return;
 				setDateOfBirth(data?.date_of_birth ?? null);
+				setDobLoaded(true);
 			});
+		return () => {
+			cancelled = true;
+		};
 	}, [open, agreement]);
 
 	useEffect(() => {
-		if (!open || options.length === 0) return;
+		if (!open || !dobLoaded || options.length === 0) return;
 		setSnapshot((current) => {
-			const opt = options.find(
-				(o) => o.duration_minutes === current.duration_minutes && o.frequency === current.frequency,
-			);
-			if (!opt) return current;
-			const price_per_lesson = resolveLessonOptionPriceEuros({
-				option: opt,
+			const next = resolveUpdatedOptionTariffSnapshot({
+				options,
+				current,
 				dateOfBirth,
 				onDate: agreement.start_date,
+				ageThresholdYears,
 			});
-			if (price_per_lesson == null || price_per_lesson === current.price_per_lesson) return current;
-			return { ...current, price_per_lesson };
+			return next ?? current;
 		});
-	}, [open, options, dateOfBirth, agreement.start_date]);
+	}, [open, dobLoaded, options, dateOfBirth, agreement.start_date, ageThresholdYears]);
 
 	const canSave = hasAgreementLessonOptionChanged(agreement, snapshot);
 
@@ -89,6 +114,7 @@ export function AgreementLessonOptionEditDialog({
 					value={snapshot}
 					dateOfBirth={dateOfBirth}
 					onDate={agreement.start_date}
+					ageThresholdYears={ageThresholdYears}
 					onChange={(next) => {
 						if (next) setSnapshot(next);
 					}}

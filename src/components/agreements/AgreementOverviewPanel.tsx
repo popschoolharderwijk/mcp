@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { LuPencil } from 'react-icons/lu';
+import { useAppSettingsContext } from '@/components/AppSettingsProvider';
 import { LessonScheduleSummary } from '@/components/agenda/LessonScheduleSummary';
 import { AgreementLessonOptionEditDialog } from '@/components/agreements/AgreementLessonOptionEditDialog';
 import { AgreementPeriodEditDialog } from '@/components/agreements/AgreementPeriodEditDialog';
@@ -179,6 +180,7 @@ export function AgreementOverviewPanel({
 	isPrivileged,
 	onAgreementUpdated,
 }: AgreementOverviewPanelProps) {
+	const { settings } = useAppSettingsContext();
 	const [optionDialogOpen, setOptionDialogOpen] = useState(false);
 	const [periodDialogOpen, setPeriodDialogOpen] = useState(false);
 	const [teacherDialogOpen, setTeacherDialogOpen] = useState(false);
@@ -189,7 +191,11 @@ export function AgreementOverviewPanel({
 	const scheduleLabel = formatRecurringLessonSlotLabel(agreement.day_of_week, agreement.start_time);
 	const lessonTypeValues = mapConfirmSelectedLessonTypeValues(lessonType);
 	const canEditFields = canInlineEditAgreementFields(agreement, isPrivileged);
-	const ageTariff = pickAgeTariff(agreement.student.date_of_birth, agreement.start_date);
+	const ageTariff = pickAgeTariff(
+		agreement.student.date_of_birth,
+		agreement.start_date,
+		settings.vat.age_threshold_years,
+	);
 
 	return (
 		<>

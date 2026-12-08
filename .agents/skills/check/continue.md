@@ -30,7 +30,7 @@ Still resolve and label the **current** scope normally ([`scope.md`](scope.md)).
 
 ## Grade every prior ID
 
-For each prior `F#` / `P#` that had an Action (nits omitted from handoff stay omitted unless user asked polish):
+For each prior `F#` / `P#` that had an Action (including `nit` — nits are Tasks and must be graded):
 
 | Status | Meaning |
 |--------|---------|
@@ -77,4 +77,4 @@ Emit `agent-handoff` as usual ([`handoff.md`](handoff.md)):
 - Add `## Resolved this pass` listing `fixed` IDs (one line each) so a later `/check` can see what already cleared
 - `Constraints` may note: `Continuation of prior /check; prefer fixing remaining IDs before new drive-bys`
 
-If everything prior is `fixed` and there are no new tasks → Tasks: `None — no agent work` and Verdict `ship` / `ship-with-nits` as appropriate.
+If everything prior is `fixed` (including nits) and there are no new tasks → short handoff, Verdict `ship`. Open nits remain full-handoff Tasks.

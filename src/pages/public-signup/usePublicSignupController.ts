@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { wizardDefaultStartDate } from '@/components/agreements/wizard/wizardDateDefaults';
 import type { OptionSnapshot } from '@/components/lesson-type-options/LessonTypeOptionSelect';
 import type { TurnstileWidgetHandle } from '@/components/ui/turnstile-widget';
-import { resolveLessonOptionPriceEuros } from '@/lib/billing/ageTariff';
+import { resolveUpdatedOptionTariffSnapshot } from '@/lib/billing/ageTariff';
 import type { SignupFormFields } from '@/lib/signup/publicSignupHelpers';
 import type { LessonType } from './types';
 import {
@@ -97,17 +97,14 @@ export function usePublicSignupController() {
 	useEffect(() => {
 		const current = selection.selectedOption;
 		if (!current) return;
-		const opt = lessonTypeOptions.find(
-			(option) => option.duration_minutes === current.duration_minutes && option.frequency === current.frequency,
-		);
-		if (!opt) return;
-		const price_per_lesson = resolveLessonOptionPriceEuros({
-			option: opt,
+		const next = resolveUpdatedOptionTariffSnapshot({
+			options: lessonTypeOptions,
+			current,
 			dateOfBirth: formState.form.date_of_birth || null,
 			onDate: wizardDefaultStartDate(),
 		});
-		if (price_per_lesson == null || price_per_lesson === current.price_per_lesson) return;
-		selection.setSelectedOption({ ...current, price_per_lesson });
+		if (!next) return;
+		selection.setSelectedOption(next);
 	}, [formState.form.date_of_birth, lessonTypeOptions, selection.selectedOption, selection.setSelectedOption]);
 
 	const submit = usePublicSignupSubmit({

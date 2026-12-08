@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'bun:test';
-import { pickAgeTariff, pickPriceCents, resolveLessonOptionPriceEuros } from '../../../src/lib/billing/ageTariff';
+import {
+	pickAgeTariff,
+	pickPriceCents,
+	resolveLessonOptionPriceEuros,
+	resolvePrefillOptionSnapshot,
+	resolveUpdatedOptionTariffSnapshot,
+} from '../../../src/lib/billing/ageTariff';
 import { calculateYearlyAmount } from '../../../src/lib/billing/calculateYearlyAmount';
 import { shiftDatePastNoLessonPeriods } from '../../../src/lib/billing/calculateYearlyAmountHelpers';
 import {
@@ -96,6 +102,100 @@ describe('pickAgeTariff', () => {
 				ageThresholdYears: ageThreshold,
 			}),
 		).toBe(48.84);
+	});
+
+	it('resolveUpdatedOptionTariffSnapshot returns null when price already matches tariff', () => {
+		const options = [
+			{
+				duration_minutes: 30,
+				frequency: 'weekly' as const,
+				price_per_lesson_youth_cents: 2018,
+				price_per_lesson_adult_cents: 2442,
+			},
+		];
+		expect(
+			resolveUpdatedOptionTariffSnapshot({
+				options,
+				current: { duration_minutes: 30, frequency: 'weekly', price_per_lesson: 20.18 },
+				dateOfBirth: '2010-01-01',
+				onDate: '2026-09-01',
+				ageThresholdYears: ageThreshold,
+			}),
+		).toBeNull();
+	});
+
+	it('resolveUpdatedOptionTariffSnapshot updates price when DOB switches tariff', () => {
+		const options = [
+			{
+				duration_minutes: 30,
+				frequency: 'weekly' as const,
+				price_per_lesson_youth_cents: 2018,
+				price_per_lesson_adult_cents: 2442,
+			},
+		];
+		expect(
+			resolveUpdatedOptionTariffSnapshot({
+				options,
+				current: { duration_minutes: 30, frequency: 'weekly', price_per_lesson: 20.18 },
+				dateOfBirth: '2000-01-01',
+				onDate: '2026-09-01',
+				ageThresholdYears: ageThreshold,
+			}),
+		).toEqual({ duration_minutes: 30, frequency: 'weekly', price_per_lesson: 24.42 });
+	});
+
+	it('resolvePrefillOptionSnapshot skips when a snapshot already exists or the id is missing', () => {
+		const options = [
+			{
+				id: 'opt-1',
+				duration_minutes: 30,
+				frequency: 'weekly' as const,
+				price_per_lesson_youth_cents: 2018,
+				price_per_lesson_adult_cents: 2442,
+			},
+		];
+		expect(
+			resolvePrefillOptionSnapshot({
+				hasSelectedSnapshot: true,
+				prefillOptionId: 'opt-1',
+				options,
+				dateOfBirth: '2010-01-01',
+				onDate: '2026-09-01',
+				ageThresholdYears: ageThreshold,
+			}),
+		).toBeNull();
+		expect(
+			resolvePrefillOptionSnapshot({
+				hasSelectedSnapshot: false,
+				prefillOptionId: 'missing',
+				options,
+				dateOfBirth: '2010-01-01',
+				onDate: '2026-09-01',
+				ageThresholdYears: ageThreshold,
+			}),
+		).toBeNull();
+	});
+
+	it('resolvePrefillOptionSnapshot builds a youth price for a matching option id', () => {
+		const options = [
+			{
+				id: 'opt-1',
+				duration_minutes: 30,
+				frequency: 'weekly' as const,
+				price_per_lesson_youth_cents: 2018,
+				price_per_lesson_adult_cents: 2442,
+			},
+		];
+		expect(
+			resolvePrefillOptionSnapshot({
+				hasSelectedSnapshot: false,
+				prefillOptionId: 'opt-1',
+				options,
+				dateOfBirth: '2010-01-01',
+				onDate: '2026-09-01',
+				ageThresholdYears: ageThreshold,
+			}),
+		).toEqual({ duration_minutes: 30, frequency: 'weekly', price_per_lesson: 20.18 });
 	});
 });
 

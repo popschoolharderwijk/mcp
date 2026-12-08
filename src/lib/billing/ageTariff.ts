@@ -7,8 +7,24 @@
  */
 
 import { APP_SETTINGS_BOOTSTRAP } from '@/lib/settings/appSettingsDefaults';
+import type { LessonFrequency } from '@/types/lesson-agreements';
 
-export type AgeTariff = 'youth' | 'adult';
+type AgeTariff = 'youth' | 'adult';
+
+/** Lesson option row fields needed to resolve an age-tariff euro price. */
+export type TariffPricedOption = {
+	duration_minutes: number;
+	frequency: LessonFrequency;
+	price_per_lesson_youth_cents: number | null;
+	price_per_lesson_adult_cents: number | null;
+};
+
+/** Duration/frequency/price snapshot used by agreement and signup option selects. */
+export type LessonOptionPriceSnapshot = {
+	duration_minutes: number;
+	frequency: LessonFrequency;
+	price_per_lesson: number;
+};
 
 /** Dutch UI labels for age-tariff lesson prices. */
 export const AGE_TARIFF_LABELS: Record<AgeTariff, string> = {
@@ -53,7 +69,7 @@ export function pickPriceCents(option: OptionPrices, tariff: AgeTariff): number 
 }
 
 /** Convert whole-cent amounts to euro for agreement snapshots. */
-export function centsToEuros(cents: number): number {
+function centsToEuros(cents: number): number {
 	return cents / 100;
 }
 
@@ -71,4 +87,63 @@ export function resolveLessonOptionPriceEuros(params: {
 	const cents = pickPriceCents(params.option, tariff);
 	if (cents == null) return null;
 	return centsToEuros(cents);
+}
+
+/** Build a priced option snapshot for the student's age tariff on `onDate`. */
+export function buildLessonOptionPriceSnapshot(
+	option: TariffPricedOption,
+	dateOfBirth: string | null | undefined,
+	onDate: string,
+	ageThresholdYears?: number,
+): LessonOptionPriceSnapshot | null {
+	const price_per_lesson = resolveLessonOptionPriceEuros({
+		option,
+		dateOfBirth,
+		onDate,
+		ageThresholdYears,
+	});
+	if (price_per_lesson == null) return null;
+	return {
+		duration_minutes: option.duration_minutes,
+		frequency: option.frequency,
+		price_per_lesson,
+	};
+}
+
+/**
+ * Prefill snapshot for a known option id. Returns null when a snapshot already
+ * exists, the id is missing, or the tariff price cannot be resolved.
+ */
+export function resolvePrefillOptionSnapshot(params: {
+	hasSelectedSnapshot: boolean;
+	prefillOptionId: string;
+	options: ReadonlyArray<TariffPricedOption & { id: string }>;
+	dateOfBirth: string | null | undefined;
+	onDate: string;
+	ageThresholdYears?: number;
+}): LessonOptionPriceSnapshot | null {
+	if (params.hasSelectedSnapshot) return null;
+	const opt = params.options.find((o) => o.id === params.prefillOptionId);
+	if (!opt) return null;
+	return buildLessonOptionPriceSnapshot(opt, params.dateOfBirth, params.onDate, params.ageThresholdYears);
+}
+
+/**
+ * Find the option matching `current` duration/frequency and return a new snapshot
+ * only when the resolved tariff price differs.
+ */
+export function resolveUpdatedOptionTariffSnapshot(params: {
+	options: ReadonlyArray<TariffPricedOption>;
+	current: LessonOptionPriceSnapshot;
+	dateOfBirth: string | null | undefined;
+	onDate: string;
+	ageThresholdYears?: number;
+}): LessonOptionPriceSnapshot | null {
+	const opt = params.options.find(
+		(o) => o.duration_minutes === params.current.duration_minutes && o.frequency === params.current.frequency,
+	);
+	if (!opt) return null;
+	const snapshot = buildLessonOptionPriceSnapshot(opt, params.dateOfBirth, params.onDate, params.ageThresholdYears);
+	if (!snapshot || snapshot.price_per_lesson === params.current.price_per_lesson) return null;
+	return snapshot;
 }

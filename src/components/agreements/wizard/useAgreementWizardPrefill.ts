@@ -1,4 +1,5 @@
 import type { Dispatch, SetStateAction } from 'react';
+import { useAppSettingsContext } from '@/components/AppSettingsProvider';
 import type { WizardStep } from '@/components/agreements/WizardStepIndicator';
 import type { AgreementWizardUrlParams } from '@/components/agreements/wizard/useAgreementWizardSetup';
 import {
@@ -17,6 +18,8 @@ interface UseAgreementWizardPrefillParams {
 }
 
 export function useAgreementWizardPrefill(params: UseAgreementWizardPrefillParams) {
+	const { settings } = useAppSettingsContext();
+	const ageThresholdYears = settings.vat.age_threshold_years;
 	useWizardStudentPrefill(
 		params.urlParams.prefillStudentUserId,
 		params.urlParams.prefillLessonTypeId,
@@ -24,12 +27,13 @@ export function useAgreementWizardPrefill(params: UseAgreementWizardPrefillParam
 	);
 	const teachers = useWizardTeachers(params.step, params.form.lessonTypeId);
 	const lessonTypeOptions = useWizardLessonTypeOptions(params.form.lessonTypeId);
-	useWizardOptionPrefill(params.urlParams.prefillOptionId, lessonTypeOptions, params.setForm);
+	useWizardOptionPrefill(params.urlParams.prefillOptionId, lessonTypeOptions, params.setForm, ageThresholdYears);
 	useWizardOptionTariffSync(
 		lessonTypeOptions,
 		params.form.user?.date_of_birth,
 		params.form.startDate,
 		params.setForm,
+		ageThresholdYears,
 	);
 
 	return { teachers, lessonTypeOptions };

@@ -3,7 +3,7 @@ import { AgreementDetailAvatarBadge, agreementDetailHeaderTitle } from '@/compon
 import { AgreementOverviewPanel } from '@/components/agreements/AgreementOverviewPanel';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { DialogActionFooter } from '@/components/ui/dialog-action-footer';
-import { SectionSkeleton } from '@/components/ui/page-skeleton';
+import { PageSkeleton, SectionSkeleton } from '@/components/ui/page-skeleton';
 import { UserPageHeader } from '@/components/ui/user-page-header';
 import { type AgreementLoadResult, loadAgreementDetail } from '@/pages/agreementWizardLoaders';
 
@@ -67,11 +67,6 @@ function AgreementDetailDialogBody({ state }: { state: AgreementDetailDialogStat
 export function AgreementDetailDialog({ open, onOpenChange, agreementId }: AgreementDetailDialogProps) {
 	const state = useAgreementDetailDialogState(open, agreementId);
 	const title = state.status === 'ready' ? agreementDetailHeaderTitle(state.result.agreement) : 'Overeenkomst';
-	const headerProfile = state.status === 'ready' ? state.result.agreement.student : {};
-	const avatarBadge =
-		state.status === 'ready' ? (
-			<AgreementDetailAvatarBadge lessonType={state.result.agreement.lesson_type} />
-		) : undefined;
 
 	return (
 		<Dialog open={open} onOpenChange={onOpenChange}>
@@ -81,7 +76,21 @@ export function AgreementDetailDialog({ open, onOpenChange, agreementId }: Agree
 					<DialogDescription className="sr-only">
 						Alleen-lezen overzicht van deze overeenkomst.
 					</DialogDescription>
-					<UserPageHeader profile={headerProfile} title={title} avatarBadge={avatarBadge} />
+					{state.status === 'ready' ? (
+						<div aria-hidden="true">
+							<UserPageHeader
+								profile={state.result.agreement.student}
+								title={title}
+								avatarBadge={
+									<AgreementDetailAvatarBadge lessonType={state.result.agreement.lesson_type} />
+								}
+							/>
+						</div>
+					) : (
+						<div aria-hidden="true">
+							<PageSkeleton variant="header-only" />
+						</div>
+					)}
 				</DialogHeader>
 				<AgreementDetailDialogBody state={state} />
 				<DialogActionFooter
