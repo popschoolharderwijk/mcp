@@ -8,7 +8,6 @@ import {
 	isPathInGroup,
 	isSidebarParentActive,
 	nextSidebarGroupOpen,
-	teacherChildNavItems,
 } from '../../../src/components/layout/sidebar-config';
 import { NAV_ICONS, NAV_LABELS } from '../../../src/config/nav-items';
 
@@ -30,12 +29,6 @@ describe('sidebar nav item constants', () => {
 		expect(administrationHrefs).toEqual(['/mandates']);
 		expect(administrationNavItems).toEqual([
 			{ href: '/mandates', label: NAV_LABELS.mandates, icon: NAV_ICONS.mandates },
-		]);
-	});
-
-	it('nests availability under teachers', () => {
-		expect(teacherChildNavItems).toEqual([
-			{ href: '/teachers/availability', label: NAV_LABELS.availability, icon: NAV_ICONS.availability },
 		]);
 	});
 });
@@ -63,28 +56,19 @@ describe('isPathInGroup', () => {
 });
 
 describe('isSidebarParentActive', () => {
-	const teacherChildHrefs = ['/teachers/availability'];
-
 	it('treats dashboard as exact match only', () => {
 		expect(isSidebarParentActive('/', '/')).toBe(true);
 		expect(isSidebarParentActive('/teachers', '/')).toBe(false);
 	});
 
-	it('marks teacher overview and teacher detail as active', () => {
-		expect(isSidebarParentActive('/teachers', '/teachers', teacherChildHrefs)).toBe(true);
-		expect(isSidebarParentActive('/teachers/abc', '/teachers', teacherChildHrefs)).toBe(true);
+	it('marks teacher overview, availability tab, and teacher detail as active', () => {
+		expect(isSidebarParentActive('/teachers', '/teachers')).toBe(true);
+		expect(isSidebarParentActive('/teachers/availability', '/teachers')).toBe(true);
+		expect(isSidebarParentActive('/teachers/abc', '/teachers')).toBe(true);
 	});
 
-	it('does not highlight a parent when a child is active', () => {
-		expect(isSidebarParentActive('/teachers/availability', '/teachers', teacherChildHrefs)).toBe(false);
-	});
-
-	it('highlights a linked parent on its own page', () => {
-		expect(isSidebarParentActive('/teachers', '/teachers', teacherChildHrefs)).toBe(true);
-	});
-
-	it('marks availability as active on its own href', () => {
-		expect(isSidebarParentActive('/teachers/availability', '/teachers/availability')).toBe(true);
+	it('does not highlight a parent when an explicit child route is active', () => {
+		expect(isSidebarParentActive('/teachers/availability', '/teachers', ['/teachers/availability'])).toBe(false);
 	});
 
 	it('keeps my-students highlighted on student detail routes', () => {
@@ -110,10 +94,5 @@ describe('nextSidebarGroupOpen', () => {
 	it('opens when navigating in from another page', () => {
 		expect(nextSidebarGroupOpen('/agenda', '/teachers', false)).toBe(true);
 		expect(nextSidebarGroupOpen('/agenda', '/teachers', true)).toBe(true);
-	});
-
-	it('opens when navigating from a child page to the parent', () => {
-		expect(nextSidebarGroupOpen('/teachers/availability', '/teachers', true)).toBe(true);
-		expect(nextSidebarGroupOpen('/teachers/availability', '/teachers', false)).toBe(true);
 	});
 });

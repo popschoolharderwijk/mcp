@@ -38,7 +38,7 @@ export function PageTabs<T extends string>({
 	isTabId,
 	items,
 	children,
-	className = 'space-y-2',
+	className = 'space-y-4',
 	actions,
 	width = 'full',
 	keepAlive = false,

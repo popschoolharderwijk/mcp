@@ -24,10 +24,6 @@ export const adminNavItems = [
 export const adminHrefs = adminNavItems.map((item) => item.href);
 export const administrationHrefs = administrationNavItems.map((item) => item.href);
 
-export const teacherChildNavItems = [
-	{ href: '/teachers/availability', label: NAV_LABELS.availability, icon: NAV_ICONS.availability },
-];
-
 export function isPathInGroup(pathname: string, hrefs: readonly string[]): boolean {
 	return hrefs.some((href) => pathname === href || pathname.startsWith(`${href}/`));
 }

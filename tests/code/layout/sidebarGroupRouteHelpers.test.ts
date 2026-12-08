@@ -8,14 +8,6 @@ describe('isSidebarGroupRouteActive', () => {
 		href: '/teachers',
 		label: NAV_LABELS.teachers,
 		icon: NAV_ICONS.teachers,
-		children: [
-			{
-				key: '/teachers/availability',
-				href: '/teachers/availability',
-				label: NAV_LABELS.availability,
-				icon: NAV_ICONS.availability,
-			},
-		],
 	};
 
 	const adminSectionItem = {

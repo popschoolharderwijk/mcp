@@ -35,8 +35,6 @@ import SignupRequests from './pages/SignupRequests';
 import StripeCheckoutStart from './pages/StripeCheckoutStart';
 import StudentDetail from './pages/StudentDetail';
 import Students from './pages/Students';
-
-import TeacherAvailability from './pages/TeacherAvailability';
 import TeacherDetail from './pages/TeacherDetail';
 import Teachers from './pages/Teachers';
 import TrialLessons from './pages/TrialLessons';
@@ -98,7 +96,7 @@ const App = () => (
 						<Route path="/account/danger" element={<Account defaultTab="danger" />} />
 						<Route path="/projects" element={<Projects />} />
 						<Route path="/teachers" element={<Teachers />} />
-						<Route path="/teachers/availability" element={<TeacherAvailability />} />
+						<Route path="/teachers/availability" element={<Teachers />} />
 						<Route path="/teachers/my-statistics" element={<MyStatistics />} />
 						<Route path="/teachers/:id/:tab" element={<TeacherDetail />} />
 						<Route path="/teachers/:id" element={<TeacherDetail />} />

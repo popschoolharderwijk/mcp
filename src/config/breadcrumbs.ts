@@ -20,7 +20,7 @@ interface RouteBreadcrumb {
 	items: BreadcrumbItem[];
 }
 
-/** Order matters: more specific routes first (e.g. /teachers/availability before /teachers/:id). */
+/** Order matters: more specific routes first (e.g. /teachers/my-statistics before /teachers/:id). */
 const ROUTE_BREADCRUMBS: RouteBreadcrumb[] = [
 	{ pattern: '/', items: [] },
 	{ pattern: '/agenda', items: [{ label: NAV_LABELS.agenda, href: '/agenda' }] },
@@ -105,14 +105,6 @@ const ROUTE_BREADCRUMBS: RouteBreadcrumb[] = [
 		pattern: /^\/settings(?:\/[^/]+)?$/,
 		items: [{ label: NAV_LABELS.settings, href: '/settings' }],
 	},
-	{ pattern: '/teachers', items: [{ label: NAV_LABELS.teachers, href: '/teachers' }] },
-	{
-		pattern: '/teachers/availability',
-		items: [
-			{ label: NAV_LABELS.teachers, href: '/teachers' },
-			{ label: NAV_LABELS.availability, href: '/teachers/availability' },
-		],
-	},
 	{
 		pattern: '/teachers/my-statistics',
 		items: [
@@ -120,7 +112,11 @@ const ROUTE_BREADCRUMBS: RouteBreadcrumb[] = [
 			{ label: NAV_LABELS.myStatistics, href: '/teachers/my-statistics' },
 		],
 	},
-	// /teachers/:id(/:tab) – base only; page adds teacher name via suffix
+	// /teachers and /teachers/availability (tabs); /teachers/:id(/:tab) adds suffix
+	{
+		pattern: /^\/teachers(?:\/availability)?$/,
+		items: [{ label: NAV_LABELS.teachers, href: '/teachers' }],
+	},
 	{
 		pattern: /^\/teachers\/[^/]+(?:\/[^/]+)?$/,
 		items: [{ label: NAV_LABELS.teachers, href: '/teachers' }],
