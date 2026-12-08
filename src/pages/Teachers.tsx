@@ -108,14 +108,16 @@ function TeachersAvailabilityPanel() {
 	);
 }
 
-export default function Teachers() {
-	const { isAdmin, isSiteAdmin, isPrivileged, isLoading: authLoading } = useAuth();
-	const location = useLocation();
+function TeachersTabbedPage({
+	activeTab,
+	authLoading,
+	canManageTeachers,
+}: {
+	activeTab: TeachersTabId;
+	authLoading: boolean;
+	canManageTeachers: boolean;
+}) {
 	const navigate = useNavigate();
-	const activeTab = parseTeachersTabFromPath(location.pathname);
-	const canManageTeachers = shouldShowTeachersPage(isAdmin, isSiteAdmin);
-	const access = resolveTeachersPageAccess(authLoading, canManageTeachers, isPrivileged, activeTab);
-
 	const { lessonTypes } = useActiveLessonTypes(canManageTeachers);
 	const {
 		loading,
@@ -157,37 +159,19 @@ export default function Teachers() {
 		setTotalCount,
 	});
 
-	const onTabChange = (tab: TeachersTabId) => {
-		navigate(resolveTeachersTabRoute(tab));
-	};
-
-	if (access.kind === 'auth-loading') {
-		return <PageSkeleton variant="header-and-tabs" />;
-	}
-
-	if (access.kind === 'forbidden') {
-		return <Navigate to="/" replace />;
-	}
-
-	if (!access.showTabs) {
-		return (
-			<NavPageShell item="availability">
-				<TeachersAvailabilityPanel />
-			</NavPageShell>
-		);
-	}
-
-	const createButton = <TeachersPageCreateButton onCreate={controller.handleCreate} />;
-
 	return (
 		<div>
 			<NavPageShell item="teachers">
 				<PageTabs
 					value={activeTab}
-					onValueChange={onTabChange}
+					onValueChange={(tab) => navigate(resolveTeachersTabRoute(tab))}
 					isTabId={isTeachersTabId}
 					items={TEACHERS_TAB_ITEMS}
-					actions={activeTab === 'overview' ? createButton : undefined}
+					actions={
+						activeTab === 'overview' ? (
+							<TeachersPageCreateButton onCreate={controller.handleCreate} />
+						) : undefined
+					}
 				>
 					<PageTabsContent value="overview">
 						<DataTable
@@ -229,4 +213,30 @@ export default function Teachers() {
 			/>
 		</div>
 	);
+}
+
+export default function Teachers() {
+	const { isAdmin, isSiteAdmin, isPrivileged, isLoading: authLoading } = useAuth();
+	const location = useLocation();
+	const activeTab = parseTeachersTabFromPath(location.pathname);
+	const canManageTeachers = shouldShowTeachersPage(isAdmin, isSiteAdmin);
+	const access = resolveTeachersPageAccess(authLoading, canManageTeachers, isPrivileged, activeTab);
+
+	if (access.kind === 'auth-loading') {
+		return <PageSkeleton variant="header-and-tabs" />;
+	}
+
+	if (access.kind === 'forbidden') {
+		return <Navigate to="/" replace />;
+	}
+
+	if (!access.showTabs) {
+		return (
+			<NavPageShell item="availability">
+				<TeachersAvailabilityPanel />
+			</NavPageShell>
+		);
+	}
+
+	return <TeachersTabbedPage activeTab={activeTab} authLoading={authLoading} canManageTeachers={canManageTeachers} />;
 }

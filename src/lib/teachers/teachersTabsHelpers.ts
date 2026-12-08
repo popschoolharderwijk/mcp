@@ -25,7 +25,7 @@ export function resolveTeachersTabRoute(tab: TeachersTabId): string {
 	return '/teachers';
 }
 
-export type TeachersPageAccess = { kind: 'auth-loading' } | { kind: 'forbidden' } | { kind: 'ok'; showTabs: boolean };
+type TeachersPageAccess = { kind: 'auth-loading' } | { kind: 'forbidden' } | { kind: 'ok'; showTabs: boolean };
 
 /**
  * Overview is admin/site-admin; availability overview is any privileged role.

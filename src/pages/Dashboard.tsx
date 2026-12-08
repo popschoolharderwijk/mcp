@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+// Dashboard announcements (AnnouncementsSection): intentionally off for now. Re-enable via import + mount below.
 // import { AnnouncementsSection } from '@/components/dashboard/AnnouncementsSection';
 import { AwaitingMandateNotice } from '@/components/dashboard/AwaitingMandateNotice';
 import { DashboardListCardSkeleton } from '@/components/dashboard/DashboardListCardSkeleton';
@@ -187,6 +188,7 @@ export default function Dashboard() {
 				</p>
 			</div>
 
+			{/* Parked announcements section — uncomment with the import above when news returns. */}
 			{/* <AnnouncementsSection /> */}
 			<DashboardAudiencePanels userId={user?.id} {...dashboard} />
 		</div>

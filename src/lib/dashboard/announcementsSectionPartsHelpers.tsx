@@ -1,3 +1,5 @@
+// fallow-ignore-file unused-file
+// Helper for the parked dashboard announcements UI; stays until that section is mounted again.
 import { LuChevronDown, LuChevronUp } from 'react-icons/lu';
 import { formatDbDateToUi } from '@/lib/date/date-format';
 
