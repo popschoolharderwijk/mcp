@@ -35,6 +35,26 @@ describe('buildTooltipFirstLine', () => {
 			}),
 		).toBe('📁 Projectdag');
 	});
+
+	it('prefixes trial lessons with Proefles and the lesson type', () => {
+		expect(
+			buildTooltipFirstLine('Anna Bakker', {
+				...baseResource,
+				sourceType: 'trial_lesson',
+				lessonTypeName: 'Piano',
+			}),
+		).toBe('Proefles · Piano');
+	});
+
+	it('uses Proefles alone when a trial has no lesson type name', () => {
+		expect(
+			buildTooltipFirstLine('Anna Bakker', {
+				...baseResource,
+				sourceType: 'trial_lesson',
+				lessonTypeName: '',
+			}),
+		).toBe('Proefles');
+	});
 });
 
 describe('buildTooltipParticipantLines', () => {

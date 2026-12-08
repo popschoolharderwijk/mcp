@@ -1,7 +1,12 @@
 import type { DataTableColumn } from '@/components/ui/data-table';
+import {
+	DataTableDateCell,
+	DataTableDateTimeCell,
+	dataTableDateColumnClass,
+} from '@/components/ui/data-table-date-cell';
 import { NotesClampCell } from '@/components/ui/notes-clamp-cell';
 import { UserDisplayStatic } from '@/components/ui/user-display';
-import { formatDateTimeShort, formatDbDateLong } from '@/lib/date/date-format';
+import { formatDbDateLong, formatDbDateToUi } from '@/lib/date/date-format';
 import type { SignupRequestsView } from '@/lib/signup-requests/signupRequestStatuses';
 import type { SignupRequestRowBase } from '@/lib/signup-requests/signupRequestsPageHelpers';
 import {
@@ -22,6 +27,7 @@ function buildCommonColumns(view: SignupRequestsView): DataTableColumn<SignupReq
 		{
 			key: 'type',
 			label: 'Lessoort',
+			className: 'w-40',
 			render: (row) => <SignupRequestLessonTypeCell row={row} />,
 		},
 		{
@@ -48,8 +54,8 @@ function buildAllViewLeadColumn(): DataTableColumn<SignupRequestRowBase> {
 		key: 'created_at',
 		label: 'Ontvangen',
 		sortable: true,
-		className: 'text-muted-foreground w-36',
-		render: (row) => <span className="text-muted-foreground">{formatDateTimeShort(new Date(row.created_at))}</span>,
+		className: dataTableDateColumnClass('w-36'),
+		render: (row) => <DataTableDateTimeCell value={row.created_at} />,
 	};
 }
 
@@ -59,27 +65,28 @@ function buildTrialsViewLeadColumns(showTrialTeacher: boolean): DataTableColumn<
 			key: 'trial_scheduled_date',
 			label: 'Proefles',
 			sortable: true,
-			className: 'w-44',
-			render: (row) => {
-				if (!row.trial_scheduled_date) return <span className="text-muted-foreground">—</span>;
-				return (
-					<span>
-						{formatSignupTrialDateTimeLabel(
-							row.trial_scheduled_date,
-							row.trial_scheduled_time,
-							formatDbDateLong,
-							formatTime,
-						)}
-					</span>
-				);
-			},
+			className: dataTableDateColumnClass('w-44'),
+			render: (row) => (
+				<DataTableDateCell
+					value={
+						row.trial_scheduled_date
+							? formatSignupTrialDateTimeLabel(
+									row.trial_scheduled_date,
+									row.trial_scheduled_time,
+									formatDbDateToUi,
+									formatTime,
+								)
+							: null
+					}
+				/>
+			),
 		},
 	];
 	if (!showTrialTeacher) return columns;
 	columns.push({
 		key: 'trial_teacher',
 		label: 'Docent',
-		className: 'w-40',
+		className: 'w-[16%] min-w-48',
 		render: (row) =>
 			row.trial_teacher ? (
 				<UserDisplayStatic profile={row.trial_teacher} />

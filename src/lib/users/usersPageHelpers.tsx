@@ -1,8 +1,8 @@
 import type { IconType } from 'react-icons';
 import type { DataTableColumn, QuickFilterGroup } from '@/components/ui/data-table';
+import { DataTableDateTimeCell, dataTableDateColumnClass } from '@/components/ui/data-table-date-cell';
 import { RoleBadge } from '@/components/ui/role-badge';
 import { UserDisplayStatic } from '@/components/ui/user-display';
-import { formatDateTimeShort } from '@/lib/date/date-format';
 import { type AppRole, allRoles, roleLabels } from '@/lib/roles';
 
 export interface UserWithRole {
@@ -104,19 +104,15 @@ export function buildUsersColumns(currentUserId: string | undefined): DataTableC
 			key: 'created_at',
 			label: 'Aangemaakt',
 			sortable: true,
-			render: (u) => <span className="text-muted-foreground">{formatDateTimeShort(new Date(u.created_at))}</span>,
-			className: 'text-muted-foreground',
+			render: (u) => <DataTableDateTimeCell value={u.created_at} />,
+			className: dataTableDateColumnClass(),
 		},
 		{
 			key: 'last_sign_in_at',
 			label: 'Laatst ingelogd',
 			sortable: true,
-			render: (u) => (
-				<span className="text-muted-foreground">
-					{u.last_sign_in_at ? formatDateTimeShort(new Date(u.last_sign_in_at)) : '-'}
-				</span>
-			),
-			className: 'text-muted-foreground',
+			render: (u) => <DataTableDateTimeCell value={u.last_sign_in_at} />,
+			className: dataTableDateColumnClass(),
 		},
 	];
 }

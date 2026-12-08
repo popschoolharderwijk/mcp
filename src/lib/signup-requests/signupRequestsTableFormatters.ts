@@ -1,4 +1,5 @@
 import type { Tables } from '@/integrations/supabase/types';
+import { DATE_TIME_UI_SEPARATOR } from '@/lib/date/date-format';
 import { getDisplayName } from '@/lib/display-name';
 import {
 	canCancelTrialForSignupRequest,
@@ -55,7 +56,7 @@ function appendSignupTrialDetail(line: string, part: string | null): string {
 	if (!part) {
 		return line;
 	}
-	return `${line} · ${part}`;
+	return `${line}${DATE_TIME_UI_SEPARATOR}${part}`;
 }
 
 export function formatSignupTrialDateTimeLabel(
@@ -67,7 +68,7 @@ export function formatSignupTrialDateTimeLabel(
 	if (!scheduledTime) return formatDate(scheduledDate);
 	const timeLabel = formatTimeValue(scheduledTime);
 	if (!timeLabel) return formatDate(scheduledDate);
-	return `${formatDate(scheduledDate)} · ${timeLabel}`;
+	return `${formatDate(scheduledDate)}${DATE_TIME_UI_SEPARATOR}${timeLabel}`;
 }
 
 export function formatSignupTrialScheduledLine(

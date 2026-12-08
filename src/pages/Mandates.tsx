@@ -7,6 +7,7 @@ import { ActiveStatusIndicator } from '@/components/ui/active-status-indicator';
 import { Autocomplete } from '@/components/ui/autocomplete';
 import { Button } from '@/components/ui/button';
 import { DataTable, type DataTableColumn } from '@/components/ui/data-table';
+import { DataTableDbDateCell, dataTableDateColumnClass } from '@/components/ui/data-table-date-cell';
 import {
 	Dialog,
 	DialogContent,
@@ -84,7 +85,8 @@ function buildSharedMandateColumns<T extends MandateTablePerson>(): DataTableCol
 			label: 'Startdatum',
 			sortable: true,
 			sortValue: (r) => r.start_date,
-			render: (r) => formatDbDateToUi(r.start_date),
+			className: dataTableDateColumnClass(),
+			render: (r) => <DataTableDbDateCell value={r.start_date} />,
 		},
 	];
 }
@@ -98,7 +100,13 @@ function buildPendingColumns(): DataTableColumn<AwaitingMandateRow>[] {
 			label: 'Laatste betaalverzoek',
 			sortable: true,
 			sortValue: (r) => r.last_sent_at ?? '',
-			render: (r) => (r.last_sent_at ? formatDbDateToUi(r.last_sent_at.slice(0, 10)) : 'Nog niet verstuurd'),
+			className: dataTableDateColumnClass(),
+			render: (r) =>
+				r.last_sent_at ? (
+					<DataTableDbDateCell value={r.last_sent_at.slice(0, 10)} />
+				) : (
+					<span className="text-muted-foreground">Nog niet verstuurd</span>
+				),
 		},
 		{
 			key: 'days_waiting',

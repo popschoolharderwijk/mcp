@@ -62,7 +62,7 @@ describe('buildTrialLessonInsertRow', () => {
 
 describe('buildTrialAgendaEventTitle', () => {
 	it('builds the agenda title from the student name', () => {
-		expect(buildTrialAgendaEventTitle('Anna', 'Bakker')).toBe('Proefles Anna Bakker');
+		expect(buildTrialAgendaEventTitle('Anna', 'Bakker')).toBe('Anna Bakker');
 	});
 });
 
@@ -84,7 +84,7 @@ describe('buildTrialAgendaEventInsertRow', () => {
 				createdByUserId: CREATED_BY_ID,
 			}),
 		).toEqual({
-			title: 'Proefles Anna Bakker',
+			title: 'Anna Bakker',
 			description: 'Proefles voor Anna Bakker',
 			owner_user_id: TEACHER_ID,
 			source_type: 'trial_lesson',

@@ -58,10 +58,13 @@ export function formatDateTimeLongYear(date: Date): string {
 	return NL_DATE_TIME_LONG_YEAR.format(date);
 }
 
-/** Short date + time for tables/lists (nl-NL style: dd-MM-yyyy HH:mm). */
+/** Between date and time in short UI labels (e.g. `08-03-2026 · 14:30`). */
+export const DATE_TIME_UI_SEPARATOR = ' · ' as const;
+
+/** Short date + time for tables/lists (`dd-MM-yyyy · HH:mm`). */
 export function formatDateTimeShort(date: Date): string {
 	if (Number.isNaN(date.getTime())) return '-';
-	return format(date, 'dd-MM-yyyy HH:mm', { locale: nl });
+	return `${format(date, DATE_FORMAT_UI, { locale: nl })}${DATE_TIME_UI_SEPARATOR}${format(date, 'HH:mm', { locale: nl })}`;
 }
 
 function addDaysToDate(date: Date, days: number) {

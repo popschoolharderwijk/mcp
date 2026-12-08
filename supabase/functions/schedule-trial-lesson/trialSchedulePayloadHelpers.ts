@@ -31,7 +31,7 @@ export function buildTrialLessonInsertRow(
 }
 
 export function buildTrialAgendaEventTitle(studentFirstName: string, studentLastName: string): string {
-	return `Proefles ${`${studentFirstName} ${studentLastName}`.trim()}`.trim();
+	return `${studentFirstName} ${studentLastName}`.trim();
 }
 
 export function buildTrialAgendaEventDescription(studentFirstName: string, studentLastName: string): string {

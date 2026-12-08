@@ -1,8 +1,12 @@
 import { ActiveStatusIndicator } from '@/components/ui/active-status-indicator';
 import type { DataTableColumn } from '@/components/ui/data-table';
+import {
+	DataTableDateTimeCell,
+	DataTableDbDateCell,
+	dataTableDateColumnClass,
+} from '@/components/ui/data-table-date-cell';
 import { LessonTypeBadge } from '@/components/ui/lesson-type-badge';
 import { UserDisplayStatic } from '@/components/ui/user-display';
-import { formatDateTimeShort, formatDbDateToUi } from '@/lib/date/date-format';
 import type { TeacherWithLessonTypes } from '@/types/teachers';
 
 export function buildTeachersColumns(): DataTableColumn<TeacherWithLessonTypes>[] {
@@ -43,12 +47,8 @@ export function buildTeachersColumns(): DataTableColumn<TeacherWithLessonTypes>[
 			key: 'coc_issued_on',
 			label: 'VOG',
 			sortable: false,
-			render: (t) => (
-				<span className="text-muted-foreground">
-					{t.coc_issued_on ? formatDbDateToUi(t.coc_issued_on) : '-'}
-				</span>
-			),
-			className: 'text-muted-foreground w-28',
+			render: (t) => <DataTableDbDateCell value={t.coc_issued_on} />,
+			className: dataTableDateColumnClass('w-28'),
 		},
 		{
 			key: 'is_active',
@@ -61,8 +61,8 @@ export function buildTeachersColumns(): DataTableColumn<TeacherWithLessonTypes>[
 			key: 'created_at',
 			label: 'Aangemaakt',
 			sortable: true,
-			render: (t) => <span className="text-muted-foreground">{formatDateTimeShort(new Date(t.created_at))}</span>,
-			className: 'text-muted-foreground w-36',
+			render: (t) => <DataTableDateTimeCell value={t.created_at} />,
+			className: dataTableDateColumnClass('w-36'),
 		},
 	];
 }
