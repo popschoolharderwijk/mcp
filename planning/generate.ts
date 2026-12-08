@@ -152,7 +152,7 @@ async function main(): Promise<void> {
 	logBoardSource(source);
 	const { tasks, warnings: parseWarnings } = parseTrelloBoard(await loadBoardData(source), {
 		trackedLists,
-		milestoneIds: settings.milestones.map((milestone) => milestone.id),
+		milestones: settings.milestones.map((milestone) => ({ id: milestone.id, date: milestone.date })),
 		listMilestones: settings.listMilestones,
 	});
 

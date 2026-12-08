@@ -1,6 +1,8 @@
 const HOURS_LABEL = /^(\d+)u$/;
 const MILESTONE_ID = /^(\d+\.\d+\.\d+)\b/;
 const NEEDS_VERIFICATION = /^Needs Verification\b/i;
+/** e.g. Needs Verification (1.7.0) — milestone the card came from before review. */
+const NEEDS_VERIFICATION_MILESTONE = /^Needs Verification\s*\((.+)\)\s*$/i;
 
 export type PlanningTask = {
 	idShort: number;
@@ -70,13 +72,51 @@ export function parseMilestoneId(listName: string, configuredIds: ReadonlyArray<
 	return null;
 }
 
-/** Milestone from list name prefix, configured id, or explicit list→milestone map. */
+/**
+ * Milestone id inside `Needs Verification (…)` — cards there are programmer-done for that release.
+ * Parentheses body is parsed like a normal list name (semver or configured id).
+ */
+export function parseNeedsVerificationMilestoneId(
+	listName: string,
+	configuredIds: ReadonlyArray<string> = [],
+): string | null {
+	const match = NEEDS_VERIFICATION_MILESTONE.exec(listName);
+	if (!match?.[1]) {
+		return null;
+	}
+	return parseMilestoneId(match[1].trim(), configuredIds);
+}
+
+/** Previous settings milestone by date (then id); used for archived Needs Verification history. */
+export function findPreviousMilestoneId(
+	milestones: ReadonlyArray<{ id: string; date: string }>,
+	milestoneId: string,
+): string | null {
+	const sorted = [...milestones].sort((a, b) => {
+		const byDate = a.date.localeCompare(b.date, 'en');
+		if (byDate !== 0) {
+			return byDate;
+		}
+		return a.id.localeCompare(b.id, 'en');
+	});
+	const index = sorted.findIndex((milestone) => milestone.id === milestoneId);
+	if (index <= 0) {
+		return null;
+	}
+	return sorted[index - 1]?.id ?? null;
+}
+
+/** Milestone from list name prefix, configured id, NV parentheses, or explicit list→milestone map. */
 function resolveListMilestoneId(
 	listName: string,
 	configuredIds: ReadonlyArray<string> = [],
 	listMilestones: Readonly<Record<string, string>> = {},
 ): string | null {
-	return listMilestones[listName] ?? parseMilestoneId(listName, configuredIds);
+	return (
+		listMilestones[listName] ??
+		parseMilestoneId(listName, configuredIds) ??
+		parseNeedsVerificationMilestoneId(listName, configuredIds)
+	);
 }
 
 /** Open X.Y.Z Trello lists whose id is not in settings milestones. */
@@ -193,6 +233,7 @@ type BoardParseCounters = {
 	missingHoursCount: number;
 	skippedClosedListCards: number;
 	skippedUntrackedListCards: number;
+	skippedArchivedNeedsVerificationCards: number;
 };
 
 function appendBoardParseWarnings(
@@ -204,7 +245,12 @@ function appendBoardParseWarnings(
 		warnings.push(`${counters.missingHoursCount} open-list card(s) have no hour label (^(\\d+)u$)`);
 	}
 	if (counters.skippedClosedListCards > 0) {
-		warnings.push(`Skipped ${counters.skippedClosedListCards} card(s) on closed lists`);
+		warnings.push(`Skipped ${counters.skippedClosedListCards} open card(s) on closed lists`);
+	}
+	if (counters.skippedArchivedNeedsVerificationCards > 0) {
+		warnings.push(
+			`Skipped ${counters.skippedArchivedNeedsVerificationCards} archived Needs Verification card(s) (no prior milestone in settings)`,
+		);
 	}
 	if (counters.skippedUntrackedListCards > 0) {
 		warnings.push(
@@ -213,25 +259,68 @@ function appendBoardParseWarnings(
 	}
 }
 
+/**
+ * Open Needs Verification (X) → done for X.
+ * Archived on that list → prior settings milestone (historical pile); skip if none.
+ */
+function resolveNeedsVerificationTask(input: {
+	card: TrelloCard;
+	list: TrelloList;
+	milestoneIds: ReadonlyArray<string>;
+	milestones: ReadonlyArray<{ id: string; date: string }>;
+	counters: BoardParseCounters;
+}): PlanningTask | null {
+	const nvMilestoneId = parseNeedsVerificationMilestoneId(input.list.name, input.milestoneIds);
+	if (nvMilestoneId === null) {
+		input.counters.skippedUntrackedListCards += 1;
+		return null;
+	}
+
+	let milestoneId = nvMilestoneId;
+	if (input.card.closed) {
+		const priorId = findPreviousMilestoneId(input.milestones, nvMilestoneId);
+		if (priorId === null) {
+			input.counters.skippedArchivedNeedsVerificationCards += 1;
+			return null;
+		}
+		milestoneId = priorId;
+	}
+
+	return {
+		idShort: input.card.idShort,
+		name: input.card.name,
+		hours: parseHoursFromLabels(input.card.labels),
+		listName: input.list.name,
+		milestoneId,
+		closed: true,
+	};
+}
+
 function tryBuildPlanningTask(input: {
 	card: TrelloCard;
 	list: TrelloList;
 	milestoneIds: ReadonlyArray<string>;
+	milestones: ReadonlyArray<{ id: string; date: string }>;
 	listMilestones: Readonly<Record<string, string>>;
 	trackedSet: ReadonlySet<string>;
 	mappedListNames: ReadonlySet<string>;
 	counters: BoardParseCounters;
 }): PlanningTask | null {
 	const { card, list, counters } = input;
-	if (list.closed) {
+	/** Closed lists drop open cards only; archived cards keep their list milestone. */
+	if (list.closed && !card.closed) {
 		counters.skippedClosedListCards += 1;
 		return null;
 	}
 
-	/** Programmer-done, awaiting review — excluded from capacity planning. */
 	if (NEEDS_VERIFICATION.test(list.name)) {
-		counters.skippedUntrackedListCards += 1;
-		return null;
+		return resolveNeedsVerificationTask({
+			card,
+			list,
+			milestoneIds: input.milestoneIds,
+			milestones: input.milestones,
+			counters,
+		});
 	}
 
 	const milestoneId = resolveListMilestoneId(list.name, input.milestoneIds, input.listMilestones);
@@ -260,7 +349,8 @@ export function parseTrelloBoard(
 	options: {
 		/** Exact Trello list names kept without a milestone id (backlog, bugs). */
 		trackedLists?: ReadonlyArray<string>;
-		milestoneIds?: ReadonlyArray<string>;
+		/** Dated settings milestones — prior id receives archived Needs Verification history. */
+		milestones?: ReadonlyArray<{ id: string; date: string }>;
 		listMilestones?: Readonly<Record<string, string>>;
 	},
 ): ParsedBoard {
@@ -272,7 +362,8 @@ export function parseTrelloBoard(
 	}
 
 	const trackedSet = new Set(options.trackedLists ?? []);
-	const milestoneIds = options.milestoneIds ?? [];
+	const milestones = options.milestones ?? [];
+	const milestoneIds = milestones.map((milestone) => milestone.id);
 	const listMilestones = options.listMilestones ?? {};
 	const mappedListNames = new Set(Object.keys(listMilestones));
 	const listById = indexListsById(data.lists);
@@ -282,6 +373,7 @@ export function parseTrelloBoard(
 		missingHoursCount: 0,
 		skippedClosedListCards: 0,
 		skippedUntrackedListCards: 0,
+		skippedArchivedNeedsVerificationCards: 0,
 	};
 
 	for (const rawCard of data.cards) {
@@ -298,6 +390,7 @@ export function parseTrelloBoard(
 			card,
 			list,
 			milestoneIds,
+			milestones,
 			listMilestones,
 			trackedSet,
 			mappedListNames,

@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'bun:test';
-import { parseHoursFromLabels, parseMilestoneId, parseTrelloBoard } from '../../../planning/parseHelpers';
+import {
+	findPreviousMilestoneId,
+	parseHoursFromLabels,
+	parseMilestoneId,
+	parseNeedsVerificationMilestoneId,
+	parseTrelloBoard,
+} from '../../../planning/parseHelpers';
 
 describe('parseHoursFromLabels', () => {
 	it('returns hours from the first matching hour label', () => {
@@ -27,12 +33,44 @@ describe('parseMilestoneId', () => {
 	});
 });
 
+describe('parseNeedsVerificationMilestoneId', () => {
+	it('reads the milestone id from Needs Verification parentheses', () => {
+		expect(parseNeedsVerificationMilestoneId('Needs Verification (1.7.0)')).toBe('1.7.0');
+		expect(parseNeedsVerificationMilestoneId('Needs Verification (release)', ['test', 'release'])).toBe('release');
+	});
+
+	it('returns null when parentheses are missing or not a milestone id', () => {
+		expect(parseNeedsVerificationMilestoneId('Needs Verification')).toBeNull();
+		expect(parseNeedsVerificationMilestoneId('Needs Verification (Backlog)', ['release'])).toBeNull();
+		expect(parseNeedsVerificationMilestoneId('1.7.0 (Proeflessen)')).toBeNull();
+	});
+});
+
+describe('findPreviousMilestoneId', () => {
+	it('returns the previous settings milestone by date', () => {
+		expect(
+			findPreviousMilestoneId(
+				[
+					{ id: '1.6.3', date: '2026-11-30' },
+					{ id: '1.7.0', date: '2026-12-08' },
+					{ id: '1.8.0', date: '2026-12-15' },
+				],
+				'1.7.0',
+			),
+		).toBe('1.6.3');
+	});
+
+	it('returns null for the earliest milestone', () => {
+		expect(findPreviousMilestoneId([{ id: '1.7.0', date: '2026-12-08' }], '1.7.0')).toBeNull();
+	});
+});
+
 describe('parseTrelloBoard', () => {
-	it('keeps milestones and backlog; skips closed and untracked lists', () => {
+	it('keeps milestones and backlog; skips open cards on closed lists and untracked lists', () => {
 		const board = {
 			lists: [
 				{ id: 'open-ms', name: '1.8.0 (Stripe issues)', closed: false },
-				{ id: 'closed-ms', name: '1.8.0 (Stripe issues)', closed: true },
+				{ id: 'closed-ms', name: '1.7.0 (Proeflessen)', closed: true },
 				{ id: 'backlog', name: 'Backlog', closed: false },
 				{ id: 'questions', name: 'Vragen:', closed: false },
 			],
@@ -49,10 +87,18 @@ describe('parseTrelloBoard', () => {
 				{
 					id: 'c2',
 					idShort: 2,
-					name: 'Archived dup',
+					name: 'Still open on closed list',
 					idList: 'closed-ms',
 					closed: false,
 					labels: [{ name: '8u' }],
+				},
+				{
+					id: 'c2b',
+					idShort: 5,
+					name: 'Archived on closed list',
+					idList: 'closed-ms',
+					closed: true,
+					labels: [{ name: '3u' }],
 				},
 				{
 					id: 'c3',
@@ -75,7 +121,10 @@ describe('parseTrelloBoard', () => {
 
 		const result = parseTrelloBoard(board, {
 			trackedLists: ['Backlog'],
-			milestoneIds: ['1.8.0'],
+			milestones: [
+				{ id: '1.7.0', date: '2026-12-08' },
+				{ id: '1.8.0', date: '2026-12-15' },
+			],
 		});
 
 		expect(result.tasks).toEqual([
@@ -88,6 +137,14 @@ describe('parseTrelloBoard', () => {
 				closed: false,
 			},
 			{
+				idShort: 5,
+				name: 'Archived on closed list',
+				hours: 3,
+				listName: '1.7.0 (Proeflessen)',
+				milestoneId: '1.7.0',
+				closed: true,
+			},
+			{
 				idShort: 3,
 				name: 'Research',
 				hours: null,
@@ -98,7 +155,7 @@ describe('parseTrelloBoard', () => {
 		]);
 		expect(result.skippedUntrackedLists).toEqual(['Vragen:']);
 		expect(result.warnings).toEqual([
-			'Skipped 1 card(s) on closed lists',
+			'Skipped 1 open card(s) on closed lists',
 			'Skipped 1 card(s) on untracked lists: Vragen:',
 		]);
 	});
@@ -113,12 +170,12 @@ describe('parseTrelloBoard', () => {
 					],
 					cards: [],
 				},
-				{ trackedLists: [], milestoneIds: ['1.8.0'] },
+				{ trackedLists: [], milestones: [{ id: '1.8.0', date: '2026-12-15' }] },
 			),
 		).toThrow('Open Trello milestone list(s) missing from settings.json milestones: 4.0.0 (4.0.0 (live site))');
 	});
 
-	it('skips Needs Verification lists and keeps archived milestone plus mapped release cards', () => {
+	it('counts open Needs Verification as done for that milestone; archived NV goes to the prior milestone', () => {
 		const board = {
 			lists: [
 				{ id: 'ms17', name: '1.7.0 (Proeflessen etc)', closed: false },
@@ -134,6 +191,14 @@ describe('parseTrelloBoard', () => {
 					idList: 'nv',
 					closed: false,
 					labels: [{ name: '4u' }],
+				},
+				{
+					id: 'nv-archived',
+					idShort: 13,
+					name: 'Archived while still on Needs Verification',
+					idList: 'nv',
+					closed: true,
+					labels: [{ name: '1u' }],
 				},
 				{
 					id: 'archived',
@@ -156,11 +221,32 @@ describe('parseTrelloBoard', () => {
 
 		const result = parseTrelloBoard(board, {
 			trackedLists: [],
-			milestoneIds: ['1.7.0', '1.8.0', 'release'],
+			milestones: [
+				{ id: '1.6.3', date: '2026-11-30' },
+				{ id: '1.7.0', date: '2026-12-08' },
+				{ id: '1.8.0', date: '2026-12-15' },
+				{ id: 'release', date: '2027-03-31' },
+			],
 			listMilestones: { 'Release backlog': 'release' },
 		});
 
 		expect(result.tasks).toEqual([
+			{
+				idShort: 10,
+				name: 'Moved across milestones then verified',
+				hours: 4,
+				listName: 'Needs Verification (1.7.0)',
+				milestoneId: '1.7.0',
+				closed: true,
+			},
+			{
+				idShort: 13,
+				name: 'Archived while still on Needs Verification',
+				hours: 1,
+				listName: 'Needs Verification (1.7.0)',
+				milestoneId: '1.6.3',
+				closed: true,
+			},
 			{
 				idShort: 11,
 				name: 'Archived on milestone after switch',
@@ -178,8 +264,31 @@ describe('parseTrelloBoard', () => {
 				closed: false,
 			},
 		]);
-		expect(result.skippedUntrackedLists).toEqual(['Needs Verification (1.7.0)']);
-		expect(result.warnings).toEqual(['Skipped 1 card(s) on untracked lists: Needs Verification (1.7.0)']);
+		expect(result.skippedUntrackedLists).toEqual([]);
+		expect(result.warnings).toEqual([]);
+	});
+
+	it('skips archived Needs Verification cards when no prior settings milestone exists', () => {
+		const result = parseTrelloBoard(
+			{
+				lists: [{ id: 'nv', name: 'Needs Verification (1.7.0)', closed: false }],
+				cards: [
+					{
+						id: 'old',
+						idShort: 1,
+						name: 'Ancient',
+						idList: 'nv',
+						closed: true,
+						labels: [{ name: '2u' }],
+					},
+				],
+			},
+			{ milestones: [{ id: '1.7.0', date: '2026-12-08' }] },
+		);
+		expect(result.tasks).toEqual([]);
+		expect(result.warnings).toEqual([
+			'Skipped 1 archived Needs Verification card(s) (no prior milestone in settings)',
+		]);
 	});
 
 	it('rejects exports without cards and lists', () => {
@@ -225,7 +334,7 @@ describe('parseTrelloBoard', () => {
 			},
 			{
 				trackedLists: ['Backlog', 'Bugs / requests'],
-				milestoneIds: ['release'],
+				milestones: [{ id: 'release', date: '2027-03-31' }],
 				listMilestones: { 'Release backlog': 'release' },
 			},
 		);
@@ -281,7 +390,7 @@ describe('parseTrelloBoard', () => {
 					},
 				],
 			},
-			{ trackedLists: ['Backlog'], milestoneIds: [] },
+			{ trackedLists: ['Backlog'], milestones: [] },
 		);
 		expect(result.tasks).toEqual([
 			{
