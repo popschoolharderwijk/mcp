@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { useAppSettingsContext } from '@/components/AppSettingsProvider';
 import {
 	AgreementDetailEditDialogShell,
 	runAgreementDetailEditSave,
@@ -8,6 +9,7 @@ import {
 	type AgreementPeriodDraft,
 	agreementPeriodFromRow,
 	canSaveAgreementPeriod,
+	commitmentEndForPeriodDraft,
 	hasAgreementStripeSchedule,
 } from '@/lib/agreements/agreementDetailEditHelpers';
 import { updateAgreementPeriod } from '@/lib/agreements/agreementDetailEditSave';
@@ -21,6 +23,7 @@ interface AgreementPeriodEditDialogProps {
 }
 
 export function AgreementPeriodEditDialog({ open, agreement, onOpenChange, onSaved }: AgreementPeriodEditDialogProps) {
+	const { settings } = useAppSettingsContext();
 	const [draft, setDraft] = useState<AgreementPeriodDraft>(() => agreementPeriodFromRow(agreement));
 	const [saving, setSaving] = useState(false);
 	const stripeLinked = hasAgreementStripeSchedule(agreement);
@@ -30,7 +33,9 @@ export function AgreementPeriodEditDialog({ open, agreement, onOpenChange, onSav
 		setDraft(agreementPeriodFromRow(agreement));
 	}, [open, agreement]);
 
-	const canSave = canSaveAgreementPeriod(agreement, draft);
+	const minCommitmentMonths = settings.agreements.min_commitment_months;
+	const commitmentEnd = commitmentEndForPeriodDraft(draft, agreement, minCommitmentMonths);
+	const canSave = canSaveAgreementPeriod(agreement, draft, minCommitmentMonths);
 
 	return (
 		<AgreementDetailEditDialogShell
@@ -57,6 +62,8 @@ export function AgreementPeriodEditDialog({ open, agreement, onOpenChange, onSav
 						? 'Startdatum ligt vast door de gekoppelde Stripe-facturering. Alleen de einddatum kan worden gewijzigd.'
 						: undefined
 				}
+				minCommitmentMonths={minCommitmentMonths}
+				commitmentEnd={commitmentEnd}
 				onStartDateChange={(startDate) => {
 					if (stripeLinked) return;
 					setDraft((prev) => ({ ...prev, startDate: startDate ?? '' }));

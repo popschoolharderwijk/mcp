@@ -37,6 +37,8 @@ export const APP_SETTINGS = {
 	AGREEMENTS: {
 		default_start_offset_days: 1,
 		default_payment_method: 'stripe' as const,
+		min_commitment_months: 6,
+		cancellation_notice_days: 30,
 	},
 	TIPS: {
 		enabled: false,
@@ -116,6 +118,12 @@ export const LESSON_AGREEMENTS = {
 	// Total number of lesson agreements in seed data
 	// 8 (Bandcoaching) + 12 (Alice) + 12 (Bob) + 12 (Charlie) + 8 (Diana) + 12 (Frank) + 12 (Grace) + 12 (Henry) + 12 (Iris) = 100
 	TOTAL: 100,
+	/** Open-ended rows (`end_date` NULL) in seeds/test.sql (~⅔ of TOTAL). */
+	OPEN_ENDED: 67,
+	/** Finite end_date rows (~⅓ of TOTAL): ended, near-end, at commitment floor, or +8 months. */
+	WITH_END_DATE: 33,
+	/** Subset of WITH_END_DATE where `end_date = commitment_end` (exact min verbintenis). */
+	AT_COMMITMENT_END: 12,
 
 	// Per teacher (from seeds/test.sql)
 	TEACHER_ALICE: 12, // students 009-020 (Gitaar 6, Drums 6)

@@ -77,8 +77,22 @@ function parseAgreements(value: unknown): AgreementsSetting | null {
 	if (!isRecord(value)) return null;
 	const default_start_offset_days = asIntegerInRange(value.default_start_offset_days, 0, 365);
 	const default_payment_method = parsePaymentMethod(value.default_payment_method);
-	if (default_start_offset_days === null || !default_payment_method) return null;
-	return { default_start_offset_days, default_payment_method };
+	const min_commitment_months = asIntegerInRange(value.min_commitment_months, 1, 24);
+	const cancellation_notice_days = asIntegerInRange(value.cancellation_notice_days, 0, 365);
+	if (
+		default_start_offset_days === null ||
+		!default_payment_method ||
+		min_commitment_months === null ||
+		cancellation_notice_days === null
+	) {
+		return null;
+	}
+	return {
+		default_start_offset_days,
+		default_payment_method,
+		min_commitment_months,
+		cancellation_notice_days,
+	};
 }
 
 function parseTips(value: unknown): TipsSetting | null {

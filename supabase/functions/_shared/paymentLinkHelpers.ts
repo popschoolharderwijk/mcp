@@ -119,14 +119,6 @@ export function buildPaymentLinkRequestResponse(): { ok: true; message: string }
 	return { ok: true, message: PAYMENT_LINK_REQUEST_MESSAGE };
 }
 
-/** End of the calendar month that contains (start + 6 months − 1 day). Mirrors SQL `compute_minimum_term_end`. */
-export function computeMinimumTermEnd(startDate: string): string {
-	const [y, m, d] = startDate.split('-').map(Number);
-	const mid = new Date(Date.UTC(y, m - 1 + 6, d - 1));
-	const end = new Date(Date.UTC(mid.getUTCFullYear(), mid.getUTCMonth() + 1, 0));
-	return end.toISOString().slice(0, 10);
-}
-
 /** True when the agreement started in an earlier calendar month than today. */
 export function needsCatchUpInvoice(startDate: string, today: string): boolean {
 	return startDate.slice(0, 7) < today.slice(0, 7);
@@ -226,7 +218,7 @@ export interface PaymentLinkInfoAgreement {
 	frequency: string;
 	duration_minutes: number;
 	day_of_week: number;
-	minimum_term_end: string | null;
+	commitment_end: string | null;
 	student_user_id: string;
 	teacher_user_id: string;
 	lesson_type_id: string;
@@ -309,7 +301,7 @@ function buildPaymentLinkAgreementFields(agreement: PaymentLinkInfoAgreement, pa
 		teacher: parties.teacher,
 		start_date: agreement.start_date,
 		end_date: agreement.end_date,
-		minimum_term_end: agreement.minimum_term_end,
+		commitment_end: agreement.commitment_end,
 	};
 }
 

@@ -1,6 +1,8 @@
 import { useMemo } from 'react';
+import { useAppSettingsContext } from '@/components/AppSettingsProvider';
 import type { WizardStep } from '@/components/agreements/WizardStepIndicator';
 import { useWizardTeacherSlots } from '@/components/agreements/wizard/wizardDataHooks';
+import { wizardDefaultEndDate } from '@/components/agreements/wizard/wizardDateDefaults';
 import {
 	buildSelectedLessonType,
 	buildSelectedTeacher,
@@ -20,6 +22,7 @@ interface UseWizardDerivedStateInput {
 }
 
 export function useWizardDerivedState({ step, form, lessonTypes, teachers }: UseWizardDerivedStateInput) {
+	const { settings } = useAppSettingsContext();
 	const matchedLessonType = lessonTypes.find((lt) => lt.id === form.lessonTypeId);
 	const selectedLessonType = useMemo(
 		() => buildSelectedLessonType(matchedLessonType, form.selectedOptionSnapshot),
@@ -35,7 +38,7 @@ export function useWizardDerivedState({ step, form, lessonTypes, teachers }: Use
 		form.teacherUserId,
 		form.lessonTypeId,
 		form.startDate,
-		form.endDate,
+		form.endDate.trim() ? form.endDate : wizardDefaultEndDate(settings.school_year),
 		null,
 		selectedLessonType,
 	);
@@ -48,7 +51,13 @@ export function useWizardDerivedState({ step, form, lessonTypes, teachers }: Use
 	const isTeacherOwnStudent =
 		selectedTeacher && form.studentUserId ? selectedTeacher.userId === form.studentUserId : false;
 	const isDuoLesson = isDuoLessonType(lessonTypes, form.lessonTypeId);
-	const stepCanProceed = canProceedFromStep(step, form, isDuoLesson, isTeacherOwnStudent);
+	const stepCanProceed = canProceedFromStep(
+		step,
+		form,
+		isDuoLesson,
+		isTeacherOwnStudent,
+		settings.agreements.min_commitment_months,
+	);
 
 	return {
 		selectedLessonType,

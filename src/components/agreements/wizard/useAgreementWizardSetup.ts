@@ -5,7 +5,7 @@ import { useAgreementWizardNavigation } from '@/components/agreements/wizard/use
 import { useAgreementWizardPrefill } from '@/components/agreements/wizard/useAgreementWizardPrefill';
 import { useWizardDerivedState } from '@/components/agreements/wizard/useWizardDerivedState';
 import { useWizardLessonTypes } from '@/components/agreements/wizard/wizardDataHooks';
-import { wizardDefaultEndDate, wizardDefaultStartDate } from '@/components/agreements/wizard/wizardDateDefaults';
+import { wizardDefaultEndDateValue, wizardDefaultStartDate } from '@/components/agreements/wizard/wizardDateDefaults';
 import { createInitialWizardForm, type WizardFormState } from '@/components/agreements/wizard/wizardFormTypes';
 import { useAutofocus } from '@/hooks/useAutofocus';
 
@@ -19,7 +19,7 @@ export interface AgreementWizardUrlParams {
 
 export function useAgreementWizardSetup(navigate: NavigateFunction, urlParams: AgreementWizardUrlParams) {
 	const defaultStartDate = wizardDefaultStartDate();
-	const defaultEndDate = wizardDefaultEndDate();
+	const defaultEndDate = wizardDefaultEndDateValue();
 
 	const lessonTypes = useWizardLessonTypes();
 

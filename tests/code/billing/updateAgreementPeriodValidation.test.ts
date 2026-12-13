@@ -19,6 +19,16 @@ describe('validateUpdateAgreementPeriodBody', () => {
 		).toBeNull();
 	});
 
+	it('allows a null end_date for open-ended agreements', () => {
+		expect(
+			validateUpdateAgreementPeriodBody({
+				lesson_agreement_id: AGREEMENT_ID,
+				start_date: '2026-10-24',
+				end_date: null,
+			}),
+		).toBeNull();
+	});
+
 	it('rejects missing fields, invalid uuid, and invalid dates', async () => {
 		expect(await readError(validateUpdateAgreementPeriodBody({}) as Response)).toBe(
 			'lesson_agreement_id is verplicht',

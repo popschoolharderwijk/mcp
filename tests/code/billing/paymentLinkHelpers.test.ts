@@ -5,7 +5,6 @@ import {
 	buildPaymentLinkEmailHtml,
 	buildPaymentLinkRequestResponse,
 	buildPaymentLinkUrl,
-	computeMinimumTermEnd,
 	extractAgreementPaymentMailLessonTypeName,
 	generatePaymentLinkToken,
 	hashPaymentLinkToken,
@@ -148,11 +147,7 @@ describe('billing recipient and request guards', () => {
 	});
 });
 
-describe('minimum term and catch-up', () => {
-	it('computes a minimum term end after six months', () => {
-		expect(computeMinimumTermEnd('2026-10-15')).toBe('2027-04-30');
-	});
-
+describe('catch-up', () => {
 	it('needs catch-up when start month is before today month', () => {
 		expect(needsCatchUpInvoice('2026-10-01', '2026-10-20')).toBe(false);
 		expect(needsCatchUpInvoice('2026-10-01', '2026-12-01')).toBe(true);

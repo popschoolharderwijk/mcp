@@ -9,7 +9,7 @@ import { ActiveStatusIndicator } from '@/components/ui/active-status-indicator';
 import { Autocomplete } from '@/components/ui/autocomplete';
 import { Button } from '@/components/ui/button';
 import { DataTable, type DataTableColumn } from '@/components/ui/data-table';
-import { DataTableDbDateCell, dataTableDateColumnClass } from '@/components/ui/data-table-date-cell';
+import { DataTableDateCell, DataTableDbDateCell, dataTableDateColumnClass } from '@/components/ui/data-table-date-cell';
 import {
 	Dialog,
 	DialogContent,
@@ -31,6 +31,7 @@ import { useAuth } from '@/hooks/useAuth';
 import { type PaymentInviteBusyKind, useResendPaymentInvite } from '@/hooks/useResendPaymentInvite';
 import { supabase } from '@/integrations/supabase/client';
 import { getInvokeErrorMessage } from '@/lib/auth/invokeError';
+import { formatDbDateToUi } from '@/lib/date/date-format';
 import { getDisplayName } from '@/lib/display-name';
 import {
 	type AwaitingMandateRow,
@@ -102,6 +103,14 @@ function buildSharedMandateColumns<T extends MandateTablePerson>(): DataTableCol
 function buildPendingColumns(inviteSent: boolean): DataTableColumn<AwaitingMandateRow>[] {
 	const columns: DataTableColumn<AwaitingMandateRow>[] = [
 		...buildSharedMandateColumns<AwaitingMandateRow>(),
+		{
+			key: 'end_date',
+			label: 'Einddatum',
+			sortable: true,
+			sortValue: (r) => r.end_date ?? '',
+			className: dataTableDateColumnClass(),
+			render: (r) => <DataTableDateCell value={r.end_date ? formatDbDateToUi(r.end_date) : '∞'} />,
+		},
 		{ key: 'recipient_email', label: 'Ontvanger', render: (r) => r.recipient_email ?? '-' },
 		{
 			key: 'last_sent_at',

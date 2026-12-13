@@ -45,6 +45,10 @@ export type AgreementPaymentMethod = 'stripe';
 export interface AgreementsSetting {
 	default_start_offset_days: number;
 	default_payment_method: AgreementPaymentMethod;
+	/** First commitment length in months (1–24). */
+	min_commitment_months: number;
+	/** Calendar days of notice before cancellation takes effect (0–365). */
+	cancellation_notice_days: number;
 }
 
 export interface TipsSetting {

@@ -44,8 +44,8 @@ import {
 import { writeSubscriptionState } from './subscription-storage.ts';
 import { applyCanceledScheduleLocally } from './subscriptionScheduleCancel.ts';
 import {
+	assertAgreementPeriodUpdateAllowed,
 	hasStripeScheduleId,
-	isValidPeriodDateRange,
 	planFutureScheduleRewrite,
 	resolveStripePeriodUpdatePlan,
 } from './updateAgreementPeriodHelpers.ts';
@@ -238,13 +238,14 @@ async function toStripePhasePayloads(
 type AgreementRow = BillingComputation['agreement'] & {
 	is_active: boolean;
 	stripe_schedule_id?: string | null;
+	commitment_end?: string | null;
 };
 
 async function loadAgreementRow(admin: SupabaseClient, lessonAgreementId: string): Promise<AgreementRow> {
 	const { data: agreement, error } = await admin
 		.from('lesson_agreements')
 		.select(
-			'id, student_user_id, lesson_type_id, frequency, duration_minutes, day_of_week, start_date, end_date, is_active, stripe_schedule_id',
+			'id, student_user_id, lesson_type_id, frequency, duration_minutes, day_of_week, start_date, end_date, is_active, stripe_schedule_id, commitment_end',
 		)
 		.eq('id', lessonAgreementId)
 		.maybeSingle();
@@ -612,7 +613,7 @@ type UpdateAgreementPeriodResult = {
 async function persistAgreementPeriodDates(
 	admin: SupabaseClient,
 	lessonAgreementId: string,
-	patch: { start_date?: string; end_date: string },
+	patch: { start_date?: string; end_date: string | null },
 ): Promise<void> {
 	const { error } = await admin.from('lesson_agreements').update(patch).eq('id', lessonAgreementId);
 	if (error) throw new Error(error.message);
@@ -625,7 +626,7 @@ async function cancelUnstartedScheduleForPeriodEnd(
 		scheduleId: string;
 		scheduleStatus: Stripe.SubscriptionSchedule.Status;
 		lessonAgreementId: string;
-		endDate: string;
+		endDate: string | null;
 	},
 ): Promise<UpdateAgreementPeriodResult> {
 	await cancelScheduleIfActive(stripe, input.scheduleId, input.scheduleStatus);
@@ -640,7 +641,12 @@ async function cancelUnstartedScheduleForPeriodEnd(
 async function updateAgreementPeriodWithStripeSchedule(
 	admin: SupabaseClient,
 	stripe: Stripe,
-	input: { lessonAgreementId: string; startDate: string; endDate: string; agreementStartDate: string },
+	input: {
+		lessonAgreementId: string;
+		startDate: string;
+		endDate: string | null;
+		agreementStartDate: string;
+	},
 ): Promise<UpdateAgreementPeriodResult> {
 	const { scheduleId, schedule } = await loadScheduleForRebuild(admin, stripe, input.lessonAgreementId);
 	const { billing, lessonTypeOptionId, lessonTypeName } = await loadBillingContext(
@@ -708,18 +714,20 @@ async function updateAgreementPeriodWithStripeSchedule(
  * Update agreement period dates. With a Stripe schedule: validate start locked + do not
  * shorten the active phase, update Stripe first, then write end_date to the DB.
  * Without a schedule: write start_date + end_date to the DB only.
+ * Null end_date means open-ended (schedule continues through school-year windows).
  */
 export async function updateAgreementPeriodForAgreement(
 	admin: SupabaseClient,
 	stripe: Stripe,
-	input: { lessonAgreementId: string; startDate: string; endDate: string },
+	input: { lessonAgreementId: string; startDate: string; endDate: string | null },
 ): Promise<UpdateAgreementPeriodResult> {
-	if (!isValidPeriodDateRange(input.startDate, input.endDate)) {
-		throw new Error('Ongeldige periode: einddatum moet op of na de startdatum liggen.');
-	}
-
 	const agreement = await loadAgreementRow(admin, input.lessonAgreementId);
-	if (!agreement.is_active) throw new Error('Lesovereenkomst is niet actief');
+	assertAgreementPeriodUpdateAllowed({
+		startDate: input.startDate,
+		endDate: input.endDate,
+		isActive: agreement.is_active,
+		commitmentEnd: agreement.commitment_end,
+	});
 
 	if (!hasStripeScheduleId(agreement.stripe_schedule_id)) {
 		await persistAgreementPeriodDates(admin, input.lessonAgreementId, {

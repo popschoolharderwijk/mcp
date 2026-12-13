@@ -85,10 +85,10 @@ export function resolveActivePhaseEndUnix(input: {
  * No-op when the schedule has not started yet (nothing to protect).
  */
 export function assertProposedEndDoesNotShortenActivePhase(
-	proposedEndDate: string,
+	proposedEndDate: string | null,
 	activePhaseEndUnix: number | null | undefined,
 ): void {
-	if (activePhaseEndUnix == null) return;
+	if (proposedEndDate == null || activePhaseEndUnix == null) return;
 	const lastInclusive = lastInclusiveDateFromExclusiveEndUnix(activePhaseEndUnix);
 	if (proposedEndDate < lastInclusive) {
 		throw new Error(STRIPE_ACTIVE_PHASE_SHORTEN_ERROR);
@@ -122,9 +122,35 @@ export function resolvePeriodUpdateFuturePhases<T extends PeriodUpdatePhase>(
 	};
 }
 
-export function isValidPeriodDateRange(startDate: string, endDate: string): boolean {
-	if (!startDate || !endDate) return false;
+export function isValidPeriodDateRange(startDate: string, endDate: string | null): boolean {
+	if (!startDate) return false;
+	if (endDate === null || endDate === '') return true;
 	return endDate >= startDate;
+}
+
+export const INVALID_PERIOD_DATE_RANGE_ERROR = 'Ongeldige periode: einddatum moet op of na de startdatum liggen.';
+
+export const AGREEMENT_INACTIVE_PERIOD_ERROR = 'Lesovereenkomst is niet actief';
+
+export const COMMITMENT_END_BEFORE_FLOOR_ERROR =
+	'Einddatum mag niet vóór het einde van de minimale verbintenis liggen.';
+
+/** Shared period-update guards (date range, active row, commitment floor). */
+export function assertAgreementPeriodUpdateAllowed(input: {
+	startDate: string;
+	endDate: string | null;
+	isActive: boolean;
+	commitmentEnd: string | null | undefined;
+}): void {
+	if (!isValidPeriodDateRange(input.startDate, input.endDate)) {
+		throw new Error(INVALID_PERIOD_DATE_RANGE_ERROR);
+	}
+	if (!input.isActive) {
+		throw new Error(AGREEMENT_INACTIVE_PERIOD_ERROR);
+	}
+	if (input.endDate && input.commitmentEnd && input.endDate < input.commitmentEnd) {
+		throw new Error(COMMITMENT_END_BEFORE_FLOOR_ERROR);
+	}
 }
 
 /**
@@ -189,7 +215,7 @@ export function planFutureScheduleRewrite<T extends PeriodUpdatePhase>(input: {
 export function resolveStripePeriodUpdatePlan<T extends PeriodUpdatePhase>(input: {
 	agreementStartDate: string;
 	proposedStartDate: string;
-	proposedEndDate: string;
+	proposedEndDate: string | null;
 	keptPayloads: ReadonlyArray<Record<string, unknown>>;
 	schedulePhases: ReadonlyArray<SchedulePhaseTiming>;
 	firstFutureIndex: number;

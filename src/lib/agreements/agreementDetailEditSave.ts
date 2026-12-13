@@ -46,22 +46,26 @@ export async function updateAgreementTeacherSlot(
 	return true;
 }
 
+async function resolvePeriodSaveErrorMessage(data: unknown, invokeError: unknown): Promise<string | null> {
+	const dataError = (data as { error?: unknown } | null)?.error;
+	if (typeof dataError === 'string') return dataError;
+	if (!invokeError) return null;
+	return getInvokeErrorMessage(invokeError, { fallback: 'Fout bij opslaan periode' });
+}
+
 export async function updateAgreementPeriod(agreementId: string, draft: AgreementPeriodDraft): Promise<boolean> {
+	const endDate = draft.endDate.trim() || null;
 	const { data, error } = await supabase.functions.invoke('update-agreement-period', {
 		body: {
 			lesson_agreement_id: agreementId,
 			start_date: draft.startDate,
-			end_date: draft.endDate,
+			end_date: endDate,
 		},
 	});
 
-	const dataError = (data as { error?: unknown } | null)?.error;
-	if (typeof dataError === 'string') {
-		toast.error(dataError);
-		return false;
-	}
-	if (error) {
-		toast.error(await getInvokeErrorMessage(error, { fallback: 'Fout bij opslaan periode' }));
+	const failureMessage = await resolvePeriodSaveErrorMessage(data, error);
+	if (failureMessage) {
+		toast.error(failureMessage);
 		return false;
 	}
 

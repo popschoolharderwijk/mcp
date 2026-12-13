@@ -169,6 +169,7 @@ export function mandateStatusRowToInviteTarget(row: MandateStatusRow): AwaitingM
 		recipient_email: recipientEmail || null,
 		lesson_type_name: row.lesson_type_name,
 		start_date: row.start_date,
+		end_date: null,
 		created_at: row.start_date,
 		last_sent_at: null,
 		days_waiting: 0,
@@ -227,6 +228,7 @@ export interface AwaitingMandateRow {
 	recipient_email: string | null;
 	lesson_type_name: string;
 	start_date: string;
+	end_date: string | null;
 	created_at: string;
 	last_sent_at: string | null;
 	days_waiting: number;
@@ -281,6 +283,7 @@ export function mapAwaitingMandateRow(input: {
 	inviteEmail: string | null | undefined;
 	lessonType: { name: string } | { name: string }[] | null | undefined;
 	startDate: string;
+	endDate: string | null;
 	createdAt: string;
 	lastSentAt: string | null | undefined;
 	today: string;
@@ -297,6 +300,7 @@ export function mapAwaitingMandateRow(input: {
 			}) || null,
 		lesson_type_name: unwrapJoinedName(input.lessonType),
 		start_date: input.startDate,
+		end_date: input.endDate,
 		created_at: input.createdAt,
 		last_sent_at: input.lastSentAt ?? null,
 		days_waiting: daysWaiting(since, input.today),

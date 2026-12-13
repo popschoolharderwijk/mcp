@@ -157,7 +157,7 @@ export async function loadAgreementDetail(id: string): Promise<AgreementLoadResu
 		.select(
 			`id, created_at, day_of_week, start_time, start_date, end_date, is_active, notes, duo_pair_id,
 			lesson_group_id, student_user_id, teacher_user_id, lesson_type_id, duration_minutes, frequency, price_per_lesson,
-			stripe_schedule_id,
+			stripe_schedule_id, commitment_end, cancellation_requested_at, cancellation_effective_date,
 			lesson_types(id, name, icon, color), 
 			teachers(user_id)`,
 		)

@@ -7,7 +7,6 @@ import {
 	buildAgreementCreatedPaymentMailVars,
 	buildBillingRecipientBundle,
 	buildPaymentLinkUrl,
-	computeMinimumTermEnd,
 	extractAgreementPaymentMailLessonTypeName,
 	generatePaymentLinkToken,
 	hashPaymentLinkToken,
@@ -36,21 +35,7 @@ export async function issueAgreementPaymentLink(
 		token_hash: tokenHash,
 		rotated_at: new Date().toISOString(),
 	});
-	await ensureMinimumTermEnd(admin, lessonAgreementId);
 	return { token, paymentUrl: buildPaymentLinkUrl(siteUrl, lessonAgreementId, token) };
-}
-
-async function ensureMinimumTermEnd(admin: SupabaseClient, lessonAgreementId: string): Promise<void> {
-	const { data: agreement } = await admin
-		.from('lesson_agreements')
-		.select('start_date, minimum_term_end')
-		.eq('id', lessonAgreementId)
-		.maybeSingle();
-	if (!agreement || agreement.minimum_term_end) return;
-	await admin
-		.from('lesson_agreements')
-		.update({ minimum_term_end: computeMinimumTermEnd(agreement.start_date) })
-		.eq('id', lessonAgreementId);
 }
 
 export async function verifyAgreementPaymentLink(

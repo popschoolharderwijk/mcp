@@ -66,6 +66,11 @@ CREATE TABLE IF NOT EXISTS public.lesson_agreements (
   start_date DATE NOT NULL,
   end_date DATE,
 
+  -- Commitment / cancellation (floor + privileged opzeggen)
+  commitment_end DATE,
+  cancellation_requested_at TIMESTAMPTZ,
+  cancellation_effective_date DATE,
+
   -- Status and notes
   is_active BOOLEAN NOT NULL DEFAULT true,
   notes TEXT,
@@ -73,6 +78,13 @@ CREATE TABLE IF NOT EXISTS public.lesson_agreements (
   -- Data integrity constraints
   CONSTRAINT lesson_agreements_end_date_check CHECK (end_date IS NULL OR end_date >= start_date)
 );
+
+COMMENT ON COLUMN public.lesson_agreements.commitment_end IS
+  'End of the first commitment period (start + N months, rounded to month end).';
+COMMENT ON COLUMN public.lesson_agreements.cancellation_requested_at IS
+  'When privileged staff requested cancellation; null if never cancelled.';
+COMMENT ON COLUMN public.lesson_agreements.cancellation_effective_date IS
+  'Effective last day of the agreement after cancellation (matches end_date when cancelled).';
 
 -- Add audit columns to lesson_agreements
 SELECT public.apply_audit_trail('public.lesson_agreements');

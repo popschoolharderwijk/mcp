@@ -33,7 +33,7 @@ Ops UI: **Machtigingen** (`/mandates`); **Open betaalscherm** = issue link + ope
 | `agreement_payment_links`                 | SHA-256 of current token                  |
 | `payment_link_requests`                   | rate limit for public “nieuwe link” (3/h) |
 
-`lesson_agreements.minimum_term_end` set when a payment link is issued.
+`lesson_agreements.commitment_end` is set on insert (and when `start_date` changes) from `app_settings.agreements.min_commitment_months`. Privileged cancel uses `cancel-agreement` (RPC + schedule period sync); the Customer Portal configuration disables subscription cancel/update.
 
 ## Metadata
 
@@ -50,11 +50,12 @@ Also: schedule `school_year` (+ `last_rebuild_at` on rebuild); phase `phase_labe
 | `request-payment-link`          | public          | rate-limited re-mail                                  |
 | `start-payment-checkout`        | token           | Checkout setup only                                   |
 | `create-subscription-checkout`  | JWT             | checkout / direct / complete (complete = poll status) |
-| `create-customer-portal`        | JWT             | portal                                                |
+| `create-customer-portal`        | JWT             | portal (locked config: no cancel/update)              |
+| `cancel-agreement`              | privileged JWT  | opzeggen + Stripe period sync                         |
 | `sync-stripe-subscription`      | JWT             | pull one row                                          |
 | `reconcile-stripe-mandates`     | privileged      | Machtigingen sync                                     |
 | `rebuild-subscription-schedule` | JWT             | future phases after rate change                       |
-| `update-agreement-period`       | privileged JWT  | period end (Stripe first, then DB); start locked      |
+| `update-agreement-period`       | privileged JWT  | period end (null = open-ended; Stripe then DB)        |
 | `force-start-subscription`      | admin           | ops only, no UI                                       |
 | `stripe-webhook`                | signature       | fulfill + mirrors                                     |
 

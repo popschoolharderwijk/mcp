@@ -557,7 +557,7 @@ export function AgreementsSettingsForm({ canEdit, initial, saving, onSave }: Sav
 	return (
 		<SettingsFormCard
 			title="Overeenkomsten"
-			description="Standaard startdatum-offset. De einddatum volgt het ingestelde schooljaareinde. Betaling verloopt via Stripe."
+			description="Standaard startdatum-offset, minimale verbintenis en opzegtermijn. Nieuwe overeenkomsten zijn doorlopend; een gezet einde mag niet vóór de verbintenis. Betaling verloopt via Stripe."
 		>
 			<div className="grid gap-4 sm:grid-cols-2">
 				<div className="space-y-2">
@@ -569,6 +569,28 @@ export function AgreementsSettingsForm({ canEdit, initial, saving, onSave }: Sav
 						disabled={!canEdit}
 						value={form.default_start_offset_days}
 						onChange={(e) => setForm((f) => ({ ...f, default_start_offset_days: Number(e.target.value) }))}
+					/>
+				</div>
+				<div className="space-y-2">
+					<Label>Minimale verbintenis (maanden)</Label>
+					<Input
+						type="number"
+						min={1}
+						max={24}
+						disabled={!canEdit}
+						value={form.min_commitment_months}
+						onChange={(e) => setForm((f) => ({ ...f, min_commitment_months: Number(e.target.value) }))}
+					/>
+				</div>
+				<div className="space-y-2">
+					<Label>Opzegtermijn (dagen)</Label>
+					<Input
+						type="number"
+						min={0}
+						max={365}
+						disabled={!canEdit}
+						value={form.cancellation_notice_days}
+						onChange={(e) => setForm((f) => ({ ...f, cancellation_notice_days: Number(e.target.value) }))}
 					/>
 				</div>
 			</div>

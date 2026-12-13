@@ -1,5 +1,6 @@
 import type { OptionSnapshot } from '@/components/lesson-type-options/LessonTypeOptionSelect';
 import type { SlotWithStatus } from '@/lib/agreementSlots';
+import { computeCommitmentEnd } from '@/lib/agreements/commitmentHelpers';
 import { normalizeTime } from '@/lib/time/time-format';
 import type { AgreementTableRow, LessonFrequency } from '@/types/lesson-agreements';
 
@@ -83,6 +84,16 @@ export function canInlineEditAgreementFields(
 	if (!isPrivileged) return false;
 	if (agreement.duo_pair_id) return false;
 	if (agreement.lesson_group_id) return false;
+	return true;
+}
+
+/** Period edits are blocked after privileged cancellation (keeps Opgezegd per … in sync). */
+export function canInlineEditAgreementPeriod(
+	agreement: Pick<AgreementTableRow, 'duo_pair_id' | 'lesson_group_id' | 'cancellation_requested_at'>,
+	isPrivileged: boolean,
+): boolean {
+	if (!canInlineEditAgreementFields(agreement, isPrivileged)) return false;
+	if (agreement.cancellation_requested_at) return false;
 	return true;
 }
 
@@ -171,9 +182,28 @@ export function agreementPeriodFromRow(
 	};
 }
 
-export function isAgreementPeriodRangeValid(draft: AgreementPeriodDraft): boolean {
-	if (!draft.startDate || !draft.endDate) return false;
-	return draft.endDate >= draft.startDate;
+export function isAgreementPeriodRangeValid(draft: AgreementPeriodDraft, commitmentEnd?: string | null): boolean {
+	if (!draft.startDate) return false;
+	const trimmedEnd = draft.endDate.trim();
+	if (!trimmedEnd) return true;
+	if (trimmedEnd < draft.startDate) return false;
+	if (commitmentEnd && trimmedEnd < commitmentEnd) return false;
+	return true;
+}
+
+/** Stored commitment_end wins while start_date is unchanged; otherwise recompute from settings. */
+export function commitmentEndForPeriodDraft(
+	draft: AgreementPeriodDraft,
+	agreement: Pick<AgreementTableRow, 'start_date'> & { commitment_end?: string | null },
+	minCommitmentMonths?: number,
+): string | null {
+	if (draft.startDate === agreement.start_date && agreement.commitment_end) {
+		return agreement.commitment_end;
+	}
+	if (minCommitmentMonths != null && draft.startDate.trim()) {
+		return computeCommitmentEnd(draft.startDate, minCommitmentMonths);
+	}
+	return agreement.commitment_end ?? null;
 }
 
 export function hasAgreementPeriodChanged(
@@ -189,10 +219,16 @@ export function hasAgreementStripeSchedule(agreement: Pick<AgreementTableRow, 's
 }
 
 export function canSaveAgreementPeriod(
-	agreement: Pick<AgreementTableRow, 'start_date' | 'end_date' | 'stripe_schedule_id'>,
+	agreement: Pick<AgreementTableRow, 'start_date' | 'end_date' | 'stripe_schedule_id'> & {
+		commitment_end?: string | null;
+		cancellation_requested_at?: string | null;
+	},
 	draft: AgreementPeriodDraft,
+	minCommitmentMonths?: number,
 ): boolean {
-	if (!isAgreementPeriodRangeValid(draft)) return false;
+	if (agreement.cancellation_requested_at) return false;
+	const commitmentEnd = commitmentEndForPeriodDraft(draft, agreement, minCommitmentMonths);
+	if (!isAgreementPeriodRangeValid(draft, commitmentEnd)) return false;
 	if (!hasAgreementPeriodChanged(agreement, draft)) return false;
 	if (hasAgreementStripeSchedule(agreement) && draft.startDate !== agreement.start_date) return false;
 	return true;

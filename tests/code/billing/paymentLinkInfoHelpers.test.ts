@@ -20,7 +20,7 @@ const agreement = {
 	frequency: 'weekly',
 	duration_minutes: 30,
 	day_of_week: 1,
-	minimum_term_end: '2027-02-28',
+	commitment_end: '2027-02-28',
 	student_user_id: 's1',
 	teacher_user_id: 't1',
 	lesson_type_id: 'lt1',
@@ -58,7 +58,7 @@ describe('paymentLinkInfoHelpers', () => {
 			teacher: parties.teacher,
 			start_date: '2026-09-01',
 			end_date: null,
-			minimum_term_end: '2027-02-28',
+			commitment_end: '2027-02-28',
 		});
 	});
 
@@ -97,7 +97,7 @@ describe('paymentLinkInfoHelpers', () => {
 			teacher: parties.teacher,
 			start_date: '2026-09-01',
 			end_date: null,
-			minimum_term_end: '2027-02-28',
+			commitment_end: '2027-02-28',
 			price_per_lesson_cents: 1375,
 			age_tariff: 'youth',
 			preview: catchUpPreview,

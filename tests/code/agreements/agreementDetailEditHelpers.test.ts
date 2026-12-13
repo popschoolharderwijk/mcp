@@ -5,8 +5,10 @@ import {
 	buildAgreementTeacherSlotUpdatePayload,
 	canInlineEditAgreementFields,
 	canInlineEditAgreementLessonOption,
+	canInlineEditAgreementPeriod,
 	canSaveAgreementPeriod,
 	canSaveAgreementTeacherSlot,
+	commitmentEndForPeriodDraft,
 	hasAgreementLessonOptionChanged,
 	hasAgreementPeriodChanged,
 	isAgreementPeriodRangeValid,
@@ -115,16 +117,27 @@ describe('agreementDetailEditHelpers', () => {
 		expect(syncAgreementSlotWithLoadedSlots([loaded], selected)).toEqual(loaded);
 	});
 
-	it('requires a complete ordered period range before save', () => {
+	it('allows open-ended end dates and rejects end before start or commitment', () => {
 		expect(isAgreementPeriodRangeValid({ startDate: '', endDate: '2027-06-08' })).toBe(false);
-		expect(isAgreementPeriodRangeValid({ startDate: '2026-10-24', endDate: '' })).toBe(false);
+		expect(isAgreementPeriodRangeValid({ startDate: '2026-10-24', endDate: '' })).toBe(true);
 		expect(isAgreementPeriodRangeValid({ startDate: '2027-06-08', endDate: '2026-10-24' })).toBe(false);
 		expect(isAgreementPeriodRangeValid({ startDate: '2026-10-24', endDate: '2026-10-24' })).toBe(true);
 		expect(isAgreementPeriodRangeValid({ startDate: '2026-10-24', endDate: '2027-06-08' })).toBe(true);
+		expect(isAgreementPeriodRangeValid({ startDate: '2026-10-24', endDate: '2026-12-01' }, '2027-04-30')).toBe(
+			false,
+		);
+		expect(isAgreementPeriodRangeValid({ startDate: '2026-10-24', endDate: '2027-04-30' }, '2027-04-30')).toBe(
+			true,
+		);
 	});
 
 	it('only enables period save when the range is valid and changed', () => {
-		const agreement = { start_date: '2026-10-24', end_date: '2027-06-08', stripe_schedule_id: null };
+		const agreement = {
+			start_date: '2026-10-24',
+			end_date: '2027-06-08',
+			stripe_schedule_id: null,
+			commitment_end: '2027-04-30',
+		};
 		expect(
 			hasAgreementPeriodChanged(agreement, {
 				startDate: '2026-10-24',
@@ -148,7 +161,30 @@ describe('agreementDetailEditHelpers', () => {
 				startDate: '2026-11-01',
 				endDate: '',
 			}),
-		).toBe(false);
+		).toBe(true);
+	});
+
+	it('keeps stored commitment_end while start_date is unchanged', () => {
+		const agreement = {
+			start_date: '2026-09-01',
+			commitment_end: '2027-02-28',
+		};
+		expect(commitmentEndForPeriodDraft({ startDate: '2026-09-01', endDate: '' }, agreement, 12)).toBe('2027-02-28');
+		expect(commitmentEndForPeriodDraft({ startDate: '2026-10-01', endDate: '' }, agreement, 6)).toBe('2027-03-31');
+	});
+
+	it('blocks period edits after cancellation is requested', () => {
+		const agreement = {
+			duo_pair_id: null,
+			lesson_group_id: null,
+			cancellation_requested_at: '2026-12-01T00:00:00Z',
+			start_date: '2026-09-01',
+			end_date: '2027-02-28',
+			stripe_schedule_id: null,
+			commitment_end: '2027-02-28',
+		};
+		expect(canInlineEditAgreementPeriod(agreement, true)).toBe(false);
+		expect(canSaveAgreementPeriod(agreement, { startDate: '2026-09-01', endDate: '' }, 6)).toBe(false);
 	});
 
 	it('blocks start-date changes when a Stripe schedule is linked', () => {

@@ -122,6 +122,7 @@ function mapOneCandidate(
 		inviteEmail: fromInvite.inviteEmail,
 		lessonType: row.lesson_types,
 		startDate: row.start_date,
+		endDate: row.end_date,
 		createdAt: row.created_at,
 		lastSentAt: fromInvite.lastSentAt,
 		today,

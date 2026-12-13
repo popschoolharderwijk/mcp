@@ -1,3 +1,4 @@
+import { useAppSettingsContext } from '@/components/AppSettingsProvider';
 import { ConfirmStepPanel } from '@/components/agreements/ConfirmStepPanel';
 import { PeriodStepContent } from '@/components/agreements/PeriodStepContent';
 import { TeacherSlotStepContent } from '@/components/agreements/TeacherSlotStepContent';
@@ -44,6 +45,7 @@ function WizardUserStepPanel({ wizard, updaters }: WizardStepPanelProps) {
 }
 
 function WizardPeriodStepPanel({ wizard, updaters }: WizardStepPanelProps) {
+	const { settings } = useAppSettingsContext();
 	return (
 		<PeriodStepContent
 			startDate={wizard.form.startDate}
@@ -51,6 +53,7 @@ function WizardPeriodStepPanel({ wizard, updaters }: WizardStepPanelProps) {
 			onStartDateChange={updaters.onStartDateChange}
 			onEndDateChange={updaters.onEndDateChange}
 			startDatePickerRef={wizard.startDatePickerRef}
+			minCommitmentMonths={settings.agreements.min_commitment_months}
 		/>
 	);
 }

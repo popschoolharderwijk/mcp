@@ -99,7 +99,7 @@ export interface PaymentLinkInfo {
 	teacher?: PaymentLinkPartyProfile;
 	start_date?: string;
 	end_date?: string | null;
-	minimum_term_end?: string | null;
+	commitment_end?: string | null;
 	price_per_lesson_cents?: number | null;
 	age_tariff?: PaymentLinkAgeTariff | null;
 	preview?: PaymentLinkPreview | null;
@@ -151,7 +151,7 @@ export function buildPaymentLinkAgreementView(info: PaymentLinkInfo): PaymentLin
 		pricePerLessonEuros: priceCents == null ? null : priceCents / 100,
 		ageTariffLabel: info.age_tariff ? AGE_TARIFF_LABELS[info.age_tariff] : '',
 		periodLabel: formatAgreementPeriodLabel(info.start_date ?? '', info.end_date ?? null),
-		termText: formatTermText(info.minimum_term_end),
+		termText: formatTermText(info.commitment_end),
 	};
 }
 
@@ -159,10 +159,10 @@ export function formatCentsNl(cents: number): string {
 	return new Intl.NumberFormat('nl-NL', { style: 'currency', currency: 'EUR' }).format(cents / 100);
 }
 
-export function formatTermText(minimumTermEnd: string | null | undefined): string {
+export function formatTermText(commitmentEnd: string | null | undefined): string {
 	const base = 'daarna loopt de overeenkomst per schooljaar door (tot 31 juli) en wordt stilzwijgend verlengd.';
-	if (!minimumTermEnd) return `Eerste periode van 6 maanden; ${base}`;
-	return `Eerste periode tot en met ${formatDbDateToUi(minimumTermEnd)}; ${base}`;
+	if (!commitmentEnd) return `Eerste periode van 6 maanden; ${base}`;
+	return `Eerste periode tot en met ${formatDbDateToUi(commitmentEnd)}; ${base}`;
 }
 
 type PayPageView = 'loading' | 'completed' | 'arranged' | 'invalid' | 'details';

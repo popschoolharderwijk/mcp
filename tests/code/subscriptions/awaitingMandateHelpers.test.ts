@@ -179,6 +179,7 @@ describe('awaitingMandateHelpers', () => {
 			inviteEmail: 'ouder@ex.com',
 			lessonType: null,
 			startDate: '2026-09-01',
+			endDate: null,
 			createdAt: '2026-09-01T00:00:00Z',
 			lastSentAt: '2026-10-20T00:00:00Z',
 			today: '2026-10-30',
@@ -186,6 +187,7 @@ describe('awaitingMandateHelpers', () => {
 		expect(row.recipient_email).toBe('ouder@ex.com');
 		expect(row.parent_email).toBe('ouder@ex.com');
 		expect(row.lesson_type_name).toBe('Lestype');
+		expect(row.end_date).toBeNull();
 		expect(row.days_waiting).toBe(10);
 	});
 
@@ -201,11 +203,13 @@ describe('awaitingMandateHelpers', () => {
 			inviteEmail: null,
 			lessonType: { name: 'Piano' },
 			startDate: '2026-09-01',
+			endDate: '2027-06-08',
 			createdAt: '2026-09-01T00:00:00Z',
 			lastSentAt: null,
 			today: '2026-10-30',
 		});
 		expect(row.recipient_email).toBe('ouder@ex.com');
+		expect(row.end_date).toBe('2027-06-08');
 	});
 
 	it('resolves invite seed email invite > parent > student', () => {
@@ -282,6 +286,7 @@ describe('awaitingMandateHelpers', () => {
 			recipient_email: 'ouder@ex.com',
 			lesson_type_name: 'Piano',
 			start_date: '2026-01-01',
+			end_date: null,
 			created_at: '2026-01-01',
 			last_sent_at: null,
 			days_waiting: 0,

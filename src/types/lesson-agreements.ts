@@ -39,7 +39,16 @@ type LessonAgreementBaseFields = Pick<
 
 /** Agreement fields for table display (base + created_at, notes, teacher_user_id) */
 type LessonAgreementTableFields = LessonAgreementBaseFields &
-	Pick<LessonAgreementRow, 'created_at' | 'notes' | 'stripe_schedule_id' | 'lesson_group_id'> & {
+	Pick<
+		LessonAgreementRow,
+		| 'created_at'
+		| 'notes'
+		| 'stripe_schedule_id'
+		| 'lesson_group_id'
+		| 'commitment_end'
+		| 'cancellation_requested_at'
+		| 'cancellation_effective_date'
+	> & {
 		teacher_user_id: string;
 		duo_pair_id?: string | null;
 	};

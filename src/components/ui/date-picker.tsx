@@ -44,6 +44,10 @@ interface DatePickerProps {
 	endMonth?: Date;
 	/** Custom popover trigger (agenda toolbar). Replaces the typeable input. */
 	trigger?: React.ReactElement;
+	/** Marks the text input invalid for assistive tech (InputDatePicker path). */
+	'aria-invalid'?: boolean;
+	/** Links the text input to help/error text (InputDatePicker path). */
+	'aria-describedby'?: string;
 }
 
 /** Default last navigable month when callers do not pass maxDate/endMonth (allows future dates). */
@@ -127,6 +131,8 @@ function InputDatePicker({
 	calendarAriaLabel = 'Kies datum',
 	autoComplete,
 	triggerRef,
+	'aria-invalid': ariaInvalid,
+	'aria-describedby': ariaDescribedBy,
 }: DatePickerProps) {
 	const today = useMemo(() => startOfDay(now()), []);
 	const range = useMemo(() => ({ minDate, maxDate }), [minDate, maxDate]);
@@ -207,6 +213,8 @@ function InputDatePicker({
 				inputMode="numeric"
 				autoComplete={autoComplete}
 				className="pr-10"
+				aria-invalid={ariaInvalid}
+				aria-describedby={ariaDescribedBy}
 				onChange={(event) => applyText(event.target.value)}
 				onBlur={handleBlur}
 			/>

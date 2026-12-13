@@ -36,7 +36,7 @@ export async function handleUpdateAgreementPeriodRequest(req: Request): Promise<
 		const detail = await updateAgreementPeriodForAgreement(auth.admin, getStripe(), {
 			lessonAgreementId: auth.body.lesson_agreement_id as string,
 			startDate: auth.body.start_date as string,
-			endDate: auth.body.end_date as string,
+			endDate: auth.body.end_date ?? null,
 		});
 		return jsonResponse(200, { ok: true, ...detail });
 	} catch (err) {

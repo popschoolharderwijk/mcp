@@ -1,8 +1,8 @@
 import { LuTriangleAlert } from 'react-icons/lu';
 import { UserDisplay } from '@/components/ui/user-display';
 import type { SlotWithStatus } from '@/lib/agreementSlots';
+import { formatAgreementPeriodLabel } from '@/lib/agreements/agreementOverviewHelpers';
 import { mapConfirmSelectedLessonTypeValues } from '@/lib/agreements/confirmStepSummaryRowsHelpers';
-import { formatDbDateToUi } from '@/lib/date/date-format';
 import { DAY_NAMES } from '@/lib/date/day-index';
 import { agreementRoomDisplayLabel } from '@/lib/email/sendAgreementCreatedMailsHelpers';
 import { frequencyLabels } from '@/lib/frequencies';
@@ -73,9 +73,7 @@ function ConfirmPriceRow({ price }: { price: number | null | undefined }) {
 export function ConfirmPeriodDisplayRow({ startDate, endDate }: { startDate: string; endDate: string }) {
 	return (
 		<ConfirmStepRow label="Periode">
-			<p className="font-medium">
-				{startDate ? formatDbDateToUi(startDate) : '-'} t/m {endDate ? formatDbDateToUi(endDate) : 'Geen'}
-			</p>
+			<p className="font-medium">{formatAgreementPeriodLabel(startDate, endDate.trim() ? endDate : null)}</p>
 		</ConfirmStepRow>
 	);
 }

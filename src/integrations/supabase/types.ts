@@ -312,6 +312,9 @@ export type Database = {
 			};
 			lesson_agreements: {
 				Row: {
+					cancellation_effective_date: string | null;
+					cancellation_requested_at: string | null;
+					commitment_end: string | null;
 					created_at: string;
 					created_by: string | null;
 					day_of_week: number;
@@ -323,7 +326,6 @@ export type Database = {
 					is_active: boolean;
 					lesson_group_id: string | null;
 					lesson_type_id: string;
-					minimum_term_end: string | null;
 					notes: string | null;
 					price_per_lesson: number;
 					signup_source: string | null;
@@ -338,6 +340,9 @@ export type Database = {
 				};
 				ComputedFields: never;
 				Insert: {
+					cancellation_effective_date?: string | null;
+					cancellation_requested_at?: string | null;
+					commitment_end?: string | null;
 					created_at?: string;
 					created_by?: string | null;
 					day_of_week: number;
@@ -349,7 +354,6 @@ export type Database = {
 					is_active?: boolean;
 					lesson_group_id?: string | null;
 					lesson_type_id: string;
-					minimum_term_end?: string | null;
 					notes?: string | null;
 					price_per_lesson: number;
 					signup_source?: string | null;
@@ -363,6 +367,9 @@ export type Database = {
 					updated_by?: string | null;
 				};
 				Update: {
+					cancellation_effective_date?: string | null;
+					cancellation_requested_at?: string | null;
+					commitment_end?: string | null;
 					created_at?: string;
 					created_by?: string | null;
 					day_of_week?: number;
@@ -374,7 +381,6 @@ export type Database = {
 					is_active?: boolean;
 					lesson_group_id?: string | null;
 					lesson_type_id?: string;
-					minimum_term_end?: string | null;
 					notes?: string | null;
 					price_per_lesson?: number;
 					signup_source?: string | null;
@@ -1628,10 +1634,17 @@ export type Database = {
 			apply_audit_trail: { Args: { p_table: unknown }; Returns: undefined };
 			authenticated_has_execute_on: { Args: { p_regprocedure: string }; Returns: boolean };
 			can_delete_user: { Args: { _target_id: string }; Returns: boolean };
+			cancel_lesson_agreement: {
+				Args: { p_agreement_id: string };
+				Returns: {
+					cancellation_effective_date: string;
+					cancellation_requested_at: string;
+					end_date: string;
+				}[];
+			};
 			check_rls_enabled: { Args: { p_table_name: string }; Returns: boolean };
 			check_rls_forced: { Args: { p_table_name: string }; Returns: boolean };
 			cleanup_student_if_no_agreements: { Args: { _user_id: string }; Returns: undefined };
-			compute_minimum_term_end: { Args: { p_start_date: string }; Returns: string };
 			current_user_id: { Args: Record<PropertyKey, never>; Returns: string };
 			end_recurring_deviation_from_week: {
 				Args: { p_deviation_id: string; p_week_date: string };

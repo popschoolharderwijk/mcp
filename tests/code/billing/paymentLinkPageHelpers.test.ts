@@ -151,7 +151,7 @@ describe('paymentLinkPageHelpers', () => {
 				age_tariff: 'youth',
 				start_date: '2026-12-11',
 				end_date: '2027-06-08',
-				minimum_term_end: '2027-04-30',
+				commitment_end: '2027-04-30',
 				student: {
 					first_name: 'Teun',
 					last_name: 'van der Heijden',

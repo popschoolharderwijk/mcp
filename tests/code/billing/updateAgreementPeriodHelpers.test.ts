@@ -1,8 +1,12 @@
 import { describe, expect, it } from 'bun:test';
 import {
+	AGREEMENT_INACTIVE_PERIOD_ERROR,
 	activePhaseEndDateFromUnix,
+	assertAgreementPeriodUpdateAllowed,
 	assertProposedEndDoesNotShortenActivePhase,
 	assertStripeLinkedStartDateUnchanged,
+	COMMITMENT_END_BEFORE_FLOOR_ERROR,
+	INVALID_PERIOD_DATE_RANGE_ERROR,
 	isValidPeriodDateRange,
 	nextMonthStartUnix,
 	resolveActivePhaseEndUnix,
@@ -104,6 +108,41 @@ describe('updateAgreementPeriodHelpers', () => {
 		expect(isValidPeriodDateRange('2026-10-24', '2027-06-08')).toBe(true);
 		expect(isValidPeriodDateRange('2027-06-08', '2026-10-24')).toBe(false);
 		expect(isValidPeriodDateRange('', '2027-06-08')).toBe(false);
+	});
+
+	it('rejects invalid ranges, inactive agreements, and ends before the commitment floor', () => {
+		expect(() =>
+			assertAgreementPeriodUpdateAllowed({
+				startDate: '2026-09-01',
+				endDate: '2026-08-01',
+				isActive: true,
+				commitmentEnd: '2027-02-28',
+			}),
+		).toThrow(INVALID_PERIOD_DATE_RANGE_ERROR);
+		expect(() =>
+			assertAgreementPeriodUpdateAllowed({
+				startDate: '2026-09-01',
+				endDate: null,
+				isActive: false,
+				commitmentEnd: '2027-02-28',
+			}),
+		).toThrow(AGREEMENT_INACTIVE_PERIOD_ERROR);
+		expect(() =>
+			assertAgreementPeriodUpdateAllowed({
+				startDate: '2026-09-01',
+				endDate: '2027-01-15',
+				isActive: true,
+				commitmentEnd: '2027-02-28',
+			}),
+		).toThrow(COMMITMENT_END_BEFORE_FLOOR_ERROR);
+		expect(() =>
+			assertAgreementPeriodUpdateAllowed({
+				startDate: '2026-09-01',
+				endDate: '2027-02-28',
+				isActive: true,
+				commitmentEnd: '2027-02-28',
+			}),
+		).not.toThrow();
 	});
 
 	it('fills missing kept phase end_date from the next phase or next month', () => {

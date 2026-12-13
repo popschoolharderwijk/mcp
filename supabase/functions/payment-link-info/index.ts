@@ -104,7 +104,7 @@ async function loadActiveAgreement(
 	const { data } = await admin
 		.from('lesson_agreements')
 		.select(
-			`id, start_date, end_date, frequency, duration_minutes, day_of_week, minimum_term_end,
+			`id, start_date, end_date, frequency, duration_minutes, day_of_week, commitment_end,
 			 student_user_id, teacher_user_id, lesson_type_id, is_active, stripe_schedule_id, lesson_types(name)`,
 		)
 		.eq('id', agreementId)

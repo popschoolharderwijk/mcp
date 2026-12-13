@@ -1,5 +1,6 @@
 import type { SupabaseClient } from 'https://esm.sh/@supabase/supabase-js@2';
 import { jsonResponse } from '../_shared/http.ts';
+import { ensurePortalConfiguration } from '../_shared/portalConfiguration.ts';
 import { getSafeErrorMessage, getStripe } from '../_shared/stripe.ts';
 import { authorizeCustomerPortalAccess, beginCustomerPortalPost } from './beginCustomerPortal.ts';
 import {
@@ -24,9 +25,11 @@ async function createCustomerPortalSession(
 
 	try {
 		const stripe = getStripe();
+		const configuration = await ensurePortalConfiguration(admin, stripe);
 		const session = await stripe.billingPortal.sessions.create({
 			customer: setup.stripeCustomerId,
 			return_url: setup.returnUrl,
+			configuration,
 		});
 		return jsonResponse(200, buildCustomerPortalSuccessPayload(session.url));
 	} catch (err) {

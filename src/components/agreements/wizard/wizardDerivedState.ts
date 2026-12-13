@@ -1,5 +1,6 @@
 import { WizardStep } from '@/components/agreements/WizardStepIndicator';
 import type { WizardFormState } from '@/components/agreements/wizard/wizardFormTypes';
+import { isWizardPeriodStepValid } from '@/lib/agreements/commitmentHelpers';
 import type { WizardLessonTypeInfo, WizardTeacherInfo } from '@/types/lesson-agreements';
 
 type LessonTypeListItem = { id: string; name: string; icon: string; color: string; is_duo_lesson: boolean };
@@ -37,6 +38,7 @@ export function canProceedFromStep(
 	form: WizardFormState,
 	isDuoLesson: boolean,
 	isTeacherOwnStudent: boolean | null | undefined,
+	minCommitmentMonths?: number,
 ): boolean {
 	switch (step) {
 		case WizardStep.User:
@@ -47,7 +49,7 @@ export function canProceedFromStep(
 					(!isDuoLesson || (form.partnerStudentUserId && form.partnerStudentUserId !== form.studentUserId)),
 			);
 		case WizardStep.Period:
-			return Boolean(form.startDate && form.endDate && new Date(form.endDate) >= new Date(form.startDate));
+			return isWizardPeriodStepValid(form.startDate, form.endDate, minCommitmentMonths);
 		case WizardStep.TeacherSlot:
 			return Boolean(form.slot && form.slot.status !== 'occupied' && !isTeacherOwnStudent);
 		case WizardStep.Confirm:

@@ -3,7 +3,7 @@ import { jsonResponse, requireRequiredUuidField } from '../_shared/http.ts';
 export type UpdateAgreementPeriodBody = {
 	lesson_agreement_id?: string;
 	start_date?: string;
-	end_date?: string;
+	end_date?: string | null;
 };
 
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
@@ -31,8 +31,11 @@ export function validateUpdateAgreementPeriodBody(body: unknown): Response | nul
 	if (!isValidIsoDate(fields.start_date)) {
 		return jsonResponse(400, { error: 'Ongeldige start_date' });
 	}
+	if (fields.end_date === null || fields.end_date === undefined) {
+		return null;
+	}
 	if (!isNonEmptyString(fields.end_date)) {
-		return jsonResponse(400, { error: 'end_date is verplicht' });
+		return jsonResponse(400, { error: 'Ongeldige end_date' });
 	}
 	if (!isValidIsoDate(fields.end_date)) {
 		return jsonResponse(400, { error: 'Ongeldige end_date' });

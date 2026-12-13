@@ -65,6 +65,9 @@ function mapPaginatedAgreementToTableRow(row: PaginatedAgreementsResponseRaw['da
 		duo_pair_id: row.duo_pair_id,
 		lesson_group_id: null,
 		stripe_schedule_id: null,
+		commitment_end: null,
+		cancellation_requested_at: null,
+		cancellation_effective_date: null,
 		student: {
 			first_name: row.student.first_name,
 			last_name: row.student.last_name,
