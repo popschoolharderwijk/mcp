@@ -6,6 +6,8 @@ import { cn } from '@/lib/utils';
 export interface PageTabItem<T extends string> {
 	value: T;
 	label: ReactNode;
+	/** Destructive tone for danger-zone tabs (e.g. Account). */
+	tone?: 'default' | 'destructive';
 }
 
 interface PageTabsProps<T extends string> {
@@ -50,6 +52,9 @@ export function PageTabs<T extends string>({
 		return () => cancelAnimationFrame(frame);
 	}, [keepAlive, value]);
 
+	const showTabList = items.length > 1;
+	const showHeader = showTabList || actions != null;
+
 	const tabs = (
 		<PageTabsKeepAliveContext.Provider value={keepAlive}>
 			<PageTabsValueContext.Provider value={value}>
@@ -60,16 +65,20 @@ export function PageTabs<T extends string>({
 					}}
 					className={className}
 				>
-					<div className="flex shrink-0 flex-wrap items-center justify-between gap-2">
-						<TabsList>
-							{items.map((item) => (
-								<TabsTrigger key={item.value} value={item.value}>
-									{item.label}
-								</TabsTrigger>
-							))}
-						</TabsList>
-						{actions != null ? <div className="flex items-center gap-2">{actions}</div> : null}
-					</div>
+					{showHeader ? (
+						<div className="flex shrink-0 flex-wrap items-center justify-between gap-2">
+							{showTabList ? (
+								<TabsList>
+									{items.map((item) => (
+										<TabsTrigger key={item.value} value={item.value} tone={item.tone}>
+											{item.label}
+										</TabsTrigger>
+									))}
+								</TabsList>
+							) : null}
+							{actions != null ? <div className="ml-auto flex items-center gap-2">{actions}</div> : null}
+						</div>
+					) : null}
 					{children}
 				</Tabs>
 			</PageTabsValueContext.Provider>

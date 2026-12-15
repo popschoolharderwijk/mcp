@@ -1,57 +1,59 @@
-import { ConfirmStepContent } from '@/components/agreements/ConfirmStepContent';
+import { ConfirmStepRow } from '@/components/agreements/ConfirmStepRow';
+import {
+	ConfirmPeriodDisplayRow,
+	ConfirmRoomDisplayRow,
+	ConfirmSelectedLessonTypeRows,
+	ConfirmSlotDisplayRow,
+	ConfirmTeacherDisplayRow,
+} from '@/components/agreements/confirmStepSummaryRows';
+import { UserDisplay } from '@/components/ui/user-display';
 import type { SlotWithStatus } from '@/lib/agreementSlots';
-import { getConfirmStepHeading, getConfirmStepSubtitle } from '@/lib/agreements/confirmStepPanelHelpers';
-import type { AgreementTableRow, WizardLessonTypeInfo, WizardTeacherInfo } from '@/types/lesson-agreements';
-import type { User } from '@/types/users';
+import type { WizardLessonTypeInfo, WizardTeacherInfo } from '@/types/lesson-agreements';
+import type { User, UserOptional } from '@/types/users';
 
 interface ConfirmStepPanelProps {
-	isEditMode: boolean;
-	hasChanges: boolean;
-	agreement: AgreementTableRow | null;
-	loadedPeriod: { start_date: string; end_date: string | null } | null;
 	selectedUser: User | null;
 	selectedLessonType: WizardLessonTypeInfo | undefined;
 	startDate: string;
 	endDate: string;
-	selectedTeacherUserId: string | null;
 	selectedTeacher: WizardTeacherInfo | undefined;
 	effectiveSlot: SlotWithStatus | null;
 }
 
+function hasConfirmStepSelectedUser(selectedUser: UserOptional | null): selectedUser is UserOptional {
+	return selectedUser !== null;
+}
+
 export function ConfirmStepPanel({
-	isEditMode,
-	hasChanges,
-	agreement,
-	loadedPeriod,
 	selectedUser,
 	selectedLessonType,
 	startDate,
 	endDate,
-	selectedTeacherUserId,
 	selectedTeacher,
 	effectiveSlot,
 }: ConfirmStepPanelProps) {
-	const subtitle = getConfirmStepSubtitle(isEditMode, hasChanges);
-
 	return (
 		<div className="space-y-6">
 			<div className="text-center mb-4">
-				<h3 className="text-lg font-semibold">{getConfirmStepHeading(hasChanges)}</h3>
-				{subtitle && <p className="text-sm text-muted-foreground">{subtitle}</p>}
+				<h3 className="text-lg font-semibold">Overzicht</h3>
+				<p className="text-sm text-muted-foreground">
+					Bekijk de samenvatting en bevestig om de overeenkomst aan te maken.
+				</p>
 			</div>
-			<ConfirmStepContent
-				isEditMode={isEditMode}
-				hasChanges={hasChanges}
-				initialAgreement={agreement}
-				loadedPeriod={loadedPeriod}
-				selectedUser={selectedUser}
-				selectedLessonType={selectedLessonType}
-				startDate={startDate}
-				endDate={endDate}
-				selectedTeacherUserId={selectedTeacherUserId}
-				selectedTeacher={selectedTeacher}
-				effectiveSlot={effectiveSlot}
-			/>
+			<div className="space-y-4 rounded-lg border p-4">
+				<ConfirmStepRow label="Leerling">
+					{hasConfirmStepSelectedUser(selectedUser) ? (
+						<UserDisplay kind="student" profile={selectedUser} showEmail />
+					) : (
+						<p className="font-medium">-</p>
+					)}
+				</ConfirmStepRow>
+				<ConfirmSelectedLessonTypeRows lessonType={selectedLessonType} />
+				<ConfirmPeriodDisplayRow startDate={startDate} endDate={endDate} />
+				<ConfirmTeacherDisplayRow teacher={selectedTeacher} />
+				<ConfirmSlotDisplayRow slot={effectiveSlot} />
+				<ConfirmRoomDisplayRow slot={effectiveSlot} />
+			</div>
 		</div>
 	);
 }

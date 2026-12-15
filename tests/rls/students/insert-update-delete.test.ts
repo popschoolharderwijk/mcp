@@ -36,8 +36,9 @@ const testStudentUserId = fixtures.requireStudentId(TestUsers.STUDENT_001);
  * - Students are automatically created/deleted via triggers on lesson_agreements
  *
  * UPDATE:
- * - ADMINS and SITE_ADMINS can update students (for future fields)
- * - All other roles cannot update students
+ * - Students can update their own row (e.g. parent/guardian fields)
+ * - Privileged users (staff/admin/site_admin) can update any student
+ * - Teachers (non-privileged) cannot update other students
  *
  * Note: Teachers are identified by the teachers table, not by a role.
  */
@@ -79,8 +80,24 @@ describe('RLS: students INSERT - blocked for all roles', () => {
 	});
 });
 
-describe('RLS: students UPDATE - blocked for non-admin roles', () => {
-	it('user without role cannot update student', async () => {
+describe('RLS: students UPDATE - own row and privileged', () => {
+	it('student can update own student row', async () => {
+		const db = await createClientAs(TestUsers.STUDENT_001);
+
+		const data = unwrap(
+			await db
+				.from('students')
+				.update({ updated_at: new Date().toISOString() })
+				.eq('user_id', testStudentUserId)
+				.select(),
+		);
+
+		expect(data).toHaveLength(1);
+		expect(data[0].user_id).toBe(testStudentUserId);
+	});
+
+	it('student cannot update another student row', async () => {
+		const otherStudentUserId = fixtures.requireStudentId(TestUsers.STUDENT_002);
 		const db = await createClientAs(TestUsers.STUDENT_001);
 
 		expect(
@@ -88,7 +105,7 @@ describe('RLS: students UPDATE - blocked for non-admin roles', () => {
 				await db
 					.from('students')
 					.update({ updated_at: new Date().toISOString() })
-					.eq('user_id', testStudentUserId)
+					.eq('user_id', otherStudentUserId)
 					.select(),
 			),
 		).toHaveLength(0);
@@ -108,22 +125,21 @@ describe('RLS: students UPDATE - blocked for non-admin roles', () => {
 		).toHaveLength(0);
 	});
 
-	it('staff cannot update student', async () => {
+	it('staff can update student', async () => {
 		const db = await createClientAs(TestUsers.STAFF_ONE);
 
-		expect(
-			unwrap(
-				await db
-					.from('students')
-					.update({ updated_at: new Date().toISOString() })
-					.eq('user_id', testStudentUserId)
-					.select(),
-			),
-		).toHaveLength(0);
-	});
-});
+		const data = unwrap(
+			await db
+				.from('students')
+				.update({ updated_at: new Date().toISOString() })
+				.eq('user_id', testStudentUserId)
+				.select(),
+		);
 
-describe('RLS: students UPDATE - admin permissions', () => {
+		expect(data).toHaveLength(1);
+		expect(data[0].user_id).toBe(testStudentUserId);
+	});
+
 	it('admin can update student', async () => {
 		const db = await createClientAs(TestUsers.ADMIN_ONE);
 

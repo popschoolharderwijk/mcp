@@ -1,4 +1,4 @@
-import Stripe from 'npm:stripe@17.5.0';
+import Stripe from 'npm:stripe@23.3.0';
 import {
 	getStripeId,
 	paymentMethodListTypeForFingerprintDedupe,
@@ -13,7 +13,7 @@ export function getStripe(): Stripe {
 	const key = Deno.env.get('STRIPE_SECRET_KEY');
 	if (!key) throw new Error('STRIPE_SECRET_KEY ontbreekt');
 	return new Stripe(key, {
-		apiVersion: '2024-11-20.acacia',
+		apiVersion: '2026-11-18.endive',
 		httpClient: Stripe.createFetchHttpClient(),
 	});
 }

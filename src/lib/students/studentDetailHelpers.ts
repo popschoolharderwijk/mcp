@@ -1,4 +1,3 @@
-import type { SignupRequestDetail } from '@/components/students/SignupRequestDialog';
 import type { StudentDetailTabId } from '@/lib/students/studentDetailTabsHelpers';
 import { getUserInitials } from '@/lib/user-initials';
 import type { LessonAgreementWithTeacher } from '@/types/lesson-agreements';
@@ -72,7 +71,6 @@ type StudentDetailPageContent =
 			student: Student;
 			userId: string;
 			agreements: LessonAgreementWithTeacher[];
-			signupRequests: SignupRequestDetail[];
 	  };
 
 export function resolveStudentDetailPageContent(args: {
@@ -83,7 +81,6 @@ export function resolveStudentDetailPageContent(args: {
 	student: Student | null;
 	userId: string | undefined;
 	agreements: LessonAgreementWithTeacher[];
-	signupRequests: SignupRequestDetail[];
 }): StudentDetailPageContent {
 	const hasProfile = Boolean(args.profile && args.student);
 	const viewState = resolveStudentDetailViewState(args.authLoading, args.canView, args.loading, hasProfile);
@@ -100,7 +97,6 @@ export function resolveStudentDetailPageContent(args: {
 		student: args.student,
 		userId: args.userId,
 		agreements: args.agreements,
-		signupRequests: args.signupRequests,
 	};
 }
 
@@ -114,7 +110,6 @@ type StudentDetailScreen =
 			student: Student;
 			userId: string;
 			agreements: LessonAgreementWithTeacher[];
-			signupRequests: SignupRequestDetail[];
 	  };
 
 /** Merge tab-route state with page content into a single render decision. */
@@ -134,6 +129,5 @@ export function resolveStudentDetailScreen(args: {
 		student: args.content.student,
 		userId: args.content.userId,
 		agreements: args.content.agreements,
-		signupRequests: args.content.signupRequests,
 	};
 }

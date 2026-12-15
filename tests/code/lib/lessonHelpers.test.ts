@@ -85,6 +85,17 @@ describe('getFirstOccurrenceInRange', () => {
 		expect(formatDateToDb(result)).toBe('2026-09-21');
 	});
 
+	it('anchors biweekly to the first weekday on or after a mid-week period start', () => {
+		// Saturday 24 Oct 2026 → first Monday on/after = 26 Oct; from Tue 8 Dec → 21 Dec.
+		const result = getFirstOccurrenceInRange(
+			1,
+			new Date('2026-12-08T12:00:00'),
+			new Date('2026-10-24T12:00:00'),
+			'biweekly',
+		);
+		expect(formatDateToDb(result)).toBe('2026-12-21');
+	});
+
 	it('returns the monthly occurrence aligned to period start day', () => {
 		const result = getFirstOccurrenceInRange(
 			1,

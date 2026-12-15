@@ -15,6 +15,10 @@
  * (`whsec_…` / `sk_…` / `rk_…`) are redacted in both terminal and log file.
  * Prefix + first few payload chars stay visible so you can tell secrets apart;
  * use `stripe listen --print-secret` when you need the raw signing secret.
+ *
+ * `--latest` is required so forwarded snapshot events match the edge client pin
+ * (`2026-11-18.endive`). Without it, Stripe CLI uses the account default API
+ * version and ignores non-default (endive) event payloads.
  */
 import { spawn } from 'node:child_process';
 import { createWriteStream, mkdirSync, writeFileSync } from 'node:fs';
@@ -136,9 +140,7 @@ export function readFlagValue(argv: readonly string[], i: number, flag: string):
 type ParseOptionsResult = { ok: true; options: ScriptOptions } | { ok: false; error: string };
 
 type FlagConsumeResult =
-	| { ok: true; nextIndex: number; apply: (options: ScriptOptions) => void }
-	| { ok: false; error: string }
-	| null;
+	{ ok: true; nextIndex: number; apply: (options: ScriptOptions) => void } | { ok: false; error: string } | null;
 
 function matchesFlag(arg: string, flag: string): boolean {
 	return arg === flag || arg.startsWith(`${flag}=`);
@@ -289,7 +291,14 @@ function runCli(): void {
 	const stdoutMirror: StreamMirror = { terminal: terminalOut, buf: '' };
 	const stderrMirror: StreamMirror = { terminal: terminalErr, buf: '' };
 
-	const stripeArgs = ['listen', '--all-snapshot', '--forward-to', FORWARD_TO, ...options.stripeLogLevelArgs];
+	const stripeArgs = [
+		'listen',
+		'--latest',
+		'--all-snapshot',
+		'--forward-to',
+		FORWARD_TO,
+		...options.stripeLogLevelArgs,
+	];
 	const stripeCli = Bun.which('stripe');
 	if (!stripeCli) {
 		console.error('stripe CLI not found on PATH');

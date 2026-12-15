@@ -1,5 +1,19 @@
 # Changelog
 
+## 1.8.0 — 2026-12-15
+
+- **Geboortedatum** verplicht bij openbare aanmelding en bij los inplannen van een proefles
+- Overeenkomst: tab **Beheer** met **Opzeggen** (opzegtermijn + minimale looptijd) en **Verwijderen**
+- Overeenkomst: periode, lesoptie en docent/tijdslot later wijzigen; periode synct met Stripe
+- Overeenkomstenoverzicht: kolom **Betaling** toegevoegd
+- Leerling-dashboard: **Openstaande betalingen** met directe betaallink
+- **Mijn profiel** verplaatst naar **Mijn account** (gegevens en adres)
+- Overal **lestype** i.p.v. lessoort
+- Docent: **Lestypen** en **Beschikbaarheid** onder Beheer in de zijbalk
+- Lesoptieprijzen volgen leeftijdstarief (jeugd/volwassen)
+- Machtigingen **In afwachting**: overeenkomst sneller inzien via dialoog
+- Lesgeld berekend op lesweken in het schooljaar
+
 ## 1.7.2 — 2026-12-08
 
 - **Aanmelding**/**Proefles**: tabs, verbeterde UI
@@ -42,7 +56,7 @@
 
 ## 1.5.0 — 2026-11-17
 
-- Agenda: filter afspraken op lessoort (@Cas)
+- Agenda: filter afspraken op lestype (@Cas)
 - Fix: Geen Engelse tekst in mails meer.
 
 ## 1.4.0 — 2026-11-13
@@ -160,7 +174,7 @@
 - Aanmeldingen: inbox, koppeling aan leerlingen en zichtbaarheid in het portal
 - Indicatoren en leerlingbadges bij groepslessen
 - Profielmenu voor leerlingen; dashboard voor leerlingen aangepast
-- Docent- en leerlingfilters op lessoort in de wizards
+- Docent- en leerlingfilters op lestype in de wizards
 
 ## 0.2.0 — 2026-03-30
 
@@ -173,7 +187,7 @@
 
 - Inloggen en gebruikersbeheer (rollen)
 - Overzichten voor gebruikers, docenten en leerlingen (paginering en sortering)
-- Lessoorten met opties (duur, frequentie, prijs)
+- Lestypen met opties (duur, frequentie, prijs)
 - Lesovereenkomsten
 - Agenda voor docenten (afspraken, leerlinginfo)
 - Projecten (eerste versie)

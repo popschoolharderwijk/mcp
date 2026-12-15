@@ -9,10 +9,7 @@ export type PasskeyErrorLike = {
 };
 
 type PasskeySignInOutcome =
-	| { kind: 'success' }
-	| { kind: 'silent' }
-	| { kind: 'retry' }
-	| { kind: 'error'; message: string };
+	{ kind: 'success' } | { kind: 'silent' } | { kind: 'retry' } | { kind: 'error'; message: string };
 
 type PasskeyActionOutcome = { kind: 'success' } | { kind: 'silent' } | { kind: 'error'; message: string };
 

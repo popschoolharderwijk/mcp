@@ -25,7 +25,7 @@ export default function LessonTypes() {
 				actions={
 					<Button onClick={controller.handleCreate}>
 						<LuPlus className="mr-2 h-4 w-4" />
-						Lessoort toevoegen
+						Lestype toevoegen
 					</Button>
 				}
 			>
@@ -41,7 +41,7 @@ export default function LessonTypes() {
 					]}
 					loading={controller.loading}
 					getRowKey={(lessonType) => lessonType.id}
-					emptyMessage="Geen lessoorten gevonden"
+					emptyMessage="Geen lestypen gevonden"
 					initialSortColumn="name"
 					initialSortDirection="asc"
 					rowActions={{

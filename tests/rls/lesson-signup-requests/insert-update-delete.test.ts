@@ -32,6 +32,7 @@ function newPendingRequest(email: string): LessonSignupRequestInsert {
 		first_name: 'CRUD',
 		last_name: 'Test',
 		email,
+		date_of_birth: '2010-05-01',
 		lesson_type_id: lessonTypeId,
 		status: 'pending',
 	};
@@ -70,6 +71,7 @@ describe('RLS: lesson_signup_requests INSERT - denied for clients', () => {
 			first_name: 'Anon',
 			last_name: 'Public',
 			email: `anon-${Date.now()}@popschoolharderwijk.nl`,
+			date_of_birth: '2010-05-01',
 			lesson_type_id: lessonTypeId,
 			status: 'pending',
 		};

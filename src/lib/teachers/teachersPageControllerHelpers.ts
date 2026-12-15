@@ -6,9 +6,7 @@ import {
 } from '@/lib/teachers/teachersPageHelpers';
 
 type TeachersPageLoadOutcome =
-	| { kind: 'skipped' }
-	| { kind: 'success'; result: FetchTeachersPaginatedResult }
-	| { kind: 'error' };
+	{ kind: 'skipped' } | { kind: 'success'; result: FetchTeachersPaginatedResult } | { kind: 'error' };
 
 interface ExecuteTeachersPageLoadParams extends FetchTeachersPaginatedParams {
 	hasAccess: boolean;

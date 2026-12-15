@@ -1,5 +1,5 @@
 export function getLessonGroupMembersPlaceholder(eligibleStudentCount: number): string {
-	return eligibleStudentCount === 0 ? 'Geen leerlingen aangemeld voor deze lessoort' : 'Voeg leerlingen toe...';
+	return eligibleStudentCount === 0 ? 'Geen leerlingen aangemeld voor dit lestype' : 'Voeg leerlingen toe...';
 }
 
 export function formatLessonGroupMemberCount(count: number): string {

@@ -46,7 +46,7 @@ describe('validateCompleteCheckoutSessionMatch', () => {
 			AGREEMENT_ID,
 		);
 		expect(response?.status).toBe(409);
-		expect(await readError(response as Response)).toBe('Checkout sessie hoort niet bij deze lesovereenkomst');
+		expect(await readError(response as Response)).toBe('Checkout sessie hoort niet bij deze overeenkomst');
 	});
 });
 

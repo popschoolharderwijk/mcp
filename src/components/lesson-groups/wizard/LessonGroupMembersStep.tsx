@@ -43,7 +43,7 @@ export function LessonGroupMembersStep({ wizard }: LessonGroupMembersStepProps) 
 			</div>
 			{pendingRequests.length > 0 ? (
 				<div>
-					<Label>Aanmeldingen voor deze lessoort</Label>
+					<Label>Aanmeldingen voor dit lestype</Label>
 					<p className="mb-2 text-xs text-muted-foreground">
 						Selecteer aanmeldingen om bij opslaan een leerling-account aan te maken en direct in deze groep
 						in te schrijven.

@@ -21,6 +21,7 @@ import {
 	pickPriceCentsForTariff,
 	pickSharedRecurringMonthlyPriceId,
 	resolveBillingReferenceDate,
+	resolveSchoolYearConfig,
 	resolveStripeSubscriptionId,
 } from '../../../supabase/functions/_shared/billingHelpers';
 
@@ -77,21 +78,33 @@ describe('getOccurrenceDates', () => {
 	});
 });
 
+describe('resolveSchoolYearConfig', () => {
+	it('reads valid school year JSON and falls back on invalid shapes', () => {
+		expect(resolveSchoolYearConfig({ start_month: 9, end_month: 6, lesson_weeks: 38 })).toEqual({
+			bounds: { start_month: 9, end_month: 6 },
+			lessonWeeks: 38,
+		});
+		expect(resolveSchoolYearConfig({ start_month: 9, end_month: 7 })).toEqual({
+			bounds: { start_month: 9, end_month: 7 },
+			lessonWeeks: 40,
+		});
+	});
+});
+
 describe('calculateYearly', () => {
-	it('skips August and holiday windows', () => {
-		const result = calculateYearly({
-			periodStart: '2026-09-01',
-			periodEnd: '2027-07-31',
-			dayOfWeek: 3,
+	it('uses lesson weeks for weekly and biweekly tariffs', () => {
+		const weekly = calculateYearly({
 			frequency: 'weekly',
 			pricePerLessonCents: 2000,
-			noLessonPeriods: [{ start_date: '2026-12-21', end_date: '2027-01-04' }],
+			lessonWeeks: 40,
 		});
-		for (const date of result.lessonDates) {
-			expect(date.slice(5, 7)).not.toBe('08');
-			expect(date >= '2026-12-21' && date <= '2027-01-04').toBe(false);
-		}
-		expect(result.yearlyCents).toBe(result.lessonsCount * 2000);
+		const biweekly = calculateYearly({
+			frequency: 'biweekly',
+			pricePerLessonCents: 2000,
+			lessonWeeks: 40,
+		});
+		expect(weekly).toEqual({ lessonsCount: 40, yearlyCents: 80000, monthlyCents: 7272 });
+		expect(biweekly).toEqual({ lessonsCount: 20, yearlyCents: 40000, monthlyCents: 3636 });
 	});
 });
 
@@ -124,6 +137,22 @@ describe('buildPhases', () => {
 			'2027-05',
 			'2027-06',
 			'2027-07',
+		]);
+	});
+
+	it('skips non-billing months from configured school-year bounds', () => {
+		const phases = buildPhases('2026-09-01', '2027-08-31', 1000, { start_month: 9, end_month: 6 });
+		expect(phases.map((phase) => phase.label)).toEqual([
+			'2026-09',
+			'2026-10',
+			'2026-11',
+			'2026-12',
+			'2027-01',
+			'2027-02',
+			'2027-03',
+			'2027-04',
+			'2027-05',
+			'2027-06',
 		]);
 	});
 });
@@ -202,14 +231,12 @@ describe('buildBillingComputationFromLoadedData', () => {
 			agreement: baseAgreement,
 			option: { price_per_lesson_youth_cents: 2000, price_per_lesson_adult_cents: 2500 },
 			dateOfBirth: '2010-01-01',
-			noLessonPeriods: [],
 			today: '2026-09-15',
 		});
 		expect(result.tariff).toBe('youth');
 		expect(result.pricePerLessonCents).toBe(2000);
 		expect(result.periodStart).toBe('2026-09-01');
-		expect(result.yearly.yearlyCents).toBe(result.yearly.lessonsCount * 2000);
-		expect(result.yearly.lessonsCount).not.toBe(0);
+		expect(result.yearly).toEqual({ lessonsCount: 40, yearlyCents: 80000, monthlyCents: 7272 });
 	});
 
 	it('rejects inactive agreements and missing prices', () => {
@@ -218,7 +245,6 @@ describe('buildBillingComputationFromLoadedData', () => {
 				agreement: { ...baseAgreement, is_active: false },
 				option: { price_per_lesson_youth_cents: 2000, price_per_lesson_adult_cents: 2500 },
 				dateOfBirth: null,
-				noLessonPeriods: [],
 				today: '2026-09-15',
 			}),
 		).toThrow('niet actief');
@@ -228,7 +254,6 @@ describe('buildBillingComputationFromLoadedData', () => {
 				agreement: baseAgreement,
 				option: { price_per_lesson_youth_cents: null, price_per_lesson_adult_cents: null },
 				dateOfBirth: null,
-				noLessonPeriods: [],
 				today: '2026-09-15',
 			}),
 		).toThrow('Geen prijs ingesteld');
@@ -240,7 +265,6 @@ describe('buildBillingComputationFromLoadedData', () => {
 				agreement: { ...baseAgreement, start_date: '2030-08-01', end_date: '2030-08-15' },
 				option: { price_per_lesson_youth_cents: 2000, price_per_lesson_adult_cents: 2500 },
 				dateOfBirth: null,
-				noLessonPeriods: [],
 				today: '2026-09-15',
 			}),
 		).toThrow('Geen lesperiode');
@@ -269,7 +293,6 @@ describe('assembleBillingContextFromLoadedRows', () => {
 				price_per_lesson_adult_cents: 2500,
 			},
 			student: { date_of_birth: '2010-01-01' },
-			noLessonPeriods: null,
 			lessonType: { name: '  Piano  ' },
 			today: '2026-09-15',
 		});
@@ -288,7 +311,6 @@ describe('assembleBillingContextFromLoadedRows', () => {
 				price_per_lesson_adult_cents: 2500,
 			},
 			student: undefined,
-			noLessonPeriods: undefined,
 			lessonType: { name: '   ' },
 			today: '2026-09-15',
 		});

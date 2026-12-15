@@ -31,22 +31,35 @@ export function collectSignupApplicantUserIds(profiles: SignupApplicantProfileRo
 	return [...new Set((profiles ?? []).map((profile) => profile.user_id))];
 }
 
-export function resolveSignupTrialOverlayFields(
+const EMPTY_SIGNUP_TRIAL_OVERLAY_FIELDS: SignupRequestTrialFields = {
+	trial_id: null,
+	trial_scheduled_date: null,
+	trial_scheduled_time: null,
+	trial_duration_minutes: null,
+	trial_teacher: null,
+	trial_agenda_event_id: null,
+	trial_given_at: null,
+	trial_cancelled_at: null,
+	trial_room_name: null,
+};
+
+function resolveSignupTrialOverlayFields(
 	signupRequestId: string,
 	trialMap: Map<string, SignupRequestTrialOverlay>,
 	teacherProfiles: Map<string, SignupTrialTeacherProfile>,
 ): SignupRequestTrialFields {
 	const trial = trialMap.get(signupRequestId);
+	if (!trial) return EMPTY_SIGNUP_TRIAL_OVERLAY_FIELDS;
 	return {
-		trial_id: trial?.id ?? null,
-		trial_scheduled_date: trial?.scheduled_date ?? null,
-		trial_scheduled_time: trial?.scheduled_start_time ?? null,
-		trial_duration_minutes: trial?.duration_minutes ?? null,
-		trial_teacher: trial ? (teacherProfiles.get(trial.teacher_user_id) ?? null) : null,
-		trial_agenda_event_id: trial?.agenda_event_id ?? null,
-		trial_given_at: trial?.given_at ?? null,
-		trial_cancelled_at: trial?.cancelled_at ?? null,
-		trial_room_name: trial?.room_name ?? null,
+		trial_id: trial.id,
+		trial_scheduled_date: trial.scheduled_date,
+		trial_scheduled_time: trial.scheduled_start_time,
+		trial_duration_minutes: trial.duration_minutes,
+		trial_teacher: teacherProfiles.get(trial.teacher_user_id) ?? null,
+		trial_agenda_event_id: trial.agenda_event_id,
+		trial_given_at: trial.given_at,
+		trial_cancelled_at: trial.cancelled_at,
+		trial_room_name: trial.room_name,
 	};
 }
 

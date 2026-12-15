@@ -26,17 +26,14 @@ describe('parseStudentDetailTab', () => {
 
 	it('keeps valid tabs when personal-data view access is allowed', () => {
 		expect(parseStudentDetailTab('parent', true)).toBe('parent');
-		expect(parseStudentDetailTab('signups', true)).toBe('signups');
+		expect(parseStudentDetailTab('agreements', true)).toBe('agreements');
 	});
 });
 
 describe('student detail tab routes', () => {
 	it('builds detail paths with english tab segments', () => {
-		expect(resolveStudentDetailBasePath('student-1', false)).toBe('/students/student-1');
-		expect(resolveStudentDetailBasePath('student-1', true)).toBe('/profile');
+		expect(resolveStudentDetailBasePath('student-1')).toBe('/students/student-1');
 		expect(resolveStudentDetailTabRoute('/students/student-1', 'address')).toBe('/students/student-1/address');
-		expect(resolveStudentDetailTabRoute('/profile', 'profile')).toBe('/profile');
-		expect(resolveStudentDetailTabRoute('/profile', 'address')).toBe('/profile/address');
 		expect(buildStudentDetailPath('student-1')).toBe('/students/student-1/profile');
 		expect(buildStudentDetailPath('student-1', 'agreements')).toBe('/students/student-1/agreements');
 	});
@@ -52,9 +49,6 @@ describe('student detail tab routes', () => {
 			'/students/student-1/agreements',
 		);
 		expect(resolveStudentDetailTabRedirect('/students/student-1', 'agenda', true)).toBeNull();
-		expect(resolveStudentDetailTabRedirect('/profile', undefined, true)).toBeNull();
-		expect(resolveStudentDetailTabRedirect('/profile', 'profile', true)).toBe('/profile');
-		expect(resolveStudentDetailTabRedirect('/profile', 'agenda', true)).toBe('/profile');
 	});
 });
 
@@ -106,7 +100,7 @@ describe('resolveStudentDetailTabState', () => {
 });
 
 describe('resolveStudentDetailRouteState', () => {
-	it('uses bare /profile and omits agenda for self profile', () => {
+	it('requires a route user id for student detail', () => {
 		expect(
 			resolveStudentDetailRouteState({
 				routeUserId: undefined,
@@ -119,19 +113,19 @@ describe('resolveStudentDetailRouteState', () => {
 				authLoading: false,
 			}),
 		).toEqual({
-			userId: 'student-1',
-			basePath: '/profile',
-			includeAgenda: false,
+			userId: undefined,
+			basePath: undefined,
+			includeAgenda: true,
 			includeDanger: false,
 			access: {
-				canView: true,
+				canView: false,
 				canEditAgenda: false,
-				canViewPersonalData: true,
-				canManagePersonalData: true,
-				isSelf: true,
+				canViewPersonalData: false,
+				canManagePersonalData: false,
+				isSelf: false,
 			},
-			activeTab: 'profile',
-			tabRedirectTo: '/profile',
+			activeTab: null,
+			tabRedirectTo: null,
 		});
 	});
 

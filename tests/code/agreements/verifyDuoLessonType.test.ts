@@ -36,7 +36,7 @@ describe('verifyDuoLessonType', () => {
 		const result = await verifyDuoLessonType(createSupabaseMock(null), LESSON_TYPE_ID);
 		expect(result.ok).toBe(false);
 		expect((result as { ok: false; response: Response }).response.status).toBe(404);
-		expect(await readError((result as { ok: false; response: Response }).response)).toBe('Lessoort niet gevonden');
+		expect(await readError((result as { ok: false; response: Response }).response)).toBe('Lestype niet gevonden');
 	});
 
 	it('returns 404 when Supabase returns an error', async () => {
@@ -58,7 +58,7 @@ describe('verifyDuoLessonType', () => {
 		expect(result.ok).toBe(false);
 		expect((result as { ok: false; response: Response }).response.status).toBe(422);
 		expect(await readError((result as { ok: false; response: Response }).response)).toBe(
-			'Lessoort is geen duo-lestype',
+			'Lestype is geen duo-lestype',
 		);
 	});
 
@@ -74,7 +74,7 @@ describe('verifyDuoLessonType', () => {
 		);
 		expect(result.ok).toBe(false);
 		expect(await readError((result as { ok: false; response: Response }).response)).toBe(
-			'Lessoort is een groepsles, niet duo',
+			'Lestype is een groepsles, niet duo',
 		);
 	});
 
@@ -89,6 +89,6 @@ describe('verifyDuoLessonType', () => {
 			LESSON_TYPE_ID,
 		);
 		expect(result.ok).toBe(false);
-		expect(await readError((result as { ok: false; response: Response }).response)).toBe('Lessoort is niet actief');
+		expect(await readError((result as { ok: false; response: Response }).response)).toBe('Lestype is niet actief');
 	});
 });

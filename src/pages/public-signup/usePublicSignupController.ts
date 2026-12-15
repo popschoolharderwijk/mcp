@@ -1,7 +1,10 @@
-import { useCallback, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { wizardDefaultStartDate } from '@/components/agreements/wizard/wizardDateDefaults';
 import type { OptionSnapshot } from '@/components/lesson-type-options/LessonTypeOptionSelect';
 import type { TurnstileWidgetHandle } from '@/components/ui/turnstile-widget';
-import type { SignupFormFields } from '@/lib/signup/publicSignupHelpers';
+import { resolveUpdatedOptionTariffSnapshot } from '@/lib/billing/ageTariff';
+import { isDatePickerInputValid } from '@/lib/date/datePickerHelpers';
+import { canAdvancePublicSignupToOverview, type SignupFormFields } from '@/lib/signup/publicSignupHelpers';
 import type { LessonType } from './types';
 import {
 	usePublicSignupGroups,
@@ -92,6 +95,27 @@ export function usePublicSignupController() {
 	const groups = usePublicSignupGroups(selection.selectedType);
 	const lessonTypeOptions = usePublicSignupLessonTypeOptions(selection.selectedType);
 
+	useEffect(() => {
+		const current = selection.selectedOption;
+		if (!current) return;
+		const next = resolveUpdatedOptionTariffSnapshot({
+			options: lessonTypeOptions,
+			current,
+			dateOfBirth: formState.form.date_of_birth || null,
+			onDate: wizardDefaultStartDate(),
+		});
+		if (!next) return;
+		selection.setSelectedOption(next);
+	}, [formState.form.date_of_birth, lessonTypeOptions, selection.selectedOption, selection.setSelectedOption]);
+
+	const handleStepChange = (next: number) => {
+		if (next >= 4) {
+			if (!canAdvancePublicSignupToOverview(formState.form)) return;
+			if (!isDatePickerInputValid('signup-dob')) return;
+		}
+		selection.handleStepChange(next);
+	};
+
 	const submit = usePublicSignupSubmit({
 		selectedType: selection.selectedType,
 		selectedGroupId: selection.selectedGroupId,
@@ -122,7 +146,7 @@ export function usePublicSignupController() {
 		turnstileRef: formState.turnstileRef,
 		setCaptchaToken: formState.setCaptchaToken,
 		handleSelectType: selection.handleSelectType,
-		handleStepChange: selection.handleStepChange,
+		handleStepChange,
 		setSelectedGroupId: selection.setSelectedGroupId,
 		setSelectedOption: selection.setSelectedOption,
 		setForm: formState.setForm,

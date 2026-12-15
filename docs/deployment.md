@@ -100,6 +100,7 @@ bun run db:push:functions production
 | `sync-stripe-subscription`      | Pull one subscription from Stripe.                                                   | Standard, `STRIPE_SECRET_KEY`                          |
 | `reconcile-stripe-mandates`     | Privileged bulk mandate reconcile (Machtigingen).                                    | Standard, `STRIPE_SECRET_KEY`                          |
 | `rebuild-subscription-schedule` | Recalculate future phases after a price change.                                      | Standard, `STRIPE_SECRET_KEY`                          |
+| `update-agreement-period`       | Privileged: update agreement period (Stripe schedule first, then DB end_date).       | Standard, `STRIPE_SECRET_KEY`                          |
 | `force-start-subscription`      | Ops: force-start schedule (no app UI).                                               | Standard, `STRIPE_SECRET_KEY`                          |
 | `stripe-webhook`                | Fulfill schedule + catch-up; subscription/invoice mirrors. **`verify_jwt = false`**. | Standard, `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET` |
 

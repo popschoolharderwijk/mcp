@@ -1,55 +1,12 @@
 import { LuUsers } from 'react-icons/lu';
+import { useAppSettingsContext } from '@/components/AppSettingsProvider';
 import { LessonTypeOptionSelect, type OptionSnapshot } from '@/components/lesson-type-options/LessonTypeOptionSelect';
-import { Card, CardContent } from '@/components/ui/card';
 import { ExistingOrNewUserSelect } from '@/components/ui/existing-or-new-user-select';
 import { Label } from '@/components/ui/label';
-import { LessonTypeBadge } from '@/components/ui/lesson-type-badge';
 import { type LessonTypeOption, LessonTypeSelect } from '@/components/ui/lesson-type-select';
-import { UserDisplay } from '@/components/ui/user-display';
 import { hasDuplicateDuoPartner, mapSelectedUserIds } from '@/lib/agreements/userStepSectionsHelpers';
-import { frequencyLabels } from '@/lib/frequencies';
-import type { LessonTypeOptionSnapshot, WizardLessonTypeInfo } from '@/types/lesson-agreements';
+import type { LessonTypeOptionSnapshot } from '@/types/lesson-agreements';
 import type { User } from '@/types/users';
-
-interface UserStepEditContentProps {
-	selectedUser: User | null;
-	selectedLessonType: WizardLessonTypeInfo | undefined;
-}
-
-export function UserStepEditContent({ selectedUser, selectedLessonType }: UserStepEditContentProps) {
-	return (
-		<div id="wizard-step-user" className="space-y-6 py-6">
-			<div className="space-y-3">
-				<Label className="text-base">Leerling</Label>
-				<div className="opacity-60">
-					{selectedUser ? (
-						<UserDisplay kind="student" profile={selectedUser} showEmail />
-					) : (
-						<p className="text-muted-foreground">-</p>
-					)}
-				</div>
-			</div>
-			<div className="space-y-3">
-				<Label className="text-base">Lessoort</Label>
-				{selectedLessonType ? (
-					<Card className="opacity-60">
-						<CardContent className="flex min-w-0 items-center gap-3 p-3">
-							<LessonTypeBadge
-								lessonType={{
-									name: `${selectedLessonType.name} · ${selectedLessonType.duration_minutes} min · ${frequencyLabels[selectedLessonType.frequency]}`,
-									icon: selectedLessonType.icon,
-									color: selectedLessonType.color,
-								}}
-							/>
-						</CardContent>
-					</Card>
-				) : (
-					<p className="text-muted-foreground">-</p>
-				)}
-			</div>
-		</div>
-	);
-}
 
 interface UserStepDuoPartnerSectionProps {
 	partnerStudentUserId: string | null;
@@ -105,6 +62,10 @@ export interface UserStepCreateContentProps {
 	lessonTypes: LessonTypeOption[];
 	lessonTypeOptions: LessonTypeOptionSnapshot[];
 	selectedOptionSnapshot: OptionSnapshot | null;
+	/** Student DOB for age-tariff option prices. */
+	dateOfBirth: string | null | undefined;
+	/** Agreement start date used as tariff reference. */
+	startDate: string;
 	onStudentUserIdChange: (userId: string | null) => void;
 	onUserChange: (user: User | null) => void;
 	onLessonTypeChange: (lessonTypeId: string | null) => void;
@@ -122,6 +83,8 @@ export function UserStepCreateContent({
 	lessonTypes,
 	lessonTypeOptions,
 	selectedOptionSnapshot,
+	dateOfBirth,
+	startDate,
 	onStudentUserIdChange,
 	onUserChange,
 	onLessonTypeChange,
@@ -132,6 +95,7 @@ export function UserStepCreateContent({
 	onPartnerStudentUserIdChange,
 	onPartnerUserChange,
 }: UserStepCreateContentProps) {
+	const { settings } = useAppSettingsContext();
 	return (
 		<div id="wizard-step-user" className="space-y-6 py-6">
 			<ExistingOrNewUserSelect
@@ -146,12 +110,12 @@ export function UserStepCreateContent({
 				label="Leerling"
 			/>
 			<div className="space-y-3">
-				<Label className="text-base">Lessoort</Label>
+				<Label className="text-base">Lestype</Label>
 				<LessonTypeSelect
 					options={lessonTypes}
 					value={selectedLessonTypeId}
 					onChange={onLessonTypeChange}
-					placeholder="Selecteer lessoort..."
+					placeholder="Selecteer lestype..."
 				/>
 			</div>
 			{selectedLessonTypeId && lessonTypeOptions.length > 0 && (
@@ -161,6 +125,9 @@ export function UserStepCreateContent({
 						options={lessonTypeOptions}
 						value={selectedOptionSnapshot}
 						onChange={onOptionSnapshotChange}
+						dateOfBirth={dateOfBirth}
+						onDate={startDate}
+						ageThresholdYears={settings.vat.age_threshold_years}
 					/>
 				</div>
 			)}

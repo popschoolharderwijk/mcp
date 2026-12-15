@@ -2,6 +2,7 @@ import { describe, expect, it } from 'bun:test';
 import {
 	applyPublicSignupSubmitOutcome,
 	buildSignupOverviewRows,
+	canAdvancePublicSignupToOverview,
 	executePublicSignupSubmit,
 	getPublicSignupFormValidationError,
 	mapConfirmSignupPayload,
@@ -68,7 +69,7 @@ describe('buildSignupOverviewRows', () => {
 				form: baseForm,
 			}),
 		).toEqual([
-			{ label: 'Lessoort', value: 'Gitaar' },
+			{ label: 'Lestype', value: 'Gitaar' },
 			{ label: 'Lesoptie', value: '30 min · Wekelijks · €25.00 per les' },
 			{ label: 'Naam', value: 'Anna Bakker' },
 			{ label: 'E-mail', value: 'anna@example.com' },
@@ -86,13 +87,14 @@ describe('buildSignupOverviewRows', () => {
 				isWaitlist: true,
 				group: null,
 				option: null,
-				form: { ...baseForm, phone_number: '', date_of_birth: '', notes: '' },
+				form: { ...baseForm, phone_number: '', notes: '' },
 			}),
 		).toEqual([
-			{ label: 'Lessoort', value: 'Band' },
+			{ label: 'Lestype', value: 'Band' },
 			{ label: 'Groep', value: 'Wachtlijst' },
 			{ label: 'Naam', value: 'Anna Bakker' },
 			{ label: 'E-mail', value: 'anna@example.com' },
+			{ label: 'Geboortedatum', value: '01-05-2010' },
 		]);
 	});
 });
@@ -107,6 +109,17 @@ describe('getPublicSignupFormValidationError', () => {
 				parent_phone_number: '',
 			}),
 		).toBeNull();
+	});
+
+	it('rejects missing date of birth', () => {
+		expect(getPublicSignupFormValidationError({ ...baseForm, date_of_birth: '' })).toBe(
+			'Geboortedatum is verplicht',
+		);
+	});
+
+	it('allows overview when committed form fields are valid', () => {
+		expect(canAdvancePublicSignupToOverview(baseForm)).toBe(true);
+		expect(canAdvancePublicSignupToOverview({ ...baseForm, date_of_birth: '' })).toBe(false);
 	});
 
 	it('rejects incomplete student or parent phone numbers', () => {
@@ -225,7 +238,6 @@ describe('executePublicSignupSubmit', () => {
 					id: 'opt-1',
 					duration_minutes: 45,
 					frequency: 'weekly',
-					price_per_lesson: 25,
 				},
 			],
 			form: baseForm,

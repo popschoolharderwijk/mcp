@@ -1,30 +1,19 @@
-import {
-	UserStepCreateContent,
-	type UserStepCreateContentProps,
-	UserStepEditContent,
-} from '@/components/agreements/UserStepSections';
-import type { WizardLessonTypeInfo } from '@/types/lesson-agreements';
-import type { User } from '@/types/users';
+import { UserStepCreateContent, type UserStepCreateContentProps } from '@/components/agreements/UserStepSections';
 
-type UserStepContentProps = {
-	isEditMode: boolean;
-	selectedUser: User | null;
-	selectedLessonType: WizardLessonTypeInfo | undefined;
-} & Omit<UserStepCreateContentProps, 'isDuoLesson' | 'partnerStudentUserId' | 'partnerUser'> & {
-		isDuoLesson?: UserStepCreateContentProps['isDuoLesson'];
-		partnerStudentUserId?: UserStepCreateContentProps['partnerStudentUserId'];
-		partnerUser?: UserStepCreateContentProps['partnerUser'];
-	};
+type UserStepContentProps = Omit<UserStepCreateContentProps, 'isDuoLesson' | 'partnerStudentUserId' | 'partnerUser'> & {
+	isDuoLesson?: UserStepCreateContentProps['isDuoLesson'];
+	partnerStudentUserId?: UserStepCreateContentProps['partnerStudentUserId'];
+	partnerUser?: UserStepCreateContentProps['partnerUser'];
+};
 
 export function UserStepContent({
-	isEditMode,
 	selectedStudentUserId,
-	selectedUser,
 	selectedLessonTypeId,
-	selectedLessonType,
 	lessonTypes,
 	lessonTypeOptions,
 	selectedOptionSnapshot,
+	dateOfBirth,
+	startDate,
 	onStudentUserIdChange,
 	onUserChange,
 	onLessonTypeChange,
@@ -35,10 +24,6 @@ export function UserStepContent({
 	onPartnerStudentUserIdChange,
 	onPartnerUserChange,
 }: UserStepContentProps) {
-	if (isEditMode) {
-		return <UserStepEditContent selectedUser={selectedUser} selectedLessonType={selectedLessonType} />;
-	}
-
 	return (
 		<UserStepCreateContent
 			selectedStudentUserId={selectedStudentUserId}
@@ -46,6 +31,8 @@ export function UserStepContent({
 			lessonTypes={lessonTypes}
 			lessonTypeOptions={lessonTypeOptions}
 			selectedOptionSnapshot={selectedOptionSnapshot}
+			dateOfBirth={dateOfBirth}
+			startDate={startDate}
 			onStudentUserIdChange={onStudentUserIdChange}
 			onUserChange={onUserChange}
 			onLessonTypeChange={onLessonTypeChange}

@@ -2,7 +2,7 @@
 
 import { startOfDay } from 'date-fns';
 import * as React from 'react';
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { LuCalendar, LuChevronDown } from 'react-icons/lu';
 import { Button } from '@/components/ui/button';
 import { Calendar } from '@/components/ui/calendar';
@@ -10,8 +10,8 @@ import { Input } from '@/components/ui/input';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { DATE_FORMAT_UI_PLACEHOLDER, formatDateToDb, formatDbDateToUi, now } from '@/lib/date/date-format';
 import {
+	applyDatePickerDraftValidity,
 	formatDbDateForInput,
-	isDatePickerDraftSynced,
 	parseDbDateValue,
 	parseUiDateToDb,
 } from '@/lib/date/datePickerHelpers';
@@ -25,8 +25,6 @@ interface DatePickerProps {
 	minDate?: Date;
 	/** Inclusive upper bound for selectable dates (input calendar + typed parse). */
 	maxDate?: Date;
-	/** Called whenever the typed draft matches (or not) the committed value. */
-	onDraftSyncedChange?: (synced: boolean) => void;
 	placeholder?: string;
 	disabled?: boolean;
 	id?: string;
@@ -44,6 +42,17 @@ interface DatePickerProps {
 	endMonth?: Date;
 	/** Custom popover trigger (agenda toolbar). Replaces the typeable input. */
 	trigger?: React.ReactElement;
+	/** Marks the text input invalid for assistive tech (InputDatePicker path). */
+	'aria-invalid'?: boolean;
+	/** Links the text input to help/error text (InputDatePicker path). */
+	'aria-describedby'?: string;
+	/** Native required on the text input (InputDatePicker path). */
+	required?: boolean;
+}
+
+/** Default last navigable month when callers do not pass maxDate/endMonth (allows future dates). */
+function defaultCalendarEndMonth(reference: Date = now()): Date {
+	return new Date(reference.getFullYear() + 5, 11);
 }
 
 function ButtonDatePicker({
@@ -63,7 +72,7 @@ function ButtonDatePicker({
 	const [open, setOpen] = React.useState(false);
 	const selectedDate = parseDbDateValue(value);
 	const dropdownStartMonth = startMonth ?? minDate ?? new Date(2000, 0);
-	const dropdownEndMonth = endMonth ?? maxDate ?? new Date(new Date().getFullYear() + 5, 11);
+	const dropdownEndMonth = endMonth ?? maxDate ?? defaultCalendarEndMonth();
 
 	const handleSelect = (date: Date | undefined) => {
 		if (!date) {
@@ -112,7 +121,6 @@ function ButtonDatePicker({
 function InputDatePicker({
 	value,
 	onChange,
-	onDraftSyncedChange,
 	placeholder = DATE_FORMAT_UI_PLACEHOLDER,
 	disabled = false,
 	id,
@@ -122,39 +130,52 @@ function InputDatePicker({
 	calendarAriaLabel = 'Kies datum',
 	autoComplete,
 	triggerRef,
+	'aria-invalid': ariaInvalid,
+	'aria-describedby': ariaDescribedBy,
+	required,
 }: DatePickerProps) {
 	const today = useMemo(() => startOfDay(now()), []);
 	const range = useMemo(() => ({ minDate, maxDate }), [minDate, maxDate]);
 	const [open, setOpen] = useState(false);
 	const [text, setText] = useState(() => formatDbDateForInput(value));
+	const inputRef = useRef<HTMLInputElement | null>(null);
+	const textRef = useRef(text);
+	const valueRef = useRef(value);
+
+	textRef.current = text;
+	valueRef.current = value;
 
 	useEffect(() => {
 		setText(formatDbDateForInput(value));
 	}, [value]);
 
+	useEffect(() => {
+		applyDatePickerDraftValidity(inputRef.current, text, value, range, today);
+	}, [text, value, range, today]);
+
+	const setRefs = (node: HTMLInputElement | null) => {
+		inputRef.current = node;
+		if (triggerRef) {
+			(triggerRef as React.MutableRefObject<HTMLInputElement | null>).current = node;
+		}
+		applyDatePickerDraftValidity(node, textRef.current, valueRef.current, range, today);
+	};
+
 	const selectedDate = parseDbDateValue(value);
 	const startMonth = minDate ?? new Date(1900, 0);
-	const endMonth = maxDate ?? today;
-
-	const reportSynced = (nextText: string, committed: string | null) => {
-		onDraftSyncedChange?.(isDatePickerDraftSynced(nextText, committed, range, today));
-	};
+	const endMonth = maxDate ?? defaultCalendarEndMonth(today);
 
 	const applyText = (next: string) => {
 		setText(next);
 		const trimmed = next.trim();
 		if (!trimmed) {
 			onChange(null);
-			reportSynced('', null);
 			return;
 		}
 		const db = parseUiDateToDb(next, range, today);
 		if (db) {
 			onChange(db);
-			reportSynced(next, db);
-			return;
 		}
-		reportSynced(next, value);
 	};
 
 	const handleBlur = () => {
@@ -162,46 +183,42 @@ function InputDatePicker({
 		if (!trimmed) {
 			onChange(null);
 			setText('');
-			reportSynced('', null);
 			return;
 		}
 		const db = parseUiDateToDb(text, range, today);
 		if (db) {
 			onChange(db);
-			const formatted = formatDbDateForInput(db);
-			setText(formatted);
-			reportSynced(formatted, db);
-			return;
+			setText(formatDbDateForInput(db));
 		}
-		reportSynced(text, value);
 	};
 
 	const handleSelect = (date: Date | undefined) => {
 		if (!date) {
 			onChange(null);
 			setText('');
-			reportSynced('', null);
+			setOpen(false);
 			return;
 		}
 		const db = formatDateToDb(date);
-		const formatted = formatDbDateForInput(db);
 		onChange(db);
-		setText(formatted);
-		reportSynced(formatted, db);
+		setText(formatDbDateForInput(db));
 		setOpen(false);
 	};
 
 	return (
 		<div className={cn('relative', className)}>
 			<Input
-				ref={triggerRef as React.Ref<HTMLInputElement> | undefined}
+				ref={setRefs}
 				id={id}
 				value={text}
 				disabled={disabled}
 				placeholder={placeholder}
 				inputMode="numeric"
 				autoComplete={autoComplete}
+				required={required}
 				className="pr-10"
+				aria-invalid={ariaInvalid}
+				aria-describedby={ariaDescribedBy}
 				onChange={(event) => applyText(event.target.value)}
 				onBlur={handleBlur}
 			/>
@@ -246,6 +263,7 @@ function buildInputCalendarDisabled(minDate?: Date, maxDate?: Date) {
  * Date picker: typeable dd-mm-jjjj input + calendar.
  * Pass `trigger` for a custom popover trigger (agenda toolbar).
  * Value is always YYYY-MM-dd; display uses Dutch dd-MM-yyyy (date-fns tokens).
+ * Typed draft vs committed value is enforced with input.setCustomValidity.
  */
 export function DatePicker(props: DatePickerProps) {
 	if (props.trigger) {

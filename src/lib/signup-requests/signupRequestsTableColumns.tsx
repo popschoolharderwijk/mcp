@@ -26,7 +26,7 @@ function buildCommonColumns(view: SignupRequestsView): DataTableColumn<SignupReq
 		},
 		{
 			key: 'type',
-			label: 'Lessoort',
+			label: 'Lestype',
 			className: 'w-40',
 			render: (row) => <SignupRequestLessonTypeCell row={row} />,
 		},

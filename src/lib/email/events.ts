@@ -72,7 +72,7 @@ const EMAIL_EVENTS = {
 	agreement_created: {
 		key: 'agreement_created',
 		label: 'Overeenkomst aangemaakt (leerling)',
-		description: 'Verstuurd naar de leerling zodra er een nieuwe lesovereenkomst is aangemaakt.',
+		description: 'Verstuurd naar de leerling zodra er een nieuwe overeenkomst is aangemaakt.',
 		variables: [
 			'leerling_naam',
 			'docent_naam',
@@ -103,7 +103,7 @@ const EMAIL_EVENTS = {
 	agreement_created_teacher: {
 		key: 'agreement_created_teacher',
 		label: 'Overeenkomst aangemaakt (docent)',
-		description: 'Verstuurd naar de docent zodra er een nieuwe lesovereenkomst met hem/haar is aangemaakt.',
+		description: 'Verstuurd naar de docent zodra er een nieuwe overeenkomst met hem/haar is aangemaakt.',
 		variables: [
 			'docent_naam',
 			'leerling_naam',

@@ -2,22 +2,17 @@ import { useEffect, useState } from 'react';
 // Dashboard announcements (AnnouncementsSection): intentionally off for now. Re-enable via import + mount below.
 // import { AnnouncementsSection } from '@/components/dashboard/AnnouncementsSection';
 import { AwaitingMandateNotice } from '@/components/dashboard/AwaitingMandateNotice';
-import { DashboardListCardSkeleton } from '@/components/dashboard/DashboardListCardSkeleton';
 import { RecentStudents } from '@/components/dashboard/RecentStudents';
 import { StatsGrid } from '@/components/dashboard/StatsGrid';
+import { StudentOutstandingPayments } from '@/components/dashboard/StudentOutstandingPayments';
 import { TeacherAvailability } from '@/components/dashboard/TeacherAvailability';
-import { StudentAgreementsCard } from '@/components/students/StudentProfileCards';
-import { NAV_DESCRIPTIONS, NAV_ICONS, NAV_LABELS } from '@/config/nav-items';
+import { NAV_LABELS } from '@/config/nav-items';
 import { useAuth } from '@/hooks/useAuth';
 import { useDashboardData } from '@/hooks/useDashboardData';
 import { supabase } from '@/integrations/supabase/client';
 import type { DashboardAudience } from '@/lib/dashboard/dashboardAudienceHelpers';
 import type { DashboardStats, DashboardStudent, DashboardTeacher } from '@/lib/dashboard/dashboardDataHelpers';
-import {
-	fetchProfileFirstName,
-	resolveStudentAgreementsCardView,
-	studentDashboardPanelModel,
-} from '@/lib/dashboard/dashboardPageHelpers';
+import { fetchProfileFirstName, studentDashboardPanelModel } from '@/lib/dashboard/dashboardPageHelpers';
 import { buildDashboardStatItems, DASHBOARD_STAT_KEYS } from '@/lib/dashboard/dashboardStatsGridHelpers';
 import { STUDENT_DASHBOARD_STAT_COUNT, type StudentDashboardData } from '@/lib/dashboard/studentDashboardHelpers';
 import {
@@ -25,6 +20,7 @@ import {
 	TEACHER_DASHBOARD_STAT_COUNT,
 	type TeacherDashboardData,
 } from '@/lib/dashboard/teacherDashboardHelpers';
+import { wrapPageContentWidth } from '@/lib/layout/pageContentWidthHelpers';
 
 function useProfileFirstName(userId: string | undefined) {
 	const [firstName, setFirstName] = useState<string | null>(null);
@@ -109,52 +105,18 @@ function TeacherDashboardPanels({
 	);
 }
 
-function StudentAgreementsPanel({
-	view,
-	agreements,
-	userId,
-}: {
-	view: 'skeleton' | 'card';
-	agreements: StudentDashboardData['agreements'];
-	userId: string | undefined;
-}) {
-	if (view === 'skeleton') {
-		return (
-			<DashboardListCardSkeleton
-				icon={<NAV_ICONS.agreements className="h-5 w-5 text-primary" />}
-				titleWidthClass="w-40"
-				itemKeyPrefix="agreement-skeleton"
-			/>
-		);
-	}
-
-	return (
-		<StudentAgreementsCard
-			agreements={agreements}
-			description={NAV_DESCRIPTIONS.dashboard}
-			emptyMessage="Je hebt nog geen overeenkomsten."
-			studentUserId={userId}
-		/>
-	);
-}
-
 function StudentDashboardPanels({
 	studentDashboard,
 	isLoading,
 	userId,
 }: Pick<DashboardAudiencePanelsProps, 'studentDashboard' | 'isLoading' | 'userId'>) {
 	const model = studentDashboardPanelModel(studentDashboard);
-	return (
-		<>
+	return wrapPageContentWidth(
+		'1/2',
+		<div className="space-y-4">
+			{userId ? <StudentOutstandingPayments studentUserId={userId} /> : null}
 			<StatsGrid items={model.items} isLoading={isLoading} skeletonCount={STUDENT_DASHBOARD_STAT_COUNT} />
-			<div className="grid gap-6 md:grid-cols-2">
-				<StudentAgreementsPanel
-					view={resolveStudentAgreementsCardView(isLoading, Boolean(studentDashboard))}
-					agreements={model.agreements}
-					userId={userId}
-				/>
-			</div>
-		</>
+		</div>,
 	);
 }
 

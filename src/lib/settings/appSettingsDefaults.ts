@@ -8,6 +8,7 @@ export const APP_SETTINGS_BOOTSTRAP: AppSettingsMap = {
 	school_year: {
 		start_month: 9,
 		end_month: 7,
+		lesson_weeks: 40,
 	},
 	agenda: {
 		start_hour: 8,
@@ -28,6 +29,8 @@ export const APP_SETTINGS_BOOTSTRAP: AppSettingsMap = {
 	agreements: {
 		default_start_offset_days: 1,
 		default_payment_method: 'stripe',
+		min_commitment_months: 6,
+		cancellation_notice_days: 30,
 	},
 	tips: {
 		enabled: false,

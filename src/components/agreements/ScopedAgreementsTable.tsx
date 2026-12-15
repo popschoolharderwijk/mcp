@@ -1,17 +1,16 @@
 import { useNavigate } from 'react-router-dom';
 import { AgreementsDataTable } from '@/components/agreements/AgreementsDataTable';
-import { AgreementsPageCreateButton, AgreementsPageDialogs } from '@/components/agreements/AgreementsPageDialogs';
+import { AgreementsPageCreateButton } from '@/components/agreements/AgreementsPageCreateButton';
 import { useActiveLessonTypes } from '@/hooks/useActiveLessonTypes';
 import { useAgreementsPageController } from '@/hooks/useAgreementsPageController';
 import { useAuth } from '@/hooks/useAuth';
-import { useListPageTableState } from '@/hooks/useListPageTableState';
+import { listPageTableControlProps, useListPageTableState } from '@/hooks/useListPageTableState';
 import { buildAgreementColumns, resolveOmittedAgreementPersonColumns } from '@/lib/agreements/agreementsTableColumns';
 
 interface ScopedAgreementsTableProps {
 	studentUserId?: string;
 	teacherUserId?: string;
 	canMutate: boolean;
-	onAgreementsMutated?: () => void;
 }
 
 function resolveScopedAgreementsStorageKey(studentUserId?: string, teacherUserId?: string): string {
@@ -20,12 +19,7 @@ function resolveScopedAgreementsStorageKey(studentUserId?: string, teacherUserId
 	return 'scoped-agreements';
 }
 
-export function ScopedAgreementsTable({
-	studentUserId,
-	teacherUserId,
-	canMutate,
-	onAgreementsMutated,
-}: ScopedAgreementsTableProps) {
+export function ScopedAgreementsTable({ studentUserId, teacherUserId, canMutate }: ScopedAgreementsTableProps) {
 	const navigate = useNavigate();
 	const { isLoading: authLoading } = useAuth();
 	const { lessonTypes } = useActiveLessonTypes(true);
@@ -36,7 +30,7 @@ export function ScopedAgreementsTable({
 		lessonTypes,
 	});
 
-	const { agreements, deleteDialog, setDeleteDialog, runAction } = useAgreementsPageController({
+	const { agreements, onEdit } = useAgreementsPageController({
 		authLoading,
 		hasAccess: true,
 		navigate,
@@ -51,42 +45,22 @@ export function ScopedAgreementsTable({
 		setTotalCount: tableState.setTotalCount,
 		studentUserId,
 		teacherUserId,
-		onAgreementsMutated,
 	});
 
 	return (
 		<div className="space-y-4">
-			{canMutate && (
+			{canMutate && studentUserId ? (
 				<div className="flex justify-end">
 					<AgreementsPageCreateButton navigate={navigate} studentUserId={studentUserId} />
 				</div>
-			)}
+			) : null}
 
 			<AgreementsDataTable
 				agreements={agreements}
 				columns={buildAgreementColumns(resolveOmittedAgreementPersonColumns({ studentUserId, teacherUserId }))}
-				searchQuery={tableState.searchQuery}
-				onSearchChange={tableState.handleSearchChange}
-				loading={tableState.loading}
-				totalCount={tableState.totalCount}
-				currentPage={tableState.currentPage}
-				rowsPerPage={tableState.rowsPerPage}
-				onPageChange={tableState.handlePageChange}
-				onRowsPerPageChange={tableState.handleRowsPerPageChange}
-				sortColumn={tableState.sortColumn}
-				sortDirection={tableState.sortDirection}
-				onSortChange={tableState.handleSortChange}
-				quickFilterGroups={tableState.quickFilterGroups}
-				runAction={canMutate ? runAction : undefined}
+				{...listPageTableControlProps(tableState)}
+				onEdit={onEdit}
 			/>
-
-			{canMutate && (
-				<AgreementsPageDialogs
-					deleteDialog={deleteDialog}
-					setDeleteDialog={setDeleteDialog}
-					onConfirmDelete={() => runAction({ kind: 'confirm-delete' })}
-				/>
-			)}
 		</div>
 	);
 }

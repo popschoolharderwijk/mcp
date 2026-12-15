@@ -57,7 +57,6 @@ const studentDashboard: StudentDashboardData = {
 		trialCount: 1,
 		trialStatus: 'trial_scheduled',
 	},
-	agreements: [],
 };
 
 const current = {

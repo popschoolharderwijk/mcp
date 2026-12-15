@@ -15,8 +15,7 @@ import type { ProjectDomain, ProjectLabel } from '@/types/projects';
 export type LabelWithDomain = ProjectLabel & { project_domains: { name: string } | null };
 
 type ProjectLabelFetchOutcome =
-	| { kind: 'success'; labels: LabelWithDomain[]; domains: ProjectDomain[] }
-	| { kind: 'error' };
+	{ kind: 'success'; labels: LabelWithDomain[]; domains: ProjectDomain[] } | { kind: 'error' };
 
 export async function executeProjectLabelFetch(supabase: SupabaseClient): Promise<ProjectLabelFetchOutcome> {
 	const [labelsRes, domainsRes] = await Promise.all([

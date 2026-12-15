@@ -40,9 +40,9 @@ const NAV_ITEMS = {
 		description: 'Beheer alle gebruikers en hun rollen',
 	},
 	lessonTypes: {
-		label: 'Lessoorten',
+		label: 'Lestypen',
 		icon: LuMusic2,
-		description: 'Beheer alle lessoorten en hun configuratie',
+		description: 'Beheer alle lestypen en hun configuratie',
 	},
 	rooms: {
 		label: 'Lokalen',
@@ -67,10 +67,20 @@ const NAV_ITEMS = {
 		icon: LuCalendar,
 		description: 'Bekijk de beschikbaarheid van alle docenten',
 	},
-	myProfile: {
-		label: 'Mijn profiel',
+	myLessonTypes: {
+		label: 'Lestypen',
+		icon: LuMusic2,
+		description: 'Beheer de lestypen die jij geeft',
+	},
+	myAvailability: {
+		label: 'Beschikbaarheid',
+		icon: LuCalendar,
+		description: 'Beheer je eigen beschikbaarheid',
+	},
+	myAccount: {
+		label: 'Mijn account',
 		icon: LuUser,
-		description: 'Bekijk je profielgegevens en lesovereenkomsten',
+		description: 'Persoonlijke gegevens, voorkeuren en accountinstellingen',
 	},
 	myStatistics: {
 		label: 'Mijn statistieken',
@@ -83,20 +93,20 @@ const NAV_ITEMS = {
 		description: 'Beheer alle leerlingen en hun gegevens',
 	},
 	myStudents: {
-		label: 'Mijn leerlingen',
+		label: 'Leerlingen',
 		icon: LuUsers,
 		description:
-			'Overzicht van alle leerlingen met lesovereenkomsten bij jou. Klik op een rij om de leerling te openen.',
+			'Overzicht van alle leerlingen met overeenkomsten bij jou. Klik op een rij om de leerling te openen.',
 	},
 	agreements: {
 		label: 'Overeenkomsten',
 		icon: LuClipboardList,
-		description: 'Beheer lesovereenkomsten tussen leerlingen en docenten',
+		description: 'Overeenkomsten tussen leerlingen en docenten',
 	},
 	mandates: {
 		label: 'Machtigingen',
 		icon: LuWallet,
-		description: 'Overzicht van Stripe-machtigingen voor lesovereenkomsten.',
+		description: 'Overzicht van Stripe-machtigingen voor overeenkomsten.',
 	},
 	lessonGroups: {
 		label: 'Groepslessen',
@@ -121,7 +131,7 @@ const NAV_ITEMS = {
 	reports: {
 		label: 'Rapportage',
 		icon: LuChartBar,
-		description: 'Urenrapportage per docent, lessoort en leeftijdscategorie',
+		description: 'Urenrapportage per docent, lestype en leeftijdscategorie',
 	},
 	noLessonPeriods: { label: 'Lesvrije periodes', icon: LuCalendarOff },
 	emailTemplates: { label: 'E-mailtemplates', icon: LuMail },
@@ -132,9 +142,12 @@ const NAV_ITEMS = {
 	},
 	manual: { label: 'Handleiding', icon: LuBookOpen },
 	tips: { label: 'Tips', icon: LuLightbulb },
+	accountPersonal: { label: 'Gegevens', icon: LuUser },
+	accountAddress: { label: 'Adres', icon: LuUser },
+	accountParent: { label: 'Ouder/voogd', icon: LuUsers },
 	accountAppearance: { label: 'Weergave', icon: LuSettings },
 	accountSecurity: { label: 'Beveiliging', icon: LuFingerprint },
-	accountDanger: { label: 'Account', icon: LuShieldAlert },
+	accountDanger: { label: 'Account verwijderen', icon: LuShieldAlert },
 } as const satisfies Record<string, { label: string; icon: IconType; description?: string }>;
 
 export type NavLabelKey = keyof typeof NAV_ITEMS;

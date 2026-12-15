@@ -8,13 +8,13 @@ import {
 } from '../../../src/lib/teachers/teacherDetailTabsHelpers';
 
 describe('teacher detail tab routes', () => {
-	it('builds paths for teacher id and own profile', () => {
+	it('builds paths for teacher id routes', () => {
 		expect(resolveTeacherDetailBasePath('teacher-1')).toBe('/teachers/teacher-1');
-		expect(resolveTeacherDetailBasePath(undefined)).toBe('/profile');
+		expect(resolveTeacherDetailBasePath(undefined)).toBe('');
 		expect(resolveTeacherDetailTabRoute('/teachers/teacher-1', 'agenda')).toBe('/teachers/teacher-1/agenda');
-		expect(resolveTeacherDetailTabRoute('/profile', 'profile')).toBe('/profile');
 		expect(buildTeacherDetailPath('teacher-1')).toBe('/teachers/teacher-1/profile');
 		expect(buildTeacherDetailPath('teacher-1', 'address')).toBe('/teachers/teacher-1/address');
+		expect(buildTeacherDetailPath('teacher-1', 'lesson-types')).toBe('/teachers/teacher-1/lesson-types');
 		expect(buildTeacherDetailPath('teacher-1', 'agreements')).toBe('/teachers/teacher-1/agreements');
 		expect(buildTeacherDetailPath('teacher-1', 'availability')).toBe('/teachers/teacher-1/availability');
 	});
@@ -23,12 +23,10 @@ describe('teacher detail tab routes', () => {
 		expect(resolveTeacherDetailTabRedirect('/teachers/teacher-1', undefined)).toBe('/teachers/teacher-1/profile');
 		expect(resolveTeacherDetailTabRedirect('/teachers/teacher-1', 'nope')).toBe('/teachers/teacher-1/profile');
 		expect(resolveTeacherDetailTabRedirect('/teachers/teacher-1', 'profile')).toBeNull();
+		expect(resolveTeacherDetailTabRedirect('/teachers/teacher-1', 'lesson-types')).toBeNull();
 		expect(resolveTeacherDetailTabRedirect('/teachers/teacher-1', 'agreements')).toBeNull();
 		expect(resolveTeacherDetailTabRedirect('/teachers/teacher-1', 'availability')).toBeNull();
-		expect(resolveTeacherDetailTabRedirect('/profile', undefined)).toBeNull();
-		expect(resolveTeacherDetailTabRedirect('/profile', 'profile')).toBe('/profile');
-		expect(resolveTeacherDetailTabRedirect('/profile', 'agenda')).toBe('/profile');
-		expect(resolveTeacherDetailTabRedirect('/profile', 'availability')).toBeNull();
+		expect(resolveTeacherDetailTabRedirect('', undefined)).toBeNull();
 	});
 });
 
@@ -49,7 +47,7 @@ describe('resolveTeacherDetailRouteState', () => {
 			includeAgenda: true,
 			includeDanger: false,
 			activeTab: 'profile',
-			tabRedirectTo: null,
+			tabRedirectTo: '/teachers/teacher-1/profile',
 			targetTeacherUserId: null,
 		});
 	});

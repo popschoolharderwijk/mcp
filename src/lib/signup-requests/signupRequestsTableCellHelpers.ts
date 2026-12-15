@@ -1,9 +1,19 @@
 import type { SignupLessonTypeCellContent } from '@/lib/signup-requests/signupRequestsTableFormatters';
 
-export type SignupLessonTypeCellLine = { kind: 'text'; text: string; muted?: boolean } | { kind: 'waitlist-badge' };
+export type SignupLessonTypeCellLine =
+	| {
+			kind: 'lesson-type';
+			lessonType: NonNullable<SignupLessonTypeCellContent['lessonType']>;
+	  }
+	| { kind: 'text'; text: string; muted?: boolean }
+	| { kind: 'waitlist-badge' };
 
 export function buildSignupLessonTypeCellLines(content: SignupLessonTypeCellContent): SignupLessonTypeCellLine[] {
-	const lines: SignupLessonTypeCellLine[] = [{ kind: 'text', text: content.lessonTypeName ?? '' }];
+	const lines: SignupLessonTypeCellLine[] = [];
+
+	if (content.lessonType) {
+		lines.push({ kind: 'lesson-type', lessonType: content.lessonType });
+	}
 
 	if (content.groupLabel) {
 		lines.push({ kind: 'text', text: content.groupLabel, muted: true });

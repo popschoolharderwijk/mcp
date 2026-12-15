@@ -1,6 +1,6 @@
 import { LuPlus, LuX } from 'react-icons/lu';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Card, CardContent } from '@/components/ui/card';
 import { LessonTypeBadge } from '@/components/ui/lesson-type-badge';
 import { LoadingSpinner } from '@/components/ui/loading-spinner';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
@@ -88,21 +88,20 @@ export function TeacherLessonTypesSectionBody({
 
 	return (
 		<Card>
-			<CardHeader className="flex flex-row items-center justify-between pb-2">
-				<CardTitle className="text-lg">Huidige lessoorten</CardTitle>
-				{showAddPopover && (
-					<TeacherLessonTypesAddPopover
-						open={addPopoverOpen}
-						saving={saving}
-						availableLessonTypes={availableLessonTypes}
-						onOpenChange={onAddPopoverOpenChange}
-						onAddLessonType={onAddLessonType}
-					/>
-				)}
-			</CardHeader>
-			<CardContent>
+			<CardContent className="space-y-3 pt-6">
+				{showAddPopover ? (
+					<div className="flex justify-end">
+						<TeacherLessonTypesAddPopover
+							open={addPopoverOpen}
+							saving={saving}
+							availableLessonTypes={availableLessonTypes}
+							onOpenChange={onAddPopoverOpenChange}
+							onAddLessonType={onAddLessonType}
+						/>
+					</div>
+				) : null}
 				{lessonTypes.length === 0 ? (
-					<p className="text-sm text-muted-foreground">Geen lessoorten toegewezen</p>
+					<p className="text-sm text-muted-foreground">Geen lestypen toegewezen</p>
 				) : (
 					<div className="flex flex-wrap gap-2">
 						{lessonTypes.map((lessonType) => (

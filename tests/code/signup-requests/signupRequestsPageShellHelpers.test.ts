@@ -21,7 +21,7 @@ const signupRow = {
 	lesson_group_id: null,
 	notes: 'Wil graag maandag',
 	phone_number: null,
-	date_of_birth: null,
+	date_of_birth: '2010-05-01',
 	parent_name: null,
 	parent_email: null,
 	parent_phone_number: null,

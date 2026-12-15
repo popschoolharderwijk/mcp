@@ -1,3 +1,4 @@
+import { useAppSettingsContext } from '@/components/AppSettingsProvider';
 import { ConfirmStepPanel } from '@/components/agreements/ConfirmStepPanel';
 import { PeriodStepContent } from '@/components/agreements/PeriodStepContent';
 import { TeacherSlotStepContent } from '@/components/agreements/TeacherSlotStepContent';
@@ -18,11 +19,8 @@ interface WizardStepPanelProps {
 function WizardUserStepPanel({ wizard, updaters }: WizardStepPanelProps) {
 	return (
 		<UserStepContent
-			isEditMode={wizard.isEditMode}
 			selectedStudentUserId={wizard.form.studentUserId}
-			selectedUser={wizard.form.user}
 			selectedLessonTypeId={wizard.form.lessonTypeId}
-			selectedLessonType={wizard.selectedLessonType}
 			lessonTypes={wizard.lessonTypes.map((lt) => ({
 				id: lt.id,
 				name: lt.name,
@@ -31,6 +29,8 @@ function WizardUserStepPanel({ wizard, updaters }: WizardStepPanelProps) {
 			}))}
 			lessonTypeOptions={wizard.lessonTypeOptions}
 			selectedOptionSnapshot={wizard.form.selectedOptionSnapshot}
+			dateOfBirth={wizard.form.user?.date_of_birth}
+			startDate={wizard.form.startDate}
 			onStudentUserIdChange={updaters.onStudentUserIdChange}
 			onUserChange={updaters.onUserChange}
 			onLessonTypeChange={updaters.onLessonTypeChange}
@@ -45,6 +45,7 @@ function WizardUserStepPanel({ wizard, updaters }: WizardStepPanelProps) {
 }
 
 function WizardPeriodStepPanel({ wizard, updaters }: WizardStepPanelProps) {
+	const { settings } = useAppSettingsContext();
 	return (
 		<PeriodStepContent
 			startDate={wizard.form.startDate}
@@ -52,6 +53,7 @@ function WizardPeriodStepPanel({ wizard, updaters }: WizardStepPanelProps) {
 			onStartDateChange={updaters.onStartDateChange}
 			onEndDateChange={updaters.onEndDateChange}
 			startDatePickerRef={wizard.startDatePickerRef}
+			minCommitmentMonths={settings.agreements.min_commitment_months}
 		/>
 	);
 }
@@ -80,15 +82,10 @@ function WizardTeacherSlotStepPanel({ wizard, updaters, currentAgreementSlot }: 
 function WizardConfirmStepPanel({ wizard }: WizardStepPanelProps) {
 	return (
 		<ConfirmStepPanel
-			isEditMode={wizard.isEditMode}
-			hasChanges={wizard.hasChanges}
-			agreement={wizard.agreement}
-			loadedPeriod={wizard.loadedPeriod.current}
 			selectedUser={wizard.form.user}
 			selectedLessonType={wizard.selectedLessonType}
 			startDate={wizard.form.startDate}
 			endDate={wizard.form.endDate}
-			selectedTeacherUserId={wizard.form.teacherUserId}
 			selectedTeacher={wizard.selectedTeacher}
 			effectiveSlot={wizard.effectiveSlot}
 		/>

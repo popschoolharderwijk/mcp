@@ -11,7 +11,7 @@ import {
 
 export type PaymentInviteBusyKind = 'resend' | 'open';
 
-/** Resend payment-link mail, or issue that mail and open the `/pay` overview link. */
+/** Resend payment-link mail, or issue a `/pay` URL without mailing. */
 export function useResendPaymentInvite(onDone?: () => void) {
 	const [busyId, setBusyId] = useState<string | null>(null);
 	const [busyKind, setBusyKind] = useState<PaymentInviteBusyKind | null>(null);
@@ -33,11 +33,11 @@ export function useResendPaymentInvite(onDone?: () => void) {
 		onDone?.();
 	};
 
-	const openPayPage = async (agreementId: string, recipientEmail?: string): Promise<string | null> => {
+	const openPayPage = async (agreementId: string): Promise<string | null> => {
 		setBusyId(agreementId);
 		setBusyKind('open');
 		const { data, error } = await supabase.functions.invoke(SUBSCRIPTION_ACTION_FUNCTIONS['send-invite'], {
-			body: buildIssuePaymentLinkBody(agreementId, recipientEmail),
+			body: buildIssuePaymentLinkBody(agreementId, undefined, { sendMail: false }),
 		});
 		setBusyId(null);
 		setBusyKind(null);
@@ -46,7 +46,6 @@ export function useResendPaymentInvite(onDone?: () => void) {
 			toast.error(decision.message);
 			return null;
 		}
-		toast.success(decision.successMessage);
 		onDone?.();
 		return decision.url;
 	};

@@ -4,6 +4,7 @@ import { PersonDangerTabPanel } from '@/components/profile/PersonDangerTabPanel'
 import { ProfileAddressSection } from '@/components/profile/ProfileAddressSection';
 import { TeacherAvailabilitySection } from '@/components/teachers/TeacherAvailabilitySection';
 import { TeacherDetailProfileTab } from '@/components/teachers/TeacherDetailProfileTab';
+import { TeacherLessonTypesSection } from '@/components/teachers/TeacherLessonTypesSection';
 import { PageTabs, PageTabsContent } from '@/components/ui/page-tabs';
 import { useAuth } from '@/hooks/useAuth';
 import {
@@ -21,6 +22,7 @@ import type { Teacher } from '@/types/teachers';
 interface TeacherDetailTabsProps {
 	targetTeacherUserId: string;
 	teacherProfile: Teacher;
+	lessonTypesCount: number;
 	agreementsCount: number;
 	availabilityCount: number;
 	canAccess: boolean;
@@ -29,9 +31,10 @@ interface TeacherDetailTabsProps {
 	activeTab: PersonDetailTabId;
 	onTabChange: (tab: PersonDetailTabId) => void;
 	onProfileUpdate: () => void;
+	onLessonTypesMutated: () => void;
 	onAvailabilityMutated: () => void;
 	onDeleteClick?: () => void;
-	/** Full page includes agreements/availability; peek is profile/address/agenda only. */
+	/** Full page includes lesson types/agreements/availability; peek is profile/address/agenda only. */
 	variant?: PersonDetailTabsVariant;
 }
 
@@ -40,25 +43,29 @@ function TeacherDetailStaffExtraTabs({
 	targetTeacherUserId,
 	canAccess,
 	canMutateAgreements,
-	onProfileUpdate,
+	onLessonTypesMutated,
 	onAvailabilityMutated,
 }: {
 	isPeek: boolean;
 	targetTeacherUserId: string;
 	canAccess: boolean;
 	canMutateAgreements: boolean;
-	onProfileUpdate: () => void;
+	onLessonTypesMutated: () => void;
 	onAvailabilityMutated: () => void;
 }) {
 	if (isPeek) return null;
 	return (
 		<>
-			<PageTabsContent value="agreements">
-				<ScopedAgreementsTable
+			<PageTabsContent value="lesson-types" panelWidth="1/2">
+				<TeacherLessonTypesSection
 					teacherUserId={targetTeacherUserId}
-					canMutate={canMutateAgreements}
-					onAgreementsMutated={onProfileUpdate}
+					canEdit={canAccess}
+					onMutated={onLessonTypesMutated}
 				/>
+			</PageTabsContent>
+
+			<PageTabsContent value="agreements">
+				<ScopedAgreementsTable teacherUserId={targetTeacherUserId} canMutate={canMutateAgreements} />
 			</PageTabsContent>
 
 			<PageTabsContent value="availability" panelWidth="1/2">
@@ -74,13 +81,14 @@ function TeacherDetailStaffExtraTabs({
 
 function resolveTeacherDetailItems(params: {
 	isPeek: boolean;
+	lessonTypesCount: number;
 	agreementsCount: number;
 	availabilityCount: number;
 	includeAgenda: boolean;
 	includeDanger: boolean;
 }) {
 	if (params.isPeek) return buildPersonDetailTabItems({ includeAgenda: true });
-	return buildTeacherDetailTabItems(params.agreementsCount, params.availabilityCount, {
+	return buildTeacherDetailTabItems(params.lessonTypesCount, params.agreementsCount, params.availabilityCount, {
 		includeAgenda: params.includeAgenda,
 		includeDanger: params.includeDanger,
 	});
@@ -112,6 +120,7 @@ function TeacherDetailAgendaTab({
 export function TeacherDetailTabs({
 	targetTeacherUserId,
 	teacherProfile,
+	lessonTypesCount,
 	agreementsCount,
 	availabilityCount,
 	canAccess,
@@ -120,6 +129,7 @@ export function TeacherDetailTabs({
 	activeTab,
 	onTabChange,
 	onProfileUpdate,
+	onLessonTypesMutated,
 	onAvailabilityMutated,
 	onDeleteClick,
 	variant = 'full',
@@ -129,6 +139,7 @@ export function TeacherDetailTabs({
 	const showDanger = resolveShowPersonDangerTab(includeDanger, layout.isPeek, onDeleteClick);
 	const items = resolveTeacherDetailItems({
 		isPeek: layout.isPeek,
+		lessonTypesCount,
 		agreementsCount,
 		availabilityCount,
 		includeAgenda,
@@ -169,7 +180,7 @@ export function TeacherDetailTabs({
 				targetTeacherUserId={targetTeacherUserId}
 				canAccess={canAccess}
 				canMutateAgreements={isPrivileged}
-				onProfileUpdate={onProfileUpdate}
+				onLessonTypesMutated={onLessonTypesMutated}
 				onAvailabilityMutated={onAvailabilityMutated}
 			/>
 

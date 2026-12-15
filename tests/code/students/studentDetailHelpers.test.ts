@@ -88,7 +88,6 @@ describe('resolveStudentDetailPageContent', () => {
 				student: null,
 				userId: 'u-1',
 				agreements: [],
-				signupRequests: [],
 			}),
 		).toEqual({ kind: 'loading' });
 	});
@@ -103,7 +102,6 @@ describe('resolveStudentDetailPageContent', () => {
 				student: null,
 				userId: 'u-1',
 				agreements: [],
-				signupRequests: [],
 			}),
 		).toEqual({ kind: 'loading' });
 	});
@@ -118,7 +116,6 @@ describe('resolveStudentDetailPageContent', () => {
 				student,
 				userId: 'u-1',
 				agreements: [],
-				signupRequests: [],
 			}),
 		).toEqual({
 			kind: 'body',
@@ -126,7 +123,6 @@ describe('resolveStudentDetailPageContent', () => {
 			student,
 			userId: 'u-1',
 			agreements: [],
-			signupRequests: [],
 		});
 	});
 
@@ -140,7 +136,6 @@ describe('resolveStudentDetailPageContent', () => {
 				student,
 				userId: 'u-1',
 				agreements: [],
-				signupRequests: [],
 			}),
 		).toEqual({
 			kind: 'body',
@@ -148,7 +143,6 @@ describe('resolveStudentDetailPageContent', () => {
 			student,
 			userId: 'u-1',
 			agreements: [],
-			signupRequests: [],
 		});
 	});
 
@@ -162,7 +156,6 @@ describe('resolveStudentDetailPageContent', () => {
 				student: null,
 				userId: 'u-1',
 				agreements: [],
-				signupRequests: [],
 			}),
 		).toEqual({ kind: 'redirect', to: '/' });
 	});
@@ -177,7 +170,6 @@ describe('resolveStudentDetailPageContent', () => {
 				student: null,
 				userId: 'u-1',
 				agreements: [],
-				signupRequests: [],
 			}),
 		).toEqual({ kind: 'redirect', to: '/students' });
 	});
@@ -205,7 +197,6 @@ describe('resolveStudentDetailScreen', () => {
 					student,
 					userId: 'u-1',
 					agreements: [],
-					signupRequests: [],
 				},
 			}),
 		).toEqual({ kind: 'loading' });
@@ -222,7 +213,6 @@ describe('resolveStudentDetailScreen', () => {
 					student,
 					userId: 'u-1',
 					agreements: [],
-					signupRequests: [],
 				},
 			}),
 		).toEqual({
@@ -232,7 +222,6 @@ describe('resolveStudentDetailScreen', () => {
 			student,
 			userId: 'u-1',
 			agreements: [],
-			signupRequests: [],
 		});
 	});
 

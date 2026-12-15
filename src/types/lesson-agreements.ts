@@ -39,9 +39,20 @@ type LessonAgreementBaseFields = Pick<
 
 /** Agreement fields for table display (base + created_at, notes, teacher_user_id) */
 type LessonAgreementTableFields = LessonAgreementBaseFields &
-	Pick<LessonAgreementRow, 'created_at' | 'notes'> & {
+	Pick<
+		LessonAgreementRow,
+		| 'created_at'
+		| 'notes'
+		| 'stripe_schedule_id'
+		| 'lesson_group_id'
+		| 'commitment_end'
+		| 'cancellation_requested_at'
+		| 'cancellation_effective_date'
+	> & {
 		teacher_user_id: string;
 		duo_pair_id?: string | null;
+		/** From get_lesson_agreements_paginated; list status for staff, student, or agreement teacher. */
+		subscription_status?: string | null;
 	};
 
 /** Form state for lesson type create/edit (nullable DB fields as string) */
@@ -66,10 +77,10 @@ export type LessonTypeOptionFormRow = {
 	price_per_lesson_adult: string;
 };
 
-/** Lesson type option row (duration/frequency/price) for selects; from Supabase lesson_type_options */
+/** Lesson type option row for selects; tariff cents drive age-based agreement prices. */
 export type LessonTypeOptionSnapshot = Pick<
 	LessonTypeOptionRow,
-	'id' | 'duration_minutes' | 'frequency' | 'price_per_lesson'
+	'id' | 'duration_minutes' | 'frequency' | 'price_per_lesson_youth_cents' | 'price_per_lesson_adult_cents'
 >;
 
 // ======== Wizard Step Types ========
@@ -93,39 +104,6 @@ export interface WizardLessonTypeInfo {
 	frequency: LessonFrequency;
 	duration_minutes: number;
 	price_per_lesson: number;
-}
-
-/** Simplified teacher for wizard confirmation step */
-interface WizardAgreementTeacher {
-	first_name: string;
-	last_name: string;
-	email: string | null;
-	avatar_url: string | null;
-}
-
-/** Simplified lesson type for wizard confirmation step (name from type; frequency/price from snapshot) */
-interface WizardAgreementLessonType {
-	name: string | null;
-	frequency?: LessonFrequency;
-	duration_minutes?: number;
-	price_per_lesson?: number;
-}
-
-/** Initial agreement data for editing in wizard (snapshot fields from agreement) */
-export interface WizardInitialAgreement {
-	id: string;
-	student_user_id: string;
-	teacher_user_id: string;
-	lesson_type_id: string;
-	duration_minutes: number;
-	frequency: LessonFrequency;
-	price_per_lesson: number;
-	start_date: string;
-	end_date: string | null;
-	day_of_week: number;
-	start_time: string;
-	teacher?: WizardAgreementTeacher;
-	lesson_type?: WizardAgreementLessonType;
 }
 
 // ======== End Wizard Step Types ========
@@ -180,7 +158,9 @@ export type LessonAgreementWithTeacher = Pick<
  * lesson_type has name/icon/color from lesson_types; duration/frequency/price from agreement snapshot.
  */
 export type AgreementTableRow = LessonAgreementTableFields & {
-	student: Pick<User, 'first_name' | 'last_name' | 'avatar_url' | 'email'>;
+	student: Pick<User, 'first_name' | 'last_name' | 'avatar_url' | 'email'> & {
+		date_of_birth?: string | null;
+	};
 	teacher: Pick<User, 'first_name' | 'last_name' | 'avatar_url' | 'email'>;
 	lesson_type: LessonTypeDisplayFields;
 };
@@ -213,6 +193,7 @@ type PaginatedAgreementRow = {
 	notes: string | null;
 	created_at: string;
 	updated_at: string;
+	subscription_status: string | null;
 	student: PaginatedAgreementProfile;
 	teacher: PaginatedAgreementProfile;
 	lesson_type: LessonTypeDisplayFields;

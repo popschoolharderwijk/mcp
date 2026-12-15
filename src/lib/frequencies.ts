@@ -5,9 +5,10 @@ export { getFrequencyLabel };
 
 export const frequencyLabels: Record<LessonFrequency, string> = { ...FREQUENCY_LABELS };
 
-export const frequencyOptions = Object.entries(frequencyLabels).map(([value, label]) => ({
+/** Frequencies offered when creating lesson options / groups / agenda series. */
+export const frequencyOptions = (['weekly', 'biweekly'] as const).map((value) => ({
 	value: value as LessonFrequency,
-	label,
+	label: FREQUENCY_LABELS[value],
 }));
 
 export function formatLessonOptionSummary(option: {

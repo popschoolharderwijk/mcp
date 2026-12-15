@@ -105,7 +105,7 @@ async function linkTrialSchedule(
 	await admin.from('trial_lessons').update({ agenda_event_id: agendaEventId }).eq('id', trialId);
 }
 
-export async function createTrialSchedule(
+async function createTrialSchedule(
 	admin: SupabaseClient,
 	body: Body,
 	args: CreateTrialScheduleArgs,
@@ -160,6 +160,10 @@ async function createSignupRequestForLooseTrial(
 	admin: SupabaseClient,
 	resolved: ResolvedStudentData,
 ): Promise<{ ok: true; signupRequestId: string } | { ok: false; response: Response }> {
+	if (!resolved.studentDob?.trim()) {
+		return { ok: false, response: jsonResponse(400, { error: 'Geboortedatum is verplicht' }) };
+	}
+
 	const { data, error } = await admin
 		.from('lesson_signup_requests')
 		.insert({

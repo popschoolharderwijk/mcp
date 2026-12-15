@@ -21,13 +21,5 @@ export async function deleteStudentUser(
 }
 
 export function formatAgreementCount(count: number): string {
-	return `${count} lesovereenkomst${count === 1 ? '' : 'en'}`;
-}
-
-export function formatSignupRequestCount(count: number): string {
-	return `${count} ${count === 1 ? 'aanmelding' : 'aanmeldingen'}`;
-}
-
-export function formatAgreementListCount(count: number): string {
-	return `${count} ${count === 1 ? 'overeenkomst' : 'overeenkomsten'}`;
+	return `${count} overeenkomst${count === 1 ? '' : 'en'}`;
 }

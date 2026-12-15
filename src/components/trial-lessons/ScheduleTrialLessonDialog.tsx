@@ -23,6 +23,7 @@ export function ScheduleTrialLessonDialog({ open, onOpenChange, signupRequest, o
 					<ScheduleTrialLessonFormBody
 						signupRequest={signupRequest}
 						selectedStudentUserId={dialog.selectedStudentUserId}
+						studentDateOfBirth={dialog.studentDateOfBirth}
 						lessonTypeId={dialog.lessonTypeId}
 						lessonTypes={dialog.lessonTypes}
 						fromDate={dialog.fromDate}
@@ -35,6 +36,7 @@ export function ScheduleTrialLessonDialog({ open, onOpenChange, signupRequest, o
 						slotsGroupedByDate={dialog.slotsGroupedByDate}
 						teachers={dialog.teachers}
 						onSelectedStudentChange={dialog.setSelectedStudent}
+						onStudentDateOfBirthChange={dialog.setStudentDateOfBirth}
 						onLessonTypeChange={dialog.setLessonTypeId}
 						onFromDateChange={dialog.setFromDate}
 						onToDateChange={dialog.setToDate}

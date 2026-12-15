@@ -56,7 +56,7 @@ function mockRow(overrides: Partial<SignupRequestRowBase> = {}): SignupRequestRo
 		parent_name: null,
 		parent_email: null,
 		parent_phone_number: null,
-		date_of_birth: null,
+		date_of_birth: '2010-05-01',
 		notes: null,
 		status: 'trial_scheduled',
 		created_at: '2026-01-01T00:00:00Z',

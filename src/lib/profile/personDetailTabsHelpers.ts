@@ -1,8 +1,12 @@
-export type PersonDetailTabId = 'profile' | 'address' | 'agreements' | 'availability' | 'agenda' | 'danger';
+import { NAV_LABELS } from '@/config/nav-items';
+
+export type PersonDetailTabId =
+	'profile' | 'address' | 'lesson-types' | 'agreements' | 'availability' | 'agenda' | 'danger';
 
 const PERSON_DETAIL_TABS = new Set<PersonDetailTabId>([
 	'profile',
 	'address',
+	'lesson-types',
 	'agreements',
 	'availability',
 	'agenda',
@@ -11,13 +15,6 @@ const PERSON_DETAIL_TABS = new Set<PersonDetailTabId>([
 
 const DEFAULT_PERSON_DETAIL_TAB: PersonDetailTabId = 'profile';
 
-/** Own-profile base path; default tab uses this path with no extra segment. */
-export const OWN_PROFILE_BASE_PATH = '/profile';
-
-export function isOwnProfileBasePath(basePath: string): boolean {
-	return basePath === OWN_PROFILE_BASE_PATH;
-}
-
 export function isPersonDetailTabId(value: string): value is PersonDetailTabId {
 	return PERSON_DETAIL_TABS.has(value as PersonDetailTabId);
 }
@@ -25,7 +22,11 @@ export function isPersonDetailTabId(value: string): value is PersonDetailTabId {
 type PersonDetailTabParseOptions = {
 	includeAgenda?: boolean;
 	includeDanger?: boolean;
+	/** Teacher-only tabs: lesson-types, agreements, availability. */
+	includeTeacherTabs?: boolean;
 };
+
+const TEACHER_ONLY_TABS = new Set<PersonDetailTabId>(['lesson-types', 'agreements', 'availability']);
 
 export function parsePersonDetailTab(
 	tab: string | undefined,
@@ -33,16 +34,15 @@ export function parsePersonDetailTab(
 ): PersonDetailTabId {
 	const includeAgenda = options?.includeAgenda ?? true;
 	const includeDanger = options?.includeDanger ?? false;
+	const includeTeacherTabs = options?.includeTeacherTabs ?? false;
 	if (!tab || !isPersonDetailTabId(tab)) return DEFAULT_PERSON_DETAIL_TAB;
 	if (!includeAgenda && tab === 'agenda') return DEFAULT_PERSON_DETAIL_TAB;
 	if (!includeDanger && tab === 'danger') return DEFAULT_PERSON_DETAIL_TAB;
+	if (!includeTeacherTabs && TEACHER_ONLY_TABS.has(tab)) return DEFAULT_PERSON_DETAIL_TAB;
 	return tab;
 }
 
 export function resolvePersonDetailTabRoute(basePath: string, tab: PersonDetailTabId): string {
-	if (isOwnProfileBasePath(basePath) && tab === DEFAULT_PERSON_DETAIL_TAB) {
-		return OWN_PROFILE_BASE_PATH;
-	}
 	return `${basePath}/${tab}`;
 }
 
@@ -63,7 +63,11 @@ export function buildPersonDetailPath(basePath: string, tab: PersonDetailTabId =
 	return resolvePersonDetailTabRoute(basePath, tab);
 }
 
-const PERSON_DANGER_TAB_ITEM = { value: 'danger' as const, label: 'Account' };
+const PERSON_DANGER_TAB_ITEM = {
+	value: 'danger' as const,
+	label: NAV_LABELS.accountDanger,
+	tone: 'destructive' as const,
+};
 
 export function appendPersonDangerTabItem<T extends { value: string; label: string }>(
 	items: T[],
@@ -73,17 +77,28 @@ export function appendPersonDangerTabItem<T extends { value: string; label: stri
 	return [...items, PERSON_DANGER_TAB_ITEM];
 }
 
-export function buildPersonDetailTabItems(options?: { includeAgenda?: boolean; includeDanger?: boolean }) {
-	const includeAgenda = options?.includeAgenda ?? true;
-	const includeDanger = options?.includeDanger ?? false;
-	const items: { value: PersonDetailTabId; label: string }[] = [
+type PersonDetailTabOptions = { includeAgenda?: boolean; includeDanger?: boolean };
+
+type PersonDetailTabItem = { value: PersonDetailTabId; label: string };
+
+function buildBasePersonDetailTabItems(): PersonDetailTabItem[] {
+	return [
 		{ value: 'profile', label: 'Profiel' },
 		{ value: 'address', label: 'Adres' },
 	];
+}
+
+function finalizePersonDetailTabItems(items: PersonDetailTabItem[], options?: PersonDetailTabOptions) {
+	const includeAgenda = options?.includeAgenda ?? true;
+	const includeDanger = options?.includeDanger ?? false;
 	if (includeAgenda) {
 		items.push({ value: 'agenda', label: 'Agenda' });
 	}
 	return appendPersonDangerTabItem(items, includeDanger);
+}
+
+export function buildPersonDetailTabItems(options?: PersonDetailTabOptions) {
+	return finalizePersonDetailTabItems(buildBasePersonDetailTabItems(), options);
 }
 
 export type PersonDetailTabsVariant = 'full' | 'peek';
@@ -107,20 +122,23 @@ export function resolvePersonDetailTabsLayout(variant: PersonDetailTabsVariant =
 }
 
 export function buildAgreementsTabLabel(agreementsCount: number): string {
-	return `Lesovereenkomsten (${agreementsCount})`;
+	return `Overeenkomsten (${agreementsCount})`;
 }
 
 function buildAvailabilityTabLabel(availabilityCount: number): string {
 	return `Beschikbaarheid (${availabilityCount})`;
 }
 
+function buildLessonTypesTabLabel(lessonTypesCount: number): string {
+	return `Lestypen (${lessonTypesCount})`;
+}
+
 export function resolvePersonDetailIncludeDanger(params: {
 	isPeek: boolean;
-	isOwnProfile: boolean;
 	canManageDelete: boolean;
 	isSelf?: boolean;
 }): boolean {
-	if (params.isPeek || params.isOwnProfile || !params.canManageDelete) return false;
+	if (params.isPeek || !params.canManageDelete) return false;
 	if (params.isSelf) return false;
 	return true;
 }
@@ -134,20 +152,18 @@ export function resolveShowPersonDangerTab(
 }
 
 export function buildTeacherDetailTabItems(
+	lessonTypesCount: number,
 	agreementsCount: number,
 	availabilityCount: number,
-	options?: { includeAgenda?: boolean; includeDanger?: boolean },
+	options?: PersonDetailTabOptions,
 ) {
-	const includeAgenda = options?.includeAgenda ?? true;
-	const includeDanger = options?.includeDanger ?? false;
-	const items: { value: PersonDetailTabId; label: string }[] = [
-		{ value: 'profile', label: 'Profiel' },
-		{ value: 'address', label: 'Adres' },
-		{ value: 'agreements', label: buildAgreementsTabLabel(agreementsCount) },
-		{ value: 'availability', label: buildAvailabilityTabLabel(availabilityCount) },
-	];
-	if (includeAgenda) {
-		items.push({ value: 'agenda', label: 'Agenda' });
-	}
-	return appendPersonDangerTabItem(items, includeDanger);
+	return finalizePersonDetailTabItems(
+		[
+			...buildBasePersonDetailTabItems(),
+			{ value: 'lesson-types', label: buildLessonTypesTabLabel(lessonTypesCount) },
+			{ value: 'agreements', label: buildAgreementsTabLabel(agreementsCount) },
+			{ value: 'availability', label: buildAvailabilityTabLabel(availabilityCount) },
+		],
+		options,
+	);
 }

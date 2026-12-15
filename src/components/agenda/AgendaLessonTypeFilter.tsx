@@ -125,7 +125,7 @@ export function AgendaLessonTypeFilter() {
 							) : null}
 						</CommandGroup>
 						{options.length > 0 ? (
-							<CommandGroup heading="Lessoorten">
+							<CommandGroup heading="Lestypen">
 								{options.map((option) => {
 									const isSelected = value === option.id;
 									return (

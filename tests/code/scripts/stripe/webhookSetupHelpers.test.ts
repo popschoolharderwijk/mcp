@@ -158,6 +158,7 @@ describe('stripeWebhookSetupHelpers', () => {
 			description: 'MCP stripe-webhook edge function (snapshot events)',
 			type: 'webhook_endpoint',
 			event_payload: 'snapshot',
+			snapshot_api_version: '2026-11-18.endive',
 			events_from: ['@self'],
 			enabled_events: [...STRIPE_WEBHOOK_SETUP_EVENTS],
 			webhook_endpoint: { url },

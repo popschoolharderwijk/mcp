@@ -1,35 +1,45 @@
+import {
+	buildLessonOptionPriceSnapshot,
+	type LessonOptionPriceSnapshot,
+	type TariffPricedOption,
+} from '@/lib/billing/ageTariff';
 import { formatLessonOptionSummary } from '@/lib/frequencies';
-import type { LessonFrequency } from '@/types/lesson-agreements';
 
-export interface OptionSnapshot {
-	duration_minutes: number;
-	frequency: LessonFrequency;
-	price_per_lesson: number;
-}
+export type OptionSnapshot = LessonOptionPriceSnapshot;
 
-type SelectOption = OptionSnapshot & { id: string };
+type LessonTypeOptionSelectRow = TariffPricedOption & { id: string };
 
 interface Props {
-	options: SelectOption[];
+	options: LessonTypeOptionSelectRow[];
 	value: OptionSnapshot | null;
 	onChange: (snap: OptionSnapshot | null) => void;
+	/** Student DOB (YYYY-MM-DD); null/undefined → adult tariff. */
+	dateOfBirth: string | null | undefined;
+	/** Agreement reference date for tariff (usually start_date). */
+	onDate: string;
+	/** From app_settings.vat.age_threshold_years when available. */
+	ageThresholdYears?: number;
 	placeholder?: string;
 	id?: string;
 }
 
-function findOptionId(options: SelectOption[], snap: OptionSnapshot | null): string {
+function findOptionId(options: LessonTypeOptionSelectRow[], snap: OptionSnapshot | null): string {
 	if (!snap) return '';
 	return (
-		options.find(
-			(o) =>
-				o.duration_minutes === snap.duration_minutes &&
-				o.frequency === snap.frequency &&
-				o.price_per_lesson === snap.price_per_lesson,
-		)?.id ?? ''
+		options.find((o) => o.duration_minutes === snap.duration_minutes && o.frequency === snap.frequency)?.id ?? ''
 	);
 }
 
-export function LessonTypeOptionSelect({ options, value, onChange, placeholder = 'Selecteer optie...', id }: Props) {
+export function LessonTypeOptionSelect({
+	options,
+	value,
+	onChange,
+	dateOfBirth,
+	onDate,
+	ageThresholdYears,
+	placeholder = 'Selecteer optie...',
+	id,
+}: Props) {
 	return (
 		<select
 			id={id}
@@ -42,21 +52,19 @@ export function LessonTypeOptionSelect({ options, value, onChange, placeholder =
 					return;
 				}
 				const opt = options.find((o) => o.id === next);
-				if (opt) {
-					onChange({
-						duration_minutes: opt.duration_minutes,
-						frequency: opt.frequency,
-						price_per_lesson: opt.price_per_lesson,
-					});
-				}
+				if (!opt) return;
+				onChange(buildLessonOptionPriceSnapshot(opt, dateOfBirth, onDate, ageThresholdYears));
 			}}
 		>
 			<option value="">{placeholder}</option>
-			{options.map((opt) => (
-				<option key={opt.id} value={opt.id}>
-					{formatLessonOptionSummary(opt)}
-				</option>
-			))}
+			{options.map((opt) => {
+				const priced = buildLessonOptionPriceSnapshot(opt, dateOfBirth, onDate, ageThresholdYears);
+				return (
+					<option key={opt.id} value={opt.id} disabled={!priced}>
+						{priced ? formatLessonOptionSummary(priced) : `${opt.duration_minutes} min · geen tariefprijs`}
+					</option>
+				);
+			})}
 		</select>
 	);
 }

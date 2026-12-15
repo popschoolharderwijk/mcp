@@ -17,6 +17,7 @@ const baseBody = {
 	first_name: 'Anna',
 	last_name: 'Bakker',
 	email: 'anna@example.com',
+	date_of_birth: '2010-05-01',
 };
 
 describe('validateBasicFields', () => {
@@ -27,7 +28,7 @@ describe('validateBasicFields', () => {
 	it('rejects an invalid lesson type id', async () => {
 		const response = validateBasicFields({ ...baseBody, lesson_type_id: 'bad' });
 		expect(response?.status).toBe(400);
-		expect(await readError(response as Response)).toBe('Ongeldige lessoort');
+		expect(await readError(response as Response)).toBe('Ongeldig lestype');
 	});
 
 	it('rejects an invalid lesson group id', async () => {
@@ -42,6 +43,27 @@ describe('validateBasicFields', () => {
 
 		const emailResponse = validateBasicFields({ ...baseBody, email: 'not-an-email' });
 		expect(await readError(emailResponse as Response)).toBe('Ongeldig e-mailadres');
+	});
+
+	it('rejects missing date of birth', async () => {
+		const response = validateBasicFields({ ...baseBody, date_of_birth: ' ' });
+		expect(response?.status).toBe(400);
+		expect(await readError(response as Response)).toBe('Geboortedatum is verplicht');
+	});
+
+	it('rejects malformed or future date of birth', async () => {
+		const dutchFormat = validateBasicFields({ ...baseBody, date_of_birth: '01-05-2010' });
+		expect(dutchFormat?.status).toBe(400);
+		expect(await readError(dutchFormat as Response)).toBe('Ongeldige geboortedatum');
+
+		const nonsense = validateBasicFields({ ...baseBody, date_of_birth: 'not-a-date' });
+		expect(await readError(nonsense as Response)).toBe('Ongeldige geboortedatum');
+
+		const impossible = validateBasicFields({ ...baseBody, date_of_birth: '2010-13-40' });
+		expect(await readError(impossible as Response)).toBe('Ongeldige geboortedatum');
+
+		const future = validateBasicFields({ ...baseBody, date_of_birth: '2099-01-01' });
+		expect(await readError(future as Response)).toBe('Ongeldige geboortedatum');
 	});
 });
 

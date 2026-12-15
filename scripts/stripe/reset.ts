@@ -77,10 +77,10 @@ async function clearLocalBillingMirrors(admin: SupabaseClient): Promise<void> {
 
 	const { error: agreementError } = await admin
 		.from('lesson_agreements')
-		.update({ stripe_schedule_id: null, minimum_term_end: null })
+		.update({ stripe_schedule_id: null })
 		.not('id', 'is', null);
 	if (agreementError) fail(`Failed clearing lesson_agreements Stripe fields: ${agreementError.message}`);
-	console.log('  cleared lesson_agreements.stripe_schedule_id + minimum_term_end');
+	console.log('  cleared lesson_agreements.stripe_schedule_id');
 }
 
 async function wipeCustomersAndLocalMirrors(env: Record<string, string | undefined>): Promise<void> {

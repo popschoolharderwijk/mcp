@@ -156,7 +156,7 @@ describe('mapUserDetailQueriesToOutcome', () => {
 });
 
 describe('resolveUserDetailRouteState', () => {
-	it('uses bare /profile and omits agenda for self profile', () => {
+	it('requires a route user id for user detail', () => {
 		expect(
 			resolveUserDetailRouteState({
 				routeUserId: undefined,
@@ -167,13 +167,13 @@ describe('resolveUserDetailRouteState', () => {
 				authLoading: false,
 			}),
 		).toEqual({
-			userId: 'u-1',
-			hasAccess: true,
-			basePath: '/profile',
-			includeAgenda: false,
+			userId: undefined,
+			hasAccess: false,
+			basePath: '',
+			includeAgenda: true,
 			includeDanger: false,
-			activeTab: 'profile',
-			tabRedirectTo: '/profile',
+			activeTab: 'agenda',
+			tabRedirectTo: null,
 		});
 	});
 

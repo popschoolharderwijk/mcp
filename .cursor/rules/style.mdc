@@ -45,7 +45,8 @@ One scheme everywhere — frontend (`src/`), scripts, and edge (`supabase/functi
 
 - Place the header **always as the first element** in the main page content (directly under any layout wrapper, before tabs/cards/content). Do not put other content above it.
 - **Person end pages** (student, teacher, user detail): use **UserPageHeader** from `@/components/ui/user-page-header` — large avatar + name (+ optional subtitle/actions). Do not use plain `PageHeader` there.
-- **Other end pages** (lesson type, agreement, settings, etc.): use **PageHeader** from `@/components/ui/page-header`. Props: `title`, optional `subtitle`, optional `actions`. **No page-level icons** (no Avatar, ColorIcon, or nav icon) on `PageHeader`; icons stay in sidebar/nav and in-content UI only.
+- **Agreement detail** is person-centric: use **UserPageHeader** with the student `profile`. Optional `title` (custom heading) and `avatarBadge` (e.g. lesson-type `ColorIcon` overlaid on the avatar) are allowed here.
+- **Other end pages** (lesson type, settings, wizards, etc.): use **PageHeader** from `@/components/ui/page-header`. Props: `title`, optional `subtitle`, optional `actions`. **No page-level icons** (no Avatar, ColorIcon, or nav icon) on `PageHeader`; icons stay in sidebar/nav and in-content UI only.
 
 ```tsx
 import { UserPageHeader } from '@/components/ui/user-page-header';
@@ -53,6 +54,9 @@ import { PageHeader } from '@/components/ui/page-header';
 
 // Person detail
 <UserPageHeader profile={person} subtitle={optionalSubtitle} />
+
+// Agreement detail (student avatar + optional lesson-type badge)
+<UserPageHeader profile={student} title={agreementHeading} avatarBadge={lessonTypeBadge} />
 
 // Non-person end page
 <PageHeader title={entityName} subtitle={optionalSubtitle} />

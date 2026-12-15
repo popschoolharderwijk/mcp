@@ -8,7 +8,7 @@ import {
 
 describe('getLessonGroupMembersPlaceholder', () => {
 	it('returns empty-state placeholder when no eligible students exist', () => {
-		expect(getLessonGroupMembersPlaceholder(0)).toBe('Geen leerlingen aangemeld voor deze lessoort');
+		expect(getLessonGroupMembersPlaceholder(0)).toBe('Geen leerlingen aangemeld voor dit lestype');
 	});
 
 	it('returns add placeholder when eligible students exist', () => {

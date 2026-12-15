@@ -61,7 +61,7 @@ export type SignupRequestTrialFields = {
 	trial_room_name: string | null;
 };
 
-export const EMPTY_SIGNUP_REQUEST_TRIAL_FIELDS: SignupRequestTrialFields = {
+const EMPTY_SIGNUP_REQUEST_TRIAL_FIELDS: SignupRequestTrialFields = {
 	trial_id: null,
 	trial_scheduled_date: null,
 	trial_scheduled_time: null,
@@ -104,7 +104,7 @@ export function mapSignupRequestBaseRow(
 	};
 }
 
-export async function loadSignupTrialOverlayMaps(requestIds: string[]): Promise<{
+async function loadSignupTrialOverlayMaps(requestIds: string[]): Promise<{
 	trialMap: Map<string, SignupRequestTrialOverlay>;
 	teacherProfiles: Map<string, SignupTrialTeacherProfile>;
 }> {

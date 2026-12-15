@@ -21,7 +21,7 @@ async function loadActiveLessonTypes(): Promise<LessonTypeOption[]> {
 
 	if (error) {
 		console.error('Error loading lesson types:', error);
-		toast.error('Fout bij laden lessoorten');
+		toast.error('Fout bij laden lestypen');
 		return [];
 	}
 	return data ?? [];

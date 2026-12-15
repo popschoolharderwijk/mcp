@@ -11,16 +11,14 @@ function mockSubscription(overrides: Partial<StripeSubscriptionInput> = {}): Str
 		schedule: 'sched_abc',
 		cancel_at: null,
 		canceled_at: null,
-		current_period_start: 1_700_000_000,
-		current_period_end: 1_700_086_400,
 		default_payment_method: { type: 'sepa_debit' },
 		latest_invoice: 'inv_abc',
 		items: {
 			data: [
 				{
 					price: { id: 'price_123' },
-					current_period_start: 1_700_100_000,
-					current_period_end: 1_700_186_400,
+					current_period_start: 1_700_000_000,
+					current_period_end: 1_700_086_400,
 				},
 			],
 		},
@@ -29,7 +27,7 @@ function mockSubscription(overrides: Partial<StripeSubscriptionInput> = {}): Str
 }
 
 describe('buildSubscriptionPayload', () => {
-	it('maps subscription refs and period timestamps from the subscription root', () => {
+	it('maps subscription refs and period timestamps from the first subscription item', () => {
 		const start = 1_700_000_000;
 		const end = 1_700_086_400;
 		expect(buildSubscriptionPayload(mockSubscription(), 'agreement-1', 'sched_db')).toEqual({
@@ -48,7 +46,7 @@ describe('buildSubscriptionPayload', () => {
 		});
 	});
 
-	it('falls back to item period timestamps and expanded stripe refs', () => {
+	it('maps expanded stripe refs and item period timestamps', () => {
 		const itemStart = 1_700_400_000;
 		const itemEnd = 1_700_486_400;
 		const cancelAt = 1_700_200_000;
@@ -58,8 +56,6 @@ describe('buildSubscriptionPayload', () => {
 				customer: { id: 'cus_obj' },
 				schedule: { id: 'sched_obj' },
 				latest_invoice: { id: 'inv_obj' },
-				current_period_start: null,
-				current_period_end: null,
 				cancel_at: cancelAt,
 				canceled_at: canceledAt,
 				default_payment_method: 'pm_123',
@@ -91,8 +87,6 @@ describe('buildSubscriptionPayload', () => {
 		const payload = buildSubscriptionPayload(
 			mockSubscription({
 				schedule: null,
-				current_period_start: null,
-				current_period_end: null,
 				items: { data: [] },
 			}),
 			'agreement-3',

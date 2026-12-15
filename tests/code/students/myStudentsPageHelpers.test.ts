@@ -80,7 +80,7 @@ describe('collectMyStudentLessonTypes', () => {
 					frequency: 'weekly',
 					price_per_lesson: 25,
 					teacher: { first_name: 'Tom', last_name: 'Docent', avatar_url: null },
-					lesson_type: { id: 'lt-1', name: 'Piano', icon: null, color: '#000000' },
+					lesson_type: { id: 'lt-1', name: 'Piano', icon: 'piano', color: '#000000' },
 				},
 				{
 					id: 'agreement-2',
@@ -94,11 +94,11 @@ describe('collectMyStudentLessonTypes', () => {
 					frequency: 'weekly',
 					price_per_lesson: 25,
 					teacher: { first_name: 'Tom', last_name: 'Docent', avatar_url: null },
-					lesson_type: { id: 'lt-1', name: 'Piano', icon: null, color: '#000000' },
+					lesson_type: { id: 'lt-1', name: 'Piano', icon: 'piano', color: '#000000' },
 				},
 			],
 		} as never);
 
-		expect(lessonTypes).toEqual([{ key: 'lt-1', name: 'Piano' }]);
+		expect(lessonTypes).toEqual([{ id: 'lt-1', name: 'Piano', icon: 'piano', color: '#000000' }]);
 	});
 });

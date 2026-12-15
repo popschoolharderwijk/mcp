@@ -27,9 +27,9 @@ export function resolveMissingStripeCustomerResponse(): Response {
 	return jsonResponse(404, { error: 'Geen Stripe klant gekoppeld' });
 }
 
-/** Allow-listed return_url, or profile path on the allow-listed origin when omitted. */
+/** Allow-listed return_url, or agreements path on the allow-listed origin when omitted. */
 export function resolvePortalReturnUrl(origin: string, returnUrl: string | undefined): PortalReturnUrlResult {
-	const defaultReturnUrl = `${origin}/profile`;
+	const defaultReturnUrl = `${origin}/agreements`;
 	if (!returnUrl) return { ok: true, returnUrl: defaultReturnUrl };
 	const allowed = resolveAllowedRedirectUrl(returnUrl);
 	if (!allowed) return { ok: false, error: 'Ongeldige return_url' };
@@ -37,8 +37,7 @@ export function resolvePortalReturnUrl(origin: string, returnUrl: string | undef
 }
 
 type CustomerPortalSessionSetup =
-	| { ok: false; response: Response }
-	| { ok: true; stripeCustomerId: string; returnUrl: string };
+	{ ok: false; response: Response } | { ok: true; stripeCustomerId: string; returnUrl: string };
 
 /** Missing Stripe customer or invalid return_url before creating a portal session. */
 export function resolveCustomerPortalSessionSetup(

@@ -8,8 +8,9 @@ describe('getSafeErrorMessage', () => {
 		);
 	});
 
-	it('truncates a long first line to 300 characters', () => {
-		expect(getSafeErrorMessage(new Error(`${'x'.repeat(350)}\nat hidden`))).toBe('x'.repeat(300));
+	it('keeps a long first line intact while stripping trailing stack lines', () => {
+		const longMessage = `${'x'.repeat(350)} excluded_payment_method_types`;
+		expect(getSafeErrorMessage(new Error(`${longMessage}\nat hidden`))).toBe(longMessage);
 	});
 
 	it('uses the fallback for values that are not Error instances', () => {

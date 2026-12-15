@@ -45,7 +45,7 @@ export function buildTeacherDashboardStatItems(stats: TeacherDashboardStats): Da
 			key: 'agreements',
 			title: NAV_LABELS.agreements,
 			value: stats.lessonsPerWeek,
-			href: '/profile/agreements',
+			href: '/agreements',
 		},
 		{
 			key: 'lessonGroups',
@@ -57,7 +57,7 @@ export function buildTeacherDashboardStatItems(stats: TeacherDashboardStats): Da
 			key: 'availability',
 			title: NAV_LABELS.availability,
 			value: stats.availableSlots,
-			href: '/profile/availability',
+			href: '/teachers/my-availability',
 		},
 	];
 }

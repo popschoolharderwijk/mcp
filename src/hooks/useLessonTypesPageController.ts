@@ -28,7 +28,7 @@ export function useLessonTypesPageController(params: UseLessonTypesPageControlle
 		const result = await fetchLessonTypesWithOptionCounts(supabase);
 		if (result.error) {
 			console.error('Error loading lesson types:', result.error);
-			toast.error('Fout bij laden lessoorten');
+			toast.error('Fout bij laden lestypen');
 			setLoading(false);
 			return;
 		}

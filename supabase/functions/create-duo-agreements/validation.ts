@@ -63,7 +63,7 @@ function validateTimeAndDuration(b: Record<string, unknown>): { ok: false; error
 
 function validateFrequencyAndPrice(b: Record<string, unknown>): { ok: false; error: string } | null {
 	if (typeof b.frequency !== 'string' || !VALID_FREQUENCIES.has(b.frequency)) {
-		return { ok: false, error: "'frequency' moet weekly, biweekly of monthly zijn" };
+		return { ok: false, error: "'frequency' moet weekly of biweekly zijn" };
 	}
 	if (typeof b.price_per_lesson !== 'number' || b.price_per_lesson < 0) {
 		return { ok: false, error: "'price_per_lesson' moet >= 0 zijn" };

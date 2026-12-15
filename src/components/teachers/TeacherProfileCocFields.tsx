@@ -1,21 +1,19 @@
 import { DatePicker } from '@/components/ui/date-picker';
 import { Label } from '@/components/ui/label';
 import { pastDatePickerRange } from '@/lib/date/datePickerHelpers';
-import type { TeacherProfileFormValues } from '@/lib/teachers/teacherProfileSectionHelpers';
+
+type TeacherCocFormFields = {
+	hasCoc: boolean;
+	cocIssuedOn: string;
+};
 
 interface TeacherProfileCocFieldsProps {
-	form: TeacherProfileFormValues;
+	form: TeacherCocFormFields;
 	canEdit: boolean;
-	onChange: (patch: Partial<TeacherProfileFormValues>) => void;
-	onCocIssuedOnDraftSyncedChange?: (synced: boolean) => void;
+	onChange: (patch: Partial<TeacherCocFormFields>) => void;
 }
 
-export function TeacherProfileCocFields({
-	form,
-	canEdit,
-	onChange,
-	onCocIssuedOnDraftSyncedChange,
-}: TeacherProfileCocFieldsProps) {
+export function TeacherProfileCocFields({ form, canEdit, onChange }: TeacherProfileCocFieldsProps) {
 	return (
 		<div className="space-y-3">
 			<label className="flex items-center gap-2 cursor-pointer">
@@ -38,8 +36,8 @@ export function TeacherProfileCocFields({
 						id="coc-issued-on"
 						value={form.cocIssuedOn || null}
 						onChange={(value) => onChange({ cocIssuedOn: value ?? '' })}
-						onDraftSyncedChange={onCocIssuedOnDraftSyncedChange}
 						disabled={!canEdit}
+						required
 						className="max-w-xs"
 						{...pastDatePickerRange()}
 						calendarAriaLabel="Kies afgiftedatum"

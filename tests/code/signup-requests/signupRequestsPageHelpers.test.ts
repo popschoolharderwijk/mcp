@@ -34,7 +34,11 @@ describe('signupRequestsPageHelpers', () => {
 	it('maps base signup request row from relations', () => {
 		const mapped = mapSignupRequestBaseRow({
 			id: 'req-1',
-			lesson_types: { id: 'lt-1', name: 'Piano', is_group_lesson: true },
+			lesson_types: {
+				id: 'lt-1',
+				name: 'Piano',
+				is_group_lesson: true,
+			},
 			lesson_groups: { id: 'g-1', name: 'Groep A' },
 		} as never);
 		expect(mapped.lesson_type_name).toBe('Piano');

@@ -2,7 +2,7 @@
 // Pure billing math lives in billingHelpers.ts (Bun-testable); this file owns DB/Stripe IO.
 
 import type { SupabaseClient } from 'https://esm.sh/@supabase/supabase-js@2';
-import type Stripe from 'npm:stripe@17.5.0';
+import type Stripe from 'npm:stripe@23.3.0';
 import {
 	type AgeTariff,
 	assembleBillingContextFromLoadedRows,
@@ -24,6 +24,7 @@ import {
 	isTerminalScheduleStatus,
 	type LessonFrequency,
 	pickSharedRecurringMonthlyPriceId,
+	resolveSchoolYearConfig,
 	resolveStripeSubscriptionId,
 	type YearlyResult,
 } from './billingHelpers.ts';
@@ -33,14 +34,21 @@ import {
 	isStripeResourceMissingError,
 	isUsableStripeProduct,
 } from './catchUpInvoiceHelpers.ts';
+import { cancelScheduleIfActive } from './force-start-subscription-core.ts';
 import { needsCatchUpInvoice } from './paymentLinkHelpers.ts';
-
 import {
 	alignFuturePhasePayloads,
 	collectKeptSchedulePhases,
 	inheritSchedulePaymentMethod,
 } from './rebuildScheduleHelpers.ts';
 import { writeSubscriptionState } from './subscription-storage.ts';
+import { applyCanceledScheduleLocally } from './subscriptionScheduleCancel.ts';
+import {
+	assertAgreementPeriodUpdateAllowed,
+	hasStripeScheduleId,
+	planFutureScheduleRewrite,
+	resolveStripePeriodUpdatePlan,
+} from './updateAgreementPeriodHelpers.ts';
 
 export { buildSetupScheduleIdempotencyKey };
 
@@ -66,7 +74,7 @@ interface BuiltSchedule {
 
 interface StripePhasePayload {
 	items: Array<Record<string, unknown>>;
-	iterations?: number;
+	duration?: { interval: 'month'; interval_count: number };
 	start_date?: number;
 	end_date?: number;
 	proration_behavior: 'none';
@@ -191,7 +199,7 @@ function buildStripePhasePayload(
 ): StripePhasePayload {
 	return {
 		items: [{ price: priceId, quantity: 1 }],
-		iterations: 1,
+		duration: { interval: 'month', interval_count: 1 },
 		proration_behavior: 'none',
 		collection_method: 'charge_automatically',
 		metadata: { ...agreementMetadata, phase_label: label },
@@ -227,17 +235,21 @@ async function toStripePhasePayloads(
 	return payloads;
 }
 
-type AgreementRow = BillingComputation['agreement'] & { is_active: boolean };
+type AgreementRow = BillingComputation['agreement'] & {
+	is_active: boolean;
+	stripe_schedule_id?: string | null;
+	commitment_end?: string | null;
+};
 
 async function loadAgreementRow(admin: SupabaseClient, lessonAgreementId: string): Promise<AgreementRow> {
 	const { data: agreement, error } = await admin
 		.from('lesson_agreements')
 		.select(
-			'id, student_user_id, lesson_type_id, frequency, duration_minutes, day_of_week, start_date, end_date, is_active',
+			'id, student_user_id, lesson_type_id, frequency, duration_minutes, day_of_week, start_date, end_date, is_active, stripe_schedule_id, commitment_end',
 		)
 		.eq('id', lessonAgreementId)
 		.maybeSingle();
-	if (error || !agreement) throw new Error('Lesovereenkomst niet gevonden');
+	if (error || !agreement) throw new Error('Overeenkomst niet gevonden');
 	return { ...agreement, frequency: agreement.frequency as LessonFrequency };
 }
 
@@ -264,26 +276,32 @@ async function loadLessonTypeOptionRow(
 async function loadBillingContext(
 	admin: SupabaseClient,
 	lessonAgreementId: string,
+	endDateOverride?: string | null,
 ): Promise<{
 	billing: BillingComputation;
 	lessonTypeOptionId: string;
 	lessonTypeName: string | null;
+	agreement: AgreementRow;
 }> {
 	const agreement = await loadAgreementRow(admin, lessonAgreementId);
-	const [option, studentResult, noPeriodsResult, lessonTypeResult] = await Promise.all([
-		loadLessonTypeOptionRow(admin, agreement),
+	const agreementForBilling = endDateOverride === undefined ? agreement : { ...agreement, end_date: endDateOverride };
+	const [option, studentResult, lessonTypeResult, schoolYearResult] = await Promise.all([
+		loadLessonTypeOptionRow(admin, agreementForBilling),
 		admin.from('profiles').select('date_of_birth').eq('user_id', agreement.student_user_id).maybeSingle(),
-		admin.from('no_lesson_periods').select('start_date, end_date'),
 		admin.from('lesson_types').select('name').eq('id', agreement.lesson_type_id).maybeSingle(),
+		admin.from('app_settings').select('value').eq('key', 'school_year').maybeSingle(),
 	]);
-	return assembleBillingContextFromLoadedRows({
-		agreement,
+	const schoolYear = resolveSchoolYearConfig(schoolYearResult.data?.value);
+	const assembled = assembleBillingContextFromLoadedRows({
+		agreement: agreementForBilling,
 		option,
 		student: studentResult.data,
-		noLessonPeriods: noPeriodsResult.data,
 		lessonType: lessonTypeResult.data,
 		today: new Date().toISOString().slice(0, 10),
+		schoolYearBounds: schoolYear.bounds,
+		lessonWeeks: schoolYear.lessonWeeks,
 	});
+	return { ...assembled, agreement };
 }
 
 function buildTuitionProductContext(
@@ -337,7 +355,12 @@ function resolveSchedulePhases(
 	billing: BillingComputation,
 	today: string,
 ): { phases: BillingPhase[]; catchUpThroughMonth: string | null } {
-	const allPhases = buildPhases(billing.periodStart, billing.periodEnd, billing.yearly.monthlyCents);
+	const allPhases = buildPhases(
+		billing.periodStart,
+		billing.periodEnd,
+		billing.yearly.monthlyCents,
+		billing.schoolYearBounds,
+	);
 	if (!needsCatchUpInvoice(billing.agreement.start_date, today)) {
 		return { phases: allPhases, catchUpThroughMonth: null };
 	}
@@ -376,6 +399,7 @@ export async function createScheduleForAgreement(
 			customer: ctx.customerId,
 			start_date: phases[0].startUnix,
 			end_behavior: 'release',
+			billing_mode: { type: 'flexible' },
 			phases: stripePhases,
 			metadata: {
 				...agreementMetadata,
@@ -421,6 +445,7 @@ export async function ensureCatchUpInvoiceForAgreement(
 		monthlyCents: billing.yearly.monthlyCents,
 		periodStart: billing.periodStart,
 		periodEnd: billing.periodEnd,
+		schoolYearBounds: billing.schoolYearBounds,
 	});
 	if (!plan) return;
 
@@ -462,13 +487,36 @@ async function loadScheduleForRebuild(
 		.eq('id', lessonAgreementId)
 		.maybeSingle();
 	const scheduleId = agreement?.stripe_schedule_id;
-	if (!scheduleId) throw new Error('Geen schedule gekoppeld aan deze lesovereenkomst.');
+	if (!scheduleId) throw new Error('Geen schedule gekoppeld aan deze overeenkomst.');
 
 	const schedule = await stripe.subscriptionSchedules.retrieve(scheduleId);
 	if (isTerminalScheduleStatus(schedule.status)) {
 		throw new Error(`Schedule is ${schedule.status}; kan niet worden bijgewerkt.`);
 	}
 	return { scheduleId, schedule };
+}
+
+async function writeSchedulePhases(input: {
+	stripe: Stripe;
+	scheduleId: string;
+	billing: BillingComputation;
+	keptPayloads: Array<Record<string, unknown>>;
+	futurePayloads: Array<Record<string, unknown>>;
+}): Promise<void> {
+	const phases = [...input.keptPayloads, ...input.futurePayloads];
+	if (phases.length === 0) {
+		throw new Error('Stripe-schema kan niet worden bijgewerkt zonder factureringsperioden.');
+	}
+	const agreementMetadata = buildAgreementStripeMetadata(input.billing.agreement);
+	await input.stripe.subscriptionSchedules.update(input.scheduleId, {
+		phases,
+		proration_behavior: 'none',
+		metadata: {
+			...agreementMetadata,
+			school_year: formatBillingSchoolYearLabel(input.billing.schoolYear.startYear),
+			last_rebuild_at: new Date().toISOString(),
+		},
+	});
 }
 
 async function updateFutureSchedulePhases(input: {
@@ -482,30 +530,30 @@ async function updateFutureSchedulePhases(input: {
 	};
 	newPhases: BillingPhase[];
 	keptPayloads: Array<Record<string, unknown>>;
-	firstFutureIndex: number;
+	schedulePhases: Array<{ default_payment_method?: string | { id?: string } | null }>;
+	alignFromIndex: number;
+	futurePhases: BillingPhase[];
 }): Promise<RebuildResult | null> {
-	const agreementMetadata = buildAgreementStripeMetadata(input.billing.agreement);
+	if (input.futurePhases.length === 0) return null;
+
 	const futurePayloads = alignFuturePhasePayloads(
 		await toStripePhasePayloads(
 			input.stripe,
-			input.newPhases.slice(input.firstFutureIndex),
+			input.futurePhases,
 			input.billing.agreement,
 			input.tuition,
-			inheritSchedulePaymentMethod(input.keptPayloads),
+			inheritSchedulePaymentMethod(input.keptPayloads, input.schedulePhases),
 		),
-		input.firstFutureIndex,
+		input.alignFromIndex,
 		input.newPhases,
 	);
-	if (futurePayloads.length === 0) return null;
 
-	await input.stripe.subscriptionSchedules.update(input.scheduleId, {
-		phases: [...input.keptPayloads, ...futurePayloads],
-		proration_behavior: 'none',
-		metadata: {
-			...agreementMetadata,
-			school_year: formatBillingSchoolYearLabel(input.billing.schoolYear.startYear),
-			last_rebuild_at: new Date().toISOString(),
-		},
+	await writeSchedulePhases({
+		stripe: input.stripe,
+		scheduleId: input.scheduleId,
+		billing: input.billing,
+		keptPayloads: input.keptPayloads,
+		futurePayloads,
 	});
 
 	return {
@@ -528,21 +576,172 @@ export async function rebuildScheduleForAgreement(
 ): Promise<RebuildResult> {
 	const { scheduleId, schedule } = await loadScheduleForRebuild(admin, stripe, lessonAgreementId);
 	const { billing, lessonTypeOptionId, lessonTypeName } = await loadBillingContext(admin, lessonAgreementId);
-	const newPhases = buildPhases(billing.periodStart, billing.periodEnd, billing.yearly.monthlyCents);
-	const { keptPayloads, firstFutureIndex } = collectKeptSchedulePhases(
-		schedule.phases ?? [],
-		Math.floor(Date.now() / 1000),
+	const newPhases = buildPhases(
+		billing.periodStart,
+		billing.periodEnd,
+		billing.yearly.monthlyCents,
+		billing.schoolYearBounds,
 	);
+	const schedulePhases = schedule.phases ?? [];
+	const { keptPayloads, firstFutureIndex } = collectKeptSchedulePhases(schedulePhases, Math.floor(Date.now() / 1000));
 	if (firstFutureIndex === -1) return skippedRebuildResult(scheduleId, keptPayloads.length, billing);
 
+	const { keptForWrite, alignFromIndex, futurePhases } = planFutureScheduleRewrite({
+		keptPayloads,
+		schedulePhases,
+		firstFutureIndex,
+		newPhases,
+	});
 	const updated = await updateFutureSchedulePhases({
 		stripe,
 		scheduleId,
 		billing,
 		tuition: buildTuitionProductContext(billing, lessonTypeOptionId, lessonTypeName),
 		newPhases,
-		keptPayloads,
-		firstFutureIndex,
+		keptPayloads: keptForWrite,
+		schedulePhases,
+		alignFromIndex,
+		futurePhases,
 	});
 	return updated ?? skippedRebuildResult(scheduleId, keptPayloads.length, billing);
+}
+
+type UpdateAgreementPeriodResult = {
+	stripeUpdated: boolean;
+	updatedPhases: number;
+};
+
+async function persistAgreementPeriodDates(
+	admin: SupabaseClient,
+	lessonAgreementId: string,
+	patch: { start_date?: string; end_date: string | null },
+): Promise<void> {
+	const { error } = await admin.from('lesson_agreements').update(patch).eq('id', lessonAgreementId);
+	if (error) throw new Error(error.message);
+}
+
+async function cancelUnstartedScheduleForPeriodEnd(
+	admin: SupabaseClient,
+	stripe: Stripe,
+	input: {
+		scheduleId: string;
+		scheduleStatus: Stripe.SubscriptionSchedule.Status;
+		lessonAgreementId: string;
+		endDate: string | null;
+	},
+): Promise<UpdateAgreementPeriodResult> {
+	await cancelScheduleIfActive(stripe, input.scheduleId, input.scheduleStatus);
+	await applyCanceledScheduleLocally(admin, {
+		id: input.scheduleId,
+		metadata: { lesson_agreement_id: input.lessonAgreementId },
+	});
+	await persistAgreementPeriodDates(admin, input.lessonAgreementId, { end_date: input.endDate });
+	return { stripeUpdated: true, updatedPhases: 0 };
+}
+
+async function updateAgreementPeriodWithStripeSchedule(
+	admin: SupabaseClient,
+	stripe: Stripe,
+	input: {
+		lessonAgreementId: string;
+		startDate: string;
+		endDate: string | null;
+		agreementStartDate: string;
+	},
+): Promise<UpdateAgreementPeriodResult> {
+	const { scheduleId, schedule } = await loadScheduleForRebuild(admin, stripe, input.lessonAgreementId);
+	const { billing, lessonTypeOptionId, lessonTypeName } = await loadBillingContext(
+		admin,
+		input.lessonAgreementId,
+		input.endDate,
+	);
+	const newPhases = buildPhases(
+		billing.periodStart,
+		billing.periodEnd,
+		billing.yearly.monthlyCents,
+		billing.schoolYearBounds,
+	);
+	assertHasBillingPhases(newPhases.length);
+
+	const schedulePhases = schedule.phases ?? [];
+	const { keptPayloads, firstFutureIndex } = collectKeptSchedulePhases(schedulePhases, Math.floor(Date.now() / 1000));
+	const plan = resolveStripePeriodUpdatePlan({
+		agreementStartDate: input.agreementStartDate,
+		proposedStartDate: input.startDate,
+		proposedEndDate: input.endDate,
+		keptPayloads,
+		schedulePhases,
+		firstFutureIndex,
+		newPhases,
+	});
+	if (plan.kind === 'cancel_unstarted_schedule') {
+		return cancelUnstartedScheduleForPeriodEnd(admin, stripe, {
+			scheduleId,
+			scheduleStatus: schedule.status,
+			lessonAgreementId: input.lessonAgreementId,
+			endDate: input.endDate,
+		});
+	}
+
+	const { keptForWrite, alignFromIndex, futurePhases } = plan;
+	const tuition = buildTuitionProductContext(billing, lessonTypeOptionId, lessonTypeName);
+	const futurePayloads =
+		futurePhases.length === 0
+			? []
+			: alignFuturePhasePayloads(
+					await toStripePhasePayloads(
+						stripe,
+						futurePhases,
+						billing.agreement,
+						tuition,
+						inheritSchedulePaymentMethod(keptForWrite, schedulePhases),
+					),
+					alignFromIndex,
+					newPhases,
+				);
+
+	await writeSchedulePhases({
+		stripe,
+		scheduleId,
+		billing,
+		keptPayloads: keptForWrite,
+		futurePayloads,
+	});
+	await persistAgreementPeriodDates(admin, input.lessonAgreementId, { end_date: input.endDate });
+	return { stripeUpdated: true, updatedPhases: futurePayloads.length };
+}
+
+/**
+ * Update agreement period dates. With a Stripe schedule: validate start locked + do not
+ * shorten the active phase, update Stripe first, then write end_date to the DB.
+ * Without a schedule: write start_date + end_date to the DB only.
+ * Null end_date means open-ended (schedule continues through school-year windows).
+ */
+export async function updateAgreementPeriodForAgreement(
+	admin: SupabaseClient,
+	stripe: Stripe,
+	input: { lessonAgreementId: string; startDate: string; endDate: string | null },
+): Promise<UpdateAgreementPeriodResult> {
+	const agreement = await loadAgreementRow(admin, input.lessonAgreementId);
+	assertAgreementPeriodUpdateAllowed({
+		startDate: input.startDate,
+		endDate: input.endDate,
+		isActive: agreement.is_active,
+		commitmentEnd: agreement.commitment_end,
+	});
+
+	if (!hasStripeScheduleId(agreement.stripe_schedule_id)) {
+		await persistAgreementPeriodDates(admin, input.lessonAgreementId, {
+			start_date: input.startDate,
+			end_date: input.endDate,
+		});
+		return { stripeUpdated: false, updatedPhases: 0 };
+	}
+
+	return updateAgreementPeriodWithStripeSchedule(admin, stripe, {
+		lessonAgreementId: input.lessonAgreementId,
+		startDate: input.startDate,
+		endDate: input.endDate,
+		agreementStartDate: agreement.start_date,
+	});
 }

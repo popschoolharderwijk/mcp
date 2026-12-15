@@ -10,9 +10,7 @@ export async function getInvokeErrorMessage(
 ): Promise<string> {
 	const { isSiteAdmin = false, fallback = DEFAULT_FALLBACK } = options;
 
-	if (invokeError instanceof FunctionsHttpError) {
-		return resolveFunctionsHttpErrorMessage(invokeError, isSiteAdmin, fallback);
-	}
-
-	return resolveGenericInvokeErrorMessage(invokeError, isSiteAdmin, fallback);
+	return invokeError instanceof FunctionsHttpError
+		? await resolveFunctionsHttpErrorMessage(invokeError, isSiteAdmin, fallback)
+		: resolveGenericInvokeErrorMessage(invokeError, isSiteAdmin, fallback);
 }

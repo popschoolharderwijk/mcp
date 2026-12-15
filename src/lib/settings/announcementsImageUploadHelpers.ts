@@ -49,8 +49,7 @@ function showAnnouncementImageUploadError(message: string, description?: string)
 }
 
 type PreparedAnnouncementImageUpload =
-	| { status: 'blocked'; gate: AnnouncementImageUploadGate }
-	| { status: 'ready'; file: File };
+	{ status: 'blocked'; gate: AnnouncementImageUploadGate } | { status: 'ready'; file: File };
 
 function prepareAnnouncementImageUpload(
 	file: File | undefined,

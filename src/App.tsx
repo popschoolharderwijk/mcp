@@ -6,6 +6,7 @@ import { ThemedToaster } from './components/ThemedToaster';
 import { ThemeProvider } from './components/ThemeProvider';
 import Account from './pages/Account';
 import Agenda from './pages/Agenda';
+import AgreementDetail from './pages/AgreementDetail';
 import Agreements from './pages/Agreements';
 import AgreementWizard from './pages/AgreementWizard';
 import Announcements from './pages/Announcements';
@@ -24,7 +25,6 @@ import MyStudents from './pages/MyStudents';
 import MyTrial from './pages/MyTrial';
 import NotFound from './pages/NotFound';
 import Pay from './pages/Pay';
-import Profile from './pages/Profile';
 import Projects from './pages/Projects';
 import PublicSignup from './pages/PublicSignup';
 import Reports from './pages/Reports';
@@ -36,6 +36,8 @@ import StripeCheckoutStart from './pages/StripeCheckoutStart';
 import StudentDetail from './pages/StudentDetail';
 import Students from './pages/Students';
 import TeacherDetail from './pages/TeacherDetail';
+import TeacherMyAvailability from './pages/TeacherMyAvailability';
+import TeacherMyLessonTypes from './pages/TeacherMyLessonTypes';
 import Teachers from './pages/Teachers';
 import TrialLessons from './pages/TrialLessons';
 import UserDetail from './pages/UserDetail';
@@ -81,16 +83,18 @@ const App = () => (
 						<Route path="/lesson-groups/new" element={<LessonGroupWizard />} />
 						<Route path="/lesson-groups/:id" element={<LessonGroupWizard />} />
 						<Route path="/agreements/new" element={<AgreementWizard />} />
-						<Route path="/agreements/:id" element={<AgreementWizard />} />
+						<Route path="/agreements/:id/edit" element={<Navigate to=".." relative="path" replace />} />
+						<Route path="/agreements/:id/:tab?" element={<AgreementDetail />} />
 						<Route path="/signup-requests" element={<SignupRequests />} />
 						<Route path="/trial-lessons" element={<TrialLessons />} />
 						<Route path="/my-trial" element={<MyTrial />} />
 
 						<Route path="/settings" element={<AppSettings />} />
 						<Route path="/settings/:tab" element={<AppSettings />} />
-						<Route path="/profile/:tab" element={<Profile />} />
-						<Route path="/profile" element={<Profile />} />
-						<Route path="/account" element={<Navigate to="/account/appearance" replace />} />
+						<Route path="/account" element={<Navigate to="/account/personal" replace />} />
+						<Route path="/account/personal" element={<Account defaultTab="personal" />} />
+						<Route path="/account/address" element={<Account defaultTab="address" />} />
+						<Route path="/account/parent" element={<Account defaultTab="parent" />} />
 						<Route path="/account/appearance" element={<Account defaultTab="appearance" />} />
 						<Route path="/account/security" element={<Account defaultTab="security" />} />
 						<Route path="/account/danger" element={<Account defaultTab="danger" />} />
@@ -98,6 +102,8 @@ const App = () => (
 						<Route path="/teachers" element={<Teachers />} />
 						<Route path="/teachers/availability" element={<Teachers />} />
 						<Route path="/teachers/my-statistics" element={<MyStatistics />} />
+						<Route path="/teachers/my-lesson-types" element={<TeacherMyLessonTypes />} />
+						<Route path="/teachers/my-availability" element={<TeacherMyAvailability />} />
 						<Route path="/teachers/:id/:tab" element={<TeacherDetail />} />
 						<Route path="/teachers/:id" element={<TeacherDetail />} />
 						<Route path="/students" element={<Students />} />

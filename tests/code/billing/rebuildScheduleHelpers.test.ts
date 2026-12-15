@@ -35,4 +35,19 @@ describe('inheritSchedulePaymentMethod', () => {
 			inheritSchedulePaymentMethod([{ default_payment_method: 'pm_123' }, { default_payment_method: 'pm_456' }]),
 		).toBe('pm_456');
 	});
+
+	it('falls back to the first schedule phase when nothing is kept yet', () => {
+		expect(
+			inheritSchedulePaymentMethod(
+				[],
+				[
+					{
+						start_date: 100,
+						items: [{ price: 'price_1', quantity: 1 }],
+						default_payment_method: 'pm_schedule',
+					},
+				],
+			),
+		).toBe('pm_schedule');
+	});
 });

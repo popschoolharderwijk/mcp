@@ -1,7 +1,9 @@
 import type { AgreementTableRow, LessonFrequency } from '@/types/lesson-agreements';
 import type { User } from '@/types/users';
 
-type AgreementProfile = Pick<User, 'first_name' | 'last_name' | 'avatar_url' | 'email'>;
+type AgreementProfile = Pick<User, 'first_name' | 'last_name' | 'avatar_url' | 'email'> & {
+	date_of_birth?: string | null;
+};
 
 export type RawAgreementRow = {
 	id: string;
@@ -19,6 +21,12 @@ export type RawAgreementRow = {
 	frequency: LessonFrequency;
 	price_per_lesson: number;
 	duo_pair_id: string | null;
+	lesson_group_id?: string | null;
+	stripe_schedule_id?: string | null;
+	commitment_end?: string | null;
+	cancellation_requested_at?: string | null;
+	cancellation_effective_date?: string | null;
+	subscription_status?: string | null;
 	lesson_types:
 		| { id: string; name: string; icon: string; color: string }
 		| { id: string; name: string; icon: string; color: string }[]
@@ -65,6 +73,12 @@ export function mapRawAgreementToTableRow(
 		frequency: a.frequency,
 		price_per_lesson: a.price_per_lesson,
 		duo_pair_id: a.duo_pair_id,
+		lesson_group_id: a.lesson_group_id ?? null,
+		stripe_schedule_id: a.stripe_schedule_id ?? null,
+		commitment_end: a.commitment_end ?? null,
+		cancellation_requested_at: a.cancellation_requested_at ?? null,
+		cancellation_effective_date: a.cancellation_effective_date ?? null,
+		subscription_status: a.subscription_status ?? null,
 		student: studentProfile ?? emptyStudent,
 		teacher: teacherProfile ?? emptyTeacher,
 		lesson_type: {

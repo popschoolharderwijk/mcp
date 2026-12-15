@@ -39,7 +39,7 @@ Popschool Harderwijk`,
 Je proefles is ingepland met de volgende gegevens:
 
 - **Docent:** {{docent_naam}}
-- **Lessoort:** {{les_type}}
+- **Lestype:** {{les_type}}
 - **Datum:** {{datum}}
 - **Tijd:** {{tijd}} ({{duur}} minuten)
 - **Lokaal:** {{lokaal}}
@@ -56,7 +56,7 @@ Popschool Harderwijk`,
 Er is een proefles voor je ingepland.
 
 - **Leerling:** {{leerling_naam}}
-- **Lessoort:** {{les_type}}
+- **Lestype:** {{les_type}}
 - **Datum:** {{datum}}
 - **Tijd:** {{tijd}} ({{duur}} minuten)
 - **Lokaal:** {{lokaal}}
@@ -67,13 +67,13 @@ Groet,
 Popschool Harderwijk`,
 	},
 	agreement_created: {
-		subject: 'Je lesovereenkomst bij Popschool Harderwijk is aangemaakt',
+		subject: 'Je overeenkomst bij Popschool Harderwijk is aangemaakt',
 		body_markdown: `Hoi {{leerling_naam}},
 
-Fijn dat je bij ons komt lessen! Je lesovereenkomst is aangemaakt met de volgende gegevens:
+Fijn dat je bij ons komt lessen! Je overeenkomst is aangemaakt met de volgende gegevens:
 
 - **Docent:** {{docent_naam}}
-- **Lessoort:** {{les_type}}
+- **Lestype:** {{les_type}}
 - **Frequentie:** {{frequentie}}
 - **Dag & tijd:** {{dag}} om {{tijd}}
 - **Lokaal:** {{lokaal}}
@@ -87,13 +87,13 @@ Veel muziekplezier!
 Popschool Harderwijk`,
 	},
 	agreement_created_teacher: {
-		subject: 'Nieuwe lesovereenkomst: {{leerling_naam}}',
+		subject: 'Nieuwe overeenkomst: {{leerling_naam}}',
 		body_markdown: `Hoi {{docent_naam}},
 
-Er is een nieuwe lesovereenkomst aan je gekoppeld:
+Er is een nieuwe overeenkomst aan je gekoppeld:
 
 - **Leerling:** {{leerling_naam}}
-- **Lessoort:** {{les_type}}
+- **Lestype:** {{les_type}}
 - **Frequentie:** {{frequentie}}
 - **Dag & tijd:** {{dag}} om {{tijd}}
 - **Lokaal:** {{lokaal}}

@@ -12,7 +12,7 @@ describe('resolveForceStartAgreementNotFound', () => {
 	it('returns not found when agreement is missing', () => {
 		expect(resolveForceStartAgreementNotFound(null, 'db error')).toEqual({
 			status: 404,
-			error: 'Lesovereenkomst niet gevonden',
+			error: 'Overeenkomst niet gevonden',
 		});
 	});
 
@@ -27,7 +27,7 @@ describe('resolveForceStartMissingSchedule', () => {
 	it('returns error when schedule id is missing', () => {
 		expect(resolveForceStartMissingSchedule({ stripe_schedule_id: null })).toEqual({
 			status: 400,
-			error: 'Geen Stripe schedule gekoppeld aan deze lesovereenkomst',
+			error: 'Geen Stripe schedule gekoppeld aan deze overeenkomst',
 		});
 	});
 
@@ -74,14 +74,14 @@ describe('resolveForceStartAgreementGate', () => {
 	it('returns agreement not found when agreement is missing', () => {
 		expect(resolveForceStartAgreementGate(null, 'db error')).toEqual({
 			status: 404,
-			error: 'Lesovereenkomst niet gevonden',
+			error: 'Overeenkomst niet gevonden',
 		});
 	});
 
 	it('returns missing schedule error when schedule id is absent', () => {
 		expect(resolveForceStartAgreementGate({ id: 'agr-1', stripe_schedule_id: null }, undefined)).toEqual({
 			status: 400,
-			error: 'Geen Stripe schedule gekoppeld aan deze lesovereenkomst',
+			error: 'Geen Stripe schedule gekoppeld aan deze overeenkomst',
 		});
 	});
 

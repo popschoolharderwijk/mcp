@@ -34,7 +34,7 @@ const ROUTE_BREADCRUMBS: RouteBreadcrumb[] = [
 		pattern: '/lesson-types/new',
 		items: [
 			{ label: NAV_LABELS.lessonTypes, href: '/lesson-types' },
-			{ label: 'Nieuwe lessoort', href: '/lesson-types/new' },
+			{ label: 'Nieuw lestype', href: '/lesson-types/new' },
 		],
 	},
 	// /lesson-types/:id – base only; page adds lesson type name via suffix
@@ -57,6 +57,13 @@ const ROUTE_BREADCRUMBS: RouteBreadcrumb[] = [
 	{ pattern: '/rooms', items: [{ label: NAV_LABELS.rooms, href: '/rooms' }] },
 	{ pattern: '/agreements', items: [{ label: NAV_LABELS.agreements, href: '/agreements' }] },
 	{
+		pattern: '/agreements/new',
+		items: [
+			{ label: NAV_LABELS.agreements, href: '/agreements' },
+			{ label: 'Nieuwe overeenkomst', href: '/agreements/new' },
+		],
+	},
+	{
 		pattern: /^\/mandates(?:\/[^/]+)?$/,
 		items: [{ label: NAV_LABELS.mandates, href: '/mandates' }],
 	},
@@ -78,24 +85,50 @@ const ROUTE_BREADCRUMBS: RouteBreadcrumb[] = [
 	{ pattern: '/trial-lessons', items: [{ label: NAV_LABELS.trialLessons, href: '/trial-lessons' }] },
 	{ pattern: '/my-trial', items: [{ label: NAV_LABELS.myTrial, href: '/my-trial' }] },
 	{
-		pattern: /^\/agreements\/[^/]+$/,
+		pattern: /^\/agreements\/[^/]+(?:\/(?:edit|overview|stripe|manage))?$/,
 		items: [{ label: NAV_LABELS.agreements, href: '/agreements' }],
 	},
 	{
-		pattern: /^\/profile(?:\/[^/]+)?$/,
-		items: [{ label: NAV_LABELS.myProfile, href: '/profile' }],
+		pattern: '/account/personal',
+		items: [
+			{ label: NAV_LABELS.myAccount, href: '/account/personal' },
+			{ label: NAV_LABELS.accountPersonal, href: '/account/personal' },
+		],
+	},
+	{
+		pattern: '/account/address',
+		items: [
+			{ label: NAV_LABELS.myAccount, href: '/account/personal' },
+			{ label: NAV_LABELS.accountAddress, href: '/account/address' },
+		],
+	},
+	{
+		pattern: '/account/parent',
+		items: [
+			{ label: NAV_LABELS.myAccount, href: '/account/personal' },
+			{ label: NAV_LABELS.accountParent, href: '/account/parent' },
+		],
 	},
 	{
 		pattern: '/account/appearance',
-		items: [{ label: NAV_LABELS.accountAppearance, href: '/account/appearance' }],
+		items: [
+			{ label: NAV_LABELS.myAccount, href: '/account/personal' },
+			{ label: NAV_LABELS.accountAppearance, href: '/account/appearance' },
+		],
 	},
 	{
 		pattern: '/account/security',
-		items: [{ label: NAV_LABELS.accountSecurity, href: '/account/security' }],
+		items: [
+			{ label: NAV_LABELS.myAccount, href: '/account/personal' },
+			{ label: NAV_LABELS.accountSecurity, href: '/account/security' },
+		],
 	},
 	{
 		pattern: '/account/danger',
-		items: [{ label: NAV_LABELS.accountDanger, href: '/account/danger' }],
+		items: [
+			{ label: NAV_LABELS.myAccount, href: '/account/personal' },
+			{ label: NAV_LABELS.accountDanger, href: '/account/danger' },
+		],
 	},
 	{
 		pattern: '/announcements',
@@ -152,6 +185,29 @@ function resolveStudentsRouteBreadcrumb(pathname: string, isPrivileged: boolean)
 	return null;
 }
 
+/** Self-service teacher routes: skip Teachers parent crumb for non-admins (they cannot open /teachers). */
+function resolveTeacherSelfRouteBreadcrumb(pathname: string, isPrivileged: boolean): BreadcrumbItem[] | null {
+	if (pathname === '/teachers/my-lesson-types') {
+		if (isPrivileged) {
+			return [
+				{ label: NAV_LABELS.teachers, href: '/teachers' },
+				{ label: NAV_LABELS.myLessonTypes, href: '/teachers/my-lesson-types' },
+			];
+		}
+		return [{ label: NAV_LABELS.myLessonTypes, href: '/teachers/my-lesson-types' }];
+	}
+	if (pathname === '/teachers/my-availability') {
+		if (isPrivileged) {
+			return [
+				{ label: NAV_LABELS.teachers, href: '/teachers' },
+				{ label: NAV_LABELS.myAvailability, href: '/teachers/my-availability' },
+			];
+		}
+		return [{ label: NAV_LABELS.myAvailability, href: '/teachers/my-availability' }];
+	}
+	return null;
+}
+
 function matchesPattern(pathname: string, pattern: PathPattern): boolean {
 	if (typeof pattern === 'string') {
 		return pathname === pattern;
@@ -167,6 +223,9 @@ function matchesPattern(pathname: string, pattern: PathPattern): boolean {
 export function getBaseBreadcrumb(pathname: string, access: BreadcrumbAccess): BreadcrumbItem[] {
 	const studentsCrumb = resolveStudentsRouteBreadcrumb(pathname, access.isPrivileged);
 	if (studentsCrumb) return studentsCrumb;
+
+	const teacherSelfCrumb = resolveTeacherSelfRouteBreadcrumb(pathname, access.isPrivileged);
+	if (teacherSelfCrumb) return teacherSelfCrumb;
 
 	for (const { pattern, items } of ROUTE_BREADCRUMBS) {
 		if (matchesPattern(pathname, pattern)) {

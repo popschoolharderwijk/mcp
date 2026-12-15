@@ -36,9 +36,8 @@ ALTER TABLE public.trial_lessons FORCE ROW LEVEL SECURITY;
 CREATE POLICY trial_lessons_select ON public.trial_lessons
   FOR SELECT TO authenticated
   USING (
-    student_user_id = public.current_user_id()
+    public.is_self_or_privileged(student_user_id)
     OR teacher_user_id = private.get_teacher_user_id(public.current_user_id())
-    OR public.is_privileged()
   );
 
 CREATE POLICY trial_lessons_insert_staff ON public.trial_lessons
@@ -48,14 +47,8 @@ CREATE POLICY trial_lessons_insert_staff ON public.trial_lessons
 -- Privileged: any column (+ cancel side-effects). Assigned teacher: schedule columns or given_at while active.
 CREATE POLICY trial_lessons_update ON public.trial_lessons
   FOR UPDATE TO authenticated
-  USING (
-    public.is_privileged()
-    OR teacher_user_id = public.current_user_id()
-  )
-  WITH CHECK (
-    public.is_privileged()
-    OR teacher_user_id = public.current_user_id()
-  );
+  USING (public.is_self_or_privileged(teacher_user_id))
+  WITH CHECK (public.is_self_or_privileged(teacher_user_id));
 
 -- Teacher may edit schedule fields or set given_at while cancelled_at/given_at are still null.
 -- Only privileged may set cancelled_at on a not-yet-given trial (clears agenda_event_id here; hard-delete in AFTER trigger).
@@ -456,8 +449,7 @@ DROP POLICY IF EXISTS profiles_select ON public.profiles;
 CREATE POLICY profiles_select
 ON public.profiles FOR SELECT TO authenticated
 USING (
-  public.current_user_id() = user_id
-  OR public.is_privileged()
+  public.is_self_or_privileged(user_id)
   OR private.teacher_has_student_link(
     private.get_teacher_user_id(public.current_user_id()),
     profiles.user_id
@@ -469,8 +461,7 @@ DROP POLICY IF EXISTS students_select ON public.students;
 CREATE POLICY students_select
 ON public.students FOR SELECT TO authenticated
 USING (
-  user_id = public.current_user_id()
-  OR public.is_privileged()
+  public.is_self_or_privileged(user_id)
   OR private.teacher_has_student_link(
     private.get_teacher_user_id(public.current_user_id()),
     students.user_id
@@ -482,8 +473,7 @@ DROP POLICY IF EXISTS teachers_select ON public.teachers;
 CREATE POLICY teachers_select
 ON public.teachers FOR SELECT TO authenticated
 USING (
-  user_id = public.current_user_id()
-  OR public.is_privileged()
+  public.is_self_or_privileged(user_id)
   OR private.teacher_has_student_link(teachers.user_id, public.current_user_id())
 );
 
@@ -548,7 +538,7 @@ BEGIN
         SELECT
           s.user_id, s.parent_name, s.parent_email, s.parent_phone_number,
           s.created_at, s.updated_at,
-          p.email, p.first_name, p.last_name, p.phone_number, p.avatar_url, p.display_name
+          p.email, p.first_name, p.last_name, p.phone_number, p.avatar_url, p.date_of_birth, p.display_name
         FROM students s
         INNER JOIN view_profiles_with_display_name p ON s.user_id = p.user_id
         WHERE (
@@ -662,7 +652,8 @@ BEGIN
               'agreements_count', ps.agreements_count,
               'profile', JSON_BUILD_OBJECT(
                 'email', ps.email, 'first_name', ps.first_name, 'last_name', ps.last_name,
-                'phone_number', ps.phone_number, 'avatar_url', ps.avatar_url
+                'phone_number', ps.phone_number, 'avatar_url', ps.avatar_url,
+                'date_of_birth', ps.date_of_birth
               ),
               'agreements', CASE
                 WHEN $6 IS TRUE THEN COALESCE(
@@ -704,7 +695,7 @@ BEGIN
         SELECT
           s.user_id, s.parent_name, s.parent_email, s.parent_phone_number,
           s.created_at, s.updated_at,
-          p.email, p.first_name, p.last_name, p.phone_number, p.avatar_url, p.display_name
+          p.email, p.first_name, p.last_name, p.phone_number, p.avatar_url, p.date_of_birth, p.display_name
         FROM students s
         INNER JOIN view_profiles_with_display_name p ON s.user_id = p.user_id
         WHERE (
@@ -805,7 +796,8 @@ BEGIN
               'agreements_count', COALESCE(pc.agreements_count, 0),
               'profile', JSON_BUILD_OBJECT(
                 'email', ps.email, 'first_name', ps.first_name, 'last_name', ps.last_name,
-                'phone_number', ps.phone_number, 'avatar_url', ps.avatar_url
+                'phone_number', ps.phone_number, 'avatar_url', ps.avatar_url,
+                'date_of_birth', ps.date_of_birth
               ),
               'agreements', CASE
                 WHEN $6 IS TRUE THEN COALESCE(

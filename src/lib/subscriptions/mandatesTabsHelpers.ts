@@ -40,10 +40,7 @@ export function resolveMandatesTabRedirect(tabParam: string | undefined): string
 }
 
 type MandatesAccess =
-	| { kind: 'auth-loading' }
-	| { kind: 'forbidden' }
-	| { kind: 'redirect'; to: string }
-	| { kind: 'ok' };
+	{ kind: 'auth-loading' } | { kind: 'forbidden' } | { kind: 'redirect'; to: string } | { kind: 'ok' };
 
 export function resolveMandatesAccess(
 	authLoading: boolean,

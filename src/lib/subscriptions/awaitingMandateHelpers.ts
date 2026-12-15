@@ -1,4 +1,5 @@
 import { differenceInCalendarDays, parseISO } from 'date-fns';
+import type { StatusTone } from '@/components/ui/status-indicator';
 import { formatDbDateToUi } from '@/lib/date/date-format';
 import type { UserOptional } from '@/types/users';
 
@@ -168,6 +169,7 @@ export function mandateStatusRowToInviteTarget(row: MandateStatusRow): AwaitingM
 		recipient_email: recipientEmail || null,
 		lesson_type_name: row.lesson_type_name,
 		start_date: row.start_date,
+		end_date: null,
 		created_at: row.start_date,
 		last_sent_at: null,
 		days_waiting: 0,
@@ -200,8 +202,18 @@ export function filterAwaitingByInviteSent<T extends { last_sent_at: string | nu
 	return rows.filter((row) => Boolean(row.last_sent_at) === inviteSent);
 }
 
-export function awaitingSentLabel(lastSentAt: string | null | undefined): string {
-	return lastSentAt ? `verstuurd op ${formatDbDateToUi(lastSentAt.slice(0, 10))}` : 'nog niet verstuurd';
+/** Status chip for whether a payment invite was sent. */
+export function resolvePaymentInviteSentStatus(lastSentAt: string | null | undefined): {
+	tone: StatusTone;
+	label: string;
+} {
+	if (!lastSentAt) {
+		return { tone: 'warning', label: 'Nog niet verstuurd' };
+	}
+	return {
+		tone: 'success',
+		label: `Verstuurd op ${formatDbDateToUi(lastSentAt.slice(0, 10))}`,
+	};
 }
 
 interface AwaitingMandateStudent extends UserOptional {
@@ -216,6 +228,7 @@ export interface AwaitingMandateRow {
 	recipient_email: string | null;
 	lesson_type_name: string;
 	start_date: string;
+	end_date: string | null;
 	created_at: string;
 	last_sent_at: string | null;
 	days_waiting: number;
@@ -254,9 +267,9 @@ export function buildMandateRecipientSuggestions(input: {
 }
 
 function unwrapJoinedName(value: { name: string } | { name: string }[] | null | undefined): string {
-	if (!value) return 'Lessoort';
+	if (!value) return 'Lestype';
 	const row = Array.isArray(value) ? value[0] : value;
-	return row?.name ?? 'Lessoort';
+	return row?.name ?? 'Lestype';
 }
 
 export function mapAwaitingMandateRow(input: {
@@ -270,6 +283,7 @@ export function mapAwaitingMandateRow(input: {
 	inviteEmail: string | null | undefined;
 	lessonType: { name: string } | { name: string }[] | null | undefined;
 	startDate: string;
+	endDate: string | null;
 	createdAt: string;
 	lastSentAt: string | null | undefined;
 	today: string;
@@ -286,6 +300,7 @@ export function mapAwaitingMandateRow(input: {
 			}) || null,
 		lesson_type_name: unwrapJoinedName(input.lessonType),
 		start_date: input.startDate,
+		end_date: input.endDate,
 		created_at: input.createdAt,
 		last_sent_at: input.lastSentAt ?? null,
 		days_waiting: daysWaiting(since, input.today),

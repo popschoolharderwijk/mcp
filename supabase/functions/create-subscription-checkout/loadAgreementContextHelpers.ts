@@ -5,14 +5,14 @@ export function resolveAgreementLoadFailure(
 	errorMessage: string | undefined,
 ): { status: number; error: string } | null {
 	if (errorMessage || !agreement) {
-		return { status: 404, error: 'Lesovereenkomst niet gevonden' };
+		return { status: 404, error: 'Overeenkomst niet gevonden' };
 	}
 	return null;
 }
 
 export function resolveAgreementInactiveFailure(agreement: AgreementRow): { status: number; error: string } | null {
 	if (!agreement.is_active) {
-		return { status: 409, error: 'Lesovereenkomst is niet actief' };
+		return { status: 409, error: 'Overeenkomst is niet actief' };
 	}
 	return null;
 }

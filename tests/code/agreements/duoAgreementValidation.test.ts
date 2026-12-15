@@ -61,7 +61,7 @@ describe('validateDuoBody', () => {
 		});
 		expect(validateDuoBody({ ...validBody, frequency: 'daily' })).toEqual({
 			ok: false,
-			error: "'frequency' moet weekly, biweekly of monthly zijn",
+			error: "'frequency' moet weekly of biweekly zijn",
 		});
 		expect(validateDuoBody({ ...validBody, end_date: '31-12-2026' })).toEqual({
 			ok: false,

@@ -3,7 +3,7 @@ export function resolveForceStartAgreementNotFound(
 	errorMessage: string | undefined,
 ): { status: number; error: string } | null {
 	if (errorMessage || !agreement) {
-		return { status: 404, error: 'Lesovereenkomst niet gevonden' };
+		return { status: 404, error: 'Overeenkomst niet gevonden' };
 	}
 	return null;
 }
@@ -12,7 +12,7 @@ export function resolveForceStartMissingSchedule(agreement: {
 	stripe_schedule_id: string | null;
 }): { status: number; error: string } | null {
 	if (!agreement.stripe_schedule_id) {
-		return { status: 400, error: 'Geen Stripe schedule gekoppeld aan deze lesovereenkomst' };
+		return { status: 400, error: 'Geen Stripe schedule gekoppeld aan deze overeenkomst' };
 	}
 	return null;
 }
@@ -37,7 +37,7 @@ export function resolveForceStartAgreementGate(
 ): { status: number; error: string } | null {
 	const agreementError = resolveForceStartAgreementNotFound(agreement, errorMessage);
 	if (agreementError) return agreementError;
-	if (!agreement) return { status: 404, error: 'Lesovereenkomst niet gevonden' };
+	if (!agreement) return { status: 404, error: 'Overeenkomst niet gevonden' };
 	return resolveForceStartMissingSchedule(agreement);
 }
 

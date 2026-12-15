@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import { type FormEvent, type ReactNode, useId } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { SubmitButton } from '@/components/ui/submit-button';
 
@@ -21,19 +21,31 @@ export function ProfileFormSaveCard({
 	canEdit = true,
 	disabled = false,
 }: ProfileFormSaveCardProps) {
+	const titleId = useId();
+
+	const onSubmit = (event: FormEvent<HTMLFormElement>) => {
+		event.preventDefault();
+		if (!canEdit || disabled || saving) return;
+		onSave();
+	};
+
 	return (
 		<Card>
 			<CardHeader className="pb-3">
-				<CardTitle>{title}</CardTitle>
+				<CardTitle id={titleId}>{title}</CardTitle>
 			</CardHeader>
-			<CardContent className="space-y-4">
-				{children}
-				{canEdit && (
-					<div className="flex justify-end pt-2">
-						<SubmitButton onClick={onSave} loading={saving} disabled={disabled} loadingLabel="Opslaan...">
-							Opslaan
-						</SubmitButton>
-					</div>
+			<CardContent>
+				{canEdit ? (
+					<form className="space-y-4" onSubmit={onSubmit} aria-labelledby={titleId} noValidate>
+						{children}
+						<div className="flex justify-end pt-2">
+							<SubmitButton type="submit" loading={saving} disabled={disabled} loadingLabel="Opslaan...">
+								Opslaan
+							</SubmitButton>
+						</div>
+					</form>
+				) : (
+					<div className="space-y-4">{children}</div>
 				)}
 			</CardContent>
 		</Card>

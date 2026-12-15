@@ -26,6 +26,14 @@ export const TIPS_REGISTRY: readonly TipDefinition[] = [
 		completeOn: ['target-click'],
 	},
 	{
+		id: 'account-menu',
+		title: 'Je gegevens wijzigen',
+		body: 'Klik rechtsboven op je avatar en kies Mijn account. Daar pas je naam, adres en andere gegevens aan.',
+		routes: ['*'],
+		target: 'account-menu',
+		completeOn: ['target-click'],
+	},
+	{
 		id: 'sidebar-collapse',
 		title: 'Zijbalk inklappen',
 		body: 'Klik op {{icon:chevron-left}} om de zijbalk smaller te maken. Zo houd je meer ruimte over voor de inhoud.',
@@ -68,7 +76,7 @@ export const TIPS_REGISTRY: readonly TipDefinition[] = [
 	{
 		id: 'agenda-lesson-type-filter',
 		title: 'Afspraken filteren',
-		body: 'Kies in het filterveld wat je wilt zien: alle afspraken, alles behalve lessen, of één lessoort.',
+		body: 'Kies in het filterveld wat je wilt zien: alle afspraken, alles behalve lessen, of één lestype.',
 		routes: ['/agenda'],
 		target: 'agenda-lesson-type-filter',
 		completeOn: ['target-click'],

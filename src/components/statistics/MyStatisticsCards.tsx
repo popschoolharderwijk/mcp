@@ -21,7 +21,7 @@ export function MyStatisticsCards({ stats }: MyStatisticsCardsProps) {
 			<Card>
 				<CardHeader>
 					<CardTitle>Lessen per week</CardTitle>
-					<CardDescription>Actieve lesovereenkomsten</CardDescription>
+					<CardDescription>Actieve overeenkomsten</CardDescription>
 				</CardHeader>
 				<CardContent>
 					<div className="text-3xl font-bold">{stats.lessonsPerWeek}</div>

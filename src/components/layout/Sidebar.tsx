@@ -2,7 +2,7 @@ import { DevTools } from '@/components/DevTools';
 import { SidebarLogo } from '@/components/layout/SidebarLogo';
 import { SidebarMainNav } from '@/components/layout/SidebarMainNav';
 import { SidebarNavSection } from '@/components/layout/SidebarNavSection';
-import { administrationNavItems, adminNavItems, NAV_GAP } from '@/components/layout/sidebar-config';
+import { administrationNavItems, NAV_GAP, resolveAdminSectionNavItems } from '@/components/layout/sidebar-config';
 import { ADMIN_SECTION_KEY, ADMINISTRATION_SECTION_KEY } from '@/components/layout/sidebarMainNavHelpers';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { TooltipProvider } from '@/components/ui/tooltip';
@@ -25,6 +25,10 @@ function sidebarDevToolsClass(collapsed: boolean): string {
 
 export function Sidebar({ collapsed = false, onToggle }: SidebarProps) {
 	const visibility = useSidebarNavVisibility();
+	const adminSectionItems = resolveAdminSectionNavItems({
+		showAdminNav: visibility.showAdminNav,
+		isTeacher: visibility.isTeacher,
+	});
 
 	return (
 		<TooltipProvider delayDuration={0}>
@@ -42,22 +46,22 @@ export function Sidebar({ collapsed = false, onToggle }: SidebarProps) {
 							<nav className="flex flex-col w-full" style={{ gap: NAV_GAP } as React.CSSProperties}>
 								<SidebarMainNav collapsed={collapsed} visibility={visibility} />
 								{visibility.showAdminNav ? (
-									<>
-										<SidebarNavSection
-											collapsed={collapsed}
-											storageKey={ADMINISTRATION_SECTION_KEY}
-											label={NAV_LABELS.administrationSection}
-											icon={NAV_ICONS.administrationSection}
-											items={administrationNavItems}
-										/>
-										<SidebarNavSection
-											collapsed={collapsed}
-											storageKey={ADMIN_SECTION_KEY}
-											label={NAV_LABELS.adminSection}
-											icon={NAV_ICONS.adminSection}
-											items={adminNavItems}
-										/>
-									</>
+									<SidebarNavSection
+										collapsed={collapsed}
+										storageKey={ADMINISTRATION_SECTION_KEY}
+										label={NAV_LABELS.administrationSection}
+										icon={NAV_ICONS.administrationSection}
+										items={administrationNavItems}
+									/>
+								) : null}
+								{adminSectionItems.length > 0 ? (
+									<SidebarNavSection
+										collapsed={collapsed}
+										storageKey={ADMIN_SECTION_KEY}
+										label={NAV_LABELS.adminSection}
+										icon={NAV_ICONS.adminSection}
+										items={adminSectionItems}
+									/>
 								) : null}
 							</nav>
 						</div>

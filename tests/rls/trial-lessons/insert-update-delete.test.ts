@@ -31,6 +31,7 @@ async function seedSignupRequest(status: 'pending' | 'trial_scheduled' = 'trial_
 		first_name: 'Trial',
 		last_name: 'RLS',
 		email: `trial-rls-${signupCounter}@popschoolharderwijk.nl`,
+		date_of_birth: '2010-05-01',
 		lesson_type_id: lessonTypeId,
 		status,
 	};

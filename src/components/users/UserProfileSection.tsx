@@ -1,18 +1,19 @@
-import { type ChangeEvent, useEffect, useState } from 'react';
-import { AccountProfileAvatarSection } from '@/components/account/AccountProfileAvatarSection';
+import { useEffect, useState } from 'react';
 import { ProfileFormSaveCard } from '@/components/profile/ProfileFormSaveCard';
-import { UserFormFields } from '@/components/users/UserFormFields';
+import { ProfilePersonalSection } from '@/components/profile/ProfilePersonalSection';
+import { Label } from '@/components/ui/label';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { UserRoleOptions } from '@/components/users/UserFormFields';
 import { UserRoleChangeConfirmDialog } from '@/components/users/UserRoleChangeConfirmDialog';
 import { useAuth } from '@/hooks/useAuth';
-import { deleteProfileAvatar, takeAvatarFileFromInput, uploadProfileAvatar } from '@/lib/account/profileAvatarActions';
-import { getUserInitials } from '@/lib/user-initials';
-import { submitUserForm } from '@/lib/users/submitUserForm';
+import type { AppRole } from '@/lib/roles';
+import { submitUserRoleChange } from '@/lib/users/submitUserForm';
 import { buildUserFormStateForOpen } from '@/lib/users/userFormDialogHelpers';
 import {
 	assignableRoles,
 	emptyUserForm,
 	isUserRoleLocked,
-	resolveUserFormSubmitDisabled,
+	parseUserRoleSelectValue,
 	shouldConfirmUserRoleChange,
 	type UserFormState,
 } from '@/lib/users/userFormHelpers';
@@ -24,117 +25,125 @@ interface UserProfileSectionProps {
 	canEdit?: boolean;
 }
 
+function userRoleLockedHint(show: boolean) {
+	if (!show) return null;
+	return <p className="text-xs text-muted-foreground">Je kunt de rol van een site_admin niet wijzigen.</p>;
+}
+
+function UserRoleSaveCard(params: {
+	canEdit: boolean;
+	roleForm: UserFormState;
+	roleBaseline: UserFormState;
+	roleLocked: boolean;
+	roles: AppRole[];
+	savingRole: boolean;
+	onRoleChange: (role: AppRole | null) => void;
+	onSaveRole: () => void;
+}) {
+	const selectDisabled = !params.canEdit || params.roleLocked;
+	return (
+		<ProfileFormSaveCard
+			title="Rol"
+			saving={params.savingRole}
+			onSave={params.onSaveRole}
+			canEdit={params.canEdit}
+			disabled={params.roleBaseline.role === params.roleForm.role}
+		>
+			<div className="space-y-2">
+				<Label htmlFor="user-role">Rol</Label>
+				<Select
+					value={params.roleForm.role ?? 'none'}
+					onValueChange={(value) => params.onRoleChange(parseUserRoleSelectValue(value))}
+					disabled={selectDisabled}
+				>
+					<SelectTrigger id="user-role">
+						<SelectValue placeholder="Geen rol" />
+					</SelectTrigger>
+					<SelectContent>
+						<SelectItem value="none">Geen rol</SelectItem>
+						<UserRoleOptions roles={params.roles} />
+					</SelectContent>
+				</Select>
+				{userRoleLockedHint(params.canEdit && params.roleLocked)}
+			</div>
+		</ProfileFormSaveCard>
+	);
+}
+
 export function UserProfileSection({ user, onUpdate, canEdit = true }: UserProfileSectionProps) {
 	const { isAdmin, isSiteAdmin } = useAuth();
-	const [form, setForm] = useState<UserFormState>(() => buildUserFormStateForOpen(user, emptyUserForm));
-	const [baseline, setBaseline] = useState<UserFormState>(() => buildUserFormStateForOpen(user, emptyUserForm));
-	const [avatarUrl, setAvatarUrl] = useState<string | null>(user.avatar_url);
-	const [saving, setSaving] = useState(false);
-	const [avatarSaving, setAvatarSaving] = useState(false);
-	const [dateOfBirthDraftSynced, setDateOfBirthDraftSynced] = useState(true);
+	const [roleForm, setRoleForm] = useState<UserFormState>(() => buildUserFormStateForOpen(user, emptyUserForm));
+	const [roleBaseline, setRoleBaseline] = useState<UserFormState>(() =>
+		buildUserFormStateForOpen(user, emptyUserForm),
+	);
+	const [savingRole, setSavingRole] = useState(false);
 	const [roleConfirmOpen, setRoleConfirmOpen] = useState(false);
 
 	useEffect(() => {
 		const next = buildUserFormStateForOpen(user, emptyUserForm);
-		setForm(next);
-		setBaseline(next);
-		setAvatarUrl(user.avatar_url);
-		setDateOfBirthDraftSynced(true);
+		setRoleForm(next);
+		setRoleBaseline(next);
 		setRoleConfirmOpen(false);
 	}, [user]);
 
 	const roleLocked = isUserRoleLocked(true, isAdmin, isSiteAdmin, user.role);
 	const roles = assignableRoles(isSiteAdmin);
-	const saveDisabled = resolveUserFormSubmitDisabled(true, form, baseline, dateOfBirthDraftSynced);
 
-	const performSave = async () => {
-		setSaving(true);
+	const performRoleSave = async () => {
+		setSavingRole(true);
 		try {
-			const result = await submitUserForm(form, isSiteAdmin, {
-				user_id: user.user_id,
-				role: user.role,
+			const result = await submitUserRoleChange({
+				userId: user.user_id,
+				newRole: roleForm.role,
+				currentRole: user.role,
+				isSiteAdmin,
 			});
 			if (result.ok) {
-				setBaseline(form);
+				setRoleBaseline(roleForm);
 				onUpdate();
 			}
 		} finally {
-			setSaving(false);
+			setSavingRole(false);
 		}
 	};
 
-	const onSave = () => {
-		if (shouldConfirmUserRoleChange(true, baseline.role, form.role)) {
+	const onSaveRole = () => {
+		if (shouldConfirmUserRoleChange(true, roleBaseline.role, roleForm.role)) {
 			setRoleConfirmOpen(true);
 			return;
 		}
-		void performSave();
+		void performRoleSave();
 	};
-
-	const onUploadAvatar = async (event: ChangeEvent<HTMLInputElement>) => {
-		const file = takeAvatarFileFromInput(event);
-		if (!file) return;
-		setAvatarSaving(true);
-		const result = await uploadProfileAvatar(user.user_id, file);
-		if (result.ok) {
-			setAvatarUrl(result.avatarUrl);
-			onUpdate();
-		}
-		setAvatarSaving(false);
-	};
-
-	const onDeleteAvatar = async () => {
-		setAvatarSaving(true);
-		if (await deleteProfileAvatar(user.user_id)) {
-			setAvatarUrl(null);
-			onUpdate();
-		}
-		setAvatarSaving(false);
-	};
-
-	const initials = getUserInitials({
-		first_name: form.first_name,
-		last_name: form.last_name,
-		email: form.email,
-	});
 
 	return (
-		<>
-			<ProfileFormSaveCard
-				title="Persoonlijke gegevens"
-				saving={saving || avatarSaving}
-				onSave={onSave}
+		<div className="space-y-6">
+			<ProfilePersonalSection
+				userId={user.user_id}
 				canEdit={canEdit}
-				disabled={saveDisabled}
-			>
-				<UserFormFields
-					form={form}
-					isEditMode
-					roleLocked={roleLocked}
-					roles={roles}
-					canEdit={canEdit}
-					onFieldChange={setForm}
-					onDateOfBirthDraftSyncedChange={setDateOfBirthDraftSynced}
-					avatar={
-						canEdit ? (
-							<AccountProfileAvatarSection
-								profile={{ avatar_url: avatarUrl }}
-								userInitials={initials}
-								saving={saving || avatarSaving}
-								onUploadAvatar={(e) => void onUploadAvatar(e)}
-								onDeleteAvatar={() => void onDeleteAvatar()}
-							/>
-						) : undefined
-					}
-				/>
-			</ProfileFormSaveCard>
+				initialPersonal={user}
+				onUpdate={onUpdate}
+				idPrefix="user-personal"
+				emailAsMailto
+			/>
+
+			<UserRoleSaveCard
+				canEdit={canEdit}
+				roleForm={roleForm}
+				roleBaseline={roleBaseline}
+				roleLocked={roleLocked}
+				roles={roles}
+				savingRole={savingRole}
+				onRoleChange={(role) => setRoleForm({ ...roleForm, role })}
+				onSaveRole={onSaveRole}
+			/>
+
 			<UserRoleChangeConfirmDialog
 				open={roleConfirmOpen}
 				onOpenChange={setRoleConfirmOpen}
-				fromRole={baseline.role}
-				toRole={form.role}
-				onConfirm={performSave}
+				fromRole={roleBaseline.role}
+				toRole={roleForm.role}
+				onConfirm={performRoleSave}
 			/>
-		</>
+		</div>
 	);
 }

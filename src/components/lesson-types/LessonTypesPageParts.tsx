@@ -13,13 +13,13 @@ export function LessonTypesDeleteDialog({ deleteDialog, onOpenChange, onConfirm 
 		<ConfirmDeleteDialog
 			open={deleteDialog.open}
 			onOpenChange={onOpenChange}
-			title="Lessoort verwijderen"
+			title="Lestype verwijderen"
 			description={
 				<>
 					Weet je zeker dat je <strong>{deleteDialog.lessonType?.name}</strong> wilt verwijderen? Deze actie
 					kan niet ongedaan worden gemaakt.
 					<p className="mt-2 text-muted-foreground">
-						Alle gegevens van deze lessoort worden permanent verwijderd.
+						Alle gegevens van dit lestype worden permanent verwijderd.
 					</p>
 				</>
 			}

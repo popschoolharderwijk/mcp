@@ -1,5 +1,5 @@
 import type { SupabaseClient } from 'https://esm.sh/@supabase/supabase-js@2';
-import type Stripe from 'npm:stripe@17.5.0';
+import type Stripe from 'npm:stripe@23.3.0';
 import { buildSetupScheduleIdempotencyKey, createScheduleForAgreement } from '../_shared/billing.ts';
 import { jsonResponse, missingSiteBaseUrlResponse, resolveSiteBaseUrl } from '../_shared/http.ts';
 import {
@@ -112,7 +112,7 @@ export async function handleCheckoutMode(
 	const session = await stripe.checkout.sessions.create({
 		mode: 'setup',
 		customer: customerId,
-		payment_method_types: ['ideal', 'sepa_debit'],
+		allowed_payment_method_types: ['ideal', 'sepa_debit'],
 		locale: 'nl',
 		currency: 'eur',
 		setup_intent_data: {

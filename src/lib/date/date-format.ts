@@ -1,4 +1,4 @@
-import { format, parse, parseISO } from 'date-fns';
+import { differenceInYears, format, parse, parseISO } from 'date-fns';
 import { nl } from 'date-fns/locale';
 
 /** date-fns token pattern for Dutch UI dates (day-month-year). */
@@ -16,6 +16,14 @@ export function formatDbDateToUi(dateStr: string) {
 	const parsed = parse(dateStr, DATE_FORMAT_DB, now());
 	if (Number.isNaN(parsed.getTime())) return '-';
 	return format(parsed, DATE_FORMAT_UI, { locale: nl });
+}
+
+/** Whole years of age from a DB date-of-birth string; `-` when missing or invalid. */
+export function formatAgeFromDateOfBirth(dateOfBirth: string | null | undefined): string {
+	if (!dateOfBirth?.trim()) return '-';
+	const dob = parse(dateOfBirth, DATE_FORMAT_DB, now());
+	if (Number.isNaN(dob.getTime())) return '-';
+	return String(differenceInYears(now(), dob));
 }
 
 export function formatDateToDb(date: Date) {
@@ -61,10 +69,16 @@ export function formatDateTimeLongYear(date: Date): string {
 /** Between date and time in short UI labels (e.g. `08-03-2026 · 14:30`). */
 export const DATE_TIME_UI_SEPARATOR = ' · ' as const;
 
+/** Short date for tables/lists (`dd-MM-yyyy`). */
+export function formatDateShort(date: Date): string {
+	if (Number.isNaN(date.getTime())) return '-';
+	return format(date, DATE_FORMAT_UI, { locale: nl });
+}
+
 /** Short date + time for tables/lists (`dd-MM-yyyy · HH:mm`). */
 export function formatDateTimeShort(date: Date): string {
 	if (Number.isNaN(date.getTime())) return '-';
-	return `${format(date, DATE_FORMAT_UI, { locale: nl })}${DATE_TIME_UI_SEPARATOR}${format(date, 'HH:mm', { locale: nl })}`;
+	return `${formatDateShort(date)}${DATE_TIME_UI_SEPARATOR}${format(date, 'HH:mm', { locale: nl })}`;
 }
 
 function addDaysToDate(date: Date, days: number) {

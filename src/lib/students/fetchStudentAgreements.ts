@@ -1,4 +1,3 @@
-import type { LessonAgreement } from '@/components/students/LessonAgreementItem';
 import { supabase } from '@/integrations/supabase/client';
 import { fetchLessonTypesByIds } from '@/lib/lesson-types/fetchLessonTypesByIds';
 import { fetchTeacherProfilesByUserIds } from '@/lib/profiles/fetchTeacherProfilesByUserIds';
@@ -31,8 +30,4 @@ export async function fetchStudentAgreementsWithRelations(
 	]);
 
 	return rows.map((row) => mapAgreementRow(row, teacherById, lessonTypeById));
-}
-
-export async function fetchStudentAgreementsForProfile(studentUserId: string): Promise<LessonAgreement[]> {
-	return fetchStudentAgreementsWithRelations(studentUserId);
 }

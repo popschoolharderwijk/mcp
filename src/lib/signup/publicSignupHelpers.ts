@@ -1,8 +1,8 @@
 import type { OptionSnapshot } from '@/components/lesson-type-options/LessonTypeOptionSelect';
-import { isValidPhone } from '@/components/students/studentFormTypes';
 import { formatDbDateToUi } from '@/lib/date/date-format';
 import { getDayNameFromDbIndex } from '@/lib/date/day-index';
 import { getFrequencyLabel } from '@/lib/frequencies';
+import { isValidNlPhone } from '@/lib/profile/phoneHelpers';
 import type { LessonFrequency } from '@/types/lesson-agreements';
 
 /** Individual lessons with no catalog options need an explicit Next on the choice step. */
@@ -23,7 +23,6 @@ interface LessonTypeOptionMatch {
 	id: string;
 	duration_minutes: number;
 	frequency: string;
-	price_per_lesson: number;
 }
 
 export interface SignupFormFields {
@@ -51,8 +50,7 @@ function resolveLessonTypeOptionId(
 	const match = lessonTypeOptions.find(
 		(option) =>
 			option.duration_minutes === selectedOption.duration_minutes &&
-			option.frequency === selectedOption.frequency &&
-			option.price_per_lesson === selectedOption.price_per_lesson,
+			option.frequency === selectedOption.frequency,
 	);
 	return match?.id ?? null;
 }
@@ -112,8 +110,7 @@ export function resolvePublicSignupConfirmRecipientEmail(form: SignupFormFields)
 export const SIGNUP_CONFIRM_LINK_INVALID = 'Ongeldige of al gebruikte bevestigingslink.';
 
 export type SignupConfirmViewState =
-	| { kind: 'error'; message: string }
-	| { kind: 'success'; mailSent: boolean; message?: string };
+	{ kind: 'error'; message: string } | { kind: 'success'; mailSent: boolean; message?: string };
 
 /** Map confirm-signup-request JSON to UI state (invoke errors handled by caller). */
 export function mapConfirmSignupPayload(data: unknown): SignupConfirmViewState {
@@ -135,19 +132,25 @@ export function mapConfirmSignupPayload(data: unknown): SignupConfirmViewState {
 }
 
 type PublicSignupSubmitOutcome =
-	| { kind: 'invoke-error'; message: string }
-	| { kind: 'response-error'; message: string }
-	| { kind: 'success' };
+	{ kind: 'invoke-error'; message: string } | { kind: 'response-error'; message: string } | { kind: 'success' };
 
-/** Null when optional phones are empty or exactly 10 digits. */
+/** Null when required fields and optional phones are valid. */
 export function getPublicSignupFormValidationError(form: SignupFormFields): string | null {
-	if (form.phone_number && !isValidPhone(form.phone_number)) {
+	if (!form.date_of_birth.trim()) {
+		return 'Geboortedatum is verplicht';
+	}
+	if (form.phone_number && !isValidNlPhone(form.phone_number)) {
 		return 'Telefoonnummer moet 10 cijfers bevatten';
 	}
-	if (form.parent_phone_number && !isValidPhone(form.parent_phone_number)) {
+	if (form.parent_phone_number && !isValidNlPhone(form.parent_phone_number)) {
 		return 'Ouder telefoonnummer moet 10 cijfers bevatten';
 	}
 	return null;
+}
+
+/** True when committed details fields are valid for the overview step. */
+export function canAdvancePublicSignupToOverview(form: SignupFormFields): boolean {
+	return getPublicSignupFormValidationError(form) === null;
 }
 
 export async function executePublicSignupSubmit(params: {
@@ -260,7 +263,7 @@ export function buildSignupOverviewRows(input: {
 	option: OptionSnapshot | null;
 	form: SignupFormFields;
 }): SignupOverviewRow[] {
-	const rows: SignupOverviewRow[] = [{ label: 'Lessoort', value: input.lessonTypeName }];
+	const rows: SignupOverviewRow[] = [{ label: 'Lestype', value: input.lessonTypeName }];
 
 	if (input.isGroupLesson) {
 		let groupValue = 'Nog geen groep gekozen';
@@ -277,9 +280,7 @@ export function buildSignupOverviewRows(input: {
 	});
 	rows.push({ label: 'E-mail', value: input.form.email });
 	pushIfPresent(rows, 'Telefoon', input.form.phone_number);
-	if (input.form.date_of_birth) {
-		rows.push({ label: 'Geboortedatum', value: formatDbDateToUi(input.form.date_of_birth) });
-	}
+	rows.push({ label: 'Geboortedatum', value: formatDbDateToUi(input.form.date_of_birth) });
 	pushIfPresent(rows, 'Ouder/verzorger', input.form.parent_name);
 	pushIfPresent(rows, 'E-mail ouder', input.form.parent_email);
 	pushIfPresent(rows, 'Telefoon ouder', input.form.parent_phone_number);

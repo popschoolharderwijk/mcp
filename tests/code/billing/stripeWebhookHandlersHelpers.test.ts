@@ -2,6 +2,7 @@ import { describe, expect, it } from 'bun:test';
 import {
 	buildCanceledSubscriptionUpdate,
 	buildSubscriptionInvoiceUpsertRow,
+	extractInvoiceSubscriptionId,
 	extractStripeSubscriptionId,
 	isScheduleSetupCheckoutSession,
 	isScheduleSetupIntent,
@@ -31,6 +32,31 @@ describe('extractStripeSubscriptionId', () => {
 
 	it('returns null when subscription is missing', () => {
 		expect(extractStripeSubscriptionId(null)).toBeNull();
+	});
+});
+
+describe('extractInvoiceSubscriptionId', () => {
+	it('reads the subscription id from invoice.parent.subscription_details', () => {
+		expect(
+			extractInvoiceSubscriptionId({
+				parent: {
+					type: 'subscription_details',
+					subscription_details: { subscription: 'sub_from_parent' },
+				},
+			}),
+		).toBe('sub_from_parent');
+	});
+
+	it('returns null when parent is not a subscription invoice', () => {
+		expect(
+			extractInvoiceSubscriptionId({
+				parent: { type: 'quote_details', subscription_details: { subscription: 'sub_x' } },
+			}),
+		).toBeNull();
+	});
+
+	it('returns null when parent is missing', () => {
+		expect(extractInvoiceSubscriptionId({})).toBeNull();
 	});
 });
 

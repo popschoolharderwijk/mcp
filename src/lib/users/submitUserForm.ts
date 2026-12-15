@@ -15,9 +15,7 @@ import {
 import type { User } from '@/types/users';
 
 export type SubmitUserFormResult =
-	| { ok: true; mode: 'edit' }
-	| { ok: true; mode: 'create'; createdUser: User }
-	| { ok: false };
+	{ ok: true; mode: 'edit' } | { ok: true; mode: 'create'; createdUser: User } | { ok: false };
 
 async function runUserRoleMutation(
 	errorTitle: string,
@@ -54,6 +52,25 @@ async function updateUserRole(userId: string, newRole: AppRole | null, currentRo
 	}
 
 	return true;
+}
+
+/** Role-only save for dossier role card — does not touch profiles. */
+export async function submitUserRoleChange(params: {
+	userId: string;
+	newRole: AppRole | null;
+	currentRole: AppRole | null;
+	isSiteAdmin: boolean;
+}): Promise<SubmitUserFormResult> {
+	if (params.newRole === 'site_admin' && !params.isSiteAdmin) {
+		toast.error('Geen toegang', { description: 'Admins kunnen geen site_admin rollen toewijzen.' });
+		return { ok: false };
+	}
+
+	const roleOk = await updateUserRole(params.userId, params.newRole, params.currentRole);
+	if (!roleOk) return { ok: false };
+
+	toast.success('Gebruiker bijgewerkt');
+	return { ok: true, mode: 'edit' };
 }
 
 async function submitUserEdit(form: UserFormState, user: UserFormEditContext): Promise<SubmitUserFormResult> {

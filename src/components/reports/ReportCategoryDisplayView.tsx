@@ -1,6 +1,5 @@
 import { LuFolderOpen } from 'react-icons/lu';
 import { Badge } from '@/components/ui/badge';
-import { LessonTypeBadge } from '@/components/ui/lesson-type-badge';
 import type { ReportCategoryDisplay } from '@/lib/reports/reportCategoryDisplayHelpers';
 
 function ReportProjectCategoryBadge({ projectName }: { projectName: string }) {
@@ -13,16 +12,10 @@ function ReportProjectCategoryBadge({ projectName }: { projectName: string }) {
 }
 
 function ReportLessonCategoryBadge({ display }: { display: Extract<ReportCategoryDisplay, { kind: 'lesson' }> }) {
+	const lessonTypeName = display.lessonTypeName?.trim();
 	return (
 		<div className="flex items-center gap-2">
-			<LessonTypeBadge
-				lessonType={{
-					name: display.lessonTypeName,
-					icon: display.lessonTypeIcon,
-					color: display.lessonTypeColor,
-				}}
-				size="sm"
-			/>
+			<span className="min-w-0 truncate font-medium">{lessonTypeName || '—'}</span>
 			{display.duoPerspectiveLabel ? (
 				<span
 					className="rounded bg-primary/10 px-1.5 py-0.5 text-[10px] font-medium text-primary"

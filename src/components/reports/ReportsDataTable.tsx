@@ -48,7 +48,7 @@ export function ReportsDataTable({
 			allOptionLabel: 'Alle',
 		},
 		{
-			label: 'Lessoort',
+			label: 'Lestype',
 			value: tableLessonTypeId,
 			options: reportLessonTypeOptions.map((opt) => ({
 				id: opt.id,
@@ -79,7 +79,7 @@ export function ReportsDataTable({
 			columns={columns}
 			searchQuery={tableSearchQuery}
 			onSearchChange={onTableSearchChange}
-			searchPlaceholder="Zoeken op docent, lessoort of project..."
+			searchPlaceholder="Zoeken op docent, lestype of project..."
 			searchFields={[
 				(r) => r.teacher_name,
 				(r) => r.lesson_type_name ?? '',

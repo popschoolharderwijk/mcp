@@ -9,12 +9,12 @@
 -- Application settings (key → jsonb). Values mirrored in tests/rls/seed-data-constants.ts APP_SETTINGS
 -- and src/lib/settings/appSettingsDefaults.ts.
 INSERT INTO public.app_settings (key, value) VALUES
-	('school_year', '{"start_month":9,"end_month":7}'::jsonb),
+	('school_year', '{"start_month":9,"end_month":7,"lesson_weeks":40}'::jsonb),
 	('agenda', '{"start_hour":8,"end_hour":21,"slot_minutes":30}'::jsonb),
 	('vat', '{"age_threshold_years":21,"standard_rate_percent":21}'::jsonb),
 	('branding', '{"primary_hex":"#c4ab7c"}'::jsonb),
 	('trial_lessons', '{"horizon_days":30,"default_duration_minutes":30}'::jsonb),
-	('agreements', '{"default_start_offset_days":1,"default_payment_method":"stripe"}'::jsonb),
+	('agreements', '{"default_start_offset_days":1,"default_payment_method":"stripe","min_commitment_months":6,"cancellation_notice_days":30}'::jsonb),
 	('tips', '{"enabled":false,"auto_interval_minutes":10}'::jsonb)
 ON CONFLICT (key) DO NOTHING;
 
@@ -59,7 +59,7 @@ INSERT INTO public.email_templates (event_key, subject, body_markdown) VALUES (
 Je proefles is ingepland met de volgende gegevens:
 
 - **Docent:** {{docent_naam}}
-- **Lessoort:** {{les_type}}
+- **Lestype:** {{les_type}}
 - **Datum:** {{datum}}
 - **Tijd:** {{tijd}} ({{duur}} minuten)
 - **Lokaal:** {{lokaal}}
@@ -78,7 +78,7 @@ INSERT INTO public.email_templates (event_key, subject, body_markdown) VALUES (
 Er is een proefles voor je ingepland.
 
 - **Leerling:** {{leerling_naam}}
-- **Lessoort:** {{les_type}}
+- **Lestype:** {{les_type}}
 - **Datum:** {{datum}}
 - **Tijd:** {{tijd}} ({{duur}} minuten)
 - **Lokaal:** {{lokaal}}
@@ -91,13 +91,13 @@ Popschool Harderwijk'
 
 INSERT INTO public.email_templates (event_key, subject, body_markdown) VALUES (
 	'agreement_created',
-	'Je lesovereenkomst bij Popschool Harderwijk is aangemaakt',
+	'Je overeenkomst bij Popschool Harderwijk is aangemaakt',
 	'Hoi {{leerling_naam}},
 
-Fijn dat je bij ons komt lessen! Je lesovereenkomst is aangemaakt met de volgende gegevens:
+Fijn dat je bij ons komt lessen! Je overeenkomst is aangemaakt met de volgende gegevens:
 
 - **Docent:** {{docent_naam}}
-- **Lessoort:** {{les_type}}
+- **Lestype:** {{les_type}}
 - **Frequentie:** {{frequentie}}
 - **Dag & tijd:** {{dag}} om {{tijd}}
 - **Lokaal:** {{lokaal}}
@@ -113,13 +113,13 @@ Popschool Harderwijk'
 
 INSERT INTO public.email_templates (event_key, subject, body_markdown) VALUES (
 	'agreement_created_teacher',
-	'Nieuwe lesovereenkomst: {{leerling_naam}}',
+	'Nieuwe overeenkomst: {{leerling_naam}}',
 	'Hoi {{docent_naam}},
 
-Er is een nieuwe lesovereenkomst aan je gekoppeld:
+Er is een nieuwe overeenkomst aan je gekoppeld:
 
 - **Leerling:** {{leerling_naam}}
-- **Lessoort:** {{les_type}}
+- **Lestype:** {{les_type}}
 - **Frequentie:** {{frequentie}}
 - **Dag & tijd:** {{dag}} om {{tijd}}
 - **Lokaal:** {{lokaal}}

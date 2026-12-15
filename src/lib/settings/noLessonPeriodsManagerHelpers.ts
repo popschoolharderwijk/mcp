@@ -1,3 +1,5 @@
+import { snapNoLessonPeriodToWholeWeeks } from '@/lib/billing/lessonWeeksCheckHelpers';
+
 type NoLessonPeriodDeleteOutcome = 'success' | 'error';
 
 export function resolveNoLessonPeriodDeleteOutcome(
@@ -9,7 +11,9 @@ export function resolveNoLessonPeriodDeleteOutcome(
 }
 
 export function isNoLessonPeriodFormValid(name: string, startDate: string, endDate: string): boolean {
-	return name.trim().length > 0 && startDate.length > 0 && endDate.length > 0 && endDate >= startDate;
+	if (name.trim().length === 0 || startDate.length === 0 || endDate.length === 0) return false;
+	const snapped = snapNoLessonPeriodToWholeWeeks(startDate, endDate);
+	return snapped.end_date >= snapped.start_date;
 }
 
 interface NoLessonPeriodPayload {
@@ -28,10 +32,11 @@ export interface NoLessonPeriodFormInput {
 
 export function buildNoLessonPeriodPayload(form: NoLessonPeriodFormInput): NoLessonPeriodPayload {
 	const trimmedDescription = form.description.trim();
+	const snapped = snapNoLessonPeriodToWholeWeeks(form.start_date, form.end_date);
 	return {
 		name: form.name.trim(),
-		start_date: form.start_date,
-		end_date: form.end_date,
+		start_date: snapped.start_date,
+		end_date: snapped.end_date,
 		description: trimmedDescription.length > 0 ? trimmedDescription : null,
 	};
 }

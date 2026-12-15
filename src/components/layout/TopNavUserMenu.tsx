@@ -142,7 +142,7 @@ export function TopNavUserMenu({
 
 			<DropdownMenu>
 				<DropdownMenuTrigger asChild>
-					<Button variant="ghost" className="relative h-9 w-9 rounded-full">
+					<Button variant="ghost" className="relative h-9 w-9 rounded-full" data-tip-target="account-menu">
 						<Avatar className="h-9 w-9">
 							<AvatarImage src={avatarUrl ?? undefined} alt="Avatar" />
 							<AvatarFallback className="bg-primary text-primary-foreground text-sm">
@@ -156,7 +156,7 @@ export function TopNavUserMenu({
 					<DropdownMenuSeparator />
 					<DropdownMenuItem onClick={onNavigateSettings}>
 						<LuSettings className="mr-2 h-4 w-4" />
-						<span>Accountinstellingen</span>
+						<span>Mijn account</span>
 					</DropdownMenuItem>
 					<DropdownMenuSeparator />
 					<DropdownMenuItem onClick={onSignOut}>

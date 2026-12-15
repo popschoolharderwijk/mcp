@@ -18,7 +18,7 @@ describe('validateActiveLessonType', () => {
 	it('returns not found for inactive lesson types', async () => {
 		const response = validateActiveLessonType({ is_active: false });
 		expect(response?.status).toBe(404);
-		expect(await readError(response as Response)).toBe('Lessoort niet beschikbaar');
+		expect(await readError(response as Response)).toBe('Lestype niet beschikbaar');
 	});
 });
 

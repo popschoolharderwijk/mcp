@@ -1,3 +1,4 @@
+import type { LessonTypeDisplayFields } from '@/types/lesson-agreements';
 import type { PaginatedStudentsResponseRaw, StudentWithAgreements } from '@/types/students';
 import { flattenStudentWithAgreements } from '@/types/students';
 
@@ -30,19 +31,12 @@ export function mapMyStudentsPaginatedResponse(data: unknown): {
 	};
 }
 
-interface MyStudentLessonTypeBadge {
-	key: string;
-	name: string;
-}
-
-export function collectMyStudentLessonTypes(student: StudentWithAgreements): MyStudentLessonTypeBadge[] {
-	const types = new Map<string, MyStudentLessonTypeBadge>();
+/** Unique lesson types from a student's agreements (for badge list cells). */
+export function collectMyStudentLessonTypes(student: StudentWithAgreements): LessonTypeDisplayFields[] {
+	const types = new Map<string, LessonTypeDisplayFields>();
 	for (const agreement of student.agreements) {
 		if (!agreement.lesson_type) continue;
-		types.set(agreement.lesson_type.id, {
-			key: agreement.lesson_type.id,
-			name: agreement.lesson_type.name,
-		});
+		types.set(agreement.lesson_type.id, agreement.lesson_type);
 	}
 	return Array.from(types.values());
 }

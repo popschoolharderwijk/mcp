@@ -38,7 +38,7 @@ export function useLessonTypeLoader({ id, isEditMode, authLoading }: UseLessonTy
 
 		if (resolveLessonTypeLoadFailure(typeError, typeData)) {
 			setLoading(false);
-			toast.error('Lessoort niet gevonden');
+			toast.error('Lestype niet gevonden');
 			navigate('/lesson-types', { replace: true });
 			return;
 		}

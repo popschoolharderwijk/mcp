@@ -727,6 +727,33 @@ BEGIN
               'duo_pair_id', pa.duo_pair_id, 'day_of_week', pa.day_of_week, 'start_time', pa.start_time,
               'start_date', pa.start_date, 'end_date', pa.end_date, 'is_active', pa.is_active,
               'notes', pa.notes, 'created_at', pa.created_at, 'updated_at', pa.updated_at,
+              'subscription_status', CASE
+                WHEN $8 IS TRUE
+                  OR pa.student_user_id = $9
+                  OR ($10 IS NOT NULL AND pa.teacher_user_id = $10)
+                THEN COALESCE(
+                  (
+                    SELECT s.status
+                    FROM subscriptions s
+                    WHERE s.lesson_agreement_id = pa.id
+                      AND s.status IN (
+                        'scheduled', 'trialing', 'active', 'past_due',
+                        'unpaid', 'incomplete', 'paused'
+                      )
+                      AND (s.stripe_schedule_id IS NOT NULL OR s.stripe_subscription_id IS NOT NULL)
+                    LIMIT 1
+                  ),
+                  (
+                    SELECT s.status
+                    FROM subscriptions s
+                    WHERE s.lesson_agreement_id = pa.id
+                      AND (s.stripe_schedule_id IS NOT NULL OR s.stripe_subscription_id IS NOT NULL)
+                    ORDER BY s.canceled_at DESC NULLS LAST
+                    LIMIT 1
+                  )
+                )
+                ELSE NULL
+              END,
               'student', JSON_BUILD_OBJECT(
                 'user_id', pa.student_user_id_profile, 'email', pa.student_email,
                 'first_name', pa.student_first_name, 'last_name', pa.student_last_name,
@@ -805,6 +832,33 @@ BEGIN
               'duo_pair_id', pa.duo_pair_id, 'day_of_week', pa.day_of_week, 'start_time', pa.start_time,
               'start_date', pa.start_date, 'end_date', pa.end_date, 'is_active', pa.is_active,
               'notes', pa.notes, 'created_at', pa.created_at, 'updated_at', pa.updated_at,
+              'subscription_status', CASE
+                WHEN $8 IS TRUE
+                  OR pa.student_user_id = $9
+                  OR ($10 IS NOT NULL AND pa.teacher_user_id = $10)
+                THEN COALESCE(
+                  (
+                    SELECT s.status
+                    FROM subscriptions s
+                    WHERE s.lesson_agreement_id = pa.id
+                      AND s.status IN (
+                        'scheduled', 'trialing', 'active', 'past_due',
+                        'unpaid', 'incomplete', 'paused'
+                      )
+                      AND (s.stripe_schedule_id IS NOT NULL OR s.stripe_subscription_id IS NOT NULL)
+                    LIMIT 1
+                  ),
+                  (
+                    SELECT s.status
+                    FROM subscriptions s
+                    WHERE s.lesson_agreement_id = pa.id
+                      AND (s.stripe_schedule_id IS NOT NULL OR s.stripe_subscription_id IS NOT NULL)
+                    ORDER BY s.canceled_at DESC NULLS LAST
+                    LIMIT 1
+                  )
+                )
+                ELSE NULL
+              END,
               'student', JSON_BUILD_OBJECT(
                 'user_id', pa.student_user_id_profile, 'email', pa.student_email,
                 'first_name', pa.student_first_name, 'last_name', pa.student_last_name,
@@ -847,4 +901,4 @@ BEGIN
 END;
 $$;
 
-COMMENT ON FUNCTION get_lesson_agreements_paginated IS 'Get paginated lesson agreements with student/teacher profiles and lesson type (thin id-first when no name search/sort). SECURITY DEFINER so list scans skip FORCE RLS; access matches lesson_agreements_select via is_privileged()/current_user_id()/private.get_teacher_user_id() in the query body. Verified by tests/rls/pagination/get_lesson_agreements_paginated.test.ts.';
+COMMENT ON FUNCTION get_lesson_agreements_paginated IS 'Get paginated lesson agreements with student/teacher profiles, lesson type, and subscription_status for privileged/student/agreement-teacher viewers (thin id-first when no name search/sort). SECURITY DEFINER so list scans skip FORCE RLS; access matches lesson_agreements_select via is_privileged()/current_user_id()/private.get_teacher_user_id() in the query body. Verified by tests/rls/pagination/get_lesson_agreements_paginated.test.ts.';

@@ -1,8 +1,8 @@
 import { normalizeCompactText } from '@/lib/text/normalizeText';
 
-export type RequiredProfileNameField = 'first_name' | 'last_name';
+type RequiredProfileNameField = 'first_name' | 'last_name';
 
-export const REQUIRED_PROFILE_NAME_MESSAGES = {
+const REQUIRED_PROFILE_NAME_MESSAGES = {
 	first_name: 'Voornaam is verplicht',
 	last_name: 'Achternaam is verplicht',
 } as const satisfies Record<RequiredProfileNameField, string>;

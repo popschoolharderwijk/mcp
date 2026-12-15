@@ -1,16 +1,19 @@
 import { afterAll, beforeAll, describe, expect, it } from 'bun:test';
-import { createClientAs } from '../../db';
-import { unwrap } from '../../utils';
+import { createClientAs, createClientBypassRLS } from '../../db';
+import { unwrap, unwrapSingleRow } from '../../utils';
 import { type DatabaseState, setupDatabaseStateVerification } from '../db-state';
 import { fixtures } from '../fixtures';
 import { LESSON_AGREEMENTS, PAGINATION } from '../seed-data-constants';
 import { TestUsers } from '../test-users';
+
+const FAKE_SUBSCRIPTION_ID = 'sub_rls_test_agreements_paginated_status';
 
 interface PaginatedAgreementsResponse {
 	data: Array<{
 		id: string;
 		student_user_id: string;
 		teacher_user_id: string;
+		subscription_status: string | null;
 	}>;
 	total_count: number;
 	limit: number;
@@ -39,12 +42,33 @@ const agreementStudent026TeacherBob = fixtures.requireAgreementId(TestUsers.STUD
 describe('RLS: get_lesson_agreements_paginated', () => {
 	let initialState: DatabaseState;
 	const { setupState, verifyState } = setupDatabaseStateVerification();
+	const dbNoRLS = createClientBypassRLS();
 
 	beforeAll(async () => {
 		initialState = await setupState();
+		unwrapSingleRow(
+			await dbNoRLS
+				.from('subscriptions')
+				.insert({
+					lesson_agreement_id: agreementStudent009TeacherAlice,
+					stripe_subscription_id: FAKE_SUBSCRIPTION_ID,
+					stripe_customer_id: 'cus_rls_test_agreements_paginated',
+					stripe_price_id: 'price_rls_test',
+					status: 'active',
+				})
+				.select('id')
+				.single(),
+		);
 	});
 
 	afterAll(async () => {
+		unwrap(
+			await dbNoRLS
+				.from('subscriptions')
+				.delete()
+				.eq('stripe_subscription_id', FAKE_SUBSCRIPTION_ID)
+				.select('id'),
+		);
 		await verifyState(initialState);
 	});
 
@@ -63,6 +87,23 @@ describe('RLS: get_lesson_agreements_paginated', () => {
 		expect(agreementIds).toContain(agreementStudent009TeacherAlice);
 		expect(agreementIds).toContain(agreementStudent010TeacherAlice);
 		expect(agreementIds).toContain(agreementStudent026TeacherBob);
+		expect(Object.hasOwn(result.data[0] ?? {}, 'subscription_status')).toBe(true);
+	});
+
+	it('agreement teacher sees subscription_status without table SELECT on subscriptions', async () => {
+		const db = await createClientAs(TestUsers.TEACHER_ALICE);
+
+		const result = unwrap(
+			await db.rpc('get_lesson_agreements_paginated', {
+				p_limit: 100,
+				p_offset: 0,
+			}),
+		) as unknown as PaginatedAgreementsResponse;
+		const row = result.data.find((agreement) => agreement.id === agreementStudent009TeacherAlice);
+		expect(row?.subscription_status).toBe('active');
+		expect(
+			unwrap(await db.from('subscriptions').select('id').eq('stripe_subscription_id', FAKE_SUBSCRIPTION_ID)),
+		).toHaveLength(0);
 	});
 
 	it('admin sees all agreements', async () => {

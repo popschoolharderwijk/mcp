@@ -47,7 +47,7 @@ export function useLessonTypeFilter(
 		}
 
 		return {
-			label: 'Lessoorten',
+			label: 'Lestypen',
 			value: selectedLessonTypeId,
 			options: lessonTypes.map((lt) => {
 				const Icon = lt.icon ? resolveIconFromList(MUSIC_ICONS, lt.icon) : undefined;

@@ -81,7 +81,10 @@ describe('resolveSignupRequestIdForTrial', () => {
 			}),
 		} as unknown as SupabaseClient;
 
-		const result = await resolveSignupRequestIdForTrial(admin, baseResolved({ notes: 'Wil maandag' }));
+		const result = await resolveSignupRequestIdForTrial(
+			admin,
+			baseResolved({ notes: 'Wil maandag', studentDob: '2010-05-01' }),
+		);
 		expect(result).toEqual({ ok: true, signupRequestId: 'req-loose-1' });
 		expect(inserts).toEqual([
 			{
@@ -91,7 +94,7 @@ describe('resolveSignupRequestIdForTrial', () => {
 				last_name: 'Leerling',
 				email: 'jan@test.nl',
 				phone_number: null,
-				date_of_birth: null,
+				date_of_birth: '2010-05-01',
 				parent_name: null,
 				parent_email: null,
 				parent_phone_number: null,
@@ -100,6 +103,22 @@ describe('resolveSignupRequestIdForTrial', () => {
 				signup_source: 'staff',
 			},
 		]);
+	});
+
+	it('rejects a loose trial signup without date of birth', async () => {
+		const admin = {
+			from: () => ({
+				insert: () => {
+					throw new Error('insert should not run without date of birth');
+				},
+			}),
+		} as unknown as SupabaseClient;
+
+		const result = await resolveSignupRequestIdForTrial(admin, baseResolved({ notes: 'Wil maandag' }));
+		const failure = result as { ok: false; response: Response };
+		expect(failure.ok).toBe(false);
+		expect(failure.response.status).toBe(400);
+		expect(await failure.response.json()).toEqual({ error: 'Geboortedatum is verplicht' });
 	});
 });
 

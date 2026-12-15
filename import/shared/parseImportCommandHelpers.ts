@@ -3,8 +3,7 @@ export function importUsage(): string {
 }
 
 type ParseImportCommandResult =
-	| { ok: true; source: string; out: string; clean: boolean; upload: boolean }
-	| { ok: false; error: string };
+	{ ok: true; source: string; out: string; clean: boolean; upload: boolean } | { ok: false; error: string };
 
 /** Resolve `bun import <source> <out> [--clean] [--upload]` (always runs the full pipeline). */
 export function parseImportCommand(argv: string[]): ParseImportCommandResult {

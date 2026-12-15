@@ -4,13 +4,12 @@ import { STEP_ORDER, WizardStep } from '@/components/agreements/WizardStepIndica
 import { useAgreementWizardNavigation } from '@/components/agreements/wizard/useAgreementWizardNavigation';
 import { useAgreementWizardPrefill } from '@/components/agreements/wizard/useAgreementWizardPrefill';
 import { useWizardDerivedState } from '@/components/agreements/wizard/useWizardDerivedState';
-import { useWizardAgreement, useWizardLessonTypes } from '@/components/agreements/wizard/wizardDataHooks';
-import { wizardDefaultEndDate, wizardDefaultStartDate } from '@/components/agreements/wizard/wizardDateDefaults';
+import { useWizardLessonTypes } from '@/components/agreements/wizard/wizardDataHooks';
+import { wizardDefaultEndDateValue, wizardDefaultStartDate } from '@/components/agreements/wizard/wizardDateDefaults';
 import { createInitialWizardForm, type WizardFormState } from '@/components/agreements/wizard/wizardFormTypes';
 import { useAutofocus } from '@/hooks/useAutofocus';
 
 export interface AgreementWizardUrlParams {
-	id: string | undefined;
 	fromRequestId: string | null;
 	returnTo: string | null;
 	prefillStudentUserId: string | null;
@@ -19,11 +18,9 @@ export interface AgreementWizardUrlParams {
 }
 
 export function useAgreementWizardSetup(navigate: NavigateFunction, urlParams: AgreementWizardUrlParams) {
-	const isEditMode = urlParams.id !== undefined && urlParams.id !== 'new';
 	const defaultStartDate = wizardDefaultStartDate();
-	const defaultEndDate = wizardDefaultEndDate();
+	const defaultEndDate = wizardDefaultEndDateValue();
 
-	const { agreement, loading: loadingAgreement, loadedPeriod } = useWizardAgreement(urlParams.id, isEditMode);
 	const lessonTypes = useWizardLessonTypes();
 
 	const [step, setStep] = useState<WizardStep>(WizardStep.User);
@@ -34,19 +31,13 @@ export function useAgreementWizardSetup(navigate: NavigateFunction, urlParams: A
 	const startDatePickerRef = useAutofocus<HTMLInputElement>(step === WizardStep.Period);
 
 	const { teachers, lessonTypeOptions } = useAgreementWizardPrefill({
-		isEditMode,
 		urlParams,
 		step,
 		form,
 		setForm,
-		loadingAgreement,
-		agreement,
-		defaultEndDate,
-		setStep,
-		setHighestStep,
 	});
 
-	const derived = useWizardDerivedState({ step, form, isEditMode, agreement, lessonTypes, teachers });
+	const derived = useWizardDerivedState({ step, form, lessonTypes, teachers });
 	const stepIndex = STEP_ORDER.indexOf(step);
 
 	const { nextStep, prevStep, handleSave, handleSlotClick } = useAgreementWizardNavigation({
@@ -55,7 +46,6 @@ export function useAgreementWizardSetup(navigate: NavigateFunction, urlParams: A
 		setStep,
 		setHighestStep,
 		form,
-		agreement,
 		isDuoLesson: derived.isDuoLesson,
 		fromRequestId: urlParams.fromRequestId,
 		returnTo: urlParams.returnTo,
@@ -66,10 +56,6 @@ export function useAgreementWizardSetup(navigate: NavigateFunction, urlParams: A
 	});
 
 	return {
-		agreement,
-		loadingAgreement,
-		loadedPeriod,
-		isEditMode,
 		step,
 		setStep,
 		stepIndex,

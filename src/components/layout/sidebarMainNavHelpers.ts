@@ -36,11 +36,6 @@ export function buildSidebarMainNavItems(visibility: SidebarNavVisibilityState):
 
 	items.push({ key: 'dashboard', href: '/', label: NAV_LABELS.dashboard, icon: NAV_ICONS.dashboard });
 	items.push({ key: 'agenda', href: '/agenda', label: NAV_LABELS.agenda, icon: NAV_ICONS.agenda });
-	items.push({ key: 'profile', href: '/profile', label: NAV_LABELS.myProfile, icon: NAV_ICONS.myProfile });
-
-	if (visibility.showMyTrialNav) {
-		items.push({ key: 'my-trial', href: '/my-trial', label: NAV_LABELS.myTrial, icon: NAV_ICONS.myTrial });
-	}
 
 	if (visibility.showTeachersNav) {
 		items.push({
@@ -60,6 +55,21 @@ export function buildSidebarMainNavItems(visibility: SidebarNavVisibilityState):
 		});
 	}
 
+	if (visibility.showStudentsNav) {
+		items.push({ key: 'students', href: '/students', label: NAV_LABELS.students, icon: NAV_ICONS.students });
+	}
+
+	items.push({
+		key: 'agreements',
+		href: '/agreements',
+		label: NAV_LABELS.agreements,
+		icon: NAV_ICONS.agreements,
+	});
+
+	if (visibility.showMyTrialNav) {
+		items.push({ key: 'my-trial', href: '/my-trial', label: NAV_LABELS.myTrial, icon: NAV_ICONS.myTrial });
+	}
+
 	if (visibility.isTeacher && !visibility.showAdminNav) {
 		items.push({
 			key: 'trial-lessons',
@@ -67,10 +77,6 @@ export function buildSidebarMainNavItems(visibility: SidebarNavVisibilityState):
 			label: NAV_LABELS.trialLessons,
 			icon: NAV_ICONS.trialLessons,
 		});
-	}
-
-	if (visibility.showStudentsNav) {
-		items.push({ key: 'students', href: '/students', label: NAV_LABELS.students, icon: NAV_ICONS.students });
 	}
 
 	if (visibility.showReportsNav) {

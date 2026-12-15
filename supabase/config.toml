@@ -1,7 +1,7 @@
 project_id = "mcp"
 
-[experimental]
-stack = true
+[experimental.stack]
+enabled = true
 
 # Non-default ports so this stack can run beside other `supabase start` instances
 # (defaults 54320–54329). Offset +100 → 5442x.
@@ -220,10 +220,52 @@ token_verifications = 10
 [functions.delete-user]
 verify_jwt = false
 
+[functions.delete-agreement]
+verify_jwt = false
+
+[functions.cancel-agreement]
+verify_jwt = false
+
+[functions.update-agreement-period]
+verify_jwt = false
+
 [functions.create-user]
 verify_jwt = false
 
 [functions.create-student]
+verify_jwt = false
+
+[functions.approve-signup-request]
+verify_jwt = false
+
+[functions.schedule-trial-lesson]
+verify_jwt = false
+
+[functions.send-template-email]
+verify_jwt = false
+
+[functions.create-duo-agreements]
+verify_jwt = false
+
+[functions.create-customer-portal]
+verify_jwt = false
+
+[functions.create-subscription-checkout]
+verify_jwt = false
+
+[functions.sync-stripe-subscription]
+verify_jwt = false
+
+[functions.reconcile-stripe-mandates]
+verify_jwt = false
+
+[functions.rebuild-subscription-schedule]
+verify_jwt = false
+
+[functions.force-start-subscription]
+verify_jwt = false
+
+[functions.send-stripe-checkout-invite]
 verify_jwt = false
 
 # Stripe webhook is publiek — signature wordt in de function geverifieerd

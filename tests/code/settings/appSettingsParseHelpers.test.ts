@@ -12,6 +12,16 @@ describe('parseAppSettingValue', () => {
 			parseAppSettingValue('school_year', {
 				start_month: 13,
 				end_month: 7,
+				lesson_weeks: 40,
+			}),
+		).toBeNull();
+	});
+
+	it('rejects school_year without lesson_weeks', () => {
+		expect(
+			parseAppSettingValue('school_year', {
+				start_month: 9,
+				end_month: 7,
 			}),
 		).toBeNull();
 	});
@@ -96,12 +106,31 @@ describe('parseAppSettingValue', () => {
 			parseAppSettingValue('agreements', {
 				default_start_offset_days: 0,
 				default_payment_method: 'cash',
+				min_commitment_months: 6,
+				cancellation_notice_days: 30,
 			}),
 		).toBeNull();
 		expect(
 			parseAppSettingValue('agreements', {
 				default_start_offset_days: 0,
 				default_payment_method: 'sepa',
+				min_commitment_months: 6,
+				cancellation_notice_days: 30,
+			}),
+		).toBeNull();
+	});
+
+	it('rejects agreements when commitment or notice fields are out of range', () => {
+		expect(
+			parseAppSettingValue('agreements', {
+				...APP_SETTINGS.AGREEMENTS,
+				min_commitment_months: 0,
+			}),
+		).toBeNull();
+		expect(
+			parseAppSettingValue('agreements', {
+				...APP_SETTINGS.AGREEMENTS,
+				cancellation_notice_days: 366,
 			}),
 		).toBeNull();
 	});

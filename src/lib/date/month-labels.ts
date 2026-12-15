@@ -24,8 +24,3 @@ export function monthLabelNl(month: number): string {
 	if (!isCalendarMonth(month)) return '';
 	return MONTH_LABELS_NL[month - 1];
 }
-
-/** Last day of month (1–12) in a given calendar year (handles leap February). */
-export function lastDayOfMonth(year: number, month: number): number {
-	return new Date(year, month, 0).getDate();
-}

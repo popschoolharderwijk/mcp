@@ -68,7 +68,7 @@ function resolveSaveOptionAbortToast(flow: SaveOptionInModalFlow): string | null
 		return flow.message;
 	}
 	if (flow.kind === 'abort-duplicate') {
-		return 'Deze combinatie van duur en frequentie bestaat al voor deze lessoort.';
+		return 'Deze combinatie van duur en frequentie bestaat al voor dit lestype.';
 	}
 	return null;
 }

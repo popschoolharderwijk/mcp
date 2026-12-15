@@ -4,7 +4,6 @@ import { isStudentDetailPath } from '@/lib/students/studentRouteHelpers';
 export const NAV_GAP = '0.375rem';
 
 export const adminOperationalNavItems = [
-	{ href: '/agreements', label: NAV_LABELS.agreements, icon: NAV_ICONS.agreements },
 	{ href: '/lesson-groups', label: NAV_LABELS.lessonGroups, icon: NAV_ICONS.lessonGroups },
 	{ href: '/signup-requests', label: NAV_LABELS.signupRequests, icon: NAV_ICONS.signupRequests },
 	{ href: '/trial-lessons', label: NAV_LABELS.trialLessons, icon: NAV_ICONS.trialLessons },
@@ -22,6 +21,26 @@ export const adminNavItems = [
 	{ href: '/settings', label: NAV_LABELS.settings, icon: NAV_ICONS.settings },
 ];
 
+/** Teacher self-service under the admin sidebar section (own lesson types + availability). */
+export const teacherAdminSectionNavItems = [
+	{ href: '/teachers/my-lesson-types', label: NAV_LABELS.myLessonTypes, icon: NAV_ICONS.myLessonTypes },
+	{ href: '/teachers/my-availability', label: NAV_LABELS.myAvailability, icon: NAV_ICONS.myAvailability },
+] as const;
+
+type AdminSectionNavItem = (typeof adminNavItems)[number] | (typeof teacherAdminSectionNavItems)[number];
+
+export function resolveAdminSectionNavItems(params: {
+	showAdminNav: boolean;
+	isTeacher: boolean;
+}): readonly AdminSectionNavItem[] {
+	if (params.showAdminNav && params.isTeacher) {
+		return [...teacherAdminSectionNavItems, ...adminNavItems];
+	}
+	if (params.showAdminNav) return adminNavItems;
+	if (params.isTeacher) return teacherAdminSectionNavItems;
+	return [];
+}
+
 export const adminHrefs = adminNavItems.map((item) => item.href);
 export const administrationHrefs = administrationNavItems.map((item) => item.href);
 
@@ -38,7 +57,7 @@ export function isSidebarParentActive(
 	if (!href || isPathInGroup(pathname, childHrefs)) return false;
 	if (href === '/') return pathname === '/';
 	if (isPathInGroup(pathname, [href])) return true;
-	// Teacher "Mijn leerlingen" lists at /students/my-students; details live at /students/:userId.
+	// Teacher students list is at /students/my-students; details live at /students/:userId.
 	if (href === '/students/my-students') return isStudentDetailPath(pathname);
 	return false;
 }

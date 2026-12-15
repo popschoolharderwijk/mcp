@@ -33,7 +33,7 @@ Ops UI: **Machtigingen** (`/mandates`); **Open betaalscherm** = issue link + ope
 | `agreement_payment_links`                 | SHA-256 of current token                  |
 | `payment_link_requests`                   | rate limit for public “nieuwe link” (3/h) |
 
-`lesson_agreements.minimum_term_end` set when a payment link is issued.
+`lesson_agreements.commitment_end` is set on insert (and when `start_date` changes) from `app_settings.agreements.min_commitment_months`. Privileged cancel uses `cancel-agreement` (RPC + schedule period sync); the Customer Portal configuration disables subscription cancel/update.
 
 ## Metadata
 
@@ -50,14 +50,20 @@ Also: schedule `school_year` (+ `last_rebuild_at` on rebuild); phase `phase_labe
 | `request-payment-link`          | public          | rate-limited re-mail                                  |
 | `start-payment-checkout`        | token           | Checkout setup only                                   |
 | `create-subscription-checkout`  | JWT             | checkout / direct / complete (complete = poll status) |
-| `create-customer-portal`        | JWT             | portal                                                |
+| `create-customer-portal`        | JWT             | portal (locked config: no cancel/update)              |
+| `cancel-agreement`              | privileged JWT  | opzeggen + Stripe period sync                         |
 | `sync-stripe-subscription`      | JWT             | pull one row                                          |
 | `reconcile-stripe-mandates`     | privileged      | Machtigingen sync                                     |
 | `rebuild-subscription-schedule` | JWT             | future phases after rate change                       |
+| `update-agreement-period`       | privileged JWT  | period end (null = open-ended; Stripe then DB)        |
 | `force-start-subscription`      | admin           | ops only, no UI                                       |
 | `stripe-webhook`                | signature       | fulfill + mirrors                                     |
 
 Shared: `_shared/billing.ts`, `billingHelpers.ts`, `catchUpInvoice.ts`, `catchUpInvoiceHelpers.ts`, `paymentLink.ts`, `paymentLinkHelpers.ts`. Event list: `STRIPE_WEBHOOK_ENABLED_EVENTS`.
+
+## Stripe API
+
+Edge client (`_shared/stripe.ts`): `npm:stripe@23.3.0`, API version **`2026-11-18.endive`**. New subscription schedules use **`billing_mode: flexible`**. Invoice → subscription id is read from `invoice.parent.subscription_details.subscription` (Basil+). Billing periods come from subscription items (`items.data[].current_period_*`). New Event Destinations from `stripe:setup:webhooks` pin the same `snapshot_api_version` (immutable after create — recreate the destination if an older snapshot version is stuck).
 
 ## Secrets (edge only)
 
@@ -68,8 +74,10 @@ Shared: `_shared/billing.ts`, `billingHelpers.ts`, `catchUpInvoice.ts`, `catchUp
 ```bash
 bun run stripe:setup:webhooks [local|development|test|production]
 bun run stripe:reset:customers [local|development|test]   # never production; keeps shared Products
-bun run stripe:webhook   # CLI forward → logs/stripe.log
+bun run stripe:webhook   # CLI forward (`listen --latest`) → logs/stripe.log
 ```
+
+`stripe:webhook` passes `--latest` so local forwards match the endive client pin (account-default listen ignores endive payloads).
 
 `stripe:reset:customers` clears customers + local billing mirrors. Dashboard “Delete test data” also wipes Products; next mandate recreates via search-or-create.
 

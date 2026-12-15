@@ -23,6 +23,7 @@ async function seedRequest(email: string): Promise<string> {
 		first_name: 'Test',
 		last_name: 'Signup',
 		email,
+		date_of_birth: '2010-05-01',
 		lesson_type_id: lessonTypeId,
 		status: 'pending',
 	};
@@ -217,6 +218,7 @@ describe('RLS: lesson_signup_requests anon access', () => {
 			first_name: 'Anon',
 			last_name: 'Public',
 			email: `anon-${Date.now()}@popschoolharderwijk.nl`,
+			date_of_birth: '2010-05-01',
 			lesson_type_id: lessonTypeId,
 			status: 'pending',
 		};

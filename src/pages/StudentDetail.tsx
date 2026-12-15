@@ -17,7 +17,6 @@ export default function StudentDetail() {
 			student: page.student,
 			userId: page.userId,
 			agreements: page.agreements,
-			signupRequests: page.signupRequests,
 		}),
 	});
 
@@ -30,7 +29,6 @@ export default function StudentDetail() {
 			student={screen.student}
 			userId={screen.userId}
 			agreements={screen.agreements}
-			signupRequests={screen.signupRequests}
 			isPrivileged={page.isPrivileged}
 			isSiteAdmin={page.isSiteAdmin}
 			canViewPersonalData={page.canViewPersonalData}

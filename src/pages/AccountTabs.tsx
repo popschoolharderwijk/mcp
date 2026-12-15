@@ -92,11 +92,15 @@ export function AccountDangerTab({ deleting, onDeleteClick }: { deleting: boolea
 	return (
 		<DangerZoneCard
 			description="Onomkeerbare acties voor je account"
-			actionTitle="Account verwijderen"
-			actionDescription="Verwijder je account en alle bijbehorende gegevens permanent."
-			actionLabel="Verwijder account"
-			onAction={onDeleteClick}
-			disabled={deleting}
+			actions={[
+				{
+					title: 'Account verwijderen',
+					description: 'Verwijder je account en alle bijbehorende gegevens permanent.',
+					label: 'Verwijder account',
+					onAction: onDeleteClick,
+					disabled: deleting,
+				},
+			]}
 		/>
 	);
 }

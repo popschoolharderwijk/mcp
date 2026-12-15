@@ -28,7 +28,7 @@ export function fromSignupRequest(req: SignupRequestRow, body: Body): ResolvedSt
 		studentFirstName: req.first_name,
 		studentLastName: req.last_name,
 		studentPhone: req.phone_number ?? null,
-		studentDob: req.date_of_birth ?? null,
+		studentDob: req.date_of_birth,
 		parentName: req.parent_name ?? null,
 		parentEmail: req.parent_email ?? null,
 		parentPhone: req.parent_phone_number ?? null,

@@ -12,13 +12,14 @@ describe('getSignupLessonTypeCellContent', () => {
 	it('builds group lesson cell content with group label', () => {
 		expect(
 			getSignupLessonTypeCellContent({
+				lesson_type_id: 'lt-1',
 				lesson_type_name: 'Piano',
 				lesson_group_name: 'Groep A',
 				is_group_lesson: true,
 				option_label: '45 min',
 			} as never),
 		).toEqual({
-			lessonTypeName: 'Piano',
+			lessonType: { id: 'lt-1', name: 'Piano' },
 			groupLabel: 'Groep: Groep A',
 			showWaitlistBadge: false,
 			optionLabel: '45 min',
@@ -28,13 +29,14 @@ describe('getSignupLessonTypeCellContent', () => {
 	it('shows waitlist badge for group lessons without a group', () => {
 		expect(
 			getSignupLessonTypeCellContent({
+				lesson_type_id: 'lt-1',
 				lesson_type_name: 'Piano',
 				lesson_group_name: null,
 				is_group_lesson: true,
 				option_label: null,
 			} as never),
 		).toEqual({
-			lessonTypeName: 'Piano',
+			lessonType: { id: 'lt-1', name: 'Piano' },
 			groupLabel: null,
 			showWaitlistBadge: true,
 			optionLabel: null,
@@ -44,13 +46,14 @@ describe('getSignupLessonTypeCellContent', () => {
 	it('returns minimal content for individual lessons', () => {
 		expect(
 			getSignupLessonTypeCellContent({
+				lesson_type_id: 'lt-2',
 				lesson_type_name: 'Gitaar',
 				lesson_group_name: null,
 				is_group_lesson: false,
 				option_label: null,
 			} as never),
 		).toEqual({
-			lessonTypeName: 'Gitaar',
+			lessonType: { id: 'lt-2', name: 'Gitaar' },
 			groupLabel: null,
 			showWaitlistBadge: false,
 			optionLabel: null,

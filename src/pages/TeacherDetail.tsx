@@ -26,6 +26,7 @@ export default function TeacherDetail() {
 			<TeacherDetailTabs
 				targetTeacherUserId={screen.targetTeacherUserId}
 				teacherProfile={screen.teacherProfile}
+				lessonTypesCount={page.lessonTypesCount}
 				agreementsCount={page.agreementsCount}
 				availabilityCount={page.availabilityCount}
 				canAccess={page.canAccess}
@@ -34,6 +35,7 @@ export default function TeacherDetail() {
 				activeTab={page.activeTab}
 				onTabChange={page.onTabChange}
 				onProfileUpdate={page.onProfileUpdate}
+				onLessonTypesMutated={page.onLessonTypesMutated}
 				onAvailabilityMutated={page.onAvailabilityMutated}
 				onDeleteClick={() => page.setDeleteDialogOpen(true)}
 			/>
@@ -49,7 +51,7 @@ export default function TeacherDetail() {
 						Deze actie kan niet ongedaan worden gemaakt.
 						<p className="mt-2 text-muted-foreground">
 							Alle gegevens van deze docent worden permanent verwijderd, inclusief beschikbaarheid en
-							lesovereenkomsten.
+							overeenkomsten.
 						</p>
 					</>
 				}

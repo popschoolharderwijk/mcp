@@ -147,12 +147,16 @@ export function findMcpStripeWebhookDestination(
 	return byName ?? null;
 }
 
+/** Snapshot payload API version for new Event Destinations (immutable after create). */
+const MCP_STRIPE_WEBHOOK_SNAPSHOT_API_VERSION = '2026-11-18.endive';
+
 export function buildCreateStripeWebhookDestinationBody(webhookUrl: string): Record<string, unknown> {
 	return {
 		name: MCP_STRIPE_WEBHOOK_DESTINATION_NAME,
 		description: 'MCP stripe-webhook edge function (snapshot events)',
 		type: 'webhook_endpoint',
 		event_payload: 'snapshot',
+		snapshot_api_version: MCP_STRIPE_WEBHOOK_SNAPSHOT_API_VERSION,
 		events_from: ['@self'],
 		enabled_events: [...STRIPE_WEBHOOK_SETUP_EVENTS],
 		webhook_endpoint: { url: webhookUrl },
@@ -248,10 +252,10 @@ export function stripeWebhookLocalListenDoneMessage(edgeSecretsFile: string): st
 		'Done. Local Docker has no Dashboard Event Destination — use the Stripe CLI:',
 		'  1. stripe login',
 		'  2. stripe switch                    # pick the local sandbox (not live)',
-		'  3. stripe listen --print-secret     # copy whsec_…',
+		'  3. stripe listen --latest --print-secret   # copy whsec_… (same --latest as stripe:webhook)',
 		`  4. set STRIPE_WEBHOOK_SECRET=whsec_… in ${edgeSecretsFile}`,
 		'  5. bun run db:push:secrets && bun run supabase:restart',
-		'  6. bun run stripe:webhook           # keep running; forwards to local edge',
+		'  6. bun run stripe:webhook           # listen --latest → local edge',
 		'Optional tunnel destination instead: bun run stripe:setup:webhooks local --url=https://…/functions/v1/stripe-webhook',
 	].join('\n');
 }

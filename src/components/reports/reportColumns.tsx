@@ -29,7 +29,7 @@ export function buildReportColumns(isPrivileged: boolean): DataTableColumn<Repor
 	cols.push(
 		{
 			key: 'category',
-			label: 'Lessoort / Project',
+			label: 'Lestype / Project',
 			sortable: true,
 			sortValue: resolveReportCategorySortValue,
 			render: (row) => <ReportCategoryCell row={row} />,

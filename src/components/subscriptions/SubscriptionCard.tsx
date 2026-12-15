@@ -5,10 +5,10 @@ import { StripeButton } from '@/components/stripe/StripeButton';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { StatusIndicator } from '@/components/ui/status-indicator';
+import { useResendPaymentInvite } from '@/hooks/useResendPaymentInvite';
 import { useSubscription } from '@/hooks/useSubscription';
 import { supabase } from '@/integrations/supabase/client';
 import { formatDbDateToUi } from '@/lib/date/date-format';
-import { awaitingSentLabel } from '@/lib/subscriptions/awaitingMandateHelpers';
 import {
 	buildSubscriptionActionBody,
 	isPortalActionDisabled,
@@ -18,6 +18,7 @@ import {
 	SUBSCRIPTION_ACTION_FUNCTIONS,
 	type SubscriptionAction,
 	shouldShowResendAction,
+	shouldShowResendInvitation,
 	subscriptionInviteSentDay,
 	subscriptionPeriodEndDay,
 } from '@/lib/subscriptions/subscriptionCardHelpers';
@@ -26,19 +27,15 @@ import type { SubscriptionRow } from '@/types/subscriptions';
 interface SubscriptionCardProps {
 	lessonAgreementId: string;
 	studentUserId: string;
+	allowStaffActions?: boolean;
 }
 
-function StatusLine(props: {
-	awaitingMandate: boolean;
-	lastInviteAt: string | null;
-	status: string | null | undefined;
-}) {
+function StatusLine(props: { awaitingMandate: boolean; status: string | null | undefined }) {
 	if (props.awaitingMandate) {
 		return (
 			<div className="flex items-center gap-2">
 				<span className="text-muted-foreground">Status:</span>
 				<StatusIndicator tone="warning" label="Wacht op machtiging" />
-				<span className="text-muted-foreground">{awaitingSentLabel(props.lastInviteAt)}</span>
 			</div>
 		);
 	}
@@ -72,11 +69,7 @@ function SubscriptionDetails(props: {
 }) {
 	return (
 		<div className="space-y-1 text-sm">
-			<StatusLine
-				awaitingMandate={props.awaitingMandate}
-				lastInviteAt={props.lastInviteAt}
-				status={props.subscription?.status}
-			/>
+			<StatusLine awaitingMandate={props.awaitingMandate} status={props.subscription?.status} />
 			<PeriodEndLine periodEnd={subscriptionPeriodEndDay(props.subscription)} />
 			<InviteSentLine inviteDay={subscriptionInviteSentDay(props.lastInviteAt, props.awaitingMandate)} />
 		</div>
@@ -97,27 +90,18 @@ function ResendInviteButton(props: {
 	);
 }
 
-function SubscriptionActions(props: {
-	loading: boolean;
+function resendInviteLabel(subscription: SubscriptionRow | null): string {
+	if (subscription?.status === 'canceled') return 'Opnieuw aanbieden';
+	return 'Opnieuw versturen';
+}
+
+function StaffRateSyncButtons(props: {
 	busy: boolean;
 	subscription: SubscriptionRow | null;
 	onAction: (action: SubscriptionAction) => void | Promise<void>;
-	resolvePortalHref: () => Promise<string | null>;
 }) {
 	return (
-		<div className="flex flex-wrap gap-2">
-			<ResendInviteButton
-				visible={shouldShowResendAction(props.loading, props.subscription)}
-				busy={props.busy}
-				label={props.subscription?.status === 'canceled' ? 'Opnieuw aanbieden' : 'Opnieuw versturen'}
-				onAction={props.onAction}
-			/>
-			<StripeButton
-				disabled={isPortalActionDisabled(props.busy, props.subscription)}
-				resolveHref={props.resolvePortalHref}
-			>
-				Klantportaal
-			</StripeButton>
+		<>
 			<Button
 				variant="outline"
 				onClick={() => void props.onAction('rebuild')}
@@ -128,6 +112,89 @@ function SubscriptionActions(props: {
 			<StripeButton disabled={props.busy} onClick={() => props.onAction('sync')}>
 				Synchroniseer
 			</StripeButton>
+		</>
+	);
+}
+
+function CustomerPortalButton(props: {
+	busy: boolean;
+	subscription: SubscriptionRow | null;
+	resolvePortalHref: () => Promise<string | null>;
+}) {
+	return (
+		<StripeButton
+			disabled={isPortalActionDisabled(props.busy, props.subscription)}
+			resolveHref={props.resolvePortalHref}
+		>
+			Klantportaal
+		</StripeButton>
+	);
+}
+
+function StudentSubscriptionActions(props: {
+	loading: boolean;
+	busy: boolean;
+	subscription: SubscriptionRow | null;
+	resolvePayHref: () => Promise<string | null>;
+	resolvePortalHref: () => Promise<string | null>;
+}) {
+	if (props.loading) return null;
+	if (shouldShowResendInvitation(props.subscription)) {
+		return (
+			<div className="flex flex-wrap gap-2">
+				<StripeButton disabled={props.busy} resolveHref={props.resolvePayHref}>
+					Open betaalscherm
+				</StripeButton>
+			</div>
+		);
+	}
+	if (!props.subscription) return null;
+	return (
+		<div className="flex flex-wrap gap-2">
+			<CustomerPortalButton
+				busy={props.busy}
+				subscription={props.subscription}
+				resolvePortalHref={props.resolvePortalHref}
+			/>
+		</div>
+	);
+}
+
+function SubscriptionActions(props: {
+	loading: boolean;
+	busy: boolean;
+	subscription: SubscriptionRow | null;
+	allowStaffActions: boolean;
+	onAction: (action: SubscriptionAction) => void | Promise<void>;
+	resolvePayHref: () => Promise<string | null>;
+	resolvePortalHref: () => Promise<string | null>;
+}) {
+	if (!props.allowStaffActions) {
+		return (
+			<StudentSubscriptionActions
+				loading={props.loading}
+				busy={props.busy}
+				subscription={props.subscription}
+				resolvePayHref={props.resolvePayHref}
+				resolvePortalHref={props.resolvePortalHref}
+			/>
+		);
+	}
+
+	return (
+		<div className="flex flex-wrap gap-2">
+			<ResendInviteButton
+				visible={shouldShowResendAction(props.loading, props.subscription)}
+				busy={props.busy}
+				label={resendInviteLabel(props.subscription)}
+				onAction={props.onAction}
+			/>
+			<CustomerPortalButton
+				busy={props.busy}
+				subscription={props.subscription}
+				resolvePortalHref={props.resolvePortalHref}
+			/>
+			<StaffRateSyncButtons busy={props.busy} subscription={props.subscription} onAction={props.onAction} />
 		</div>
 	);
 }
@@ -165,9 +232,14 @@ async function executeSubscriptionAction(
 }
 
 /** Stripe subscription status and actions for one agreement. */
-export function SubscriptionCard({ lessonAgreementId, studentUserId }: SubscriptionCardProps) {
+export function SubscriptionCard({
+	lessonAgreementId,
+	studentUserId,
+	allowStaffActions = true,
+}: SubscriptionCardProps) {
 	const { subscription, lastInviteAt, awaitingMandate, loading, refresh } = useSubscription(lessonAgreementId);
 	const [busy, setBusy] = useState<SubscriptionAction | null>(null);
+	const { busyId, openPayPage } = useResendPaymentInvite();
 
 	const runAction = async (action: SubscriptionAction) => {
 		setBusy(action);
@@ -204,9 +276,11 @@ export function SubscriptionCard({ lessonAgreementId, studentUserId }: Subscript
 				)}
 				<SubscriptionActions
 					loading={loading}
-					busy={busy !== null}
+					busy={busy !== null || busyId !== null}
 					subscription={subscription}
+					allowStaffActions={allowStaffActions}
 					onAction={runAction}
+					resolvePayHref={() => openPayPage(lessonAgreementId)}
 					resolvePortalHref={resolvePortalHref}
 				/>
 			</CardContent>

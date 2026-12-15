@@ -1,5 +1,4 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
 import { toast } from 'sonner';
 import type { WizardStep } from '@/components/agreements/WizardStepIndicator';
 import { supabase } from '@/integrations/supabase/client';
@@ -22,6 +21,14 @@ type TeacherSlotsLoadResult = {
 function slotsOrEmpty(statuses: SlotWithStatus[] | null): SlotWithStatus[] {
 	if (!statuses) return [];
 	return statuses;
+}
+
+function buildTeacherSlotLessonTypeSnapshot(
+	durationMinutes: number | undefined,
+	frequency: LessonFrequency | undefined,
+): { duration_minutes: number; frequency: LessonFrequency } | undefined {
+	if (durationMinutes === undefined || frequency === undefined) return undefined;
+	return { duration_minutes: durationMinutes, frequency };
 }
 
 function wantsTeacherSlotsReloadFeedback(options: ReloadTeacherSlotsOptions | undefined): boolean {
@@ -57,28 +64,6 @@ async function loadTeacherSlotsStatuses(params: {
 	}
 }
 
-export function useWizardAgreement(id: string | undefined, isEditMode: boolean) {
-	const [agreement, setAgreement] = useState<AgreementTableRow | null>(null);
-	const [loading, setLoading] = useState(isEditMode);
-	const loadedPeriodRef = useRef<{ start_date: string; end_date: string | null } | null>(null);
-	const navigate = useNavigate();
-
-	useEffect(() => {
-		if (!isEditMode || !id) {
-			setLoading(false);
-			return;
-		}
-		void runWizardLoad('agreement', { id, navigate }).then((result) => {
-			if (!result) return;
-			loadedPeriodRef.current = result.loadedPeriod;
-			setAgreement(result.agreement);
-			setLoading(false);
-		});
-	}, [id, isEditMode, navigate]);
-
-	return { agreement, loading, loadedPeriod: loadedPeriodRef };
-}
-
 export function useWizardLessonTypes() {
 	const [types, setTypes] = useState<
 		Array<{ id: string; name: string; icon: string; color: string; is_duo_lesson: boolean }>
@@ -106,7 +91,7 @@ export function useWizardLessonTypeOptions(lessonTypeId: string | null) {
 		}
 		void supabase
 			.from('lesson_type_options')
-			.select('id, duration_minutes, frequency, price_per_lesson')
+			.select('id, duration_minutes, frequency, price_per_lesson_youth_cents, price_per_lesson_adult_cents')
 			.eq('lesson_type_id', lessonTypeId)
 			.order('duration_minutes')
 			.order('frequency')
@@ -128,14 +113,26 @@ export function useWizardTeacherSlots(
 	const [slots, setSlots] = useState<SlotWithStatus[]>([]);
 	const [loading, setLoading] = useState(false);
 	const requestIdRef = useRef(0);
+	const agreementRef = useRef(initialAgreement);
+	agreementRef.current = initialAgreement;
+
+	const durationMinutes = selectedLessonType?.duration_minutes;
+	const frequency = selectedLessonType?.frequency;
+
+	const clearSlots = useCallback(() => {
+		requestIdRef.current += 1;
+		setSlots((prev) => (prev.length === 0 ? prev : []));
+		setLoading(false);
+	}, []);
 
 	const reloadSlots = useCallback(
 		async (options?: ReloadTeacherSlotsOptions) => {
-			if (!shouldLoadTeacherSlots(step, teacherUserId, lessonTypeId, startDate, endDate, selectedLessonType)) {
-				// Drop any in-flight load so it cannot write slots after this clear.
-				requestIdRef.current += 1;
-				setSlots([]);
-				setLoading(false);
+			const lessonTypeSnapshot = buildTeacherSlotLessonTypeSnapshot(durationMinutes, frequency);
+			if (
+				!teacherUserId ||
+				!shouldLoadTeacherSlots(step, teacherUserId, lessonTypeId, startDate, endDate, lessonTypeSnapshot)
+			) {
+				clearSlots();
 				return;
 			}
 
@@ -145,16 +142,16 @@ export function useWizardTeacherSlots(
 				teacherUserId,
 				startDate,
 				endDate,
-				initialAgreement,
-				selectedLessonType,
+				initialAgreement: agreementRef.current,
+				selectedLessonType: lessonTypeSnapshot,
 			});
-
-			if (requestId !== requestIdRef.current) return;
-			setSlots(slotsOrEmpty(result.statuses));
-			setLoading(false);
-			notifyTeacherSlotsReloadResult(options, result);
+			if (requestId === requestIdRef.current) {
+				setSlots(slotsOrEmpty(result.statuses));
+				setLoading(false);
+				notifyTeacherSlotsReloadResult(options, result);
+			}
 		},
-		[step, teacherUserId, lessonTypeId, startDate, endDate, initialAgreement, selectedLessonType],
+		[step, teacherUserId, lessonTypeId, startDate, endDate, durationMinutes, frequency, clearSlots],
 	);
 
 	useEffect(() => {

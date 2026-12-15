@@ -5,11 +5,7 @@ import { useBreadcrumb } from '@/contexts/BreadcrumbContext';
 import { useAuth } from '@/hooks/useAuth';
 import { supabase } from '@/integrations/supabase/client';
 import { getDisplayName } from '@/lib/display-name';
-import {
-	isOwnProfileBasePath,
-	type PersonDetailTabId,
-	resolvePersonDetailTabRoute,
-} from '@/lib/profile/personDetailTabsHelpers';
+import { type PersonDetailTabId, resolvePersonDetailTabRoute } from '@/lib/profile/personDetailTabsHelpers';
 import { loadUserDetail } from '@/lib/users/userDetailLoadHelpers';
 import {
 	applyUserDetailLoadOutcome,
@@ -62,7 +58,7 @@ export function useUserDetailPage() {
 	}, [reload, profileVersion]);
 
 	useEffect(() => {
-		if (!user || isOwnProfileBasePath(route.basePath)) {
+		if (!user || !route.basePath) {
 			setBreadcrumbSuffix([]);
 			return;
 		}

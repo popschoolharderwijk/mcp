@@ -51,7 +51,7 @@ export async function fetchLessonTypesWithOptionCounts(
 
 export function translateLessonTypeDeleteError(message: string): string {
 	if (message.includes('Cannot delete lesson type')) {
-		return 'Kan lestype niet verwijderen: er zijn bestaande lesovereenkomsten die dit lestype gebruiken';
+		return 'Kan lestype niet verwijderen: er zijn bestaande overeenkomsten die dit lestype gebruiken';
 	}
 	return message;
 }

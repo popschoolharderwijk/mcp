@@ -104,10 +104,7 @@ EXECUTE FUNCTION public.normalize_students_text_fields();
 -- Combined SELECT policy: students can view own record, privileged users can view all
 CREATE POLICY students_select
 ON public.students FOR SELECT TO authenticated
-USING (
-  user_id = public.current_user_id()
-  OR public.is_privileged()
-);
+USING (public.is_self_or_privileged(user_id));
 
 -- Note: INSERT policy is intentionally omitted.
 -- Students are automatically created via triggers on lesson_agreements.
@@ -117,11 +114,11 @@ USING (
 -- Students are automatically deleted via triggers on lesson_agreements.
 -- No one can manually delete students.
 
--- Admins and site_admins can update students (for future fields)
-CREATE POLICY students_update_admin
+-- Own row (e.g. parent/guardian on /account) or any privileged staff/admin
+CREATE POLICY students_update
 ON public.students FOR UPDATE TO authenticated
-USING (public.is_admin() OR public.is_site_admin())
-WITH CHECK (public.is_admin() OR public.is_site_admin());
+USING (public.is_self_or_privileged(user_id))
+WITH CHECK (public.is_self_or_privileged(user_id));
 
 -- Note: Teachers cannot view students directly. They can view lesson_agreements
 -- which contain the student information they need.

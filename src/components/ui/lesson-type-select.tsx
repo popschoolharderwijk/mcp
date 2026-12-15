@@ -36,7 +36,7 @@ export function LessonTypeSelect({
 	options,
 	value,
 	onChange,
-	placeholder = 'Selecteer lessoort...',
+	placeholder = 'Selecteer lestype...',
 	disabled = false,
 	className,
 }: LessonTypeSelectProps) {
@@ -72,9 +72,9 @@ export function LessonTypeSelect({
 			</PopoverTrigger>
 			<PopoverContent className="w-[var(--radix-popover-trigger-width)] p-0" align="start">
 				<Command shouldFilter={false}>
-					<CommandInput placeholder="Zoek lessoort..." value={searchQuery} onValueChange={setSearchQuery} />
+					<CommandInput placeholder="Zoek lestype..." value={searchQuery} onValueChange={setSearchQuery} />
 					<CommandList className="max-h-[350px] overflow-y-auto">
-						<CommandEmpty>Geen lessoorten gevonden.</CommandEmpty>
+						<CommandEmpty>Geen lestypen gevonden.</CommandEmpty>
 						<CommandGroup>
 							{filteredOptions.map((option) => (
 								<CommandItem

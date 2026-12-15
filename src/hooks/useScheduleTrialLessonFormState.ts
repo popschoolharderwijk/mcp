@@ -5,6 +5,7 @@ import type { TrialLessonsSetting } from '@/lib/settings/appSettingsTypes';
 import {
 	getScheduleTrialLessonResetValues,
 	type ScheduleTrialLessonSignupRequestPrefill,
+	scheduleTrialStudentFieldsFromUser,
 	todayPlus,
 } from '@/lib/trial-lessons/scheduleTrialLessonHelpers';
 import type { User } from '@/types/users';
@@ -17,6 +18,7 @@ function resetFormFields(
 		setStudentEmail: (value: string) => void;
 		setStudentFirstName: (value: string) => void;
 		setStudentLastName: (value: string) => void;
+		setStudentDateOfBirth: (value: string | null) => void;
 		setLessonTypeId: (value: string | null) => void;
 		setNotes: (value: string) => void;
 		setSelected: (value: FreeSlotForTeacher | null) => void;
@@ -30,6 +32,7 @@ function resetFormFields(
 	setters.setStudentEmail(values.studentEmail);
 	setters.setStudentFirstName(values.studentFirstName);
 	setters.setStudentLastName(values.studentLastName);
+	setters.setStudentDateOfBirth(null);
 	setters.setLessonTypeId(values.lessonTypeId);
 	setters.setNotes(values.notes);
 	setters.setSelected(null);
@@ -52,6 +55,7 @@ export function useScheduleTrialLessonFormState(
 	const [studentEmail, setStudentEmail] = useState('');
 	const [studentFirstName, setStudentFirstName] = useState('');
 	const [studentLastName, setStudentLastName] = useState('');
+	const [studentDateOfBirth, setStudentDateOfBirth] = useState<string | null>(null);
 	const [lessonTypeId, setLessonTypeId] = useState<string | null>(null);
 	const [selected, setSelected] = useState<FreeSlotForTeacher | null>(null);
 	const [submitting, setSubmitting] = useState(false);
@@ -63,6 +67,7 @@ export function useScheduleTrialLessonFormState(
 			setStudentEmail,
 			setStudentFirstName,
 			setStudentLastName,
+			setStudentDateOfBirth,
 			setLessonTypeId,
 			setNotes,
 			setSelected,
@@ -73,17 +78,12 @@ export function useScheduleTrialLessonFormState(
 	}, [open, signupRequest, trial]);
 
 	const setSelectedStudent = (user: User | null) => {
-		if (!user) {
-			setSelectedStudentUserId(null);
-			setStudentEmail('');
-			setStudentFirstName('');
-			setStudentLastName('');
-			return;
-		}
-		setSelectedStudentUserId(user.user_id);
-		setStudentEmail(user.email);
-		setStudentFirstName(user.first_name ?? '');
-		setStudentLastName(user.last_name ?? '');
+		const next = scheduleTrialStudentFieldsFromUser(user);
+		setSelectedStudentUserId(next.selectedStudentUserId);
+		setStudentEmail(next.studentEmail);
+		setStudentFirstName(next.studentFirstName);
+		setStudentLastName(next.studentLastName);
+		setStudentDateOfBirth(next.studentDateOfBirth);
 	};
 
 	return {
@@ -95,6 +95,7 @@ export function useScheduleTrialLessonFormState(
 		studentEmail,
 		studentFirstName,
 		studentLastName,
+		studentDateOfBirth,
 		lessonTypeId,
 		selected,
 		submitting,
@@ -103,6 +104,7 @@ export function useScheduleTrialLessonFormState(
 		setDuration,
 		setNotes,
 		setSelectedStudent,
+		setStudentDateOfBirth,
 		setLessonTypeId,
 		setSelected,
 		setSubmitting,

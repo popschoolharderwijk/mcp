@@ -32,7 +32,12 @@ export function getFirstOccurrenceInRange(
 		return first;
 	}
 	if (frequency === 'biweekly') {
+		// First matching weekday on or after period start (same rule as weekly / lesson groups),
+		// then step by 14 days into the visible range so biweekly phase stays aligned.
 		const first = getDateForDayOfWeek(dayOfWeek, startDate);
+		if (first < startDate) {
+			first.setDate(first.getDate() + 7);
+		}
 		while (first < rangeStart) {
 			first.setDate(first.getDate() + 14);
 		}

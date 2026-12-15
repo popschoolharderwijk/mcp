@@ -75,7 +75,7 @@ describe('validateStudentData', () => {
 			'Ongeldig e-mailadres',
 		);
 		expect(await readError(validateStudentData('anna@example.com', null, 'Anna', 'Jansen') as Response)).toBe(
-			'Lessoort is verplicht',
+			'Lestype is verplicht',
 		);
 	});
 

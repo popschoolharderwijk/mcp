@@ -25,6 +25,7 @@ const baseBody: SignupRequest = {
 	first_name: 'Anna',
 	last_name: 'Bakker',
 	email: 'anna@example.com',
+	date_of_birth: '2010-05-01',
 };
 
 async function readError(response: Response): Promise<string> {
@@ -60,7 +61,7 @@ describe('validateLessonSelection', () => {
 		const result = await validateLessonSelection(supabase, baseBody);
 		expect(result.ok).toBe(false);
 		expect(await readError((result as { ok: false; response: Response }).response)).toBe(
-			'Lessoort niet beschikbaar',
+			'Lestype niet beschikbaar',
 		);
 	});
 

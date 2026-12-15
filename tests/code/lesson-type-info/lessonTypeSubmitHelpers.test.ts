@@ -84,7 +84,7 @@ describe('resolveLessonTypeSubmitLabels', () => {
 		expect(resolveLessonTypeSubmitLabels(true)).toEqual({
 			submitLabel: 'Opslaan',
 			savingLabel: 'Opslaan...',
-			successMessage: 'Lessoort bijgewerkt',
+			successMessage: 'Lestype bijgewerkt',
 		});
 	});
 
@@ -92,7 +92,7 @@ describe('resolveLessonTypeSubmitLabels', () => {
 		expect(resolveLessonTypeSubmitLabels(false)).toEqual({
 			submitLabel: 'Toevoegen',
 			savingLabel: 'Toevoegen...',
-			successMessage: 'Lessoort aangemaakt',
+			successMessage: 'Lestype aangemaakt',
 		});
 	});
 });

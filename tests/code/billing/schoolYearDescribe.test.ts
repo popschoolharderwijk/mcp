@@ -1,21 +1,43 @@
 import { describe, expect, it } from 'bun:test';
 import {
 	describeMonthlyBillingCaption,
-	describeSchoolYearBounds,
 	nonBillingMonthLabels,
+	schoolYearOverview,
 } from '../../../src/lib/billing/schoolYear';
 
-describe('describeSchoolYearBounds', () => {
-	it('describes September through July as full months', () => {
-		expect(describeSchoolYearBounds({ start_month: 9, end_month: 7 })).toBe(
-			'Dit schooljaar loopt van 1 september t/m 31 juli.',
-		);
+describe('schoolYearOverview', () => {
+	it('returns weekday dates and billing moments for September through July', () => {
+		expect(schoolYearOverview({ start_month: 9, end_month: 7 }, new Date('2026-10-15T12:00:00'))).toEqual({
+			startLabel: 'dinsdag 1 september 2026',
+			endLabel: 'zaterdag 31 juli 2027',
+			billingMonths: 11,
+			nonBillingMonthsLabel: 'augustus',
+			remainingLessonWeeks: 46,
+		});
 	});
 
-	it('describes January through December within one calendar year', () => {
-		expect(describeSchoolYearBounds({ start_month: 1, end_month: 12 })).toBe(
-			'Dit schooljaar loopt van 1 januari t/m 31 december.',
-		);
+	it('returns weekday dates and billing moments for a full calendar year', () => {
+		expect(schoolYearOverview({ start_month: 1, end_month: 12 }, new Date('2026-06-15T12:00:00'))).toEqual({
+			startLabel: 'donderdag 1 januari 2026',
+			endLabel: 'donderdag 31 december 2026',
+			billingMonths: 12,
+			nonBillingMonthsLabel: null,
+			remainingLessonWeeks: 51,
+		});
+	});
+
+	it('subtracts whole no-lesson weeks from remaining lesson weeks', () => {
+		expect(
+			schoolYearOverview({ start_month: 9, end_month: 7 }, new Date('2026-10-15T12:00:00'), [
+				{ start_date: '2026-12-21', end_date: '2027-01-03' },
+			]).remainingLessonWeeks,
+		).toBe(44);
+	});
+
+	it('joins multiple non-billing months for the overview label', () => {
+		expect(
+			schoolYearOverview({ start_month: 9, end_month: 6 }, new Date('2026-10-15T12:00:00')).nonBillingMonthsLabel,
+		).toBe('juli en augustus');
 	});
 });
 

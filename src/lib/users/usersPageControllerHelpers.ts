@@ -62,9 +62,7 @@ interface FetchUsersPageParams {
 }
 
 type FetchUsersPageOutcome =
-	| { kind: 'skipped' }
-	| { kind: 'error' }
-	| { kind: 'success'; users: UserWithRole[]; totalCount: number };
+	{ kind: 'skipped' } | { kind: 'error' } | { kind: 'success'; users: UserWithRole[]; totalCount: number };
 
 interface ExecuteFetchUsersPageParams {
 	hasAccess: boolean;
@@ -132,9 +130,7 @@ interface RunUserDeleteParams {
 }
 
 type ExecuteUserDeleteOutcome =
-	| { kind: 'success' }
-	| { kind: 'invoke-error'; message: string }
-	| { kind: 'response-error'; message: string };
+	{ kind: 'success' } | { kind: 'invoke-error'; message: string } | { kind: 'response-error'; message: string };
 
 async function executeUserDelete(params: {
 	supabase: SupabaseClient;

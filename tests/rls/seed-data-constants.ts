@@ -16,6 +16,7 @@ export const APP_SETTINGS = {
 	SCHOOL_YEAR: {
 		start_month: 9,
 		end_month: 7,
+		lesson_weeks: 40,
 	},
 	AGENDA: {
 		start_hour: 8,
@@ -36,6 +37,8 @@ export const APP_SETTINGS = {
 	AGREEMENTS: {
 		default_start_offset_days: 1,
 		default_payment_method: 'stripe' as const,
+		min_commitment_months: 6,
+		cancellation_notice_days: 30,
 	},
 	TIPS: {
 		enabled: false,
@@ -70,12 +73,17 @@ export const LESSON_GROUPS = {
 } as const;
 
 /**
- * no_lesson_periods rows from supabase/seeds/test.sql.
+ * no_lesson_periods rows from supabase/seeds/test.sql
+ * (Rijksoverheid regio Midden 2026-2027).
  */
 export const NO_LESSON_PERIODS = {
-	CHRISTMAS_ID: '76000000-0001-0000-0000-000000000000',
+	HERFST_ID: '76000000-0001-0000-0000-000000000000',
+	CHRISTMAS_ID: '76000000-0002-0000-0000-000000000000',
+	VOORJAAR_ID: '76000000-0003-0000-0000-000000000000',
+	MEI_ID: '76000000-0004-0000-0000-000000000000',
+	ZOMER_ID: '76000000-0005-0000-0000-000000000000',
 	/** Alphabetical order matching `.order('name')`. */
-	NAMES: ['Kerstvakantie'] as const,
+	NAMES: ['Herfstvakantie', 'Kerstvakantie', 'Meivakantie', 'Voorjaarsvakantie', 'Zomervakantie'] as const,
 } as const;
 
 /**
@@ -89,8 +97,7 @@ export const ANNOUNCEMENTS = {
 
 /**
  * Lesson type options row counts (supabase/seeds/lesson-types.sql).
- * Full grid (e.g. guitar lesson type): 5 durations × 3 frequencies = 15 rows.
- * Saxophone lesson type (DB name `Saxofoonles`): 30 and 45 min only = 6 rows.
+ * Standard grid: 30 and 60 min × 3 frequencies = 6 rows per lesson type.
  */
 export const LESSON_TYPES = {
 	/** All lesson types in lesson-types.sql (all seeded active). */
@@ -99,10 +106,9 @@ export const LESSON_TYPES = {
 } as const;
 
 export const LESSON_TYPE_OPTIONS = {
-	FULL_GRID_ROW_COUNT: 15,
-	SAXOPHONE_LESSON_ROW_COUNT: 6,
-	/** All option rows across lesson types in lesson-types.sql. */
-	TOTAL: 99,
+	FULL_GRID_ROW_COUNT: 4,
+	/** All option rows across lesson types in lesson-types.sql (8 × 4). */
+	TOTAL: 32,
 } as const;
 
 /**
@@ -112,12 +118,18 @@ export const LESSON_AGREEMENTS = {
 	// Total number of lesson agreements in seed data
 	// 8 (Bandcoaching) + 12 (Alice) + 12 (Bob) + 12 (Charlie) + 8 (Diana) + 12 (Frank) + 12 (Grace) + 12 (Henry) + 12 (Iris) = 100
 	TOTAL: 100,
+	/** Open-ended rows (`end_date` NULL) in seeds/test.sql (~⅔ of TOTAL). */
+	OPEN_ENDED: 67,
+	/** Finite end_date rows (~⅓ of TOTAL): ended, near-end, at commitment floor, or +8 months. */
+	WITH_END_DATE: 33,
+	/** Subset of WITH_END_DATE where `end_date = commitment_end` (exact minimum-term floor). */
+	AT_COMMITMENT_END: 12,
 
 	// Per teacher (from seeds/test.sql)
 	TEACHER_ALICE: 12, // students 009-020 (Gitaar 6, Drums 6)
 	TEACHER_BOB: 12, // students 021-032 (Bas 6, Keyboard 6)
 	TEACHER_CHARLIE: 12, // students 033-044 (Saxofoon 12)
-	TEACHER_DIANA: 8, // students 045-052 (DJ/Beats 8, 45 min lessons)
+	TEACHER_DIANA: 8, // students 045-052 (DJ/Beats)
 	TEACHER_EVE: 8, // students 001-008 (Bandcoaching group lesson)
 	TEACHER_FRANK: 12, // students 053-060, 009-012 (Gitaar 12)
 	TEACHER_GRACE: 12, // students 013-014, 021-030 (Drums 12)

@@ -1,9 +1,5 @@
 import { describe, expect, it } from 'bun:test';
-import {
-	getWizardPrimaryButtonLabel,
-	isWizardNextEnabled,
-	isWizardSaveDisabled,
-} from '../../../src/components/agreements/wizardNavigationUiHelpers';
+import { isWizardNextEnabled, isWizardSaveDisabled } from '../../../src/components/agreements/WizardNavigation';
 import type { SlotWithStatus } from '../../../src/lib/agreementSlots';
 
 const freeSlot = {
@@ -22,8 +18,6 @@ describe('isWizardSaveDisabled', () => {
 				slot: null,
 				saving: false,
 				isTeacherOwnStudent: false,
-				isEditMode: false,
-				hasChanges: true,
 			}),
 		).toBe(true);
 	});
@@ -34,8 +28,6 @@ describe('isWizardSaveDisabled', () => {
 				slot: { ...freeSlot, status: 'occupied' },
 				saving: false,
 				isTeacherOwnStudent: false,
-				isEditMode: false,
-				hasChanges: true,
 			}),
 		).toBe(true);
 	});
@@ -46,8 +38,6 @@ describe('isWizardSaveDisabled', () => {
 				slot: freeSlot,
 				saving: false,
 				isTeacherOwnStudent: true,
-				isEditMode: false,
-				hasChanges: true,
 			}),
 		).toBe(true);
 	});
@@ -58,22 +48,8 @@ describe('isWizardSaveDisabled', () => {
 				slot: freeSlot,
 				saving: false,
 				isTeacherOwnStudent: false,
-				isEditMode: false,
-				hasChanges: false,
 			}),
 		).toBe(false);
-	});
-
-	it('disables save in edit mode without changes', () => {
-		expect(
-			isWizardSaveDisabled({
-				slot: freeSlot,
-				saving: false,
-				isTeacherOwnStudent: false,
-				isEditMode: true,
-				hasChanges: false,
-			}),
-		).toBe(true);
 	});
 });
 
@@ -85,23 +61,5 @@ describe('isWizardNextEnabled', () => {
 	it('requires stepCanProceed on the current highest step', () => {
 		expect(isWizardNextEnabled(3, 3, false)).toBe(false);
 		expect(isWizardNextEnabled(3, 3, true)).toBe(true);
-	});
-});
-
-describe('getWizardPrimaryButtonLabel', () => {
-	it('returns Volgende before the last step', () => {
-		expect(getWizardPrimaryButtonLabel(false, false, false)).toBe('Volgende');
-	});
-
-	it('returns Opslaan... while saving', () => {
-		expect(getWizardPrimaryButtonLabel(true, true, false)).toBe('Opslaan...');
-	});
-
-	it('returns Bevestigen on the last create step', () => {
-		expect(getWizardPrimaryButtonLabel(true, false, false)).toBe('Bevestigen');
-	});
-
-	it('returns Opslaan on the last edit step', () => {
-		expect(getWizardPrimaryButtonLabel(true, false, true)).toBe('Opslaan');
 	});
 });

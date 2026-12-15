@@ -210,19 +210,30 @@ const TabsList = React.forwardRef<
 });
 TabsList.displayName = TabsPrimitive.List.displayName;
 
-const TabsTrigger = React.forwardRef<
-	React.ElementRef<typeof TabsPrimitive.Trigger>,
-	React.ComponentPropsWithoutRef<typeof TabsPrimitive.Trigger>
->(({ className, ...props }, ref) => (
-	<TabsPrimitive.Trigger
-		ref={ref}
-		className={cn(
-			'inline-flex shrink-0 snap-start items-center justify-center whitespace-nowrap rounded-sm px-3 py-1.5 text-sm font-medium ring-offset-background transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 data-[state=active]:bg-background data-[state=active]:text-foreground data-[state=active]:shadow-sm',
-			className,
-		)}
-		{...props}
-	/>
-));
+type TabsTriggerProps = React.ComponentPropsWithoutRef<typeof TabsPrimitive.Trigger> & {
+	/** Destructive tone for danger-zone tabs (Account). Color reinforces the label; selection still uses shape (active fill + shadow). */
+	tone?: 'default' | 'destructive';
+};
+
+const TABS_TRIGGER_TONE_CLASS: Record<NonNullable<TabsTriggerProps['tone']>, string> = {
+	default: '',
+	destructive:
+		'text-destructive-on-surface hover:bg-destructive-muted data-[state=active]:bg-destructive-muted data-[state=active]:text-destructive-on-surface',
+};
+
+const TabsTrigger = React.forwardRef<React.ElementRef<typeof TabsPrimitive.Trigger>, TabsTriggerProps>(
+	({ className, tone = 'default', ...props }, ref) => (
+		<TabsPrimitive.Trigger
+			ref={ref}
+			className={cn(
+				'inline-flex shrink-0 snap-start items-center justify-center whitespace-nowrap rounded-sm px-3 py-1.5 text-sm font-medium ring-offset-background transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 data-[state=active]:bg-background data-[state=active]:text-foreground data-[state=active]:shadow-sm',
+				TABS_TRIGGER_TONE_CLASS[tone],
+				className,
+			)}
+			{...props}
+		/>
+	),
+);
 TabsTrigger.displayName = TabsPrimitive.Trigger.displayName;
 
 const TabsContent = React.forwardRef<

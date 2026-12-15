@@ -3,7 +3,7 @@ import { toast } from 'sonner';
 import { supabase } from '@/integrations/supabase/client';
 import type { SlotWithStatus } from '@/lib/agreementSlots';
 import { sendAgreementCreatedMails } from '@/lib/email/sendAgreementCreatedMails';
-import type { AgreementTableRow, LessonFrequency } from '@/types/lesson-agreements';
+import type { LessonFrequency } from '@/types/lesson-agreements';
 
 export type WizardSaveForm = {
 	studentUserId: string | null;
@@ -162,16 +162,11 @@ async function createAndNotifyDuoAgreements(params: {
 	return true;
 }
 
-async function upsertWizardAgreement(
-	agreement: AgreementTableRow | null,
+async function insertWizardAgreement(
 	form: ValidatedWizardSaveForm,
 	payload: AgreementUpsertPayload,
 	fromRequestId: string | null,
 ): Promise<AgreementUpsertResult> {
-	if (agreement) {
-		return supabase.from('lesson_agreements').update(payload).eq('id', agreement.id).select('id').maybeSingle();
-	}
-
 	const signupSource = await resolveAgreementSignupSource(fromRequestId);
 	return supabase
 		.from('lesson_agreements')
@@ -203,8 +198,8 @@ async function handleNewAgreementSideEffects(params: {
 	await sendAgreementCreatedMails(agreementId);
 }
 
-function showAgreementSavedToast(isEdit: boolean): void {
-	toast.success(isEdit ? 'Overeenkomst bijgewerkt' : 'Overeenkomst toegevoegd');
+function showAgreementSavedToast(): void {
+	toast.success('Overeenkomst toegevoegd');
 }
 
 function getAgreementSavedNavigatePath(fromRequestId: string | null, returnTo: string | null): string {
@@ -219,7 +214,6 @@ function resolveWizardAgreementUpsertErrorMessage(message: string): string {
 
 type WizardAgreementSaveParams = {
 	form: WizardSaveForm;
-	agreement: AgreementTableRow | null;
 	isDuoLesson: boolean;
 	fromRequestId: string | null;
 	returnTo: string | null;
@@ -227,28 +221,27 @@ type WizardAgreementSaveParams = {
 };
 
 export async function saveWizardAgreement(params: WizardAgreementSaveParams): Promise<boolean> {
-	const { form, agreement, isDuoLesson, fromRequestId, returnTo, navigate } = params;
+	const { form, isDuoLesson, fromRequestId, returnTo, navigate } = params;
 
 	if (!validateRequiredSaveFields(form)) return false;
 
 	const timeValue = normalizeSlotStartTime(form.slot.start_time);
 
-	if (!agreement && isDuoLesson) {
+	if (isDuoLesson) {
 		if (!validateDuoSaveForm(form)) return false;
 		return createAndNotifyDuoAgreements({ form, fromRequestId, returnTo, navigate });
 	}
 
 	const payload = buildAgreementUpsertPayload(form, timeValue);
-	const insertResult = await upsertWizardAgreement(agreement, form, payload, fromRequestId);
+	const insertResult = await insertWizardAgreement(form, payload, fromRequestId);
 
 	if (insertResult.error) {
 		toast.error(resolveWizardAgreementUpsertErrorMessage(insertResult.error.message));
 		return false;
 	}
 
-	const isNew = !agreement;
 	const agreementId = insertResult.data?.id;
-	if (isNew && agreementId) {
+	if (agreementId) {
 		try {
 			await handleNewAgreementSideEffects({ agreementId, fromRequestId });
 		} catch {
@@ -257,7 +250,7 @@ export async function saveWizardAgreement(params: WizardAgreementSaveParams): Pr
 		}
 	}
 
-	showAgreementSavedToast(!isNew);
+	showAgreementSavedToast();
 	navigate(getAgreementSavedNavigatePath(fromRequestId, returnTo));
 	return true;
 }

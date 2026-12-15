@@ -5,7 +5,7 @@ import {
 	DataTableDbDateCell,
 	dataTableDateColumnClass,
 } from '@/components/ui/data-table-date-cell';
-import { LessonTypeBadge } from '@/components/ui/lesson-type-badge';
+import { LessonTypeBadgeList } from '@/components/ui/lesson-type-badge-list';
 import { UserDisplayStatic } from '@/components/ui/user-display';
 import type { TeacherWithLessonTypes } from '@/types/teachers';
 
@@ -16,7 +16,7 @@ export function buildTeachersColumns(): DataTableColumn<TeacherWithLessonTypes>[
 			label: 'Docent',
 			sortable: true,
 			render: (t) => <UserDisplayStatic profile={t} showEmail />,
-			className: 'min-w-56',
+			className: 'min-w-0',
 		},
 		{
 			key: 'phone_number',
@@ -27,21 +27,10 @@ export function buildTeachersColumns(): DataTableColumn<TeacherWithLessonTypes>[
 		},
 		{
 			key: 'lesson_types',
-			label: 'Lessoorten',
+			label: 'Lestypen',
 			sortable: false,
-			render: (t) => {
-				if (t.lesson_types.length === 0) {
-					return <span className="text-muted-foreground text-sm">-</span>;
-				}
-				return (
-					<div className="flex items-center gap-1.5">
-						{t.lesson_types.map((lt) => (
-							<LessonTypeBadge key={lt.id} lessonType={lt} showName={false} />
-						))}
-					</div>
-				);
-			},
-			className: 'min-w-32',
+			render: (t) => <LessonTypeBadgeList lessonTypes={t.lesson_types.map(({ id, name }) => ({ id, name }))} />,
+			className: 'w-[28%] min-w-0',
 		},
 		{
 			key: 'coc_issued_on',

@@ -197,8 +197,7 @@ function bumpCreatedOrUpdated(state: ProfilesBatchState, created: boolean): void
 }
 
 type PersonMapResult<TRow extends MappedPersonImportRowBase> =
-	| { ok: true; row: TRow }
-	| { ok: false; oid: string | null; reason: string };
+	{ ok: true; row: TRow } | { ok: false; oid: string | null; reason: string };
 
 type IngestPersonDocConfig<TRow extends MappedPersonImportRowBase> = {
 	mappedKeys: ReadonlySet<string>;

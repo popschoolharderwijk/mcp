@@ -3,8 +3,9 @@ import { NAV_DESCRIPTIONS, NAV_LABELS, type NavDescriptionKey } from '@/config/n
 
 export type NavPageShellProps = Omit<PageShellProps, 'title' | 'description'> & {
 	item: NavDescriptionKey;
+	description?: string;
 };
 
-export function NavPageShell({ item, ...rest }: NavPageShellProps) {
-	return <PageShell title={NAV_LABELS[item]} description={NAV_DESCRIPTIONS[item]} {...rest} />;
+export function NavPageShell({ item, description, ...rest }: NavPageShellProps) {
+	return <PageShell title={NAV_LABELS[item]} description={description ?? NAV_DESCRIPTIONS[item]} {...rest} />;
 }

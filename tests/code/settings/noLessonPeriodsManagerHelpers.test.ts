@@ -30,40 +30,44 @@ describe('isNoLessonPeriodFormValid', () => {
 		expect(isNoLessonPeriodFormValid('Kerst', '2026-12-31', '2026-12-20')).toBe(false);
 	});
 
+	it('rejects a range shorter than one full Monday–Sunday week', () => {
+		expect(isNoLessonPeriodFormValid('Kort', '2026-12-21', '2026-12-23')).toBe(false);
+	});
+
 	it('rejects an empty name', () => {
 		expect(isNoLessonPeriodFormValid('   ', '2026-12-20', '2026-12-31')).toBe(false);
 	});
 });
 
 describe('buildNoLessonPeriodPayload', () => {
-	it('trims name and omits empty description', () => {
+	it('trims name, snaps weekend start inward to Monday, and omits empty description', () => {
 		expect(
 			buildNoLessonPeriodPayload({
-				name: '  Kerst  ',
-				start_date: '2026-12-20',
-				end_date: '2026-12-31',
+				name: '  Herfst  ',
+				start_date: '2026-10-17',
+				end_date: '2026-10-25',
 				description: '   ',
 			}),
 		).toEqual({
-			name: 'Kerst',
-			start_date: '2026-12-20',
-			end_date: '2026-12-31',
+			name: 'Herfst',
+			start_date: '2026-10-19',
+			end_date: '2026-10-25',
 			description: null,
 		});
 	});
 
-	it('keeps a trimmed description', () => {
+	it('keeps a trimmed description and floors end to the last full Sunday', () => {
 		expect(
 			buildNoLessonPeriodPayload({
 				name: 'Kerst',
-				start_date: '2026-12-20',
-				end_date: '2026-12-31',
+				start_date: '2026-12-21',
+				end_date: '2027-01-04',
 				description: '  vakantie  ',
 			}),
 		).toEqual({
 			name: 'Kerst',
-			start_date: '2026-12-20',
-			end_date: '2026-12-31',
+			start_date: '2026-12-21',
+			end_date: '2027-01-03',
 			description: 'vakantie',
 		});
 	});

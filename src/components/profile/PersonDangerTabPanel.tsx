@@ -31,10 +31,14 @@ export function PersonDangerTabPanel({
 		<PageTabsContent value="danger" panelWidth={panelWidth} className={panelClassName}>
 			<DangerZoneCard
 				description={description}
-				actionTitle={actionTitle}
-				actionDescription={actionDescription}
-				actionLabel={actionLabel}
-				onAction={onDeleteClick}
+				actions={[
+					{
+						title: actionTitle,
+						description: actionDescription,
+						label: actionLabel,
+						onAction: onDeleteClick,
+					},
+				]}
 			/>
 		</PageTabsContent>
 	);

@@ -56,10 +56,7 @@ export function resolveAppSettingsTabRedirect(tabParam: string | undefined): str
 }
 
 export type AppSettingsAccess =
-	| { kind: 'auth-loading' }
-	| { kind: 'forbidden' }
-	| { kind: 'redirect'; to: string }
-	| { kind: 'ok' };
+	{ kind: 'auth-loading' } | { kind: 'forbidden' } | { kind: 'redirect'; to: string } | { kind: 'ok' };
 
 export function resolveAppSettingsAccess(
 	authLoading: boolean,

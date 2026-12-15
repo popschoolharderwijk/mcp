@@ -1,4 +1,4 @@
-import { formatDateTimeShort, formatDbDateToUi } from '@/lib/date/date-format';
+import { formatDateShort, formatDateTimeShort, formatDbDateToUi } from '@/lib/date/date-format';
 import { cn } from '@/lib/utils';
 
 /** Column `className` for muted date columns under `table-fixed`. */
@@ -16,9 +16,30 @@ export function DataTableDbDateCell({ value }: { value: string | null | undefine
 	return <DataTableDateCell value={value?.trim() ? formatDbDateToUi(value) : null} />;
 }
 
+function parseDateTimeValue(value: string | Date): Date {
+	return typeof value === 'string' ? new Date(value) : value;
+}
+
 /** Timestamp as muted short date-time cell. */
 export function DataTableDateTimeCell({ value }: { value: string | Date | null | undefined }) {
 	if (value == null || value === '') return <DataTableDateCell value={null} />;
-	const date = typeof value === 'string' ? new Date(value) : value;
+	const date = parseDateTimeValue(value);
 	return <DataTableDateCell value={formatDateTimeShort(date)} />;
+}
+
+/**
+ * Timestamp shown as date only; full date + time via native title (works inside clickable rows).
+ * Sort callers still use the underlying timestamp (e.g. server `created_at`).
+ */
+export function DataTableDateTimeDateCell({ value }: { value: string | Date | null | undefined }) {
+	if (value == null || value === '') return <DataTableDateCell value={null} />;
+	const date = parseDateTimeValue(value);
+	if (Number.isNaN(date.getTime())) return <DataTableDateCell value={null} />;
+	const dateLabel = formatDateShort(date);
+	const fullLabel = formatDateTimeShort(date);
+	return (
+		<time dateTime={date.toISOString()} title={fullLabel} className="text-muted-foreground">
+			{dateLabel}
+		</time>
+	);
 }

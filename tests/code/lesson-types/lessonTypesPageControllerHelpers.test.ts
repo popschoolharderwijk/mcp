@@ -79,6 +79,6 @@ describe('runLessonTypeDelete', () => {
 
 		expect(updatedList).toEqual([lessonTypes[1]]);
 		expect(deleteDialog).toBeNull();
-		expect(toastCalls[0]?.message).toBe('Lessoort verwijderd');
+		expect(toastCalls[0]?.message).toBe('Lestype verwijderd');
 	});
 });
