@@ -24,12 +24,9 @@ function buildSynthesizedOptionsInsert(rows: AgreementCourseSqlRow[]): string {
 		);
 	}
 
-	if (tuples.length === 0) {
-		return `  RAISE NOTICE 'public.lesson_type_options: 0 row(s) inserted (no synthesis needed)';
-`;
-	}
+	if (tuples.length === 0) return '';
 
-	return `  -- Synthesized lesson_type_options (agreement durationfreq missing from course frequency_mnd_prices)
+	return `  -- Synthesized lesson_type_options (agreement duration/freq missing from course frequency_mnd_prices)
   INSERT INTO public.lesson_type_options (
     lesson_type_id,
     duration_minutes,
@@ -55,16 +52,11 @@ ${tuples.join(',\n')}
       AND lto.frequency = v.frequency
       AND lto.price_per_lesson = v.price_per_lesson
   );
-  GET DIAGNOSTICS n = ROW_COUNT;
-  RAISE NOTICE 'public.lesson_type_options: % row(s) inserted (existing skipped)', n;
 `;
 }
 
 function buildLessonGroupsInsert(groups: ImportLessonGroupRow[]): string {
-	if (groups.length === 0) {
-		return `  RAISE NOTICE 'public.lesson_groups: 0 row(s) inserted (no group lessons)';
-`;
-	}
+	if (groups.length === 0) return '';
 
 	const tuples = groups
 		.map(
@@ -117,19 +109,38 @@ ${tuples}
     is_active
   )
   WHERE NOT EXISTS (SELECT 1 FROM public.lesson_groups WHERE lesson_groups.id = v.id);
-  GET DIAGNOSTICS n = ROW_COUNT;
-  RAISE NOTICE 'public.lesson_groups: % row(s) inserted (existing skipped)', n;
 `;
 }
 
 function buildLessonAgreementsInsert(rows: AgreementCourseSqlRow[]): string {
+	// Insert open-ended so lesson_agreements_enforce_commitment can set commitment_end;
+	// then clamp any desired end_date to that floor (same pattern as group_sync).
 	const tuples = rows
 		.map((row) => {
 			const duoPairId = row.duoPairId != null ? sqlUuid(row.duoPairId) : 'NULL::uuid';
 			const lessonGroupId = row.lessonGroupId != null ? sqlUuid(row.lessonGroupId) : 'NULL::uuid';
-			return `  (${sqlUuid(row.agreementId)}, ${sqlUuid(row.studentUserId)}, ${sqlUuid(row.teacherUserId)}, ${sqlUuid(row.lessonTypeId)}, ${sqlInteger(row.durationMinutes)}, '${row.frequency}'::public.lesson_frequency, ${sqlNumber(row.pricePerLesson)}, ${sqlInteger(row.dayOfWeek)}, ${sqlTime(row.startTime)}, ${sqlDate(row.startDate)}, ${sqlDate(row.endDate)}, ${sqlBoolean(row.isActive)}, ${sqlString(row.notes)}, ${sqlString(row.signupSource)}, ${duoPairId}, ${lessonGroupId})`;
+			return `  (${sqlUuid(row.agreementId)}, ${sqlUuid(row.studentUserId)}, ${sqlUuid(row.teacherUserId)}, ${sqlUuid(row.lessonTypeId)}, ${sqlInteger(row.durationMinutes)}, '${row.frequency}'::public.lesson_frequency, ${sqlNumber(row.pricePerLesson)}, ${sqlInteger(row.dayOfWeek)}, ${sqlTime(row.startTime)}, ${sqlDate(row.startDate)}, NULL::date, ${sqlBoolean(row.isActive)}, ${sqlString(row.notes)}, ${sqlString(row.signupSource)}, ${duoPairId}, ${lessonGroupId})`;
 		})
 		.join(',\n');
+
+	const endDateTuples = rows
+		.filter((row) => row.endDate != null)
+		.map((row) => `  (${sqlUuid(row.agreementId)}, ${sqlDate(row.endDate)})`)
+		.join(',\n');
+
+	const endDateUpdate =
+		endDateTuples.length === 0
+			? ''
+			: `  UPDATE public.lesson_agreements AS la
+  SET end_date = CASE
+        WHEN la.commitment_end IS NOT NULL AND v.desired_end_date < la.commitment_end THEN la.commitment_end
+        ELSE v.desired_end_date
+      END
+  FROM (VALUES
+${endDateTuples}
+  ) AS v(id, desired_end_date)
+  WHERE la.id = v.id;
+`;
 
 	return `  INSERT INTO public.lesson_agreements (
     id,
@@ -187,17 +198,12 @@ ${tuples}
     lesson_group_id
   )
   WHERE NOT EXISTS (SELECT 1 FROM public.lesson_agreements WHERE lesson_agreements.id = v.id);
-  GET DIAGNOSTICS n = ROW_COUNT;
-  RAISE NOTICE 'public.lesson_agreements: % row(s) inserted (existing skipped)', n;
-`;
+${endDateUpdate}`;
 }
 
 function buildLessonGroupMembersInsert(rows: AgreementCourseSqlRow[]): string {
 	const members = coalesceLessonGroupMembers(rows);
-	if (members.length === 0) {
-		return `  RAISE NOTICE 'public.lesson_group_members: 0 row(s) inserted (no group lessons)';
-`;
-	}
+	if (members.length === 0) return '';
 
 	const tuples = members
 		.map(
@@ -225,16 +231,11 @@ ${tuples}
     WHERE m.lesson_group_id = v.lesson_group_id
       AND m.student_user_id = v.student_user_id
   );
-  GET DIAGNOSTICS n = ROW_COUNT;
-  RAISE NOTICE 'public.lesson_group_members: % row(s) inserted (existing skipped)', n;
 `;
 }
 
 function buildLessonGroupAgendaEventsInsert(groups: ImportLessonGroupRow[]): string {
-	if (groups.length === 0) {
-		return `  RAISE NOTICE 'public.agenda_events (lesson_group): 0 row(s) inserted (no group lessons)';
-`;
-	}
+	if (groups.length === 0) return '';
 
 	const tuples = groups
 		.map(
@@ -294,16 +295,11 @@ ${tuples}
     WHERE ae.source_type = 'lesson_group'::public.agenda_event_source_type
       AND ae.source_id = v.source_id
   );
-  GET DIAGNOSTICS n = ROW_COUNT;
-  RAISE NOTICE 'public.agenda_events (lesson_group): % row(s) inserted (existing skipped)', n;
 `;
 }
 
 function buildPhaseShiftDeviationsInsert(deviations: SchedulePhaseShiftDeviationSql[]): string {
-	if (deviations.length === 0) {
-		return `  RAISE NOTICE 'public.agenda_event_deviations (phase shift): 0 row(s) inserted';
-`;
-	}
+	if (deviations.length === 0) return '';
 
 	const seen = new Set<string>();
 	const tuples: string[] = [];
@@ -348,8 +344,6 @@ ${tuples.join(',\n')}
     WHERE d.event_id = ae.id
       AND d.original_date = v.original_date
   );
-  GET DIAGNOSTICS n = ROW_COUNT;
-  RAISE NOTICE 'public.agenda_event_deviations (phase shift): % row(s) inserted (existing skipped)', n;
 `;
 }
 
@@ -403,8 +397,6 @@ function buildAgreementsCoursesSqlFromInput(input: AgreementsCoursesSqlInput): s
 
 	return `-- Generated by import/agreements_courses — apply manually to the target database.
 DO $$
-DECLARE
-  n integer;
 BEGIN
 ${buildSynthesizedOptionsInsert(rows)}${buildLessonGroupsInsert(groups)}${buildLessonAgreementsInsert(rows)}${buildLessonGroupMembersInsert(rows)}${buildLessonGroupAgendaEventsInsert(groups)}${buildPhaseShiftDeviationsInsert(phaseShifts)}END $$;
 `;

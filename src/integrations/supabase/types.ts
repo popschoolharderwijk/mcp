@@ -1656,6 +1656,20 @@ export type Database = {
 				Returns: string;
 			};
 			function_exists: { Args: { p_regprocedure: string }; Returns: boolean };
+			get_awaiting_mandate_side_data: {
+				Args: { p_lesson_agreement_ids: string[] };
+				Returns: {
+					avatar_url: string;
+					first_name: string;
+					invite_recipient_email: string;
+					invite_sent_at: string;
+					last_name: string;
+					lesson_agreement_id: string;
+					parent_email: string;
+					profile_email: string;
+					student_user_id: string;
+				}[];
+			};
 			get_duo_partner_display_name: {
 				Args: { _agreement_id: string };
 				Returns: {

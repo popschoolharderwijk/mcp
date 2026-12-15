@@ -232,7 +232,7 @@ Project refs for remote targets live in root [`supabase.json`](../supabase.json)
 ### How this works
 
 1. **Lovable** and default `bun dev` use **mcp-dev** (`.env.development`, Vite mode `development` so `lovable-tagger` loads).
-2. **Local stack** comes up when the workspace container starts (`supabase start --runtime native --eager` plus loopback port forwards for Docker publishes), then `bun run dev:local` (Vite mode `localdev` + committed `.env.localdev`). Mode name `local` is forbidden by Vite. Stop that stack before switching git branches so the fixed ports stay free.
+2. **Local stack** comes up when the workspace container starts (`supabase start --runtime native --eager` plus loopback port forwards for Docker publishes), then `bun run dev:local` (Vite mode `localdev` + committed `.env.localdev`). Mode name `local` is forbidden by Vite. Branch-scoped stacks share fixed ports; `bun run supabase:restart` stops reachable stacks for this project root before starting the current branch.
 3. **RLS/auth tests** locally: mcp-test, mcp-dev, or local via `.env.test.local` / shell (`SUPABASE_URL`, etc.).
 4. **CI on a PR**: the **PR - Supabase** workflow (`pull-request-supabase.yml`) targets **mcp-test** via `--remote=$SUPABASE_PROJECT_REF`, runs `supabase db reset --remote=<ref> --yes`, and runs RLS/auth/e2e there when `supabase/**` or non-code tests change. See [secrets.md](./secrets.md) and [cicd-workflows.md](./cicd-workflows.md).
 5. On **merge to main**, migrations are applied to production via the Supabase GitHub Integration / `db push --remote=…`.
