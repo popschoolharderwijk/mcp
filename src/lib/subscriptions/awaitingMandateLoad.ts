@@ -153,6 +153,25 @@ async function loadParentEmailsByUserId(userIds: string[]): Promise<Map<string, 
 	return toParentEmailMap(data as Array<{ user_id: string; parent_email: string | null }> | null);
 }
 
+function profileFromSideRow(row: AwaitingMandateSideDataRow): ProfileRow {
+	return {
+		user_id: row.student_user_id,
+		first_name: row.first_name,
+		last_name: row.last_name,
+		email: row.profile_email ?? '',
+		avatar_url: row.avatar_url,
+	};
+}
+
+function inviteFromSideRow(row: AwaitingMandateSideDataRow): InviteRow | null {
+	if (row.invite_sent_at == null || row.invite_recipient_email == null) return null;
+	return {
+		lesson_agreement_id: row.lesson_agreement_id,
+		sent_at: row.invite_sent_at,
+		recipient_email: row.invite_recipient_email,
+	};
+}
+
 function sideDataFromRpc(rows: AwaitingMandateSideDataRow[] | null): {
 	profiles: Map<string, ProfileRow>;
 	parentEmails: Map<string, string | null>;
@@ -161,23 +180,11 @@ function sideDataFromRpc(rows: AwaitingMandateSideDataRow[] | null): {
 	const profiles = new Map<string, ProfileRow>();
 	const parentEmails = new Map<string, string | null>();
 	const invites = new Map<string, InviteRow>();
-	if (!rows) return { profiles, parentEmails, invites };
-	for (const row of rows) {
-		profiles.set(row.student_user_id, {
-			user_id: row.student_user_id,
-			first_name: row.first_name,
-			last_name: row.last_name,
-			email: row.profile_email ?? '',
-			avatar_url: row.avatar_url,
-		});
+	for (const row of rows ?? []) {
+		profiles.set(row.student_user_id, profileFromSideRow(row));
 		parentEmails.set(row.student_user_id, row.parent_email);
-		if (row.invite_sent_at && row.invite_recipient_email) {
-			invites.set(row.lesson_agreement_id, {
-				lesson_agreement_id: row.lesson_agreement_id,
-				sent_at: row.invite_sent_at,
-				recipient_email: row.invite_recipient_email,
-			});
-		}
+		const invite = inviteFromSideRow(row);
+		if (invite) invites.set(invite.lesson_agreement_id, invite);
 	}
 	return { profiles, parentEmails, invites };
 }

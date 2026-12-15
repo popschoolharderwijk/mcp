@@ -310,7 +310,7 @@ export function parseSecretsListJson(raw: string): string[] {
 }
 
 /** One row from `supabase stack list --output-format json`. */
-export type ManagedStackListEntry = {
+type ManagedStackListEntry = {
 	id: string;
 	project_root: string;
 	owner: string;
