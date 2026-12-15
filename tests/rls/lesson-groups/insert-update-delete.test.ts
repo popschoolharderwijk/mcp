@@ -45,8 +45,9 @@ const TEMP_GROUP: LessonGroupInsert = {
 };
 
 /**
- * Removing a member closes the synced agreement with end_date = CURRENT_DATE,
- * so the join date must lie in the past for the delete to satisfy lesson_agreements_end_date_check.
+ * Removing a member closes the synced open-ended agreement: end_date becomes
+ * CURRENT_DATE, or commitment_end when that floor is still in the future.
+ * Join dates stay in the past so start_date ≤ end_date after the close.
  */
 const MEMBER_JOINED_DATE = formatDateToDb(addDaysFromNow(-14));
 const MEMBER_UPDATED_JOINED_DATE = formatDateToDb(addDaysFromNow(-7));

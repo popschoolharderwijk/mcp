@@ -131,7 +131,11 @@ BEGIN
   ELSIF TG_OP = 'UPDATE' THEN
     IF NEW.left_date IS DISTINCT FROM OLD.left_date THEN
       UPDATE public.lesson_agreements
-         SET end_date = NEW.left_date,
+         SET end_date = CASE
+               WHEN NEW.left_date IS NULL THEN NULL
+               WHEN commitment_end IS NOT NULL AND NEW.left_date < commitment_end THEN commitment_end
+               ELSE NEW.left_date
+             END,
              is_active = (NEW.left_date IS NULL OR NEW.left_date >= CURRENT_DATE)
        WHERE lesson_group_id = NEW.lesson_group_id
          AND student_user_id = NEW.student_user_id;
@@ -140,7 +144,13 @@ BEGIN
   ELSIF TG_OP = 'DELETE' THEN
     UPDATE public.lesson_agreements
        SET is_active = false,
-           end_date = COALESCE(end_date, CURRENT_DATE)
+           end_date = COALESCE(
+             end_date,
+             CASE
+               WHEN commitment_end IS NOT NULL AND commitment_end > CURRENT_DATE THEN commitment_end
+               ELSE CURRENT_DATE
+             END
+           )
      WHERE lesson_group_id = OLD.lesson_group_id
        AND student_user_id = OLD.student_user_id;
     RETURN OLD;
