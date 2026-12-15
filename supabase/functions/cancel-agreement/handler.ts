@@ -192,8 +192,7 @@ async function authenticateCancelAgreementRequest(req: Request): Promise<CancelA
 }
 
 type CancelAgreementAuthorization =
-	| { ok: false; response: Response }
-	| { ok: true; agreement: AgreementCancelSnapshot | null };
+	{ ok: false; response: Response } | { ok: true; agreement: AgreementCancelSnapshot | null };
 
 async function authorizeCancelAgreementRequest(
 	auth: Extract<CancelAgreementAuth, { ok: true }>,

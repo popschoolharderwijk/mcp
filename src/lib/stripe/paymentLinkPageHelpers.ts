@@ -233,8 +233,7 @@ export function resolveMandateAwaitTimeoutMessage(): string {
 }
 
 type MandateAwaitPollOutcome =
-	| { status: 'completed'; info: PaymentLinkInfo }
-	| { status: 'timeout'; info: PaymentLinkInfo };
+	{ status: 'completed'; info: PaymentLinkInfo } | { status: 'timeout'; info: PaymentLinkInfo };
 
 /** Poll until payment-link-info reports arranged, or attempts are exhausted. */
 export async function runMandateAwaitPoll(input: {

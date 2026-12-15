@@ -22,8 +22,7 @@ type LoadTeacherAvailabilityOverviewResult =
 	| { kind: 'availability-error' };
 
 type TeacherAvailabilityLoadUiOutcome =
-	| { kind: 'done'; data: TeacherAvailabilityOverviewData }
-	| { kind: 'error'; message: string };
+	{ kind: 'done'; data: TeacherAvailabilityOverviewData } | { kind: 'error'; message: string };
 
 function resolveTeacherAvailabilityLoadErrorMessage(
 	kind: 'teachers-error' | 'profiles-error' | 'availability-error',

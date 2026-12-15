@@ -108,13 +108,7 @@ interface SignupRequestRowActionState {
 }
 
 export type SignupRequestDialogActionId =
-	| 'delete'
-	| 'reject'
-	| 'trial'
-	| 'cancel_trial'
-	| 'mark_given'
-	| 'unmark_given'
-	| 'process';
+	'delete' | 'reject' | 'trial' | 'cancel_trial' | 'mark_given' | 'unmark_given' | 'process';
 
 export type SignupRequestAudience = 'staff' | 'teacher';
 

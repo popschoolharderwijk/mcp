@@ -140,9 +140,7 @@ export function readFlagValue(argv: readonly string[], i: number, flag: string):
 type ParseOptionsResult = { ok: true; options: ScriptOptions } | { ok: false; error: string };
 
 type FlagConsumeResult =
-	| { ok: true; nextIndex: number; apply: (options: ScriptOptions) => void }
-	| { ok: false; error: string }
-	| null;
+	{ ok: true; nextIndex: number; apply: (options: ScriptOptions) => void } | { ok: false; error: string } | null;
 
 function matchesFlag(arg: string, flag: string): boolean {
 	return arg === flag || arg.startsWith(`${flag}=`);

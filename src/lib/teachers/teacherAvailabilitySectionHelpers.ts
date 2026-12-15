@@ -241,9 +241,7 @@ export function didAvailabilityBlockDrag(deltaYPx: number): boolean {
 }
 
 export type AvailabilityPointerEndAction =
-	| { kind: 'click' }
-	| { kind: 'commit'; form: AvailabilityTimeForm }
-	| { kind: 'noop' };
+	{ kind: 'click' } | { kind: 'commit'; form: AvailabilityTimeForm } | { kind: 'noop' };
 
 export function resolveAvailabilityPointerEndAction(params: {
 	deltaYPx: number;
@@ -258,9 +256,7 @@ export function resolveAvailabilityPointerEndAction(params: {
 }
 
 export type AvailabilityCreatePointerEndAction =
-	| { kind: 'click' }
-	| { kind: 'commit'; form: AvailabilityTimeForm }
-	| { kind: 'noop' };
+	{ kind: 'click' } | { kind: 'commit'; form: AvailabilityTimeForm } | { kind: 'noop' };
 
 export function resolveAvailabilityCreatePointerEndAction(params: {
 	deltaYPx: number;
@@ -570,8 +566,7 @@ export function getAvailabilitySlotPosition(
 }
 
 export type AvailabilityDialogDescription =
-	| { mode: 'edit'; dayName: string }
-	| { mode: 'add'; dayName: string; startTime: string };
+	{ mode: 'edit'; dayName: string } | { mode: 'add'; dayName: string; startTime: string };
 
 export function getAvailabilityDialogTitle(editingBlock: AvailabilityBlock | null): string {
 	return editingBlock ? 'Tijdslot wijzigen' : 'Nieuw tijdslot toevoegen';

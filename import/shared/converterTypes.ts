@@ -7,8 +7,7 @@ export type MappedImportRow = {
 };
 
 export type MapDocResult<TRow extends MappedImportRow> =
-	| { ok: true; row: TRow }
-	| { ok: false; oid: string | null; reason: string };
+	{ ok: true; row: TRow } | { ok: false; oid: string | null; reason: string };
 
 export type ImportBatch<TSqlRow> = {
 	idMap: MongoIdMap;

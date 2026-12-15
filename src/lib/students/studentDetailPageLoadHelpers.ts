@@ -94,9 +94,7 @@ export async function runStudentDetailPageLoad(
 }
 
 type StudentDetailHookLoadOutcome =
-	| { kind: 'empty' }
-	| { kind: 'success'; result: StudentDetailPageLoadResult }
-	| { kind: 'error'; error: unknown };
+	{ kind: 'empty' } | { kind: 'success'; result: StudentDetailPageLoadResult } | { kind: 'error'; error: unknown };
 
 export async function executeStudentDetailHookLoad(
 	runLoad: () => Promise<StudentDetailPageLoadResult | null>,

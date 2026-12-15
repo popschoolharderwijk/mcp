@@ -84,8 +84,7 @@ export function requireRequiredUuidField(value: unknown, fieldLabel: string): Re
 }
 
 type AuthenticatedPostWithUuidResult<T> =
-	| { ok: true; authHeader: string; body: T; uuid: string }
-	| { ok: false; response: Response };
+	{ ok: true; authHeader: string; body: T; uuid: string } | { ok: false; response: Response };
 
 /** Authenticated POST handler that also validates a required UUID field on the body. */
 export async function beginAuthenticatedPostWithUuidField<T>(

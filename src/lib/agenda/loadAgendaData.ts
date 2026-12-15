@@ -73,9 +73,7 @@ interface AgendaRelatedData {
 type UserParticipantEventIdsResult = { status: 'ok'; eventIds: string[] } | { status: 'empty' } | { status: 'error' };
 
 type AgendaCoreDataResult =
-	| { status: 'ok'; data: AgendaCoreData }
-	| { status: 'events_error' }
-	| { status: 'deviations_error' };
+	{ status: 'ok'; data: AgendaCoreData } | { status: 'events_error' } | { status: 'deviations_error' };
 
 function getTeacherUserId(
 	teachers: { user_id: string } | { user_id: string }[] | null | undefined,

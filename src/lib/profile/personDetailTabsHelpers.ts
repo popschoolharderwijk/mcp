@@ -1,13 +1,7 @@
 import { NAV_LABELS } from '@/config/nav-items';
 
 export type PersonDetailTabId =
-	| 'profile'
-	| 'address'
-	| 'lesson-types'
-	| 'agreements'
-	| 'availability'
-	| 'agenda'
-	| 'danger';
+	'profile' | 'address' | 'lesson-types' | 'agreements' | 'availability' | 'agenda' | 'danger';
 
 const PERSON_DETAIL_TABS = new Set<PersonDetailTabId>([
 	'profile',

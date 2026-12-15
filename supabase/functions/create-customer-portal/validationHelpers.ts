@@ -37,8 +37,7 @@ export function resolvePortalReturnUrl(origin: string, returnUrl: string | undef
 }
 
 type CustomerPortalSessionSetup =
-	| { ok: false; response: Response }
-	| { ok: true; stripeCustomerId: string; returnUrl: string };
+	{ ok: false; response: Response } | { ok: true; stripeCustomerId: string; returnUrl: string };
 
 /** Missing Stripe customer or invalid return_url before creating a portal session. */
 export function resolveCustomerPortalSessionSetup(

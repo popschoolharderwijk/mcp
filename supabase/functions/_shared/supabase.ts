@@ -53,8 +53,7 @@ export async function requireAdminUser(userClient: SupabaseClient): Promise<Requ
 }
 
 type AuthenticatedClientsResult =
-	| { ok: true; userClient: SupabaseClient; admin: SupabaseClient; user: User }
-	| { ok: false; response: Response };
+	{ ok: true; userClient: SupabaseClient; admin: SupabaseClient; user: User } | { ok: false; response: Response };
 
 export async function requireAuthenticatedClients(authHeader: string): Promise<AuthenticatedClientsResult> {
 	const clients = createSupabaseClients(authHeader);

@@ -15,9 +15,7 @@ import {
 import type { User } from '@/types/users';
 
 export type SubmitUserFormResult =
-	| { ok: true; mode: 'edit' }
-	| { ok: true; mode: 'create'; createdUser: User }
-	| { ok: false };
+	{ ok: true; mode: 'edit' } | { ok: true; mode: 'create'; createdUser: User } | { ok: false };
 
 async function runUserRoleMutation(
 	errorTitle: string,

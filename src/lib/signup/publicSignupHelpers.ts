@@ -110,8 +110,7 @@ export function resolvePublicSignupConfirmRecipientEmail(form: SignupFormFields)
 export const SIGNUP_CONFIRM_LINK_INVALID = 'Ongeldige of al gebruikte bevestigingslink.';
 
 export type SignupConfirmViewState =
-	| { kind: 'error'; message: string }
-	| { kind: 'success'; mailSent: boolean; message?: string };
+	{ kind: 'error'; message: string } | { kind: 'success'; mailSent: boolean; message?: string };
 
 /** Map confirm-signup-request JSON to UI state (invoke errors handled by caller). */
 export function mapConfirmSignupPayload(data: unknown): SignupConfirmViewState {
@@ -133,9 +132,7 @@ export function mapConfirmSignupPayload(data: unknown): SignupConfirmViewState {
 }
 
 type PublicSignupSubmitOutcome =
-	| { kind: 'invoke-error'; message: string }
-	| { kind: 'response-error'; message: string }
-	| { kind: 'success' };
+	{ kind: 'invoke-error'; message: string } | { kind: 'response-error'; message: string } | { kind: 'success' };
 
 /** Null when required fields and optional phones are valid. */
 export function getPublicSignupFormValidationError(form: SignupFormFields): string | null {

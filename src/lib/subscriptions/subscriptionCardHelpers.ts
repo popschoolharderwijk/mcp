@@ -200,9 +200,7 @@ export function resolveSubscriptionStatusIndicator(status: string | null | undef
 }
 
 type SubscriptionActionOutcome =
-	| { kind: 'error'; message: string }
-	| { kind: 'portal'; url: string | null }
-	| { kind: 'success'; message: string };
+	{ kind: 'error'; message: string } | { kind: 'portal'; url: string | null } | { kind: 'success'; message: string };
 
 export async function resolveSubscriptionActionOutcome(
 	action: SubscriptionAction,

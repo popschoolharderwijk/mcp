@@ -12,10 +12,7 @@ export interface AgendaLessonTypeFilterOption {
 
 /** Single selection for the agenda lesson-type filter. */
 export type AgendaLessonTypeFilterSelection =
-	| { kind: 'all' }
-	| { kind: 'non-lessons' }
-	| { kind: 'trials' }
-	| { kind: 'lesson-type'; lessonTypeId: string };
+	{ kind: 'all' } | { kind: 'non-lessons' } | { kind: 'trials' } | { kind: 'lesson-type'; lessonTypeId: string };
 
 export const AGENDA_LESSON_TYPE_FILTER_ALL: AgendaLessonTypeFilterSelection = { kind: 'all' };
 

@@ -6,9 +6,7 @@ type StripeCheckoutStartParams = {
 type StripeCheckoutMode = 'complete' | 'checkout';
 
 type StripeCheckoutStartFlowResult =
-	| { status: 'error'; message: string }
-	| { status: 'success' }
-	| { status: 'redirect'; url: string };
+	{ status: 'error'; message: string } | { status: 'success' } | { status: 'redirect'; url: string };
 
 type StripeCheckoutStartFlowDeps = {
 	readMagicLinkUrlError: () => string | null;

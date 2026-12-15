@@ -174,9 +174,7 @@ const MANDATE_AGREEMENT_DIALOG_SHELL_CLASS =
 	'flex max-h-[min(90dvh,44rem)] w-full max-w-xl flex-col gap-4 overflow-hidden';
 
 type MandateAgreementLoadState =
-	| { status: 'loading' }
-	| { status: 'error' }
-	| { status: 'ready'; result: AgreementLoadResult };
+	{ status: 'loading' } | { status: 'error' } | { status: 'ready'; result: AgreementLoadResult };
 
 function useMandateAgreementLoad(agreementId: string): MandateAgreementLoadState {
 	const [state, setState] = useState<MandateAgreementLoadState>({ status: 'loading' });

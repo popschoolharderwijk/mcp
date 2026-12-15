@@ -18,14 +18,10 @@ export type UserDetailUser = UserWithRole & {
 };
 
 type UserDetailScreen =
-	| { kind: 'navigate'; to: string }
-	| { kind: 'loading' }
-	| { kind: 'ready'; user: UserDetailUser };
+	{ kind: 'navigate'; to: string } | { kind: 'loading' } | { kind: 'ready'; user: UserDetailUser };
 
 export type UserDetailLoadOutcome =
-	| { kind: 'success'; user: UserDetailUser }
-	| { kind: 'not-found' }
-	| { kind: 'error' };
+	{ kind: 'success'; user: UserDetailUser } | { kind: 'not-found' } | { kind: 'error' };
 
 interface UserDetailProfileRow {
 	user_id: string;
