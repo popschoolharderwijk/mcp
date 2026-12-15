@@ -78,7 +78,7 @@ const sections: ManualSection[] = [
 			'Detailpagina: van hieruit kun je doorklikken naar een specifieke overeenkomst of aanmelding.',
 			'Leerling toevoegen: meestal automatisch via aanmelding of overeenkomst, handmatig kan ook.',
 			'Gegevens bewerken: contactgegevens, geboortedatum (essentieel voor BTW-rapportage), ouder/verzorger en debiteurgegevens.',
-			'Mijn profiel (leerlingportal): leerlingen zien hun eigen overeenkomsten en aanmeldingen via "Mijn profiel".',
+			'Leerlingportal: leerlingen beheren persoonlijke gegevens via "Mijn account" (avatar-menu) en zien overeenkomsten via Overeenkomsten in de sidebar.',
 		],
 	},
 	{
@@ -202,7 +202,7 @@ const sections: ManualSection[] = [
 		title: 'Docent-portal',
 		description: 'Functies die alleen zichtbaar zijn voor ingelogde docenten.',
 		details: [
-			'Beschikbaarheid: via Mijn profiel → Beschikbaarheid stel je beschikbare dagen en tijdsblokken in; deze bepalen welke slots aan leerlingen worden aangeboden.',
+			'Beschikbaarheid: via Beschikbaarheid in de sidebar stel je beschikbare dagen en tijdsblokken in; deze bepalen welke slots aan leerlingen worden aangeboden.',
 			'Leerlingen: leerlingen waarmee je een actieve overeenkomst hebt, inclusief contactgegevens.',
 			'Mijn statistieken: persoonlijk overzicht van gegeven uren, aantal leerlingen en projecturen per periode.',
 			'Agenda: jouw eigen planning met lessen, projecten en afwijkingen.',
@@ -223,11 +223,13 @@ const sections: ManualSection[] = [
 		],
 	},
 	{
-		icon: NAV_ICONS.myProfile,
-		title: 'Mijn profiel & account',
-		description: 'Persoonlijke gegevens en accountinstellingen die elke ingelogde gebruiker zelf kan aanpassen.',
+		icon: NAV_ICONS.myAccount,
+		title: 'Mijn account',
+		description:
+			'Persoonlijke gegevens en accountinstellingen die elke ingelogde gebruiker zelf kan aanpassen via het avatar-menu.',
 		details: [
-			'Mijn profiel: eigen naam, telefoonnummer, adres en avatar bijwerken (avatars in de publieke storage-bucket "avatars", max. 5 MB).',
+			'Gegevens & adres: eigen naam, telefoonnummer, geboortedatum, adres en avatar bijwerken (avatars in de publieke storage-bucket "avatars", max. 5 MB).',
+			'Ouder/voogd: leerlingen met een leerlingrecord kunnen oudergegevens bijwerken op het tabblad Ouder/voogd.',
 			'Weergave: schakel tussen licht, donker en systeem-thema; voorkeur wordt lokaal per browser opgeslagen.',
 			'Account verwijderen: verwijdert het eigen account inclusief docent-/leerlingprofiel (cascade). Het laatste site_admin-account kan niet verwijderd worden (databasetrigger).',
 		],

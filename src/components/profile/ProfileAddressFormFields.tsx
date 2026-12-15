@@ -29,6 +29,8 @@ export function ProfileAddressFormFields({
 					<Label htmlFor={`${idPrefix}-street-name`}>Straatnaam</Label>
 					<Input
 						id={`${idPrefix}-street-name`}
+						name="address-line1"
+						autoComplete="address-line1"
 						value={form.street_name}
 						onChange={(e) => set('street_name')(e.target.value)}
 						disabled={disabled}
@@ -40,6 +42,8 @@ export function ProfileAddressFormFields({
 					<Label htmlFor={`${idPrefix}-house-number`}>Nr.</Label>
 					<Input
 						id={`${idPrefix}-house-number`}
+						name="address-line2"
+						autoComplete="address-line2"
 						value={form.house_number}
 						onChange={(e) => set('house_number')(e.target.value)}
 						disabled={disabled}
@@ -52,6 +56,8 @@ export function ProfileAddressFormFields({
 					<Label htmlFor={`${idPrefix}-postal-code`}>Postcode</Label>
 					<Input
 						id={`${idPrefix}-postal-code`}
+						name="postal-code"
+						autoComplete="postal-code"
 						value={form.postal_code}
 						onChange={(e) => set('postal_code')(e.target.value)}
 						disabled={disabled}
@@ -62,6 +68,8 @@ export function ProfileAddressFormFields({
 					<Label htmlFor={`${idPrefix}-city`}>Woonplaats</Label>
 					<Input
 						id={`${idPrefix}-city`}
+						name="address-level2"
+						autoComplete="address-level2"
 						value={form.city}
 						onChange={(e) => set('city')(e.target.value)}
 						disabled={disabled}

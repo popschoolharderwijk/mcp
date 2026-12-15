@@ -25,7 +25,7 @@ describe('buildTopNavNavigationCallbacks', () => {
 		await callbacks.onSignOut();
 		callbacks.onToggleTheme();
 
-		expect(navigated).toEqual(['/account/appearance', '/login']);
+		expect(navigated).toEqual(['/account/personal', '/login']);
 		expect(signedOut).toBe(true);
 		expect(state.theme).toBe('dark');
 	});

@@ -36,7 +36,6 @@ export function buildSidebarMainNavItems(visibility: SidebarNavVisibilityState):
 
 	items.push({ key: 'dashboard', href: '/', label: NAV_LABELS.dashboard, icon: NAV_ICONS.dashboard });
 	items.push({ key: 'agenda', href: '/agenda', label: NAV_LABELS.agenda, icon: NAV_ICONS.agenda });
-	items.push({ key: 'profile', href: '/profile', label: NAV_LABELS.myProfile, icon: NAV_ICONS.myProfile });
 
 	if (visibility.showTeachersNav) {
 		items.push({

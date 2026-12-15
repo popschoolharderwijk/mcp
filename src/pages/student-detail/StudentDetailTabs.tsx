@@ -1,10 +1,9 @@
 import { AgendaView } from '@/components/agenda/AgendaView';
 import { ScopedAgreementsTable } from '@/components/agreements/ScopedAgreementsTable';
 import { PersonDangerTabPanel } from '@/components/profile/PersonDangerTabPanel';
-import { StudentAddressSection } from '@/components/students/StudentAddressSection';
+import { ProfileAddressSection } from '@/components/profile/ProfileAddressSection';
+import { ProfilePersonalSection } from '@/components/profile/ProfilePersonalSection';
 import { StudentParentSection } from '@/components/students/StudentParentSection';
-import { StudentProfileSection } from '@/components/students/StudentProfileSection';
-import { useStudentProfileForm } from '@/components/students/useStudentProfileForm';
 import { PageTabs, PageTabsContent } from '@/components/ui/page-tabs';
 import {
 	appendPersonDangerTabItem,
@@ -13,6 +12,7 @@ import {
 	resolvePersonDetailTabsLayout,
 	resolveShowPersonDangerTab,
 } from '@/lib/profile/personDetailTabsHelpers';
+import { profileAddressFieldsFromRow } from '@/lib/profile/profileAddressSectionHelpers';
 import { isStudentDetailTabId, type StudentDetailTabId } from '@/lib/students/studentDetailTabsHelpers';
 import type { LessonAgreementWithTeacher } from '@/types/lesson-agreements';
 import type { Student } from '@/types/students';
@@ -76,6 +76,7 @@ function StudentPersonalFormTabs({
 	show,
 	student,
 	canEdit,
+	canEditDateOfBirth,
 	onProfileUpdate,
 	panelWidth,
 	panelClassName,
@@ -83,47 +84,42 @@ function StudentPersonalFormTabs({
 	show: boolean;
 	student: Student;
 	canEdit: boolean;
+	canEditDateOfBirth: boolean;
 	onProfileUpdate: () => void;
 	panelWidth: 'full' | '1/2';
 	panelClassName?: string;
 }) {
-	const { vm, saving, runSave, setDateOfBirthDraftSynced, hasScopeChanges } = useStudentProfileForm(
-		student,
-		onProfileUpdate,
-	);
-
 	if (!show) return null;
 
 	return (
 		<>
 			<PageTabsContent value="profile" panelWidth={panelWidth} className={panelClassName}>
-				<StudentProfileSection
-					student={student}
-					vm={vm}
+				<ProfilePersonalSection
+					userId={student.user_id}
 					canEdit={canEdit}
-					saving={saving}
-					onSave={() => void runSave('profile')}
-					onProfileUpdate={onProfileUpdate}
-					saveDisabled={!hasScopeChanges('profile')}
-					onDateOfBirthDraftSyncedChange={setDateOfBirthDraftSynced}
+					canEditDateOfBirth={canEditDateOfBirth}
+					initialPersonal={student}
+					onUpdate={onProfileUpdate}
+					idPrefix="student-personal"
+					emailAsMailto
 				/>
 			</PageTabsContent>
 			<PageTabsContent value="address" panelWidth={panelWidth} className={panelClassName}>
-				<StudentAddressSection
-					vm={vm}
+				<ProfileAddressSection
+					userId={student.user_id}
 					canEdit={canEdit}
-					saving={saving}
-					onSave={() => void runSave('address')}
-					saveDisabled={!hasScopeChanges('address')}
+					initialAddress={profileAddressFieldsFromRow(student)}
+					onUpdate={onProfileUpdate}
+					idPrefix="student-address"
 				/>
 			</PageTabsContent>
 			<PageTabsContent value="parent" panelWidth={panelWidth} className={panelClassName}>
 				<StudentParentSection
-					vm={vm}
+					userId={student.user_id}
 					canEdit={canEdit}
-					saving={saving}
-					onSave={() => void runSave('parent')}
-					saveDisabled={!hasScopeChanges('parent')}
+					initialParent={student}
+					onUpdate={onProfileUpdate}
+					idPrefix="student-parent"
 				/>
 			</PageTabsContent>
 		</>
@@ -236,6 +232,7 @@ export function StudentDetailTabs({
 				show={showPersonal}
 				student={student}
 				canEdit={canManagePersonalData}
+				canEditDateOfBirth={isPrivileged}
 				onProfileUpdate={onProfileUpdate}
 				panelWidth={layout.panelWidth}
 				panelClassName={layout.formPanelClassName}

@@ -5,11 +5,7 @@ import { useAuth } from '@/hooks/useAuth';
 import { supabase } from '@/integrations/supabase/client';
 import { countLessonAgreementsByTeacherUserId } from '@/lib/agreements/countLessonAgreements';
 import { getDisplayName } from '@/lib/display-name';
-import {
-	isOwnProfileBasePath,
-	type PersonDetailTabId,
-	resolvePersonDetailTabRoute,
-} from '@/lib/profile/personDetailTabsHelpers';
+import { type PersonDetailTabId, resolvePersonDetailTabRoute } from '@/lib/profile/personDetailTabsHelpers';
 import { fetchTeacherProfile } from '@/lib/teachers/fetchTeacherProfile';
 import { countTeacherAvailabilityByTeacherUserId } from '@/lib/teachers/teacherAvailabilityApi';
 import { canAccessTeacherProfile } from '@/lib/teachers/teacherDetailHelpers';
@@ -76,7 +72,7 @@ export function useTeacherDetailPage() {
 
 	const { setBreadcrumbSuffix } = useBreadcrumb();
 	useEffect(() => {
-		if (!teacherProfile || isOwnProfileBasePath(basePath)) {
+		if (!teacherProfile || !basePath) {
 			setBreadcrumbSuffix([]);
 			return;
 		}

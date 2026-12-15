@@ -221,6 +221,9 @@ END;
 $$;
 
 ALTER FUNCTION public.lesson_agreements_enforce_commitment() OWNER TO postgres;
+REVOKE ALL ON FUNCTION public.lesson_agreements_enforce_commitment() FROM PUBLIC;
+REVOKE ALL ON FUNCTION public.lesson_agreements_enforce_commitment() FROM anon;
+REVOKE EXECUTE ON FUNCTION public.lesson_agreements_enforce_commitment() FROM authenticated;
 
 DROP TRIGGER IF EXISTS lesson_agreements_enforce_commitment ON public.lesson_agreements;
 CREATE TRIGGER lesson_agreements_enforce_commitment

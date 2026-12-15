@@ -211,10 +211,7 @@ ALTER FUNCTION private.get_teacher_user_id(UUID) OWNER TO postgres;
 -- Combined SELECT policy: teachers can view own record, privileged users can view all
 CREATE POLICY teachers_select
 ON public.teachers FOR SELECT TO authenticated
-USING (
-  user_id = public.current_user_id()
-  OR public.is_privileged()
-);
+USING (public.is_self_or_privileged(user_id));
 
 -- Admins and site_admins can insert teachers
 CREATE POLICY teachers_insert_admin
@@ -224,14 +221,8 @@ WITH CHECK (public.is_admin() OR public.is_site_admin());
 -- Combined UPDATE policy: teachers can update own record, admins can update any
 CREATE POLICY teachers_update
 ON public.teachers FOR UPDATE TO authenticated
-USING (
-  user_id = public.current_user_id()
-  OR public.is_admin() OR public.is_site_admin()
-)
-WITH CHECK (
-  user_id = public.current_user_id()
-  OR public.is_admin() OR public.is_site_admin()
-);
+USING (public.is_self_or_admin(user_id))
+WITH CHECK (public.is_self_or_admin(user_id));
 
 -- Admins and site_admins can delete teachers
 CREATE POLICY teachers_delete_admin

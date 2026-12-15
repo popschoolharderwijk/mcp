@@ -21,6 +21,26 @@ export const adminNavItems = [
 	{ href: '/settings', label: NAV_LABELS.settings, icon: NAV_ICONS.settings },
 ];
 
+/** Teacher self-service under the admin sidebar section (own lesson types + availability). */
+export const teacherAdminSectionNavItems = [
+	{ href: '/teachers/my-lesson-types', label: NAV_LABELS.myLessonTypes, icon: NAV_ICONS.myLessonTypes },
+	{ href: '/teachers/my-availability', label: NAV_LABELS.myAvailability, icon: NAV_ICONS.myAvailability },
+] as const;
+
+type AdminSectionNavItem = (typeof adminNavItems)[number] | (typeof teacherAdminSectionNavItems)[number];
+
+export function resolveAdminSectionNavItems(params: {
+	showAdminNav: boolean;
+	isTeacher: boolean;
+}): readonly AdminSectionNavItem[] {
+	if (params.showAdminNav && params.isTeacher) {
+		return [...teacherAdminSectionNavItems, ...adminNavItems];
+	}
+	if (params.showAdminNav) return adminNavItems;
+	if (params.isTeacher) return teacherAdminSectionNavItems;
+	return [];
+}
+
 export const adminHrefs = adminNavItems.map((item) => item.href);
 export const administrationHrefs = administrationNavItems.map((item) => item.href);
 

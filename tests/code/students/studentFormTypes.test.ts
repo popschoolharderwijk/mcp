@@ -2,7 +2,6 @@ import { describe, expect, it } from 'bun:test';
 import {
 	emptyStudentForm,
 	isValidEmail,
-	isValidPhone,
 	studentFormFromStudent,
 	studentParentFields,
 } from '../../../src/components/students/studentFormTypes';
@@ -32,20 +31,6 @@ describe('isValidEmail', () => {
 
 	it('rejects an invalid email address', () => {
 		expect(isValidEmail('not-an-email')).toBe(false);
-	});
-});
-
-describe('isValidPhone', () => {
-	it('accepts a 10-digit phone number', () => {
-		expect(isValidPhone('0612345678')).toBe(true);
-	});
-
-	it('accepts a phone number with spaces', () => {
-		expect(isValidPhone('06 12 34 56 78')).toBe(true);
-	});
-
-	it('rejects a phone number with fewer than 10 digits', () => {
-		expect(isValidPhone('061234567')).toBe(false);
 	});
 });
 

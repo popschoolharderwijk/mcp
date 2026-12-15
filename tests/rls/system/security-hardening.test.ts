@@ -85,6 +85,7 @@ const AUTHENTICATED_MUST_NOT_EXECUTE: string[] = [
 	'public.get_lesson_group_teacher(uuid)',
 	'public.handle_auth_user_email_update()',
 	'public.handle_new_user()',
+	'public.lesson_agreements_enforce_commitment()',
 	'public.prevent_last_site_admin_removal()',
 	'public.prevent_owner_participant_removal()',
 	'public.prevent_profile_dob_tampering()',

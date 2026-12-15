@@ -4,7 +4,6 @@ import { useBreadcrumb } from '@/contexts/BreadcrumbContext';
 import { useAuth } from '@/hooks/useAuth';
 import { supabase } from '@/integrations/supabase/client';
 import { getDisplayName } from '@/lib/display-name';
-import { isOwnProfileBasePath } from '@/lib/profile/personDetailTabsHelpers';
 import type { StudentProfileData } from '@/lib/students/studentDetailHelpers';
 import {
 	applyStudentDetailHookLoadOutcome,
@@ -22,7 +21,7 @@ import type { Student } from '@/types/students';
 function useStudentDetailBreadcrumb(profile: StudentProfileData | null, basePath: string | null) {
 	const { setBreadcrumbSuffix } = useBreadcrumb();
 	useEffect(() => {
-		if (!profile || !basePath || isOwnProfileBasePath(basePath)) {
+		if (!profile || !basePath) {
 			setBreadcrumbSuffix([]);
 			return;
 		}

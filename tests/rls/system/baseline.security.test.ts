@@ -121,7 +121,7 @@ const EXPECTED_POLICIES: Record<string, string[]> = {
 		// teachers can view students they have a lesson_agreement or active trial with
 		'students_select',
 		// UPDATE policy - admin can update student notes
-		'students_update_admin',
+		'students_update',
 		// No INSERT/DELETE policies - students are managed via triggers
 	],
 	agenda_events: [
@@ -199,6 +199,8 @@ const EXPECTED_FUNCTIONS = [
 	'get_users_paginated',
 	'is_admin',
 	'is_privileged',
+	'is_self_or_admin',
+	'is_self_or_privileged',
 	'is_site_admin',
 	'is_staff',
 	'is_valid_country_code',

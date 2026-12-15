@@ -17,18 +17,17 @@ describe('buildSidebarMainNavItems', () => {
 
 	it('includes my-trial when showMyTrialNav is true', () => {
 		const items = buildSidebarMainNavItems({ ...baseVisibility, showMyTrialNav: true });
-		expect(items.map((item) => item.key)).toEqual(['dashboard', 'agenda', 'profile', 'agreements', 'my-trial']);
+		expect(items.map((item) => item.key)).toEqual(['dashboard', 'agenda', 'agreements', 'my-trial']);
 	});
 
 	it('omits my-trial when showMyTrialNav is false', () => {
 		const items = buildSidebarMainNavItems(baseVisibility);
-		expect(items.map((item) => item.key)).toEqual(['dashboard', 'agenda', 'profile', 'agreements']);
+		expect(items.map((item) => item.key)).toEqual(['dashboard', 'agenda', 'agreements']);
 	});
 
-	it('puts agenda above profile for everyone', () => {
+	it('puts agenda above agreements for everyone', () => {
 		const items = buildSidebarMainNavItems({ ...baseVisibility, showAdminNav: true });
-		expect(items.map((item) => item.key).slice(0, 3)).toEqual(['dashboard', 'agenda', 'profile']);
-		expect(items.find((item) => item.key === 'profile')?.href).toBe('/profile');
+		expect(items.map((item) => item.key).slice(0, 3)).toEqual(['dashboard', 'agenda', 'agreements']);
 	});
 
 	it('orders teachers, students, then agreements', () => {
@@ -38,17 +37,10 @@ describe('buildSidebarMainNavItems', () => {
 			showTeachersNav: true,
 			showStudentsNav: true,
 		});
-		expect(items.map((item) => item.key)).toEqual([
-			'dashboard',
-			'agenda',
-			'profile',
-			'teachers',
-			'students',
-			'agreements',
-		]);
+		expect(items.map((item) => item.key)).toEqual(['dashboard', 'agenda', 'teachers', 'students', 'agreements']);
 	});
 
-	it('includes teacher my-students and trial lessons for teachers without admin nav', () => {
+	it('keeps teacher self-service out of main nav (admin section owns those links)', () => {
 		const items = buildSidebarMainNavItems({
 			...baseVisibility,
 			isStudent: false,
@@ -58,7 +50,6 @@ describe('buildSidebarMainNavItems', () => {
 		expect(items.map((item) => item.key)).toEqual([
 			'dashboard',
 			'agenda',
-			'profile',
 			'my-students',
 			'agreements',
 			'trial-lessons',
@@ -75,7 +66,6 @@ describe('buildSidebarMainNavItems', () => {
 		expect(items.map((item) => item.href)).toEqual([
 			'/',
 			'/agenda',
-			'/profile',
 			'/agreements',
 			'/lesson-groups',
 			'/signup-requests',

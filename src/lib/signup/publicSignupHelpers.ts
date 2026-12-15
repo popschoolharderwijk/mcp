@@ -1,8 +1,8 @@
 import type { OptionSnapshot } from '@/components/lesson-type-options/LessonTypeOptionSelect';
-import { isValidPhone } from '@/components/students/studentFormTypes';
 import { formatDbDateToUi } from '@/lib/date/date-format';
 import { getDayNameFromDbIndex } from '@/lib/date/day-index';
 import { getFrequencyLabel } from '@/lib/frequencies';
+import { isValidNlPhone } from '@/lib/profile/phoneHelpers';
 import type { LessonFrequency } from '@/types/lesson-agreements';
 
 /** Individual lessons with no catalog options need an explicit Next on the choice step. */
@@ -139,10 +139,10 @@ type PublicSignupSubmitOutcome =
 
 /** Null when optional phones are empty or exactly 10 digits. */
 export function getPublicSignupFormValidationError(form: SignupFormFields): string | null {
-	if (form.phone_number && !isValidPhone(form.phone_number)) {
+	if (form.phone_number && !isValidNlPhone(form.phone_number)) {
 		return 'Telefoonnummer moet 10 cijfers bevatten';
 	}
-	if (form.parent_phone_number && !isValidPhone(form.parent_phone_number)) {
+	if (form.parent_phone_number && !isValidNlPhone(form.parent_phone_number)) {
 		return 'Ouder telefoonnummer moet 10 cijfers bevatten';
 	}
 	return null;

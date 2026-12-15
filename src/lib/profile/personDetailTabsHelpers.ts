@@ -19,13 +19,6 @@ const PERSON_DETAIL_TABS = new Set<PersonDetailTabId>([
 
 const DEFAULT_PERSON_DETAIL_TAB: PersonDetailTabId = 'profile';
 
-/** Own-profile base path; default tab uses this path with no extra segment. */
-export const OWN_PROFILE_BASE_PATH = '/profile';
-
-export function isOwnProfileBasePath(basePath: string): boolean {
-	return basePath === OWN_PROFILE_BASE_PATH;
-}
-
 export function isPersonDetailTabId(value: string): value is PersonDetailTabId {
 	return PERSON_DETAIL_TABS.has(value as PersonDetailTabId);
 }
@@ -54,9 +47,6 @@ export function parsePersonDetailTab(
 }
 
 export function resolvePersonDetailTabRoute(basePath: string, tab: PersonDetailTabId): string {
-	if (isOwnProfileBasePath(basePath) && tab === DEFAULT_PERSON_DETAIL_TAB) {
-		return OWN_PROFILE_BASE_PATH;
-	}
 	return `${basePath}/${tab}`;
 }
 
@@ -149,11 +139,10 @@ function buildLessonTypesTabLabel(lessonTypesCount: number): string {
 
 export function resolvePersonDetailIncludeDanger(params: {
 	isPeek: boolean;
-	isOwnProfile: boolean;
 	canManageDelete: boolean;
 	isSelf?: boolean;
 }): boolean {
-	if (params.isPeek || params.isOwnProfile || !params.canManageDelete) return false;
+	if (params.isPeek || !params.canManageDelete) return false;
 	if (params.isSelf) return false;
 	return true;
 }

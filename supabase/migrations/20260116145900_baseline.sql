@@ -394,13 +394,39 @@ AS $$
   );
 $$;
 
+-- Own row or privileged (staff/admin/site_admin). Prefer in RLS over inlined OR.
+CREATE OR REPLACE FUNCTION public.is_self_or_privileged(_user_id UUID)
+RETURNS BOOLEAN
+LANGUAGE sql
+STABLE
+SECURITY INVOKER
+SET search_path = public
+AS $$
+  SELECT _user_id = public.current_user_id() OR public.is_privileged();
+$$;
+
+-- Own row or admin/site_admin (not staff). Prefer in RLS over inlined OR.
+CREATE OR REPLACE FUNCTION public.is_self_or_admin(_user_id UUID)
+RETURNS BOOLEAN
+LANGUAGE sql
+STABLE
+SECURITY INVOKER
+SET search_path = public
+AS $$
+  SELECT _user_id = public.current_user_id()
+    OR public.is_admin()
+    OR public.is_site_admin();
+$$;
+
 -- Revoke public access
 REVOKE ALL ON FUNCTION
   private._has_role(UUID, public.app_role),
   public.is_site_admin(),
   public.is_admin(),
   public.is_staff(),
-  public.is_privileged()
+  public.is_privileged(),
+  public.is_self_or_privileged(UUID),
+  public.is_self_or_admin(UUID)
 FROM PUBLIC;
 
 -- Explicitly revoke from anon (Supabase's anon role doesn't inherit from PUBLIC revokes)
@@ -409,7 +435,9 @@ REVOKE ALL ON FUNCTION
   public.is_site_admin(),
   public.is_admin(),
   public.is_staff(),
-  public.is_privileged()
+  public.is_privileged(),
+  public.is_self_or_privileged(UUID),
+  public.is_self_or_admin(UUID)
 FROM anon;
 
 -- _has_role: internal only — never grant to authenticated (would leak role info for arbitrary user ids)
@@ -419,12 +447,16 @@ GRANT EXECUTE ON FUNCTION public.is_site_admin() TO authenticated;
 GRANT EXECUTE ON FUNCTION public.is_admin() TO authenticated;
 GRANT EXECUTE ON FUNCTION public.is_staff() TO authenticated;
 GRANT EXECUTE ON FUNCTION public.is_privileged() TO authenticated;
+GRANT EXECUTE ON FUNCTION public.is_self_or_privileged(UUID) TO authenticated;
+GRANT EXECUTE ON FUNCTION public.is_self_or_admin(UUID) TO authenticated;
 
 ALTER FUNCTION private._has_role(UUID, public.app_role) OWNER TO postgres;
 ALTER FUNCTION public.is_site_admin() OWNER TO postgres;
 ALTER FUNCTION public.is_admin() OWNER TO postgres;
 ALTER FUNCTION public.is_staff() OWNER TO postgres;
 ALTER FUNCTION public.is_privileged() OWNER TO postgres;
+ALTER FUNCTION public.is_self_or_privileged(UUID) OWNER TO postgres;
+ALTER FUNCTION public.is_self_or_admin(UUID) OWNER TO postgres;
 
 -- =============================================================================
 -- SECTION 4b: AUTHORIZATION HELPER FUNCTIONS
@@ -433,10 +465,8 @@ ALTER FUNCTION public.is_privileged() OWNER TO postgres;
 -- This keeps authorization logic in the database (single source of truth).
 
 -- Check if the current session user may delete the given account (requester is always current_user_id(); no spoofing)
--- Rules:
--- - Self-deletion always allowed
--- - Admin and site_admin may delete any account
--- SECURITY INVOKER: uses public is_admin()/is_site_admin() under caller RLS (no DEFINER bypass).
+-- Rules: self, admin, or site_admin — same gate as is_self_or_admin.
+-- SECURITY INVOKER: uses public helpers under caller RLS (no DEFINER bypass).
 CREATE OR REPLACE FUNCTION public.can_delete_user(_target_id UUID)
 RETURNS BOOLEAN
 LANGUAGE sql
@@ -444,10 +474,7 @@ STABLE
 SECURITY INVOKER
 SET search_path = public
 AS $$
-  SELECT
-    public.current_user_id() = _target_id
-    OR public.is_admin()
-    OR public.is_site_admin();
+  SELECT public.is_self_or_admin(_target_id);
 $$;
 
 -- Security: only authenticated users can call this
@@ -469,10 +496,7 @@ BEGIN
   ) THEN
     CREATE POLICY profiles_select
     ON public.profiles FOR SELECT TO authenticated
-    USING (
-      public.current_user_id() = user_id
-      OR public.is_privileged()
-    );
+    USING (public.is_self_or_privileged(user_id));
   END IF;
 END $$;
 
@@ -485,14 +509,8 @@ BEGIN
   ) THEN
     CREATE POLICY profiles_update
     ON public.profiles FOR UPDATE TO authenticated
-    USING (
-      public.current_user_id() = user_id
-      OR public.is_admin() OR public.is_site_admin()
-    )
-    WITH CHECK (
-      public.current_user_id() = user_id
-      OR public.is_admin() OR public.is_site_admin()
-    );
+    USING (public.is_self_or_admin(user_id))
+    WITH CHECK (public.is_self_or_admin(user_id));
   END IF;
 END $$;
 
@@ -528,10 +546,7 @@ BEGIN
   ) THEN
     CREATE POLICY roles_select
     ON public.user_roles FOR SELECT TO authenticated
-    USING (
-      public.current_user_id() = user_id
-      OR public.is_privileged()
-    );
+    USING (public.is_self_or_privileged(user_id));
   END IF;
 END $$;
 

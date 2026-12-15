@@ -99,7 +99,7 @@ function UserNameAndContactFields({
 	);
 }
 
-function UserRoleOptions({ roles }: { roles: AppRole[] }) {
+export function UserRoleOptions({ roles }: { roles: AppRole[] }) {
 	return roles.map((role) => {
 		const config = roleLabels[role];
 		const Icon = config.icon;

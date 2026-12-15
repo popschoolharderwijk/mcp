@@ -11,6 +11,7 @@ interface DateOfBirthFieldProps {
 	className?: string;
 	label?: string;
 	disabled?: boolean;
+	'aria-describedby'?: string;
 }
 
 /** Date of birth: typeable dd-mm-yyyy + calendar, limited to past dates. */
@@ -22,6 +23,7 @@ export function DateOfBirthField({
 	className,
 	label = 'Geboortedatum',
 	disabled = false,
+	'aria-describedby': ariaDescribedBy,
 }: DateOfBirthFieldProps) {
 	return (
 		<div className={cn('space-y-1.5', className)}>
@@ -35,6 +37,7 @@ export function DateOfBirthField({
 				{...pastDatePickerRange()}
 				autoComplete="bday"
 				calendarAriaLabel="Kies geboortedatum"
+				aria-describedby={ariaDescribedBy}
 			/>
 		</div>
 	);

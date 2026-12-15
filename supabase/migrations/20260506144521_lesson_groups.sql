@@ -135,9 +135,8 @@ USING (public.is_privileged());
 CREATE POLICY lesson_group_members_select ON public.lesson_group_members
 FOR SELECT TO authenticated
 USING (
-  student_user_id = public.current_user_id()
+  public.is_self_or_privileged(student_user_id)
   OR private.is_current_lesson_group_teacher(lesson_group_id)
-  OR public.is_privileged()
 );
 
 CREATE POLICY lesson_group_members_insert_staff ON public.lesson_group_members

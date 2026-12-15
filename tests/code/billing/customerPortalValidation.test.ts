@@ -145,27 +145,27 @@ describe('resolveCustomerPortalSessionSetup', () => {
 	});
 
 	it('returns the customer id and allow-listed return url', () => {
-		expect(resolveCustomerPortalSessionSetup('cus_123', ORIGIN, `${ORIGIN}/profile`)).toEqual({
+		expect(resolveCustomerPortalSessionSetup('cus_123', ORIGIN, `${ORIGIN}/account/personal`)).toEqual({
 			ok: true,
 			stripeCustomerId: 'cus_123',
-			returnUrl: `${ORIGIN}/profile`,
+			returnUrl: `${ORIGIN}/account/personal`,
 		});
 	});
 
-	it('falls back to the profile route when return_url is omitted', () => {
+	it('falls back to the agreements route when return_url is omitted', () => {
 		expect(resolveCustomerPortalSessionSetup('cus_123', ORIGIN, undefined)).toEqual({
 			ok: true,
 			stripeCustomerId: 'cus_123',
-			returnUrl: `${ORIGIN}/profile`,
+			returnUrl: `${ORIGIN}/agreements`,
 		});
 	});
 });
 
 describe('resolvePortalReturnUrl', () => {
 	it('uses an allow-listed return url when present', () => {
-		expect(resolvePortalReturnUrl('https://mcp.mplifi.nl', 'https://mcp.mplifi.nl/profile')).toEqual({
+		expect(resolvePortalReturnUrl('https://mcp.mplifi.nl', 'https://mcp.mplifi.nl/agreements')).toEqual({
 			ok: true,
-			returnUrl: 'https://mcp.mplifi.nl/profile',
+			returnUrl: 'https://mcp.mplifi.nl/agreements',
 		});
 	});
 
@@ -176,10 +176,10 @@ describe('resolvePortalReturnUrl', () => {
 		});
 	});
 
-	it('falls back to the profile route on the origin', () => {
+	it('falls back to the agreements route on the origin', () => {
 		expect(resolvePortalReturnUrl('https://mcp.mplifi.nl', undefined)).toEqual({
 			ok: true,
-			returnUrl: 'https://mcp.mplifi.nl/profile',
+			returnUrl: 'https://mcp.mplifi.nl/agreements',
 		});
 	});
 });

@@ -195,9 +195,8 @@ ALTER TABLE public.lesson_agreements FORCE ROW LEVEL SECURITY;
 CREATE POLICY lesson_agreements_select
 ON public.lesson_agreements FOR SELECT TO authenticated
 USING (
-  student_user_id = public.current_user_id()
+  public.is_self_or_privileged(student_user_id)
   OR teacher_user_id = private.get_teacher_user_id(public.current_user_id())
-  OR public.is_privileged()
 );
 
 -- Staff, admins and site_admins can insert lesson agreements
@@ -279,8 +278,7 @@ DROP POLICY IF EXISTS students_select ON public.students;
 CREATE POLICY students_select
 ON public.students FOR SELECT TO authenticated
 USING (
-  user_id = public.current_user_id()
-  OR public.is_privileged()
+  public.is_self_or_privileged(user_id)
   -- Teachers can view their own students
   OR EXISTS (
     SELECT 1 FROM public.lesson_agreements la
@@ -300,8 +298,7 @@ DROP POLICY IF EXISTS teachers_select ON public.teachers;
 CREATE POLICY teachers_select
 ON public.teachers FOR SELECT TO authenticated
 USING (
-  user_id = public.current_user_id()
-  OR public.is_privileged()
+  public.is_self_or_privileged(user_id)
   -- Students can view their own teachers
   OR EXISTS (
     SELECT 1 FROM public.lesson_agreements la
@@ -323,8 +320,7 @@ DROP POLICY IF EXISTS profiles_select ON public.profiles;
 CREATE POLICY profiles_select
 ON public.profiles FOR SELECT TO authenticated
 USING (
-  public.current_user_id() = user_id
-  OR public.is_privileged()
+  public.is_self_or_privileged(user_id)
   -- Teachers can view their students' profiles
   OR EXISTS (
     SELECT 1 FROM public.lesson_agreements la

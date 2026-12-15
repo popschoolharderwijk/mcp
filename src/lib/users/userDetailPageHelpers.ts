@@ -1,6 +1,4 @@
 import {
-	isOwnProfileBasePath,
-	OWN_PROFILE_BASE_PATH,
 	type PersonDetailTabId,
 	parsePersonDetailTab,
 	resolvePersonDetailIncludeDanger,
@@ -77,8 +75,8 @@ export function userDetailHref(userId: string): string {
 	return `/users/${userId}/profile`;
 }
 
-function resolveUserDetailBasePath(userId: string, selfProfile = false): string {
-	return selfProfile ? OWN_PROFILE_BASE_PATH : `/users/${userId}`;
+function resolveUserDetailBasePath(userId: string): string {
+	return `/users/${userId}`;
 }
 
 export function resolveUserDetailRouteState(params: {
@@ -97,24 +95,21 @@ export function resolveUserDetailRouteState(params: {
 	activeTab: PersonDetailTabId;
 	tabRedirectTo: string | null;
 } {
-	const selfProfile = !params.routeUserId;
-	const userId = params.routeUserId ?? params.authUserId;
+	const userId = params.routeUserId;
 	const isSelf = Boolean(userId && params.authUserId === userId);
-	const hasAccess = shouldShowUsersPage(params.isAdmin, params.isSiteAdmin) || isSelf;
-	const basePath = userId ? resolveUserDetailBasePath(userId, selfProfile) : '';
-	const includeAgenda = !isOwnProfileBasePath(basePath);
+	const hasAccess = Boolean(userId) && (shouldShowUsersPage(params.isAdmin, params.isSiteAdmin) || isSelf);
+	const basePath = userId ? resolveUserDetailBasePath(userId) : '';
 	const includeDanger = resolvePersonDetailIncludeDanger({
 		isPeek: false,
-		isOwnProfile: isOwnProfileBasePath(basePath),
-		canManageDelete: params.isAdmin || params.isSiteAdmin,
+		canManageDelete: Boolean(userId) && (params.isAdmin || params.isSiteAdmin),
 		isSelf,
 	});
-	const tabOptions = { includeAgenda, includeDanger };
+	const tabOptions = { includeAgenda: true, includeDanger };
 	return {
 		userId,
 		hasAccess,
 		basePath,
-		includeAgenda,
+		includeAgenda: true,
 		includeDanger,
 		activeTab: parsePersonDetailTab(params.tabParam, tabOptions),
 		tabRedirectTo:

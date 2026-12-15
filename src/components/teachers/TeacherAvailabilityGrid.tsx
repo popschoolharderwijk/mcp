@@ -1,6 +1,6 @@
 import { TeacherAvailabilityDayColumn } from '@/components/teachers/TeacherAvailabilityDayColumn';
 import type { TeacherAvailabilitySectionViewModel } from '@/components/teachers/useTeacherAvailabilitySection';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Card, CardContent } from '@/components/ui/card';
 import { DAY_NAMES_DISPLAY } from '@/lib/date/day-index';
 import { UNKNOWN_ROOM_LABEL } from '@/lib/email/sendAgreementCreatedMailsHelpers';
 import {
@@ -45,10 +45,7 @@ export function TeacherAvailabilityGrid({
 				}
 			`}</style>
 			<Card>
-				<CardHeader className="pb-3">
-					<CardTitle>Beschikbaarheid</CardTitle>
-				</CardHeader>
-				<CardContent>
+				<CardContent className="pt-6">
 					<div className="flex border-b border-border pb-2 mb-1">
 						<div className="w-12 shrink-0" />
 						{dayNames.map((dayName) => (

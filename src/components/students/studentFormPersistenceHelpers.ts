@@ -1,49 +1,10 @@
 import type { StudentFormMode, StudentFormState } from '@/components/students/studentFormTypes';
 import { studentParentFields, studentProfilePersonalFields } from '@/components/students/studentFormTypes';
-import type { StudentFormSaveScope } from '@/components/students/studentFormValidation';
-import { deepEqual } from '@/lib/deepEqual';
-import { buildProfileAddressUpdateFields } from '@/lib/profile/profileAddressHelpers';
-import { normalizeCompactText, normalizeTrimmedText, normalizeTrimmedTextOrNull } from '@/lib/text/normalizeText';
+import { normalizeCompactText, normalizeTrimmedText } from '@/lib/text/normalizeText';
 
-export type StudentSubmitError = { ok: false; title: string; description?: string };
+type StudentSubmitError = { ok: false; title: string; description?: string };
 type StudentSubmitSuccess = { ok: true; userId?: string };
 export type StudentSubmitResult = StudentSubmitError | StudentSubmitSuccess;
-
-/** Profiles columns to update for a scoped save; null when that scope does not touch profiles. */
-export function buildStudentProfileUpdateFields(form: StudentFormState, scope: StudentFormSaveScope) {
-	if (scope === 'address') {
-		return buildProfileAddressUpdateFields(form);
-	}
-	if (scope === 'parent') {
-		return null;
-	}
-	return {
-		first_name: normalizeCompactText(form.first_name),
-		last_name: normalizeCompactText(form.last_name),
-		phone_number: normalizeTrimmedTextOrNull(form.phone_number),
-		...studentProfilePersonalFields(form),
-	};
-}
-
-/** Students columns to update for a scoped save; null when that scope does not touch students. */
-export function buildStudentRecordUpdateFields(form: StudentFormState, scope: StudentFormSaveScope) {
-	if (scope === 'address' || scope === 'profile') {
-		return null;
-	}
-	return studentParentFields(form);
-}
-
-/** True when scoped save payloads differ from the loaded student (normalized). */
-export function hasStudentFormScopeChanges(
-	initial: StudentFormState,
-	current: StudentFormState,
-	scope: StudentFormSaveScope,
-): boolean {
-	return (
-		!deepEqual(buildStudentProfileUpdateFields(initial, scope), buildStudentProfileUpdateFields(current, scope)) ||
-		!deepEqual(buildStudentRecordUpdateFields(initial, scope), buildStudentRecordUpdateFields(current, scope))
-	);
-}
 
 export function buildCreateStudentPayload(
 	form: StudentFormState,

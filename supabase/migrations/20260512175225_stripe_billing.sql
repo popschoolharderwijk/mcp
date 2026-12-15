@@ -25,7 +25,7 @@ ALTER TABLE public.stripe_customers FORCE ROW LEVEL SECURITY;
 CREATE POLICY "stripe_customers_select"
   ON public.stripe_customers FOR SELECT
   TO authenticated
-  USING (user_id = public.current_user_id() OR public.is_privileged());
+  USING (public.is_self_or_privileged(user_id));
 
 SELECT public.apply_audit_trail('public.stripe_customers'::regclass);
 

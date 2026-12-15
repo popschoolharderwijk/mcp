@@ -112,9 +112,9 @@ function TipSpotlightLayers({
 				style={{ ...fadeStyle, clipPath }}
 				aria-hidden
 			/>
-			{/* Soft glow + pulsing ring around the target. */}
+			{/* Soft glow + pulsing ring around the target (never capture clicks). */}
 			<div
-				className="absolute rounded-md"
+				className="pointer-events-none absolute rounded-md"
 				style={{
 					...holeStyle,
 					boxShadow: '0 0 0 3px hsl(var(--primary)), 0 0 36px 10px hsl(var(--primary) / 0.6)',
@@ -122,7 +122,10 @@ function TipSpotlightLayers({
 				aria-hidden
 			/>
 			<div
-				className={cn('absolute rounded-md border-2 border-primary', visible && 'animate-tip-ring-pulse')}
+				className={cn(
+					'pointer-events-none absolute rounded-md border-2 border-primary',
+					visible && 'animate-tip-ring-pulse',
+				)}
 				style={holeStyle}
 				aria-hidden
 			/>

@@ -1736,6 +1736,8 @@ export type Database = {
 			};
 			is_admin: { Args: Record<PropertyKey, never>; Returns: boolean };
 			is_privileged: { Args: Record<PropertyKey, never>; Returns: boolean };
+			is_self_or_admin: { Args: { _user_id: string }; Returns: boolean };
+			is_self_or_privileged: { Args: { _user_id: string }; Returns: boolean };
 			is_site_admin: { Args: Record<PropertyKey, never>; Returns: boolean };
 			is_staff: { Args: Record<PropertyKey, never>; Returns: boolean };
 			is_valid_country_code: { Args: { p_code: string }; Returns: boolean };

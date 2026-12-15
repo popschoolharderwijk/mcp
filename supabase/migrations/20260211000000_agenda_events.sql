@@ -442,10 +442,7 @@ AS $$
     SELECT 1
     FROM public.agenda_events
     WHERE id = ev_id
-      AND (
-        owner_user_id = public.current_user_id()
-        OR public.is_privileged()
-      )
+      AND public.is_self_or_privileged(owner_user_id)
   );
 $$;
 ALTER FUNCTION private.can_manage_agenda_event(uuid) OWNER TO postgres;
@@ -480,33 +477,31 @@ GRANT EXECUTE ON FUNCTION private.is_agenda_participant(uuid, uuid) TO authentic
 CREATE POLICY agenda_events_select
 ON public.agenda_events FOR SELECT TO authenticated
 USING (
-  owner_user_id = public.current_user_id()
+  public.is_self_or_privileged(owner_user_id)
   OR private.is_agenda_participant(agenda_events.id, public.current_user_id())
-  OR public.is_privileged()
 );
 
 -- agenda_events: INSERT for authenticated (owner_user_id/created_by set by caller)
 -- Restrict: user can only insert events where they are owner, or privileged
 CREATE POLICY agenda_events_insert
 ON public.agenda_events FOR INSERT TO authenticated
-WITH CHECK (owner_user_id = public.current_user_id() OR public.is_privileged());
+WITH CHECK (public.is_self_or_privileged(owner_user_id));
 
 -- agenda_events: UPDATE/DELETE only owner or privileged
 CREATE POLICY agenda_events_update
 ON public.agenda_events FOR UPDATE TO authenticated
-USING (owner_user_id = public.current_user_id() OR public.is_privileged())
-WITH CHECK (owner_user_id = public.current_user_id() OR public.is_privileged());
+USING (public.is_self_or_privileged(owner_user_id))
+WITH CHECK (public.is_self_or_privileged(owner_user_id));
 
 CREATE POLICY agenda_events_delete
 ON public.agenda_events FOR DELETE TO authenticated
-USING (owner_user_id = public.current_user_id() OR public.is_privileged());
+USING (public.is_self_or_privileged(owner_user_id));
 
 -- agenda_participants: SELECT own rows, or event owner, or privileged (use helper to avoid RLS recursion)
 CREATE POLICY agenda_participants_select
 ON public.agenda_participants FOR SELECT TO authenticated
 USING (
-  user_id = public.current_user_id()
-  OR public.is_privileged()
+  public.is_self_or_privileged(user_id)
   OR private.is_agenda_event_owner(event_id)
 );
 

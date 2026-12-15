@@ -1,4 +1,5 @@
 import { type Dispatch, type MutableRefObject, type SetStateAction, useEffect } from 'react';
+import { flushSync } from 'react-dom';
 import type { AgendaFullscreenKeyEvent } from '@/lib/agenda/agendaFullscreenKeyboard';
 import { keyboardTargetFromEventTarget, shouldOpenCommandPaletteOnHotkey } from '@/lib/keyboard/keyboardHelpers';
 import { resolveTipIdFromCompleteOn, resolveTipIdFromTargetClick } from '@/lib/tips/tipCompleteHelpers';
@@ -13,6 +14,14 @@ function resolveTipIdFromKeyEvent(pathname: string, keyEvent: AgendaFullscreenKe
 	const agendaMode = resolveAgendaTipCompleteOnFromKey(pathname, keyEvent);
 	if (!agendaMode) return null;
 	return resolveTipIdFromCompleteOn(TIPS_REGISTRY, agendaMode);
+}
+
+function tipIdFromEventTarget(target: EventTarget | null): string | null {
+	const el = target instanceof Element ? target.closest('[data-tip-target]') : null;
+	return resolveTipIdFromTargetClick(
+		TIPS_REGISTRY,
+		el instanceof HTMLElement ? el.getAttribute('data-tip-target') : null,
+	);
 }
 
 export function useTipsCompletion(params: {
@@ -32,8 +41,11 @@ export function useTipsCompletion(params: {
 
 		const markAction = (tipId: string) => {
 			if (activeTipRef.current?.id === tipId) {
-				setActiveTip(null);
-				setActiveTipImmediate(false);
+				// Unmount spotlight before menus/popovers open (they sit below tip z-index).
+				flushSync(() => {
+					setActiveTip(null);
+					setActiveTipImmediate(false);
+				});
 			}
 			void recordAction(tipId);
 		};
@@ -49,19 +61,24 @@ export function useTipsCompletion(params: {
 			if (tipId) markAction(tipId);
 		};
 
+		// pointerdown (capture) runs before Radix opens dropdowns on the same gesture.
+		const onPointerDown = (event: PointerEvent) => {
+			const tipId = tipIdFromEventTarget(event.target);
+			if (tipId) markAction(tipId);
+		};
+
+		// click still needed for keyboard activation (Enter/Space → click, no pointerdown).
 		const onClick = (event: MouseEvent) => {
-			const el = event.target instanceof Element ? event.target.closest('[data-tip-target]') : null;
-			const tipId = resolveTipIdFromTargetClick(
-				TIPS_REGISTRY,
-				el instanceof HTMLElement ? el.getAttribute('data-tip-target') : null,
-			);
+			const tipId = tipIdFromEventTarget(event.target);
 			if (tipId) markAction(tipId);
 		};
 
 		document.addEventListener('keydown', onKeyDown);
+		document.addEventListener('pointerdown', onPointerDown, true);
 		document.addEventListener('click', onClick, true);
 		return () => {
 			document.removeEventListener('keydown', onKeyDown);
+			document.removeEventListener('pointerdown', onPointerDown, true);
 			document.removeEventListener('click', onClick, true);
 		};
 	}, [userId, progressLoaded, recordAction, pathname, activeTipRef, setActiveTip, setActiveTipImmediate]);

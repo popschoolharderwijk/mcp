@@ -15,7 +15,7 @@ export function buildTopNavNavigationCallbacks(
 	setTheme: (theme: 'light' | 'dark') => void,
 ): TopNavNavigationCallbacks {
 	return {
-		onNavigateSettings: () => navigate('/account/appearance'),
+		onNavigateSettings: () => navigate('/account/personal'),
 		onSignOut: async () => {
 			await signOut();
 			navigate('/login');

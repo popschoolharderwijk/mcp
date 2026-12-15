@@ -8,6 +8,8 @@ import {
 	isPathInGroup,
 	isSidebarParentActive,
 	nextSidebarGroupOpen,
+	resolveAdminSectionNavItems,
+	teacherAdminSectionNavItems,
 } from '../../../src/components/layout/sidebar-config';
 import { NAV_ICONS, NAV_LABELS } from '../../../src/config/nav-items';
 
@@ -29,6 +31,29 @@ describe('sidebar nav item constants', () => {
 		expect(administrationNavItems).toEqual([
 			{ href: '/mandates', label: NAV_LABELS.mandates, icon: NAV_ICONS.mandates },
 		]);
+	});
+});
+
+describe('resolveAdminSectionNavItems', () => {
+	it('returns teacher self-service only for teachers without admin nav', () => {
+		expect(resolveAdminSectionNavItems({ showAdminNav: false, isTeacher: true })).toEqual(
+			teacherAdminSectionNavItems,
+		);
+	});
+
+	it('returns admin items only when admin nav is visible and user is not a teacher', () => {
+		expect(resolveAdminSectionNavItems({ showAdminNav: true, isTeacher: false })).toEqual(adminNavItems);
+	});
+
+	it('puts teacher self-service before admin items when both apply', () => {
+		expect(resolveAdminSectionNavItems({ showAdminNav: true, isTeacher: true })).toEqual([
+			...teacherAdminSectionNavItems,
+			...adminNavItems,
+		]);
+	});
+
+	it('returns no admin section items when neither admin nor teacher', () => {
+		expect(resolveAdminSectionNavItems({ showAdminNav: false, isTeacher: false })).toEqual([]);
 	});
 });
 

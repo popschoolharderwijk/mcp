@@ -1,12 +1,16 @@
 import { DatePicker } from '@/components/ui/date-picker';
 import { Label } from '@/components/ui/label';
 import { pastDatePickerRange } from '@/lib/date/datePickerHelpers';
-import type { TeacherProfileFormValues } from '@/lib/teachers/teacherProfileSectionHelpers';
+
+type TeacherCocFormFields = {
+	hasCoc: boolean;
+	cocIssuedOn: string;
+};
 
 interface TeacherProfileCocFieldsProps {
-	form: TeacherProfileFormValues;
+	form: TeacherCocFormFields;
 	canEdit: boolean;
-	onChange: (patch: Partial<TeacherProfileFormValues>) => void;
+	onChange: (patch: Partial<TeacherCocFormFields>) => void;
 	onCocIssuedOnDraftSyncedChange?: (synced: boolean) => void;
 }
 

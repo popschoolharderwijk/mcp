@@ -67,10 +67,20 @@ const NAV_ITEMS = {
 		icon: LuCalendar,
 		description: 'Bekijk de beschikbaarheid van alle docenten',
 	},
-	myProfile: {
-		label: 'Mijn profiel',
+	myLessonTypes: {
+		label: 'Lestypen',
+		icon: LuMusic2,
+		description: 'Beheer de lestypen die jij geeft',
+	},
+	myAvailability: {
+		label: 'Beschikbaarheid',
+		icon: LuCalendar,
+		description: 'Beheer je eigen beschikbaarheid',
+	},
+	myAccount: {
+		label: 'Mijn account',
 		icon: LuUser,
-		description: 'Bekijk je profielgegevens en overeenkomsten',
+		description: 'Persoonlijke gegevens, voorkeuren en accountinstellingen',
 	},
 	myStatistics: {
 		label: 'Mijn statistieken',
@@ -132,9 +142,12 @@ const NAV_ITEMS = {
 	},
 	manual: { label: 'Handleiding', icon: LuBookOpen },
 	tips: { label: 'Tips', icon: LuLightbulb },
+	accountPersonal: { label: 'Gegevens', icon: LuUser },
+	accountAddress: { label: 'Adres', icon: LuUser },
+	accountParent: { label: 'Ouder/voogd', icon: LuUsers },
 	accountAppearance: { label: 'Weergave', icon: LuSettings },
 	accountSecurity: { label: 'Beveiliging', icon: LuFingerprint },
-	accountDanger: { label: 'Account', icon: LuShieldAlert },
+	accountDanger: { label: 'Account verwijderen', icon: LuShieldAlert },
 } as const satisfies Record<string, { label: string; icon: IconType; description?: string }>;
 
 export type NavLabelKey = keyof typeof NAV_ITEMS;

@@ -50,7 +50,7 @@ describe('buildTeacherDashboardStatItems', () => {
 				key: 'agreements',
 				title: NAV_LABELS.agreements,
 				value: 3,
-				href: '/profile/agreements',
+				href: '/agreements',
 			},
 			{
 				key: 'lessonGroups',
@@ -62,7 +62,7 @@ describe('buildTeacherDashboardStatItems', () => {
 				key: 'availability',
 				title: NAV_LABELS.availability,
 				value: 4,
-				href: '/profile/availability',
+				href: '/teachers/my-availability',
 			},
 		]);
 	});

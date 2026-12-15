@@ -1,7 +1,5 @@
 import {
 	buildPersonDetailPath,
-	isOwnProfileBasePath,
-	OWN_PROFILE_BASE_PATH,
 	type PersonDetailTabId,
 	parsePersonDetailTab,
 	resolvePersonDetailIncludeDanger,
@@ -10,13 +8,9 @@ import {
 } from '@/lib/profile/personDetailTabsHelpers';
 import { resolveTargetTeacherUserId } from '@/lib/teachers/teacherDetailHelpers';
 
-/** Base path for a teacher detail page (`/teachers/:id` or own profile at `/profile`). */
+/** Base path for a teacher detail page (`/teachers/:id`). */
 export function resolveTeacherDetailBasePath(routeId: string | undefined): string {
-	return routeId ? `/teachers/${routeId}` : OWN_PROFILE_BASE_PATH;
-}
-
-function resolveTeacherDetailIncludeAgenda(basePath: string): boolean {
-	return !isOwnProfileBasePath(basePath);
+	return routeId ? `/teachers/${routeId}` : '';
 }
 
 export function resolveTeacherDetailTabRoute(basePath: string, tab: PersonDetailTabId): string {
@@ -29,8 +23,9 @@ export function resolveTeacherDetailTabRedirect(
 	tabParam: string | undefined,
 	includeDanger = false,
 ): string | null {
+	if (!basePath) return null;
 	return resolvePersonDetailTabRedirect(basePath, tabParam, {
-		includeAgenda: resolveTeacherDetailIncludeAgenda(basePath),
+		includeAgenda: true,
 		includeDanger,
 		includeTeacherTabs: true,
 	});
@@ -60,7 +55,6 @@ export function resolveTeacherDetailRouteState(params: {
 	targetTeacherUserId: string | null;
 } {
 	const basePath = resolveTeacherDetailBasePath(params.routeId);
-	const includeAgenda = resolveTeacherDetailIncludeAgenda(basePath);
 	const targetTeacherUserId = resolveTargetTeacherUserId({
 		routeId: params.routeId,
 		isTeacher: params.isTeacher,
@@ -69,22 +63,19 @@ export function resolveTeacherDetailRouteState(params: {
 	});
 	const includeDanger = resolvePersonDetailIncludeDanger({
 		isPeek: false,
-		isOwnProfile: isOwnProfileBasePath(basePath),
 		canManageDelete: params.isAdmin || params.isSiteAdmin,
 		isSelf: Boolean(targetTeacherUserId && params.teacherUserId === targetTeacherUserId),
 	});
 	return {
 		basePath,
-		includeAgenda,
+		includeAgenda: true,
 		includeDanger,
 		activeTab: parsePersonDetailTab(params.tabParam, {
-			includeAgenda,
+			includeAgenda: true,
 			includeDanger,
 			includeTeacherTabs: true,
 		}),
-		tabRedirectTo: params.authLoading
-			? null
-			: resolveTeacherDetailTabRedirect(basePath, params.tabParam, includeDanger),
+		tabRedirectTo: resolveTeacherDetailTabRedirect(basePath, params.tabParam, includeDanger),
 		targetTeacherUserId,
 	};
 }
