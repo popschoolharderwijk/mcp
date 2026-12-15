@@ -13,6 +13,7 @@ import {
 	hasAgreementStripeSchedule,
 } from '@/lib/agreements/agreementDetailEditHelpers';
 import { updateAgreementPeriod } from '@/lib/agreements/agreementDetailEditSave';
+import { reportDatePickerInputValidity } from '@/lib/date/datePickerHelpers';
 import type { AgreementTableRow } from '@/types/lesson-agreements';
 
 interface AgreementPeriodEditDialogProps {
@@ -44,6 +45,8 @@ export function AgreementPeriodEditDialog({ open, agreement, onOpenChange, onSav
 			saving={saving}
 			canSave={canSave}
 			onSave={() => {
+				if (!reportDatePickerInputValidity('wizard-start')) return;
+				if (!reportDatePickerInputValidity('wizard-end')) return;
 				void runAgreementDetailEditSave({
 					canSave,
 					setSaving,

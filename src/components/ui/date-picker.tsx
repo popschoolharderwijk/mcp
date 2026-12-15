@@ -12,7 +12,6 @@ import { DATE_FORMAT_UI_PLACEHOLDER, formatDateToDb, formatDbDateToUi, now } fro
 import {
 	applyDatePickerDraftValidity,
 	formatDbDateForInput,
-	isDatePickerDraftSynced,
 	parseDbDateValue,
 	parseUiDateToDb,
 } from '@/lib/date/datePickerHelpers';
@@ -142,15 +141,9 @@ function InputDatePicker({
 	const inputRef = useRef<HTMLInputElement | null>(null);
 	const textRef = useRef(text);
 	const valueRef = useRef(value);
-	const onChangeRef = useRef(onChange);
-	const rangeRef = useRef(range);
-	const todayRef = useRef(today);
 
 	textRef.current = text;
 	valueRef.current = value;
-	onChangeRef.current = onChange;
-	rangeRef.current = range;
-	todayRef.current = today;
 
 	useEffect(() => {
 		setText(formatDbDateForInput(value));
@@ -159,14 +152,6 @@ function InputDatePicker({
 	useEffect(() => {
 		applyDatePickerDraftValidity(inputRef.current, text, value, range, today);
 	}, [text, value, range, today]);
-
-	useEffect(() => {
-		return () => {
-			if (!isDatePickerDraftSynced(textRef.current, valueRef.current, rangeRef.current, todayRef.current)) {
-				onChangeRef.current(null);
-			}
-		};
-	}, []);
 
 	const setRefs = (node: HTMLInputElement | null) => {
 		inputRef.current = node;

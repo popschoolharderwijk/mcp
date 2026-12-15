@@ -13,6 +13,8 @@ const CLIENT_PERIOD_UPDATE_MARKERS = [
 	'Geen lesperiode',
 	'Geen betaalmaanden',
 	'Schedule is',
+	'Einddatum mag niet',
+	'commitment_end',
 ] as const;
 
 function isClientPeriodUpdateError(message: string): boolean {
