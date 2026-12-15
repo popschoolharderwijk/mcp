@@ -143,10 +143,14 @@ function InputDatePicker({
 	const textRef = useRef(text);
 	const valueRef = useRef(value);
 	const onChangeRef = useRef(onChange);
+	const rangeRef = useRef(range);
+	const todayRef = useRef(today);
 
 	textRef.current = text;
 	valueRef.current = value;
 	onChangeRef.current = onChange;
+	rangeRef.current = range;
+	todayRef.current = today;
 
 	useEffect(() => {
 		setText(formatDbDateForInput(value));
@@ -158,11 +162,11 @@ function InputDatePicker({
 
 	useEffect(() => {
 		return () => {
-			if (!isDatePickerDraftSynced(textRef.current, valueRef.current, range, today)) {
+			if (!isDatePickerDraftSynced(textRef.current, valueRef.current, rangeRef.current, todayRef.current)) {
 				onChangeRef.current(null);
 			}
 		};
-	}, [range, today]);
+	}, []);
 
 	const setRefs = (node: HTMLInputElement | null) => {
 		inputRef.current = node;
