@@ -82,7 +82,7 @@ function PaymentLinkAgreementSection({ info }: { info: PaymentLinkInfo }) {
 				ageTariffLabel={view.ageTariffLabel}
 				periodLabel={view.periodLabel}
 			/>
-			<p className="text-muted-foreground text-xs">{view.termText}</p>
+			{view.termText ? <p className="text-muted-foreground text-xs">{view.termText}</p> : null}
 		</section>
 	);
 }

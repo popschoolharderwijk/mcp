@@ -16,6 +16,19 @@ export function extractStripeSubscriptionId(subscription: string | { id: string 
 	return subscription?.id ?? null;
 }
 
+/** Basil+: subscription id lives under `invoice.parent.subscription_details.subscription`. */
+export function extractInvoiceSubscriptionId(invoice: {
+	parent?: {
+		type?: string | null;
+		subscription_details?: {
+			subscription?: string | { id: string } | null;
+		} | null;
+	} | null;
+}): string | null {
+	if (invoice.parent?.type != null && invoice.parent.type !== 'subscription_details') return null;
+	return extractStripeSubscriptionId(invoice.parent?.subscription_details?.subscription);
+}
+
 export function stripeUnixTimestampToIso(timestamp: number | null | undefined): string | null {
 	return timestamp ? new Date(timestamp * 1000).toISOString() : null;
 }

@@ -1,5 +1,5 @@
 import type { SupabaseClient } from 'https://esm.sh/@supabase/supabase-js@2';
-import type Stripe from 'npm:stripe@17.5.0';
+import type Stripe from 'npm:stripe@23.3.0';
 import {
 	buildSetupScheduleIdempotencyKey,
 	createScheduleForAgreement,
@@ -10,7 +10,7 @@ import { subscriptionToState } from './stripe-subscription-mapping.ts';
 import {
 	buildSubscriptionInvoiceUpsertRow,
 	extractCheckoutSubscriptionId,
-	extractStripeSubscriptionId,
+	extractInvoiceSubscriptionId,
 	isScheduleSetupIntent,
 	isStripeWebhookCheckoutAction,
 	isStripeWebhookDataAction,
@@ -133,7 +133,7 @@ async function handleSubscriptionScheduleCanceled(
 }
 
 async function upsertInvoice(admin: SupabaseClient, inv: Stripe.Invoice): Promise<void> {
-	const subId = extractStripeSubscriptionId(inv.subscription);
+	const subId = extractInvoiceSubscriptionId(inv);
 	if (!subId) return;
 
 	const { data: subRow } = await admin

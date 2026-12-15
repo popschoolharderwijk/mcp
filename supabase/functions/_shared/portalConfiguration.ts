@@ -1,7 +1,7 @@
 /** Lazy Stripe Customer Portal configuration (cancel/update disabled). */
 
 import type { SupabaseClient } from 'https://esm.sh/@supabase/supabase-js@2';
-import type Stripe from 'npm:stripe@17.5.0';
+import type Stripe from 'npm:stripe@23.3.0';
 import {
 	buildPortalConfigurationParams,
 	isMatchingPortalConfiguration,

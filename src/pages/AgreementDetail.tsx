@@ -15,10 +15,12 @@ function AgreementDetailManageTabs({
 	canManage,
 	agreement,
 	onDeleted,
+	onCancelled,
 }: {
 	canManage: boolean;
 	agreement: AgreementTableRow;
 	onDeleted: () => void;
+	onCancelled: () => void;
 }) {
 	if (!canManage) return null;
 	return (
@@ -27,7 +29,7 @@ function AgreementDetailManageTabs({
 				<SubscriptionCard lessonAgreementId={agreement.id} studentUserId={agreement.student_user_id} />
 			</PageTabsContent>
 			<PageTabsContent value="manage">
-				<AgreementManagePanel agreement={agreement} onDeleted={onDeleted} />
+				<AgreementManagePanel agreement={agreement} onDeleted={onDeleted} onCancelled={onCancelled} />
 			</PageTabsContent>
 		</>
 	);
@@ -71,7 +73,12 @@ function AgreementDetailReady({
 					/>
 				</PageTabsContent>
 
-				<AgreementDetailManageTabs canManage={page.canManage} agreement={agreement} onDeleted={onDeleted} />
+				<AgreementDetailManageTabs
+					canManage={page.canManage}
+					agreement={agreement}
+					onDeleted={onDeleted}
+					onCancelled={page.reloadAgreement}
+				/>
 			</PageTabs>
 		</div>,
 	);

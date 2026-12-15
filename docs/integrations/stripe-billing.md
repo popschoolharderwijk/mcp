@@ -61,6 +61,10 @@ Also: schedule `school_year` (+ `last_rebuild_at` on rebuild); phase `phase_labe
 
 Shared: `_shared/billing.ts`, `billingHelpers.ts`, `catchUpInvoice.ts`, `catchUpInvoiceHelpers.ts`, `paymentLink.ts`, `paymentLinkHelpers.ts`. Event list: `STRIPE_WEBHOOK_ENABLED_EVENTS`.
 
+## Stripe API
+
+Edge client (`_shared/stripe.ts`): `npm:stripe@23.3.0`, API version **`2026-11-18.endive`**. New subscription schedules use **`billing_mode: flexible`**. Invoice → subscription id is read from `invoice.parent.subscription_details.subscription` (Basil+). Billing periods come from subscription items (`items.data[].current_period_*`). New Event Destinations from `stripe:setup:webhooks` pin the same `snapshot_api_version` (immutable after create — recreate the destination if an older snapshot version is stuck).
+
 ## Secrets (edge only)
 
 `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`, `SUPABASE_SERVICE_ROLE_KEY` — never `VITE_`.
@@ -70,8 +74,10 @@ Shared: `_shared/billing.ts`, `billingHelpers.ts`, `catchUpInvoice.ts`, `catchUp
 ```bash
 bun run stripe:setup:webhooks [local|development|test|production]
 bun run stripe:reset:customers [local|development|test]   # never production; keeps shared Products
-bun run stripe:webhook   # CLI forward → logs/stripe.log
+bun run stripe:webhook   # CLI forward (`listen --latest`) → logs/stripe.log
 ```
+
+`stripe:webhook` passes `--latest` so local forwards match the endive client pin (account-default listen ignores endive payloads).
 
 `stripe:reset:customers` clears customers + local billing mirrors. Dashboard “Delete test data” also wipes Products; next mandate recreates via search-or-create.
 

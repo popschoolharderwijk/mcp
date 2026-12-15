@@ -15,15 +15,11 @@ function errorToastLogArgs(toast: ToastErrorLike): unknown[] {
 }
 
 /** Log each Sonner error toast once (string title/description only). */
-function logNewErrorToasts(
-	loggedIds: Set<string | number>,
-	toasts: ReadonlyArray<ToastErrorLike>,
-	logError: (...args: unknown[]) => void = console.error,
-): void {
+function logNewErrorToasts(loggedIds: Set<string | number>, toasts: ReadonlyArray<ToastErrorLike>): void {
 	for (const toast of toasts) {
 		if (toast.type !== 'error' || loggedIds.has(toast.id)) continue;
 		loggedIds.add(toast.id);
-		logError(...errorToastLogArgs(toast));
+		console.error(...errorToastLogArgs(toast));
 	}
 }
 

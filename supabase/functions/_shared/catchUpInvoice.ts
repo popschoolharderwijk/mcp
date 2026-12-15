@@ -1,6 +1,6 @@
 /** Stripe IO for catch-up invoices. Pure math lives in catchUpInvoiceHelpers.ts. */
 
-import type Stripe from 'npm:stripe@17.5.0';
+import type Stripe from 'npm:stripe@23.3.0';
 import type { SchoolYearBounds } from './billingHelpers.ts';
 import {
 	buildCatchUpFinalizeIdempotencyKey,

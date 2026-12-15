@@ -1,5 +1,5 @@
 import type { SupabaseClient } from 'https://esm.sh/@supabase/supabase-js@2';
-import type Stripe from 'npm:stripe@17.5.0';
+import type Stripe from 'npm:stripe@23.3.0';
 import { jsonResponse } from '../_shared/http.ts';
 import { getSafeErrorMessage } from '../_shared/stripe.ts';
 import { resolveStripeSubscriptionId } from './resolveSubscriptionId.ts';

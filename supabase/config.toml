@@ -1,7 +1,7 @@
 project_id = "mcp"
 
-[experimental]
-stack = true
+[experimental.stack]
+enabled = true
 
 # Non-default ports so this stack can run beside other `supabase start` instances
 # (defaults 54320–54329). Offset +100 → 5442x.

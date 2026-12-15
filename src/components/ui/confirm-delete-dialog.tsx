@@ -65,7 +65,7 @@ export function ConfirmDeleteDialog({
 				{extraContent ? <div className="space-y-4 py-4">{extraContent}</div> : null}
 				<AlertDialogFooter>
 					<AlertDialogCancel asChild>
-						<Button variant="outline" disabled={loading}>
+						<Button variant="outline" disabled={loading} autoFocus>
 							{cancelLabel}
 						</Button>
 					</AlertDialogCancel>

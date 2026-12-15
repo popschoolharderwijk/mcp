@@ -56,8 +56,8 @@ export function nextMonthStartUnix(fromUnix: number): number {
 
 /**
  * End boundary of the currently running schedule phase.
- * Stripe phases created with `iterations` often omit `end_date` on retrieve — fall back to
- * the next phase start, then to the next calendar month after the active start.
+ * Stripe phases created with `duration` (or legacy `iterations`) often omit `end_date` on
+ * retrieve — fall back to the next phase start, then to the next calendar month after the active start.
  * Returns null when no phase has started yet (entire schedule still future).
  */
 export function resolveActivePhaseEndUnix(input: {

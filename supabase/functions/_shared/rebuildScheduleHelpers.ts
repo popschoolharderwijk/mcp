@@ -87,7 +87,7 @@ export function alignFuturePhasePayloads(
 ): Array<Record<string, unknown>> {
 	return futurePayloads.map((payload, index) => {
 		const original = newPhases[firstFutureIndex + index];
-		const { iterations: _ignored, ...rest } = payload;
+		const { duration: _ignoredDuration, iterations: _ignoredIterations, ...rest } = payload;
 		return {
 			...rest,
 			start_date: original.startUnix,

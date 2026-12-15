@@ -1,6 +1,7 @@
 export function getSafeErrorMessage(err: unknown, fallback = 'Onverwachte fout'): string {
 	if (err instanceof Error) {
-		return err.message.split('\n')[0].slice(0, 300);
+		// Error.message may include a trailing stack; use the first line only.
+		return err.message.split('\n')[0];
 	}
 	return fallback;
 }

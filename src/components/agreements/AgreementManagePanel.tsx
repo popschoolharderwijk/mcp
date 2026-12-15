@@ -1,20 +1,29 @@
-import { useState } from 'react';
+import { type ReactNode, useState } from 'react';
+import { LuCalendarOff } from 'react-icons/lu';
 import { toast } from 'sonner';
+import { useAppSettingsContext } from '@/components/AppSettingsProvider';
 import { ConfirmDeleteDialog } from '@/components/ui/confirm-delete-dialog';
-import { DangerZoneCard } from '@/components/ui/danger-zone-card';
+import { type DangerZoneAction, DangerZoneCard } from '@/components/ui/danger-zone-card';
 import { supabase } from '@/integrations/supabase/client';
 import {
 	DELETE_AGREEMENT_FALLBACK,
 	type DeleteAgreementResult,
 	resolveDeleteAgreementInvokeResult,
 } from '@/lib/agreements/agreementDeleteInvokeHelpers';
+import {
+	CANCEL_AGREEMENT_FALLBACK,
+	resolveCancelAgreementInvokeResult,
+} from '@/lib/agreements/agreementOverviewHelpers';
+import { computeCancellationEffectiveDate } from '@/lib/agreements/commitmentHelpers';
 import { getInvokeErrorMessage } from '@/lib/auth/invokeError';
+import { formatDateToDb, formatDbDateToUi, now } from '@/lib/date/date-format';
 import { getDisplayName } from '@/lib/display-name';
 import type { AgreementTableRow } from '@/types/lesson-agreements';
 
 interface AgreementManagePanelProps {
 	agreement: AgreementTableRow;
 	onDeleted: () => void;
+	onCancelled: () => void;
 }
 
 async function deleteAgreementWithStripeUnlink(lessonAgreementId: string): Promise<DeleteAgreementResult> {
@@ -42,18 +51,116 @@ function reportAgreementDeleteOutcome(result: DeleteAgreementResult): void {
 	);
 }
 
-export function AgreementManagePanel({ agreement, onDeleted }: AgreementManagePanelProps) {
+async function confirmCancelAgreement(agreementId: string): Promise<string> {
+	const { data, error } = await supabase.functions.invoke<{
+		ok?: boolean;
+		error?: string;
+		cancellation_effective_date?: string;
+		stripeUpdated?: boolean;
+	}>('cancel-agreement', {
+		body: { lesson_agreement_id: agreementId },
+	});
+	const invokeErrorMessage = error
+		? await getInvokeErrorMessage(error, { fallback: CANCEL_AGREEMENT_FALLBACK })
+		: null;
+	const result = resolveCancelAgreementInvokeResult(data, invokeErrorMessage);
+	if (result.ok === false) {
+		toast.error('Fout bij opzeggen', { description: result.message });
+		throw new Error(result.message);
+	}
+	return result.cancellation_effective_date;
+}
+
+function resolveCancelPreviewEffectiveDate(
+	agreement: AgreementTableRow,
+	noticeDays: number,
+	schoolYear: { start_month: number; end_month: number },
+): string | null {
+	if (agreement.commitment_end == null) return null;
+	return computeCancellationEffectiveDate({
+		today: formatDateToDb(now()),
+		commitmentEnd: agreement.commitment_end,
+		noticeDays,
+		schoolYear,
+		existingEndDate: agreement.end_date,
+	});
+}
+
+function cancelAgreementDialogDescription(previewEffectiveDate: string | null, noticeDays: number): ReactNode {
+	if (!previewEffectiveDate) {
+		return (
+			<>
+				De overeenkomst krijgt een einddatum op basis van minimale verbintenis, opzegtermijn ({noticeDays}{' '}
+				dagen) en schooljaareinde. Tot die datum blijft lesgeld verschuldigd.
+			</>
+		);
+	}
+
+	return (
+		<>
+			De overeenkomst stopt op <strong>{formatDbDateToUi(previewEffectiveDate)}</strong>. Tot die datum blijft
+			lesgeld verschuldigd.
+		</>
+	);
+}
+
+function buildManageDangerActions(params: {
+	canCancel: boolean;
+	onCancel: () => void;
+	onDelete: () => void;
+}): DangerZoneAction[] {
+	const actions: DangerZoneAction[] = [];
+	if (params.canCancel) {
+		actions.push({
+			title: 'Overeenkomst opzeggen',
+			description: 'Zeg deze overeenkomst op, rekening houdend met opzegtermijn en minimale verbintenis tijd.',
+			label: 'Opzeggen',
+			onAction: params.onCancel,
+			variant: 'destructive',
+			icon: LuCalendarOff,
+		});
+	}
+	actions.push({
+		title: 'Overeenkomst verwijderen',
+		description: 'Verwijder deze lesovereenkomst permanent, inclusief gekoppelde Stripe-facturering.',
+		label: 'Verwijderen',
+		onAction: params.onDelete,
+		variant: 'destructiveOutline',
+	});
+	return actions;
+}
+
+export function AgreementManagePanel({ agreement, onDeleted, onCancelled }: AgreementManagePanelProps) {
+	const { settings } = useAppSettingsContext();
+	const [cancelOpen, setCancelOpen] = useState(false);
 	const [deleteOpen, setDeleteOpen] = useState(false);
 	const studentName = getDisplayName(agreement.student);
+	const noticeDays = settings.agreements.cancellation_notice_days;
+	const previewEffectiveDate = resolveCancelPreviewEffectiveDate(agreement, noticeDays, settings.school_year);
 
 	return (
 		<>
 			<DangerZoneCard
-				description="Onomkeerbare acties voor deze lesovereenkomst"
-				actionTitle="Overeenkomst verwijderen"
-				actionDescription="Verwijder deze lesovereenkomst permanent, inclusief gekoppelde Stripe-facturering."
-				actionLabel="Verwijder overeenkomst"
-				onAction={() => setDeleteOpen(true)}
+				description="Acties die de overeenkomst beëindigen of verwijderen"
+				actions={buildManageDangerActions({
+					canCancel: !agreement.cancellation_requested_at,
+					onCancel: () => setCancelOpen(true),
+					onDelete: () => setDeleteOpen(true),
+				})}
+			/>
+
+			<ConfirmDeleteDialog
+				open={cancelOpen}
+				onOpenChange={setCancelOpen}
+				title="Overeenkomst opzeggen"
+				description={cancelAgreementDialogDescription(previewEffectiveDate, noticeDays)}
+				confirmLabel="Bevestig opzegging"
+				loadingLabel="Opzeggen..."
+				onConfirm={async () => {
+					const effectiveDate = await confirmCancelAgreement(agreement.id);
+					toast.success(`Opgezegd per ${formatDbDateToUi(effectiveDate)}`);
+					onCancelled();
+				}}
 			/>
 
 			<ConfirmDeleteDialog

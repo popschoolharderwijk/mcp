@@ -2,7 +2,7 @@
 // Pure billing math lives in billingHelpers.ts (Bun-testable); this file owns DB/Stripe IO.
 
 import type { SupabaseClient } from 'https://esm.sh/@supabase/supabase-js@2';
-import type Stripe from 'npm:stripe@17.5.0';
+import type Stripe from 'npm:stripe@23.3.0';
 import {
 	type AgeTariff,
 	assembleBillingContextFromLoadedRows,
@@ -74,7 +74,7 @@ interface BuiltSchedule {
 
 interface StripePhasePayload {
 	items: Array<Record<string, unknown>>;
-	iterations?: number;
+	duration?: { interval: 'month'; interval_count: number };
 	start_date?: number;
 	end_date?: number;
 	proration_behavior: 'none';
@@ -199,7 +199,7 @@ function buildStripePhasePayload(
 ): StripePhasePayload {
 	return {
 		items: [{ price: priceId, quantity: 1 }],
-		iterations: 1,
+		duration: { interval: 'month', interval_count: 1 },
 		proration_behavior: 'none',
 		collection_method: 'charge_automatically',
 		metadata: { ...agreementMetadata, phase_label: label },
@@ -399,6 +399,7 @@ export async function createScheduleForAgreement(
 			customer: ctx.customerId,
 			start_date: phases[0].startUnix,
 			end_behavior: 'release',
+			billing_mode: { type: 'flexible' },
 			phases: stripePhases,
 			metadata: {
 				...agreementMetadata,

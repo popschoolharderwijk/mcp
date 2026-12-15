@@ -26,8 +26,6 @@ export interface StripeSubscriptionLike {
 	schedule?: string | { id: string } | null;
 	cancel_at?: number | null;
 	canceled_at?: number | null;
-	current_period_start?: number | null;
-	current_period_end?: number | null;
 	default_payment_method?: string | { type?: string } | null;
 	latest_invoice?: string | { id?: string } | null;
 	items: {
@@ -70,8 +68,8 @@ export function subscriptionToState(sub: StripeSubscriptionLike): SubscriptionSt
 		stripe_price_id: firstItem?.price?.id ?? '',
 		stripe_schedule_id: typeof sub.schedule === 'string' ? sub.schedule : (sub.schedule?.id ?? null),
 		status: normalizeSubscriptionStatus(sub.status),
-		current_period_start: stripeTimestampToIso(sub.current_period_start ?? firstItem?.current_period_start),
-		current_period_end: stripeTimestampToIso(sub.current_period_end ?? firstItem?.current_period_end),
+		current_period_start: stripeTimestampToIso(firstItem?.current_period_start),
+		current_period_end: stripeTimestampToIso(firstItem?.current_period_end),
 		cancel_at: stripeTimestampToIso(sub.cancel_at),
 		canceled_at: stripeTimestampToIso(sub.canceled_at),
 		default_payment_method_brand: pmBrand,
