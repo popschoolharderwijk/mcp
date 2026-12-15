@@ -112,9 +112,26 @@ describe('buildAgreementsCoursesSql', () => {
 		expect(sql).toContain("'ffffffff-ffff-ffff-ffff-ffffffffffff'::uuid");
 	});
 
-	it('emits end_date when present', () => {
+	it('inserts open-ended then clamps end_date to commitment_end', () => {
 		const sql = buildAgreementsCoursesSql([{ ...sampleRow, endDate: '2025-01-01' }]);
+		const insertSection = sql.slice(
+			sql.indexOf('INSERT INTO public.lesson_agreements'),
+			sql.indexOf('UPDATE public.lesson_agreements'),
+		);
+		expect(insertSection).toContain('NULL::date');
+		expect(insertSection).not.toContain("'2025-01-01'::date");
+		expect(sql).toContain('UPDATE public.lesson_agreements AS la');
+		expect(sql).toContain('v.desired_end_date < la.commitment_end');
 		expect(sql).toContain("'2025-01-01'::date");
+		expect(sql).toContain("RAISE NOTICE 'public.lesson_agreements: % row(s) end_date clamped'");
+	});
+
+	it('skips end_date clamp when no agreement requests an end_date', () => {
+		const sql = buildAgreementsCoursesSql([sampleRow]);
+		expect(sql).toContain(
+			"RAISE NOTICE 'public.lesson_agreements: 0 row(s) end_date clamped (none requested)'",
+		);
+		expect(sql).not.toContain('UPDATE public.lesson_agreements AS la');
 	});
 
 	it('emits synthesized lesson_type_options before agreements when needed', () => {

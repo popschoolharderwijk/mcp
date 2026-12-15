@@ -123,13 +123,37 @@ ${tuples}
 }
 
 function buildLessonAgreementsInsert(rows: AgreementCourseSqlRow[]): string {
+	// Insert open-ended so lesson_agreements_enforce_commitment can set commitment_end;
+	// then clamp any desired end_date to that floor (same pattern as group_sync).
 	const tuples = rows
 		.map((row) => {
 			const duoPairId = row.duoPairId != null ? sqlUuid(row.duoPairId) : 'NULL::uuid';
 			const lessonGroupId = row.lessonGroupId != null ? sqlUuid(row.lessonGroupId) : 'NULL::uuid';
-			return `  (${sqlUuid(row.agreementId)}, ${sqlUuid(row.studentUserId)}, ${sqlUuid(row.teacherUserId)}, ${sqlUuid(row.lessonTypeId)}, ${sqlInteger(row.durationMinutes)}, '${row.frequency}'::public.lesson_frequency, ${sqlNumber(row.pricePerLesson)}, ${sqlInteger(row.dayOfWeek)}, ${sqlTime(row.startTime)}, ${sqlDate(row.startDate)}, ${sqlDate(row.endDate)}, ${sqlBoolean(row.isActive)}, ${sqlString(row.notes)}, ${sqlString(row.signupSource)}, ${duoPairId}, ${lessonGroupId})`;
+			return `  (${sqlUuid(row.agreementId)}, ${sqlUuid(row.studentUserId)}, ${sqlUuid(row.teacherUserId)}, ${sqlUuid(row.lessonTypeId)}, ${sqlInteger(row.durationMinutes)}, '${row.frequency}'::public.lesson_frequency, ${sqlNumber(row.pricePerLesson)}, ${sqlInteger(row.dayOfWeek)}, ${sqlTime(row.startTime)}, ${sqlDate(row.startDate)}, NULL::date, ${sqlBoolean(row.isActive)}, ${sqlString(row.notes)}, ${sqlString(row.signupSource)}, ${duoPairId}, ${lessonGroupId})`;
 		})
 		.join(',\n');
+
+	const endDateTuples = rows
+		.filter((row) => row.endDate != null)
+		.map((row) => `  (${sqlUuid(row.agreementId)}, ${sqlDate(row.endDate)})`)
+		.join(',\n');
+
+	const endDateUpdate =
+		endDateTuples.length === 0
+			? `  RAISE NOTICE 'public.lesson_agreements: 0 row(s) end_date clamped (none requested)';
+`
+			: `  UPDATE public.lesson_agreements AS la
+  SET end_date = CASE
+        WHEN la.commitment_end IS NOT NULL AND v.desired_end_date < la.commitment_end THEN la.commitment_end
+        ELSE v.desired_end_date
+      END
+  FROM (VALUES
+${endDateTuples}
+  ) AS v(id, desired_end_date)
+  WHERE la.id = v.id;
+  GET DIAGNOSTICS n = ROW_COUNT;
+  RAISE NOTICE 'public.lesson_agreements: % row(s) end_date clamped', n;
+`;
 
 	return `  INSERT INTO public.lesson_agreements (
     id,
@@ -189,7 +213,7 @@ ${tuples}
   WHERE NOT EXISTS (SELECT 1 FROM public.lesson_agreements WHERE lesson_agreements.id = v.id);
   GET DIAGNOSTICS n = ROW_COUNT;
   RAISE NOTICE 'public.lesson_agreements: % row(s) inserted (existing skipped)', n;
-`;
+${endDateUpdate}`;
 }
 
 function buildLessonGroupMembersInsert(rows: AgreementCourseSqlRow[]): string {
