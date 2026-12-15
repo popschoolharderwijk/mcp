@@ -31,40 +31,6 @@ interface LessonScheduleSummaryProps {
 	teacherActions?: ReactNode;
 }
 
-function LessonScheduleValue({
-	scheduleLabel,
-	agendaUserId,
-	teacherUserId,
-	teacher,
-	agendaFocus,
-	onAgendaChanged,
-}: {
-	scheduleLabel: string;
-	agendaUserId: string | null | undefined;
-	teacherUserId: string | null | undefined;
-	teacher: UserOptional | null | undefined;
-	agendaFocus: LessonScheduleAgendaFocus | null | undefined;
-	onAgendaChanged?: () => void;
-}) {
-	if (!agendaUserId || !agendaFocus?.focusDate) {
-		return <>{scheduleLabel}</>;
-	}
-
-	return (
-		<AgendaFocusTrigger
-			userId={agendaUserId}
-			profile={agendaUserId === teacherUserId ? teacher : undefined}
-			focusDate={agendaFocus.focusDate}
-			focusStartTime={agendaFocus.focusStartTime}
-			focusEventId={agendaFocus.focusEventId}
-			focusTrialId={agendaFocus.focusTrialId}
-			onAgendaChanged={onAgendaChanged}
-		>
-			{scheduleLabel}
-		</AgendaFocusTrigger>
-	);
-}
-
 function TeacherScheduleDisplay({
 	teacher,
 	interactive,
@@ -80,6 +46,53 @@ function TeacherScheduleDisplay({
 function durationLabel(durationMinutes: number | null | undefined): string | null {
 	if (durationMinutes == null) return null;
 	return `${durationMinutes} min`;
+}
+
+function LinkedScheduleLabel(props: {
+	scheduleLabel: string;
+	agendaUserId: string;
+	teacherUserId: string | null | undefined;
+	teacher: UserOptional | null | undefined;
+	agendaFocus: LessonScheduleAgendaFocus;
+	onAgendaChanged?: () => void;
+}) {
+	return (
+		<AgendaFocusTrigger
+			userId={props.agendaUserId}
+			profile={props.agendaUserId === props.teacherUserId ? props.teacher : undefined}
+			focusDate={props.agendaFocus.focusDate}
+			focusStartTime={props.agendaFocus.focusStartTime}
+			focusEventId={props.agendaFocus.focusEventId}
+			focusTrialId={props.agendaFocus.focusTrialId}
+			onAgendaChanged={props.onAgendaChanged}
+		>
+			{props.scheduleLabel}
+		</AgendaFocusTrigger>
+	);
+}
+
+function ScheduleLabelValue(props: {
+	scheduleLabel: string;
+	agendaUserId: string | null | undefined;
+	teacherUserId: string | null | undefined;
+	teacher: UserOptional | null | undefined;
+	agendaFocus: LessonScheduleAgendaFocus | null | undefined;
+	onAgendaChanged?: () => void;
+}) {
+	const focus = props.agendaFocus;
+	if (!props.agendaUserId || !focus?.focusDate) {
+		return <>{props.scheduleLabel}</>;
+	}
+	return (
+		<LinkedScheduleLabel
+			scheduleLabel={props.scheduleLabel}
+			agendaUserId={props.agendaUserId}
+			teacherUserId={props.teacherUserId}
+			teacher={props.teacher}
+			agendaFocus={focus}
+			onAgendaChanged={props.onAgendaChanged}
+		/>
+	);
 }
 
 /** Docent + schedule (with optional agenda focus) + duration + room — shared by trial and agreement UIs. */
@@ -105,7 +118,7 @@ export function LessonScheduleSummary({
 			</DetailField>
 			<DetailFields columns={1} className="sm:grid-cols-3">
 				<DetailField label={scheduleFieldLabel}>
-					<LessonScheduleValue
+					<ScheduleLabelValue
 						scheduleLabel={scheduleLabel}
 						agendaUserId={resolvedAgendaUserId}
 						teacherUserId={teacherUserId}

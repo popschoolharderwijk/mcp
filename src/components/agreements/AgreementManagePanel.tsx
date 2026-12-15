@@ -92,8 +92,8 @@ function cancelAgreementDialogDescription(previewEffectiveDate: string | null, n
 	if (!previewEffectiveDate) {
 		return (
 			<>
-				De overeenkomst krijgt een einddatum op basis van minimale looptijd, opzegtermijn ({noticeDays}{' '}
-				dagen) en schooljaareinde. Tot die datum blijft lesgeld verschuldigd.
+				De overeenkomst krijgt een einddatum op basis van minimale looptijd, opzegtermijn ({noticeDays} dagen)
+				en schooljaareinde. Tot die datum blijft lesgeld verschuldigd.
 			</>
 		);
 	}

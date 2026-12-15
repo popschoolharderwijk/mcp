@@ -10,7 +10,7 @@ const AGREEMENT_DETAIL_TAB_ITEMS: {
 	tone?: 'default' | 'destructive';
 }[] = [
 	{ value: 'overview', label: 'Overzicht' },
-	{ value: 'stripe', label: 'Stripe' },
+	{ value: 'stripe', label: 'Betaling' },
 	{ value: 'manage', label: 'Beheer', tone: 'destructive' },
 ];
 

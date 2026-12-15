@@ -132,8 +132,7 @@ export const INVALID_PERIOD_DATE_RANGE_ERROR = 'Ongeldige periode: einddatum moe
 
 export const AGREEMENT_INACTIVE_PERIOD_ERROR = 'Overeenkomst is niet actief';
 
-export const COMMITMENT_END_BEFORE_FLOOR_ERROR =
-	'Einddatum mag niet vóór het einde van de minimale looptijd liggen.';
+export const COMMITMENT_END_BEFORE_FLOOR_ERROR = 'Einddatum mag niet vóór het einde van de minimale looptijd liggen.';
 
 /** Shared period-update guards (date range, active row, commitment floor). */
 export function assertAgreementPeriodUpdateAllowed(input: {

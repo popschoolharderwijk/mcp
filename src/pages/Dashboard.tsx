@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import { AwaitingMandateNotice } from '@/components/dashboard/AwaitingMandateNotice';
 import { RecentStudents } from '@/components/dashboard/RecentStudents';
 import { StatsGrid } from '@/components/dashboard/StatsGrid';
+import { StudentOutstandingPayments } from '@/components/dashboard/StudentOutstandingPayments';
 import { TeacherAvailability } from '@/components/dashboard/TeacherAvailability';
 import { NAV_LABELS } from '@/config/nav-items';
 import { useAuth } from '@/hooks/useAuth';
@@ -19,6 +20,7 @@ import {
 	TEACHER_DASHBOARD_STAT_COUNT,
 	type TeacherDashboardData,
 } from '@/lib/dashboard/teacherDashboardHelpers';
+import { wrapPageContentWidth } from '@/lib/layout/pageContentWidthHelpers';
 
 function useProfileFirstName(userId: string | undefined) {
 	const [firstName, setFirstName] = useState<string | null>(null);
@@ -106,9 +108,16 @@ function TeacherDashboardPanels({
 function StudentDashboardPanels({
 	studentDashboard,
 	isLoading,
-}: Pick<DashboardAudiencePanelsProps, 'studentDashboard' | 'isLoading'>) {
+	userId,
+}: Pick<DashboardAudiencePanelsProps, 'studentDashboard' | 'isLoading' | 'userId'>) {
 	const model = studentDashboardPanelModel(studentDashboard);
-	return <StatsGrid items={model.items} isLoading={isLoading} skeletonCount={STUDENT_DASHBOARD_STAT_COUNT} />;
+	return wrapPageContentWidth(
+		'1/2',
+		<div className="space-y-4">
+			{userId ? <StudentOutstandingPayments studentUserId={userId} /> : null}
+			<StatsGrid items={model.items} isLoading={isLoading} skeletonCount={STUDENT_DASHBOARD_STAT_COUNT} />
+		</div>,
+	);
 }
 
 function DashboardAudiencePanels(props: DashboardAudiencePanelsProps) {
