@@ -114,6 +114,8 @@ BEGIN
      LIMIT 1;
 
     IF v_agreement_id IS NULL THEN
+      -- Insert open-ended first so lesson_agreements_enforce_commitment can set
+      -- commitment_end; then clamp end_date if the member already has a left_date.
       INSERT INTO public.lesson_agreements (
         student_user_id, teacher_user_id, lesson_type_id,
         day_of_week, start_time, duration_minutes, frequency,
@@ -122,10 +124,20 @@ BEGIN
       ) VALUES (
         NEW.student_user_id, v_group.teacher_user_id, v_group.lesson_type_id,
         v_group.day_of_week, v_group.start_time, v_group.duration_minutes, v_group.frequency,
-        v_group.price_per_lesson, NEW.joined_date, NEW.left_date,
+        v_group.price_per_lesson, NEW.joined_date, NULL,
         (NEW.left_date IS NULL OR NEW.left_date >= CURRENT_DATE),
         NEW.lesson_group_id, 'group_sync'
-      );
+      )
+      RETURNING id INTO v_agreement_id;
+
+      IF NEW.left_date IS NOT NULL THEN
+        UPDATE public.lesson_agreements
+           SET end_date = CASE
+                 WHEN commitment_end IS NOT NULL AND NEW.left_date < commitment_end THEN commitment_end
+                 ELSE NEW.left_date
+               END
+         WHERE id = v_agreement_id;
+      END IF;
     END IF;
     RETURN NEW;
   ELSIF TG_OP = 'UPDATE' THEN

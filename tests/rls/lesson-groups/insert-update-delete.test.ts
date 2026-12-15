@@ -181,6 +181,17 @@ describe('RLS: lesson_group_members writes - privileged allowed', () => {
 						.eq('lesson_group_id', group.id)
 						.select('joined_date'),
 				);
+
+				const [synced] = unwrap(
+					await dbNoRLS
+						.from('lesson_agreements')
+						.select('id, commitment_end, end_date, is_active')
+						.eq('lesson_group_id', group.id)
+						.eq('student_user_id', OUTSIDER_STUDENT_ID),
+				);
+				expect(synced.end_date).toBeNull();
+				expect(synced.is_active).toBe(true);
+
 				const deleted = unwrap(
 					await db
 						.from('lesson_group_members')
@@ -189,12 +200,92 @@ describe('RLS: lesson_group_members writes - privileged allowed', () => {
 						.select('student_user_id'),
 				);
 
+				const [closed] = unwrap(
+					await dbNoRLS.from('lesson_agreements').select('end_date, is_active').eq('id', synced.id),
+				);
+
 				expect(inserted).toEqual([{ student_user_id: OUTSIDER_STUDENT_ID }]);
 				expect(updated).toEqual([{ joined_date: MEMBER_UPDATED_JOINED_DATE }]);
 				expect(deleted).toEqual([{ student_user_id: OUTSIDER_STUDENT_ID }]);
+				expect(closed.is_active).toBe(false);
+				expect(closed.end_date).toBe(synced.commitment_end);
 			} finally {
 				await removeTempGroup(group.id);
 			}
 		});
 	}
+});
+
+describe('sync_group_member_to_agreement commitment floor', () => {
+	it('clamps end_date to commitment_end when a member is inserted with an early left_date', async () => {
+		const db = await createClientAs(TestUsers.STAFF_ONE);
+		const [group] = unwrap(await db.from('lesson_groups').insert(TEMP_GROUP).select('id'));
+		try {
+			const earlyLeftDate = formatDateToDb(addDaysFromNow(-1));
+			unwrap(
+				await db
+					.from('lesson_group_members')
+					.insert({
+						lesson_group_id: group.id,
+						student_user_id: OUTSIDER_STUDENT_ID,
+						joined_date: MEMBER_JOINED_DATE,
+						left_date: earlyLeftDate,
+					})
+					.select('student_user_id'),
+			);
+
+			const [agreement] = unwrap(
+				await dbNoRLS
+					.from('lesson_agreements')
+					.select('end_date, is_active, commitment_end')
+					.eq('lesson_group_id', group.id)
+					.eq('student_user_id', OUTSIDER_STUDENT_ID),
+			);
+
+			expect(agreement.is_active).toBe(false);
+			expect(agreement.end_date).toBe(agreement.commitment_end);
+		} finally {
+			await removeTempGroup(group.id);
+		}
+	});
+
+	it('clamps end_date to commitment_end when left_date is updated before the floor', async () => {
+		const db = await createClientAs(TestUsers.STAFF_ONE);
+		const [group] = unwrap(await db.from('lesson_groups').insert(TEMP_GROUP).select('id'));
+		try {
+			unwrap(
+				await db
+					.from('lesson_group_members')
+					.insert({
+						lesson_group_id: group.id,
+						student_user_id: OUTSIDER_STUDENT_ID,
+						joined_date: MEMBER_JOINED_DATE,
+					})
+					.select('student_user_id'),
+			);
+
+			const earlyLeftDate = formatDateToDb(addDaysFromNow(-1));
+			unwrap(
+				await db
+					.from('lesson_group_members')
+					.update({ left_date: earlyLeftDate })
+					.eq('lesson_group_id', group.id)
+					.eq('student_user_id', OUTSIDER_STUDENT_ID)
+					.select('left_date'),
+			);
+
+			const [agreement] = unwrap(
+				await dbNoRLS
+					.from('lesson_agreements')
+					.select('end_date, is_active, commitment_end')
+					.eq('lesson_group_id', group.id)
+					.eq('student_user_id', OUTSIDER_STUDENT_ID),
+			);
+
+			expect(agreement.is_active).toBe(false);
+			expect(agreement.end_date).toBe(agreement.commitment_end);
+		} finally {
+			await removeTempGroup(group.id);
+		}
+	});
 });
