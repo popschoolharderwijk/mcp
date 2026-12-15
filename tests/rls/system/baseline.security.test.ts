@@ -186,6 +186,7 @@ const EXPECTED_FUNCTIONS = [
 	'ensure_student_exists',
 	'ensure_week_shows_original_slot',
 	'function_exists',
+	'get_awaiting_mandate_side_data',
 	'get_duo_partner_display_name',
 	'get_hours_report',
 	'get_lesson_agreements_paginated',
