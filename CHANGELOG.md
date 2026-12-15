@@ -1,5 +1,19 @@
 # Changelog
 
+## 1.8.0 — 2026-12-15
+
+- **Geboortedatum** verplicht bij openbare aanmelding en bij los inplannen van een proefles
+- Overeenkomst: tab **Beheer** met **Opzeggen** (opzegtermijn + minimale looptijd) en **Verwijderen**
+- Overeenkomst: periode, lesoptie en docent/tijdslot later wijzigen; periode synct met Stripe
+- Overeenkomstenoverzicht: kolom **Betaling** toegevoegd
+- Leerling-dashboard: **Openstaande betalingen** met directe betaallink
+- **Mijn profiel** verplaatst naar **Mijn account** (gegevens en adres)
+- Overal **lestype** i.p.v. lessoort
+- Docent: **Lestypen** en **Beschikbaarheid** onder Beheer in de zijbalk
+- Lesoptieprijzen volgen leeftijdstarief (jeugd/volwassen)
+- Machtigingen **In afwachting**: overeenkomst sneller inzien via dialoog
+- Lesgeld berekend op lesweken in het schooljaar
+
 ## 1.7.2 — 2026-12-08
 
 - **Aanmelding**/**Proefles**: tabs, verbeterde UI
