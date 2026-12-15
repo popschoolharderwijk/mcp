@@ -40,7 +40,7 @@ describe('studentDashboardPanelModel', () => {
 					key: 'agreements',
 					title: NAV_LABELS.agreements,
 					value: 1,
-					href: '/profile',
+					href: '/agreements',
 					description: '1 inactief',
 				},
 				{

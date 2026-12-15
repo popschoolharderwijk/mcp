@@ -4,7 +4,7 @@ import { AgreementsPageCreateButton } from '@/components/agreements/AgreementsPa
 import { useActiveLessonTypes } from '@/hooks/useActiveLessonTypes';
 import { useAgreementsPageController } from '@/hooks/useAgreementsPageController';
 import { useAuth } from '@/hooks/useAuth';
-import { useListPageTableState } from '@/hooks/useListPageTableState';
+import { listPageTableControlProps, useListPageTableState } from '@/hooks/useListPageTableState';
 import { buildAgreementColumns, resolveOmittedAgreementPersonColumns } from '@/lib/agreements/agreementsTableColumns';
 
 interface ScopedAgreementsTableProps {
@@ -58,19 +58,8 @@ export function ScopedAgreementsTable({ studentUserId, teacherUserId, canMutate 
 			<AgreementsDataTable
 				agreements={agreements}
 				columns={buildAgreementColumns(resolveOmittedAgreementPersonColumns({ studentUserId, teacherUserId }))}
-				searchQuery={tableState.searchQuery}
-				onSearchChange={tableState.handleSearchChange}
-				loading={tableState.loading}
-				totalCount={tableState.totalCount}
-				currentPage={tableState.currentPage}
-				rowsPerPage={tableState.rowsPerPage}
-				onPageChange={tableState.handlePageChange}
-				onRowsPerPageChange={tableState.handleRowsPerPageChange}
-				sortColumn={tableState.sortColumn}
-				sortDirection={tableState.sortDirection}
-				onSortChange={tableState.handleSortChange}
-				quickFilterGroups={tableState.quickFilterGroups}
-				onEdit={canMutate ? onEdit : undefined}
+				{...listPageTableControlProps(tableState)}
+				onEdit={onEdit}
 			/>
 		</div>
 	);

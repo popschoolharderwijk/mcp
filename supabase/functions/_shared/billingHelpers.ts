@@ -270,7 +270,7 @@ export function buildBillingComputationFromLoadedData(input: {
 	lessonWeeks?: number;
 	ageThresholdYears?: number;
 }): BillingComputation {
-	if (!input.agreement.is_active) throw new Error('Lesovereenkomst is niet actief');
+	if (!input.agreement.is_active) throw new Error('Overeenkomst is niet actief');
 
 	const bounds = input.schoolYearBounds ?? DEFAULT_SCHOOL_YEAR_BOUNDS;
 	const ref = resolveBillingReferenceDate(input.agreement.start_date, input.today);

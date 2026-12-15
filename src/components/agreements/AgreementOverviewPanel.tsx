@@ -162,6 +162,10 @@ interface AgreementOverviewPanelProps {
 	onAgreementUpdated: () => void;
 	/** When false, hide teacher + slot/duration/location (default true). */
 	showSchedule?: boolean;
+	/** Whose agenda to open from the schedule label; null disables focus. Defaults to teacher. */
+	agendaFocusUserId?: string | null;
+	/** When false, teacher name is not clickable. Default true. */
+	teacherInteractive?: boolean;
 }
 
 export function AgreementOverviewPanel({
@@ -171,6 +175,8 @@ export function AgreementOverviewPanel({
 	isPrivileged,
 	onAgreementUpdated,
 	showSchedule = true,
+	agendaFocusUserId,
+	teacherInteractive = true,
 }: AgreementOverviewPanelProps) {
 	const { settings } = useAppSettingsContext();
 	const [optionDialogOpen, setOptionDialogOpen] = useState(false);
@@ -217,6 +223,8 @@ export function AgreementOverviewPanel({
 						<LessonScheduleSummary
 							teacher={teacher}
 							teacherUserId={agreement.teacher_user_id}
+							agendaUserId={agendaFocusUserId}
+							teacherInteractive={teacherInteractive}
 							scheduleFieldLabel="Tijdslot"
 							scheduleLabel={scheduleLabel}
 							durationMinutes={agreement.duration_minutes}

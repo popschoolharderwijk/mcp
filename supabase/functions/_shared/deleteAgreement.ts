@@ -33,7 +33,7 @@ async function loadAgreementForDelete(
 		.eq('id', lessonAgreementId)
 		.maybeSingle();
 	if (error) throw new Error(error.message);
-	if (!data) throw new Error('Lesovereenkomst niet gevonden');
+	if (!data) throw new Error('Overeenkomst niet gevonden');
 	return data;
 }
 

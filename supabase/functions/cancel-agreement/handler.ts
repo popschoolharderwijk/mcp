@@ -1,8 +1,8 @@
-import type { SupabaseClient } from 'https://esm.sh/@supabase/supabase-js@2';
+import type { SupabaseClient, User } from 'https://esm.sh/@supabase/supabase-js@2';
 import { updateAgreementPeriodForAgreement } from '../_shared/billing.ts';
-import { jsonResponse } from '../_shared/http.ts';
+import { beginAuthenticatedPostRequest, jsonResponse } from '../_shared/http.ts';
 import { getSafeErrorMessage, getStripe } from '../_shared/stripe.ts';
-import { authenticatePrivilegedPostRequest, createSupabaseClients } from '../_shared/supabase.ts';
+import { createSupabaseClients, requireAuthenticatedUser } from '../_shared/supabase.ts';
 import { AGREEMENT_INACTIVE_PERIOD_ERROR } from '../_shared/updateAgreementPeriodHelpers.ts';
 import { type CancelAgreementBody, validateCancelAgreementBody } from './validation.ts';
 
@@ -41,6 +41,7 @@ type AgreementCancelSnapshot = {
 	is_active: boolean;
 	cancellation_requested_at: string | null;
 	commitment_end: string | null;
+	student_user_id: string;
 };
 
 function requireCancelRpcRow(data: unknown): CancelRpcRow {
@@ -62,14 +63,15 @@ async function cancelLessonAgreementRpc(userClient: SupabaseClient, lessonAgreem
 async function loadAgreementCancelSnapshot(
 	admin: SupabaseClient,
 	lessonAgreementId: string,
-): Promise<AgreementCancelSnapshot> {
+): Promise<AgreementCancelSnapshot | null> {
 	const { data: agreement, error: loadError } = await admin
 		.from('lesson_agreements')
-		.select('start_date, end_date, stripe_schedule_id, is_active, cancellation_requested_at, commitment_end')
+		.select(
+			'start_date, end_date, stripe_schedule_id, is_active, cancellation_requested_at, commitment_end, student_user_id',
+		)
 		.eq('id', lessonAgreementId)
 		.maybeSingle();
 	if (loadError) throw new Error(loadError.message);
-	if (!agreement) throw new Error('agreement not found');
 	return agreement;
 }
 
@@ -116,16 +118,26 @@ async function syncStripeAfterCancel(
 	return detail.stripeUpdated;
 }
 
+async function callerMayCancelAgreement(
+	userClient: SupabaseClient,
+	user: User,
+	agreement: AgreementCancelSnapshot | null,
+): Promise<boolean> {
+	const { data: privileged, error: privErr } = await userClient.rpc('is_privileged');
+	if (!privErr && privileged === true) return true;
+	return Boolean(agreement && agreement.student_user_id === user.id);
+}
+
 async function executeCancelForAgreement(
 	admin: SupabaseClient,
 	userClient: SupabaseClient,
 	lessonAgreementId: string,
+	agreement: AgreementCancelSnapshot | null,
 ): Promise<Response> {
-	const agreement = await loadAgreementCancelSnapshot(admin, lessonAgreementId);
+	if (!agreement) throw new Error('agreement not found');
 	assertAgreementCancellable(agreement);
 	const previousEndDate = agreement.end_date;
 
-	// RPC checks is_privileged() via the caller's JWT (not the service-role admin client).
 	const row = await cancelLessonAgreementRpc(userClient, lessonAgreementId);
 
 	try {
@@ -149,15 +161,59 @@ async function executeCancelForAgreement(
 	}
 }
 
+type CancelAgreementAuth =
+	| { ok: false; response: Response }
+	| {
+			ok: true;
+			admin: SupabaseClient;
+			userClient: SupabaseClient;
+			user: User;
+			lessonAgreementId: string;
+	  };
+
+async function authenticateCancelAgreementRequest(req: Request): Promise<CancelAgreementAuth> {
+	const begun = await beginAuthenticatedPostRequest<CancelAgreementBody>(req);
+	if (!begun.ok) return { ok: false, response: begun.response };
+
+	const validationError = validateCancelAgreementBody(begun.body);
+	if (validationError) return { ok: false, response: validationError };
+
+	const clients = createSupabaseClients(begun.authHeader);
+	const authn = await requireAuthenticatedUser(clients.userClient);
+	if (!authn.ok) return { ok: false, response: authn.response };
+
+	return {
+		ok: true,
+		admin: clients.admin,
+		userClient: clients.userClient,
+		user: authn.user,
+		lessonAgreementId: begun.body.lesson_agreement_id as string,
+	};
+}
+
+type CancelAgreementAuthorization =
+	| { ok: false; response: Response }
+	| { ok: true; agreement: AgreementCancelSnapshot | null };
+
+async function authorizeCancelAgreementRequest(
+	auth: Extract<CancelAgreementAuth, { ok: true }>,
+): Promise<CancelAgreementAuthorization> {
+	const agreement = await loadAgreementCancelSnapshot(auth.admin, auth.lessonAgreementId);
+	if (!(await callerMayCancelAgreement(auth.userClient, auth.user, agreement))) {
+		return { ok: false, response: jsonResponse(403, { error: 'Onvoldoende rechten' }) };
+	}
+	return { ok: true, agreement };
+}
+
 export async function handleCancelAgreementRequest(req: Request): Promise<Response> {
-	const auth = await authenticatePrivilegedPostRequest<CancelAgreementBody>(req, validateCancelAgreementBody);
+	const auth = await authenticateCancelAgreementRequest(req);
 	if (!auth.ok) return auth.response;
 
-	const lessonAgreementId = auth.body.lesson_agreement_id as string;
-	const { userClient } = createSupabaseClients(req.headers.get('Authorization') || '');
+	const authz = await authorizeCancelAgreementRequest(auth);
+	if (!authz.ok) return authz.response;
 
 	try {
-		return await executeCancelForAgreement(auth.admin, userClient, lessonAgreementId);
+		return await executeCancelForAgreement(auth.admin, auth.userClient, auth.lessonAgreementId, authz.agreement);
 	} catch (err) {
 		return cancelAgreementErrorResponse(err);
 	}

@@ -3,7 +3,7 @@ import { formatAgreementCount } from '../../../src/lib/students/studentsPageHelp
 
 describe('studentsPageHelpers', () => {
 	it('formats agreement count labels', () => {
-		expect(formatAgreementCount(1)).toBe('1 lesovereenkomst');
-		expect(formatAgreementCount(2)).toBe('2 lesovereenkomsten');
+		expect(formatAgreementCount(1)).toBe('1 overeenkomst');
+		expect(formatAgreementCount(2)).toBe('2 overeenkomsten');
 	});
 });

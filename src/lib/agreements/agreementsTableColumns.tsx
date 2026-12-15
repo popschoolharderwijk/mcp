@@ -7,6 +7,7 @@ import {
 } from '@/components/ui/data-table-date-cell';
 import { LessonTypeBadgeList } from '@/components/ui/lesson-type-badge-list';
 import { UserDisplayStatic } from '@/components/ui/user-display';
+import { NAV_DESCRIPTIONS } from '@/config/nav-items';
 import { formatDbDateToUi } from '@/lib/date/date-format';
 import { DAY_NAMES } from '@/lib/date/day-index';
 import { frequencyLabels } from '@/lib/frequencies';
@@ -133,4 +134,26 @@ export function resolveOmittedAgreementPersonColumns(params: {
 	if (params.studentUserId) omit.push('student');
 	if (params.teacherUserId) omit.push('teacher');
 	return omit;
+}
+
+/** Main /agreements list: hide the viewer's own person column; staff keeps both. */
+export function resolveAgreementsPageOmittedPersonColumns(input: {
+	isPrivileged: boolean;
+	isTeacher: boolean;
+	userId: string | undefined;
+	teacherUserId: string | null;
+}): AgreementPersonColumnKey[] {
+	if (input.isPrivileged) return [];
+	if (input.isTeacher) {
+		return resolveOmittedAgreementPersonColumns({
+			teacherUserId: input.teacherUserId ?? input.userId,
+		});
+	}
+	return resolveOmittedAgreementPersonColumns({ studentUserId: input.userId });
+}
+
+export function resolveAgreementsPageDescription(input: { isPrivileged: boolean; isTeacher: boolean }): string {
+	if (input.isPrivileged) return NAV_DESCRIPTIONS.agreements;
+	if (input.isTeacher) return 'Overeenkomsten tussen leerlingen en jou';
+	return 'Overeenkomsten tussen jou en docenten';
 }

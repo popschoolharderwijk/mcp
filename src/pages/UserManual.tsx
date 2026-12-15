@@ -111,7 +111,7 @@ const sections: ManualSection[] = [
 	{
 		icon: NAV_ICONS.agreements,
 		title: NAV_LABELS.agreements,
-		description: 'Lesovereenkomsten vastleggen en beheren via de overeenkomsten-wizard.',
+		description: 'Overeenkomsten vastleggen en beheren via de overeenkomsten-wizard.',
 		details: [
 			'Nieuwe overeenkomst: doorloop vier stappen — leerling, lestype + optie, docent + planning, bevestiging.',
 			'Stap 1 – Leerling: kies een bestaande gebruiker of voeg een nieuwe toe. Bij een duo-lestype kies je hier twee leerlingen.',
@@ -142,7 +142,7 @@ const sections: ManualSection[] = [
 		description: 'De agenda toont alle ingeplande lessen, groepslessen en projecten.',
 		details: [
 			'Weergave: per week of maand, voor jezelf of voor een geselecteerde docent (staff/admin).',
-			'Bronnen: events komen uit lesovereenkomsten, groepslessen, projecten en losse handmatige afspraken.',
+			'Bronnen: events komen uit overeenkomsten, groepslessen, projecten en losse handmatige afspraken.',
 			'Duo-badge: bij duo-lessen toont het event een badge met het aantal leerlingen en beide namen.',
 			'Project-events: krijgen een mapje-icoon en tonen de projectnaam.',
 			'Handmatige events: losse afspraken met titel, beschrijving, kleur en deelnemers.',
@@ -192,7 +192,7 @@ const sections: ManualSection[] = [
 		description: 'Pas de teksten van automatische e-mails aan zonder code te wijzigen.',
 		details: [
 			'Beheer: Instellingen → E-mailtemplates (alleen Site Admin mag opslaan).',
-			'Templates: o.a. aanmelding bevestigd, proefles ingepland (leerling/docent) en lesovereenkomst aangemaakt.',
+			'Templates: o.a. aanmelding bevestigd, proefles ingepland (leerling/docent) en overeenkomst aangemaakt.',
 			'Variabelen: placeholders zoals {{leerling_naam}} — beschikbare variabelen staan per template vermeld.',
 			'Onderwerp & body: pas onderwerp en Markdown-inhoud aan; een voorvertoning toont het resultaat. Testmail versturen vanuit de bewerkingsmodal.',
 		],
@@ -203,7 +203,7 @@ const sections: ManualSection[] = [
 		description: 'Functies die alleen zichtbaar zijn voor ingelogde docenten.',
 		details: [
 			'Beschikbaarheid: via Mijn profiel → Beschikbaarheid stel je beschikbare dagen en tijdsblokken in; deze bepalen welke slots aan leerlingen worden aangeboden.',
-			'Mijn leerlingen: leerlingen waarmee je een actieve overeenkomst hebt, inclusief contactgegevens.',
+			'Leerlingen: leerlingen waarmee je een actieve overeenkomst hebt, inclusief contactgegevens.',
 			'Mijn statistieken: persoonlijk overzicht van gegeven uren, aantal leerlingen en projecturen per periode.',
 			'Agenda: jouw eigen planning met lessen, projecten en afwijkingen.',
 		],
@@ -246,7 +246,7 @@ const sections: ManualSection[] = [
 			'Agenda: polymorfe events met source_type + source_id (lesson_agreement, lesson_group, project, manual). Meerdere deelnemers via agenda_participants. Afwijkingen en annuleringen zitten in agenda_event_deviations, met onderscheid tussen docent- en leerling-annulering voor de urenrapportage.',
 			'Duo-lessen: aparte edge function create-duo-agreements maakt twee gekoppelde overeenkomsten in één transactie. Rapportage toont twee rijen (docentblok + les per leerling).',
 			'BTW-logica: leeftijd wordt berekend op basis van geboortedatum leerling versus lesdatum t.o.v. de leeftijdsgrens — jongeren vrijgesteld, volwassenen belast. Onbekende geboortedatum → categorie "unknown".',
-			'Betalingen: Stripe per lesovereenkomst (vaste /pay-link, iDEAL-setup, SubscriptionSchedule, catch-up bij late machtiging).',
+			'Betalingen: Stripe per overeenkomst (vaste /pay-link, iDEAL-setup, SubscriptionSchedule, catch-up bij late machtiging).',
 			'E-mail: alle transactionele mails lopen via de edge function send-template-email (Resend). Templates staan in email_templates en zijn per project aanpasbaar. De helper sendTemplateEmail wordt hergebruikt vanuit meerdere functies (schedule-trial-lesson, submit-signup-request, create-duo-agreements, ...).',
 			'Migraties: elke schemawijziging staat als bestand in supabase/migrations/ (logische Nederlandse naam). Na een migratie: database resetten en TypeScript-types regenereren in src/integrations/supabase/types.ts (lokaal of linked).',
 			'CI/CD: aparte workflows voor formattering (Biome), linting, unit-tests en RLS-testsuite. RLS-tests draaien tegen een Supabase Preview branch met een impersonatie-helper (signInAs) om echte rolgedrag te verifiëren.',

@@ -67,7 +67,7 @@ export function buildStudentDashboardStatItems(stats: StudentDashboardStats): Da
 			key: 'agreements',
 			title: NAV_LABELS.agreements,
 			value: stats.activeAgreements,
-			href: '/profile',
+			href: '/agreements',
 			description: inactiveCountDescription(stats.inactiveAgreements),
 		},
 		{

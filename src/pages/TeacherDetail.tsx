@@ -51,7 +51,7 @@ export default function TeacherDetail() {
 						Deze actie kan niet ongedaan worden gemaakt.
 						<p className="mt-2 text-muted-foreground">
 							Alle gegevens van deze docent worden permanent verwijderd, inclusief beschikbaarheid en
-							lesovereenkomsten.
+							overeenkomsten.
 						</p>
 					</>
 				}

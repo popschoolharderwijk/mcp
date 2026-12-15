@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import type { QuickFilterGroup } from '@/components/ui/data-table';
+import type { QuickFilterGroup, ServerSideDataTableControlProps } from '@/components/ui/data-table';
 import { useServerTableState } from '@/hooks/useServerTableState';
 import { type LessonType, useLessonTypeFilter, useStatusFilter } from '@/hooks/useTableFilters';
 
@@ -51,5 +51,24 @@ export function useListPageTableState(options: UseListPageTableStateOptions) {
 		statusFilter,
 		selectedLessonTypeId,
 		quickFilterGroups,
+	};
+}
+
+export function listPageTableControlProps(
+	tableState: ReturnType<typeof useListPageTableState>,
+): ServerSideDataTableControlProps {
+	return {
+		searchQuery: tableState.searchQuery,
+		onSearchChange: tableState.handleSearchChange,
+		loading: tableState.loading,
+		totalCount: tableState.totalCount,
+		currentPage: tableState.currentPage,
+		rowsPerPage: tableState.rowsPerPage,
+		onPageChange: tableState.handlePageChange,
+		onRowsPerPageChange: tableState.handleRowsPerPageChange,
+		sortColumn: tableState.sortColumn,
+		sortDirection: tableState.sortDirection,
+		onSortChange: tableState.handleSortChange,
+		quickFilterGroups: tableState.quickFilterGroups,
 	};
 }

@@ -75,7 +75,7 @@ describe('buildStudentDashboardStatItems', () => {
 				key: 'agreements',
 				title: NAV_LABELS.agreements,
 				value: 2,
-				href: '/profile',
+				href: '/agreements',
 				description: '1 inactief',
 			},
 			{

@@ -136,7 +136,7 @@ export function useTeacherLessonTypes(teacherUserId: string, canEdit: boolean) {
 				console.error('Error removing lesson type:', error);
 				if (error.message.includes('Cannot remove lesson type from teacher')) {
 					toast.error('Kan lestype niet verwijderen', {
-						description: 'Er bestaan nog lesovereenkomsten voor deze docent en lestype.',
+						description: 'Er bestaan nog overeenkomsten voor deze docent en lestype.',
 					});
 				} else {
 					toast.error('Fout bij verwijderen lestype');

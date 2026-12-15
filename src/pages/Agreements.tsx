@@ -3,12 +3,17 @@ import { AgreementsPageTable } from '@/components/agreements/AgreementsPageTable
 import { useActiveLessonTypes } from '@/hooks/useActiveLessonTypes';
 import { useAgreementsPageController } from '@/hooks/useAgreementsPageController';
 import { useAuth } from '@/hooks/useAuth';
-import { useListPageTableState } from '@/hooks/useListPageTableState';
+import { listPageTableControlProps, useListPageTableState } from '@/hooks/useListPageTableState';
+import {
+	buildAgreementColumns,
+	resolveAgreementsPageDescription,
+	resolveAgreementsPageOmittedPersonColumns,
+} from '@/lib/agreements/agreementsTableColumns';
 
 export default function Agreements() {
 	const navigate = useNavigate();
-	const { isPrivileged, isLoading: authLoading } = useAuth();
-	const hasAccess = isPrivileged;
+	const { user, isPrivileged, isTeacher, teacherUserId, isLoading: authLoading } = useAuth();
+	const hasAccess = Boolean(user);
 	const { lessonTypes } = useActiveLessonTypes(hasAccess);
 	const tableState = useListPageTableState({
 		storageKey: 'agreements',
@@ -36,23 +41,24 @@ export default function Agreements() {
 		return <Navigate to="/" replace />;
 	}
 
+	const columns = buildAgreementColumns(
+		resolveAgreementsPageOmittedPersonColumns({
+			isPrivileged,
+			isTeacher,
+			userId: user?.id,
+			teacherUserId,
+		}),
+	);
+
 	return (
 		<div>
 			<AgreementsPageTable
 				navigate={navigate}
+				canCreate={isPrivileged}
+				description={resolveAgreementsPageDescription({ isPrivileged, isTeacher })}
 				agreements={agreements}
-				searchQuery={tableState.searchQuery}
-				onSearchChange={tableState.handleSearchChange}
-				loading={tableState.loading}
-				totalCount={tableState.totalCount}
-				currentPage={tableState.currentPage}
-				rowsPerPage={tableState.rowsPerPage}
-				onPageChange={tableState.handlePageChange}
-				onRowsPerPageChange={tableState.handleRowsPerPageChange}
-				sortColumn={tableState.sortColumn}
-				sortDirection={tableState.sortDirection}
-				onSortChange={tableState.handleSortChange}
-				quickFilterGroups={tableState.quickFilterGroups}
+				columns={columns}
+				{...listPageTableControlProps(tableState)}
 				onEdit={onEdit}
 			/>
 		</div>

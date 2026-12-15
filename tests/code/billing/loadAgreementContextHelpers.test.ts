@@ -16,7 +16,7 @@ describe('resolveAgreementLoadFailure', () => {
 	it('returns not found when agreement is missing', () => {
 		expect(resolveAgreementLoadFailure(null, 'db error')).toEqual({
 			status: 404,
-			error: 'Lesovereenkomst niet gevonden',
+			error: 'Overeenkomst niet gevonden',
 		});
 	});
 
@@ -29,7 +29,7 @@ describe('resolveAgreementInactiveFailure', () => {
 	it('returns conflict when agreement is inactive', () => {
 		expect(resolveAgreementInactiveFailure({ ...agreement, is_active: false })).toEqual({
 			status: 409,
-			error: 'Lesovereenkomst is niet actief',
+			error: 'Overeenkomst is niet actief',
 		});
 	});
 
@@ -42,14 +42,14 @@ describe('resolveAgreementPreProfileFailure', () => {
 	it('returns load failure before inactive failure', () => {
 		expect(resolveAgreementPreProfileFailure(null, 'db error')).toEqual({
 			status: 404,
-			error: 'Lesovereenkomst niet gevonden',
+			error: 'Overeenkomst niet gevonden',
 		});
 	});
 
 	it('returns inactive failure when agreement is inactive', () => {
 		expect(resolveAgreementPreProfileFailure({ ...agreement, is_active: false }, undefined)).toEqual({
 			status: 409,
-			error: 'Lesovereenkomst is niet actief',
+			error: 'Overeenkomst is niet actief',
 		});
 	});
 

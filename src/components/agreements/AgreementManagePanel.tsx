@@ -22,6 +22,8 @@ import type { AgreementTableRow } from '@/types/lesson-agreements';
 
 interface AgreementManagePanelProps {
 	agreement: AgreementTableRow;
+	canCancel: boolean;
+	canDelete: boolean;
 	onDeleted: () => void;
 	onCancelled: () => void;
 }
@@ -106,6 +108,7 @@ function cancelAgreementDialogDescription(previewEffectiveDate: string | null, n
 
 function buildManageDangerActions(params: {
 	canCancel: boolean;
+	canDelete: boolean;
 	onCancel: () => void;
 	onDelete: () => void;
 }): DangerZoneAction[] {
@@ -120,34 +123,43 @@ function buildManageDangerActions(params: {
 			icon: LuCalendarOff,
 		});
 	}
-	actions.push({
-		title: 'Overeenkomst verwijderen',
-		description: 'Verwijder deze lesovereenkomst permanent, inclusief gekoppelde Stripe-facturering.',
-		label: 'Verwijderen',
-		onAction: params.onDelete,
-		variant: 'destructiveOutline',
-	});
+	if (params.canDelete) {
+		actions.push({
+			title: 'Overeenkomst verwijderen',
+			description: 'Verwijder deze overeenkomst permanent, inclusief gekoppelde Stripe-facturering.',
+			label: 'Verwijderen',
+			onAction: params.onDelete,
+			variant: 'destructiveOutline',
+		});
+	}
 	return actions;
 }
 
-export function AgreementManagePanel({ agreement, onDeleted, onCancelled }: AgreementManagePanelProps) {
+export function AgreementManagePanel({
+	agreement,
+	canCancel,
+	canDelete,
+	onDeleted,
+	onCancelled,
+}: AgreementManagePanelProps) {
 	const { settings } = useAppSettingsContext();
 	const [cancelOpen, setCancelOpen] = useState(false);
 	const [deleteOpen, setDeleteOpen] = useState(false);
 	const studentName = getDisplayName(agreement.student);
 	const noticeDays = settings.agreements.cancellation_notice_days;
 	const previewEffectiveDate = resolveCancelPreviewEffectiveDate(agreement, noticeDays, settings.school_year);
+	const actions = buildManageDangerActions({
+		canCancel,
+		canDelete,
+		onCancel: () => setCancelOpen(true),
+		onDelete: () => setDeleteOpen(true),
+	});
+
+	if (actions.length === 0) return null;
 
 	return (
 		<>
-			<DangerZoneCard
-				description="Acties die de overeenkomst beëindigen of verwijderen"
-				actions={buildManageDangerActions({
-					canCancel: !agreement.cancellation_requested_at,
-					onCancel: () => setCancelOpen(true),
-					onDelete: () => setDeleteOpen(true),
-				})}
-			/>
+			<DangerZoneCard actions={actions} />
 
 			<ConfirmDeleteDialog
 				open={cancelOpen}
@@ -169,8 +181,8 @@ export function AgreementManagePanel({ agreement, onDeleted, onCancelled }: Agre
 				title="Overeenkomst verwijderen"
 				description={
 					<>
-						Weet je zeker dat je de lesovereenkomst van <strong>{studentName}</strong> wilt verwijderen?
-						Deze actie kan niet ongedaan worden gemaakt.
+						Weet je zeker dat je de overeenkomst van <strong>{studentName}</strong> wilt verwijderen? Deze
+						actie kan niet ongedaan worden gemaakt.
 						<p className="mt-2 text-muted-foreground">
 							Eerst wordt een eventuele Stripe-koppeling beëindigd. Pas daarna wordt de overeenkomst
 							verwijderd.

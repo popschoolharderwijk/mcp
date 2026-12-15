@@ -82,7 +82,7 @@ describe('teacher detail tab items', () => {
 			'agenda',
 		]);
 		expect(withAgenda.find((item) => item.value === 'lesson-types')?.label).toBe('Lestypen (4)');
-		expect(withAgenda.find((item) => item.value === 'agreements')?.label).toBe('Lesovereenkomsten (3)');
+		expect(withAgenda.find((item) => item.value === 'agreements')?.label).toBe('Overeenkomsten (3)');
 		expect(withAgenda.find((item) => item.value === 'availability')?.label).toBe('Beschikbaarheid (2)');
 		expect(buildTeacherDetailTabItems(0, 0, 0, { includeAgenda: false }).map((item) => item.value)).toEqual([
 			'profile',

@@ -7,8 +7,11 @@ import {
 	buildAgreementDetailTabItems,
 	isAgreementDetailTabId,
 	parseAgreementDetailTab,
-	resolveAgreementDetailTabRedirect,
+	resolveAgreementDetailAgendaFocusUserId,
+	resolveAgreementDetailPageAccess,
+	resolveAgreementDetailTabRedirectIfReady,
 	resolveAgreementDetailTabRoute,
+	resolveCurrentAgreementForDetailRoute,
 } from '@/lib/agreements/agreementDetailTabsHelpers';
 import { type AgreementAgendaFocus, runWizardLoad } from '@/pages/agreementWizardLoaders';
 import type { AgreementTableRow } from '@/types/lesson-agreements';
@@ -45,24 +48,10 @@ function resolveAgreementDetailPageGate(input: {
 	};
 }
 
-export function useAgreementDetailPage() {
-	const { id, tab: tabParam } = useParams<{ id: string; tab?: string }>();
-	const navigate = useNavigate();
-	const { isPrivileged, isLoading: authLoading } = useAuth();
-	const { setBreadcrumbSuffix } = useBreadcrumb();
-
+function useAgreementDetailLoad(id: string | undefined, navigate: ReturnType<typeof useNavigate>, reloadToken: number) {
 	const [agreement, setAgreement] = useState<AgreementTableRow | null>(null);
 	const [roomName, setRoomName] = useState<string | null>(null);
 	const [agendaFocus, setAgendaFocus] = useState<AgreementAgendaFocus | null>(null);
-	const [reloadToken, setReloadToken] = useState(0);
-
-	const canManage = isPrivileged;
-	const activeTab = parseAgreementDetailTab(tabParam);
-	const tabRedirectTo = id && !authLoading ? resolveAgreementDetailTabRedirect(id, tabParam, canManage) : null;
-
-	const reloadAgreement = useCallback(() => {
-		setReloadToken((token) => token + 1);
-	}, []);
 
 	useEffect(() => {
 		if (!id) {
@@ -85,6 +74,11 @@ export function useAgreementDetailPage() {
 		};
 	}, [id, navigate, reloadToken]);
 
+	return { agreement, roomName, agendaFocus };
+}
+
+function useAgreementDetailBreadcrumb(agreement: AgreementTableRow | null, id: string | undefined) {
+	const { setBreadcrumbSuffix } = useBreadcrumb();
 	useEffect(() => {
 		if (!agreement || !id) {
 			setBreadcrumbSuffix([]);
@@ -93,6 +87,40 @@ export function useAgreementDetailPage() {
 		setBreadcrumbSuffix(agreementDetailBreadcrumbSuffix(agreement, id));
 		return () => setBreadcrumbSuffix([]);
 	}, [agreement, id, setBreadcrumbSuffix]);
+}
+
+export function useAgreementDetailPage() {
+	const { id, tab: tabParam } = useParams<{ id: string; tab?: string }>();
+	const navigate = useNavigate();
+	const { user, isPrivileged, isLoading: authLoading } = useAuth();
+	const [reloadToken, setReloadToken] = useState(0);
+	const { agreement, roomName, agendaFocus } = useAgreementDetailLoad(id, navigate, reloadToken);
+
+	const currentAgreement = resolveCurrentAgreementForDetailRoute(agreement, id);
+	const access = resolveAgreementDetailPageAccess({
+		agreement: currentAgreement,
+		isPrivileged,
+		viewerUserId: user?.id,
+	});
+	const agendaFocusUserId = resolveAgreementDetailAgendaFocusUserId({
+		agreement: currentAgreement,
+		isPrivileged,
+		viewerUserId: user?.id,
+	});
+	const activeTab = parseAgreementDetailTab(tabParam);
+	const tabRedirectTo = resolveAgreementDetailTabRedirectIfReady({
+		agreementId: id,
+		authLoading,
+		agreement: currentAgreement,
+		tabParam,
+		access,
+	});
+
+	useAgreementDetailBreadcrumb(currentAgreement, id);
+
+	const reloadAgreement = useCallback(() => {
+		setReloadToken((token) => token + 1);
+	}, []);
 
 	const onTabChange = (tab: AgreementDetailTabId) => {
 		if (!id) return;
@@ -101,16 +129,15 @@ export function useAgreementDetailPage() {
 
 	return {
 		pageGate: resolveAgreementDetailPageGate({
-			agreement,
+			agreement: currentAgreement,
 			roomName,
 			agendaFocus,
 			tabRedirectTo,
 		}),
 		activeTab,
-		canViewStripe: canManage,
-		canEditAgreement: canManage,
-		canManage,
-		tabItems: buildAgreementDetailTabItems(canManage),
+		access,
+		agendaFocusUserId,
+		tabItems: buildAgreementDetailTabItems(access),
 		isTabId: isAgreementDetailTabId,
 		onTabChange,
 		reloadAgreement,

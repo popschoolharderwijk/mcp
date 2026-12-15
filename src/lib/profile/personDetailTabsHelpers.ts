@@ -136,7 +136,7 @@ export function resolvePersonDetailTabsLayout(variant: PersonDetailTabsVariant =
 }
 
 export function buildAgreementsTabLabel(agreementsCount: number): string {
-	return `Lesovereenkomsten (${agreementsCount})`;
+	return `Overeenkomsten (${agreementsCount})`;
 }
 
 function buildAvailabilityTabLabel(availabilityCount: number): string {

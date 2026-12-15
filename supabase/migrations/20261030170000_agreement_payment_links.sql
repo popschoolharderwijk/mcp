@@ -257,14 +257,17 @@ BEGIN
 		RAISE EXCEPTION 'Not authenticated' USING ERRCODE = '42501';
 	END IF;
 
-	IF NOT public.is_privileged() THEN
-		RAISE EXCEPTION 'insufficient_privileges' USING ERRCODE = '42501';
-	END IF;
-
 	SELECT * INTO row
 	FROM public.lesson_agreements
 	WHERE id = p_agreement_id
 	FOR UPDATE;
+
+	-- Non-owners (and missing ids) get the same privilege error so existence is not leaked.
+	IF NOT public.is_privileged()
+		AND (NOT FOUND OR row.student_user_id IS DISTINCT FROM public.current_user_id())
+	THEN
+		RAISE EXCEPTION 'insufficient_privileges' USING ERRCODE = '42501';
+	END IF;
 
 	IF NOT FOUND THEN
 		RAISE EXCEPTION 'agreement not found' USING ERRCODE = 'P0002';

@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import { AgendaFocusTrigger } from '@/components/agenda/AgendaFocusDialog';
 import { DetailField, DetailFields } from '@/components/ui/detail-field';
-import { UserDisplay } from '@/components/ui/user-display';
+import { UserDisplay, UserDisplayStatic } from '@/components/ui/user-display';
 import { agreementRoomDisplayLabel } from '@/lib/email/sendAgreementCreatedMailsHelpers';
 import type { UserOptional } from '@/types/users';
 
@@ -22,6 +22,10 @@ interface LessonScheduleSummaryProps {
 	durationMinutes: number | null | undefined;
 	roomName: string | null | undefined;
 	agendaFocus?: LessonScheduleAgendaFocus | null;
+	/** Whose agenda to open; defaults to teacherUserId. Pass null to disable agenda focus. */
+	agendaUserId?: string | null;
+	/** When false, teacher name is not clickable (no profile peek). Default true. */
+	teacherInteractive?: boolean;
 	onAgendaChanged?: () => void;
 	/** Optional actions aligned with the Docent row (e.g. edit). */
 	teacherActions?: ReactNode;
@@ -29,25 +33,27 @@ interface LessonScheduleSummaryProps {
 
 function LessonScheduleValue({
 	scheduleLabel,
+	agendaUserId,
 	teacherUserId,
 	teacher,
 	agendaFocus,
 	onAgendaChanged,
 }: {
 	scheduleLabel: string;
+	agendaUserId: string | null | undefined;
 	teacherUserId: string | null | undefined;
 	teacher: UserOptional | null | undefined;
 	agendaFocus: LessonScheduleAgendaFocus | null | undefined;
 	onAgendaChanged?: () => void;
 }) {
-	if (!teacherUserId || !agendaFocus?.focusDate) {
+	if (!agendaUserId || !agendaFocus?.focusDate) {
 		return <>{scheduleLabel}</>;
 	}
 
 	return (
 		<AgendaFocusTrigger
-			userId={teacherUserId}
-			profile={teacher}
+			userId={agendaUserId}
+			profile={agendaUserId === teacherUserId ? teacher : undefined}
 			focusDate={agendaFocus.focusDate}
 			focusStartTime={agendaFocus.focusStartTime}
 			focusEventId={agendaFocus.focusEventId}
@@ -59,6 +65,23 @@ function LessonScheduleValue({
 	);
 }
 
+function TeacherScheduleDisplay({
+	teacher,
+	interactive,
+}: {
+	teacher: UserOptional | null | undefined;
+	interactive: boolean;
+}) {
+	if (!teacher) return null;
+	if (!interactive) return <UserDisplayStatic profile={teacher} />;
+	return <UserDisplay kind="teacher" profile={teacher} />;
+}
+
+function durationLabel(durationMinutes: number | null | undefined): string | null {
+	if (durationMinutes == null) return null;
+	return `${durationMinutes} min`;
+}
+
 /** Docent + schedule (with optional agenda focus) + duration + room — shared by trial and agreement UIs. */
 export function LessonScheduleSummary({
 	teacher,
@@ -68,25 +91,30 @@ export function LessonScheduleSummary({
 	durationMinutes,
 	roomName,
 	agendaFocus,
+	agendaUserId,
+	teacherInteractive = true,
 	onAgendaChanged,
 	teacherActions,
 }: LessonScheduleSummaryProps) {
+	const resolvedAgendaUserId = agendaUserId === undefined ? teacherUserId : agendaUserId;
+
 	return (
 		<div className="space-y-4">
 			<DetailField label="Docent" actions={teacherActions}>
-				{teacher ? <UserDisplay kind="teacher" profile={teacher} /> : null}
+				<TeacherScheduleDisplay teacher={teacher} interactive={teacherInteractive} />
 			</DetailField>
 			<DetailFields columns={1} className="sm:grid-cols-3">
 				<DetailField label={scheduleFieldLabel}>
 					<LessonScheduleValue
 						scheduleLabel={scheduleLabel}
+						agendaUserId={resolvedAgendaUserId}
 						teacherUserId={teacherUserId}
 						teacher={teacher}
 						agendaFocus={agendaFocus}
 						onAgendaChanged={onAgendaChanged}
 					/>
 				</DetailField>
-				<DetailField label="Duur">{durationMinutes == null ? null : `${durationMinutes} min`}</DetailField>
+				<DetailField label="Duur">{durationLabel(durationMinutes)}</DetailField>
 				<DetailField label="Locatie">{agreementRoomDisplayLabel(roomName)}</DetailField>
 			</DetailFields>
 		</div>

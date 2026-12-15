@@ -18,7 +18,6 @@ describe('sidebar nav item constants', () => {
 
 	it('includes operational admin routes without mandates', () => {
 		expect(adminOperationalNavItems.map((item) => item.href)).toEqual([
-			'/agreements',
 			'/lesson-groups',
 			'/signup-requests',
 			'/trial-lessons',

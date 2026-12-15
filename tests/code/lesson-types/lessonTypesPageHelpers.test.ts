@@ -21,7 +21,7 @@ describe('buildOptionsCountMap', () => {
 describe('translateLessonTypeDeleteError', () => {
 	it('translates the known foreign-key delete error', () => {
 		expect(translateLessonTypeDeleteError('Cannot delete lesson type because agreements exist')).toBe(
-			'Kan lestype niet verwijderen: er zijn bestaande lesovereenkomsten die dit lestype gebruiken',
+			'Kan lestype niet verwijderen: er zijn bestaande overeenkomsten die dit lestype gebruiken',
 		);
 	});
 

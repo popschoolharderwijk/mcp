@@ -91,10 +91,10 @@ Popschool Harderwijk'
 
 INSERT INTO public.email_templates (event_key, subject, body_markdown) VALUES (
 	'agreement_created',
-	'Je lesovereenkomst bij Popschool Harderwijk is aangemaakt',
+	'Je overeenkomst bij Popschool Harderwijk is aangemaakt',
 	'Hoi {{leerling_naam}},
 
-Fijn dat je bij ons komt lessen! Je lesovereenkomst is aangemaakt met de volgende gegevens:
+Fijn dat je bij ons komt lessen! Je overeenkomst is aangemaakt met de volgende gegevens:
 
 - **Docent:** {{docent_naam}}
 - **Lestype:** {{les_type}}
@@ -113,10 +113,10 @@ Popschool Harderwijk'
 
 INSERT INTO public.email_templates (event_key, subject, body_markdown) VALUES (
 	'agreement_created_teacher',
-	'Nieuwe lesovereenkomst: {{leerling_naam}}',
+	'Nieuwe overeenkomst: {{leerling_naam}}',
 	'Hoi {{docent_naam}},
 
-Er is een nieuwe lesovereenkomst aan je gekoppeld:
+Er is een nieuwe overeenkomst aan je gekoppeld:
 
 - **Leerling:** {{leerling_naam}}
 - **Lestype:** {{les_type}}

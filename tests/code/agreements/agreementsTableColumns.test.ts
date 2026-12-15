@@ -1,6 +1,9 @@
 import { describe, expect, it } from 'bun:test';
+import { NAV_DESCRIPTIONS } from '../../../src/config/nav-items';
 import {
 	buildAgreementColumns,
+	resolveAgreementsPageDescription,
+	resolveAgreementsPageOmittedPersonColumns,
 	resolveOmittedAgreementPersonColumns,
 } from '../../../src/lib/agreements/agreementsTableColumns';
 
@@ -45,5 +48,51 @@ describe('buildAgreementColumns', () => {
 			'created_at',
 		]);
 		expect(columns.find((column) => column.key === 'student')?.className).toBeUndefined();
+	});
+});
+
+describe('resolveAgreementsPageOmittedPersonColumns', () => {
+	it('keeps both person columns for privileged viewers', () => {
+		expect(
+			resolveAgreementsPageOmittedPersonColumns({
+				isPrivileged: true,
+				isTeacher: true,
+				userId: 'u-1',
+				teacherUserId: 't-1',
+			}),
+		).toEqual([]);
+	});
+
+	it('hides the teacher column for a plain teacher and the student column for a student', () => {
+		expect(
+			resolveAgreementsPageOmittedPersonColumns({
+				isPrivileged: false,
+				isTeacher: true,
+				userId: 'u-1',
+				teacherUserId: 't-1',
+			}),
+		).toEqual(['teacher']);
+		expect(
+			resolveAgreementsPageOmittedPersonColumns({
+				isPrivileged: false,
+				isTeacher: false,
+				userId: 's-1',
+				teacherUserId: null,
+			}),
+		).toEqual(['student']);
+	});
+});
+
+describe('resolveAgreementsPageDescription', () => {
+	it('uses a second-person blurb for teachers and students', () => {
+		expect(resolveAgreementsPageDescription({ isPrivileged: true, isTeacher: false })).toBe(
+			NAV_DESCRIPTIONS.agreements,
+		);
+		expect(resolveAgreementsPageDescription({ isPrivileged: false, isTeacher: true })).toBe(
+			'Overeenkomsten tussen leerlingen en jou',
+		);
+		expect(resolveAgreementsPageDescription({ isPrivileged: false, isTeacher: false })).toBe(
+			'Overeenkomsten tussen jou en docenten',
+		);
 	});
 });

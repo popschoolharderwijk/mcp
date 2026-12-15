@@ -61,7 +61,7 @@ describe('NAV_DESCRIPTIONS', () => {
 	});
 
 	it('locks agreements and lessonTypes page blurbs', () => {
-		expect(NAV_DESCRIPTIONS.agreements).toBe('Beheer lesovereenkomsten tussen leerlingen en docenten');
+		expect(NAV_DESCRIPTIONS.agreements).toBe('Overeenkomsten tussen leerlingen en docenten');
 		expect(NAV_DESCRIPTIONS.lessonTypes).toBe('Beheer alle lestypen en hun configuratie');
 	});
 });

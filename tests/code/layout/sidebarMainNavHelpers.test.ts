@@ -17,18 +17,35 @@ describe('buildSidebarMainNavItems', () => {
 
 	it('includes my-trial when showMyTrialNav is true', () => {
 		const items = buildSidebarMainNavItems({ ...baseVisibility, showMyTrialNav: true });
-		expect(items.map((item) => item.key)).toEqual(['dashboard', 'agenda', 'profile', 'my-trial']);
+		expect(items.map((item) => item.key)).toEqual(['dashboard', 'agenda', 'profile', 'agreements', 'my-trial']);
 	});
 
 	it('omits my-trial when showMyTrialNav is false', () => {
 		const items = buildSidebarMainNavItems(baseVisibility);
-		expect(items.map((item) => item.key)).toEqual(['dashboard', 'agenda', 'profile']);
+		expect(items.map((item) => item.key)).toEqual(['dashboard', 'agenda', 'profile', 'agreements']);
 	});
 
 	it('puts agenda above profile for everyone', () => {
 		const items = buildSidebarMainNavItems({ ...baseVisibility, showAdminNav: true });
 		expect(items.map((item) => item.key).slice(0, 3)).toEqual(['dashboard', 'agenda', 'profile']);
 		expect(items.find((item) => item.key === 'profile')?.href).toBe('/profile');
+	});
+
+	it('orders teachers, students, then agreements', () => {
+		const items = buildSidebarMainNavItems({
+			...baseVisibility,
+			isStudent: false,
+			showTeachersNav: true,
+			showStudentsNav: true,
+		});
+		expect(items.map((item) => item.key)).toEqual([
+			'dashboard',
+			'agenda',
+			'profile',
+			'teachers',
+			'students',
+			'agreements',
+		]);
 	});
 
 	it('includes teacher my-students and trial lessons for teachers without admin nav', () => {
@@ -43,6 +60,7 @@ describe('buildSidebarMainNavItems', () => {
 			'agenda',
 			'profile',
 			'my-students',
+			'agreements',
 			'trial-lessons',
 			'reports',
 		]);

@@ -17,7 +17,7 @@ export function validateCompleteCheckoutSessionMatch(
 	agreementId: string,
 ): Response | null {
 	if (session.mode !== 'setup' || session.metadata?.lesson_agreement_id !== agreementId) {
-		return jsonResponse(409, { error: 'Checkout sessie hoort niet bij deze lesovereenkomst' });
+		return jsonResponse(409, { error: 'Checkout sessie hoort niet bij deze overeenkomst' });
 	}
 	return null;
 }

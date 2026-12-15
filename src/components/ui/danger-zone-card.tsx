@@ -14,7 +14,7 @@ export type DangerZoneAction = {
 };
 
 interface DangerZoneCardProps {
-	description: string;
+	description?: string;
 	actions: DangerZoneAction[];
 }
 
@@ -45,7 +45,7 @@ export function DangerZoneCard({ description, actions }: DangerZoneCardProps) {
 		<Card className="border-destructive/50">
 			<CardHeader>
 				<CardTitle className="text-destructive">Gevarenzone</CardTitle>
-				<CardDescription>{description}</CardDescription>
+				{description ? <CardDescription>{description}</CardDescription> : null}
 			</CardHeader>
 			<CardContent className="divide-y divide-border">
 				{actions.map((action) => (

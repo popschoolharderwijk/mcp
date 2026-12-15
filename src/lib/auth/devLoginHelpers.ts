@@ -18,11 +18,16 @@ export const DEV_TEACHERS: DevUser[] = [
 ];
 
 export const DEV_STUDENTS: DevUser[] = [
-	{ email: 'student-001@test.nl', firstName: 'Lucas', description: 'Met Bandcoaching' },
-	{ email: 'student-009@test.nl', firstName: 'Luuk', description: 'Zonder Bandcoaching' },
-	{ email: 'student-010@test.nl', firstName: 'Bram', description: 'Zonder Bandcoaching' },
-	{ email: 'student-061@test.nl', firstName: 'Otto', description: 'Alleen proefles (Alice)' },
-	{ email: 'student-062@test.nl', firstName: 'Pip', description: 'Alleen proefles (Eva)' },
+	{ email: 'student-001@test.nl', firstName: 'Lucas', description: 'Bandcoaching' },
+	{ email: 'student-009@test.nl', firstName: 'Luuk', description: 'Gitaarles' },
+	{ email: 'student-015@test.nl', firstName: 'Mees', description: 'Drumles' },
+	{ email: 'student-013@test.nl', firstName: 'Sam', description: 'Gitaarles, Drumles' },
+	{ email: 'student-021@test.nl', firstName: 'Gijs', description: 'Basles, Drumles' },
+	{ email: 'student-027@test.nl', firstName: 'Boaz', description: 'Keyboardles, Drumles' },
+	{ email: 'student-033@test.nl', firstName: 'Emma', description: 'Saxofoonles, Zangles' },
+	{ email: 'student-045@test.nl', firstName: 'Ivy', description: 'DJ / Beats, Basles' },
+	{ email: 'student-061@test.nl', firstName: 'Otto', description: 'Proefles Gitaarles' },
+	{ email: 'student-062@test.nl', firstName: 'Pip', description: 'Proefles Bandcoaching' },
 ];
 
 export const DEV_USERS: DevUser[] = [

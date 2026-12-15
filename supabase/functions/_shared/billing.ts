@@ -249,7 +249,7 @@ async function loadAgreementRow(admin: SupabaseClient, lessonAgreementId: string
 		)
 		.eq('id', lessonAgreementId)
 		.maybeSingle();
-	if (error || !agreement) throw new Error('Lesovereenkomst niet gevonden');
+	if (error || !agreement) throw new Error('Overeenkomst niet gevonden');
 	return { ...agreement, frequency: agreement.frequency as LessonFrequency };
 }
 
@@ -487,7 +487,7 @@ async function loadScheduleForRebuild(
 		.eq('id', lessonAgreementId)
 		.maybeSingle();
 	const scheduleId = agreement?.stripe_schedule_id;
-	if (!scheduleId) throw new Error('Geen schedule gekoppeld aan deze lesovereenkomst.');
+	if (!scheduleId) throw new Error('Geen schedule gekoppeld aan deze overeenkomst.');
 
 	const schedule = await stripe.subscriptionSchedules.retrieve(scheduleId);
 	if (isTerminalScheduleStatus(schedule.status)) {

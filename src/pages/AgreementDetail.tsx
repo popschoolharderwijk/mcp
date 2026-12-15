@@ -7,30 +7,44 @@ import { PageSkeleton } from '@/components/ui/page-skeleton';
 import { PageTabs, PageTabsContent } from '@/components/ui/page-tabs';
 import { UserPageHeader } from '@/components/ui/user-page-header';
 import { useAgreementDetailPage } from '@/hooks/useAgreementDetailPage';
+import type { AgreementDetailAccess } from '@/lib/agreements/agreementDetailTabsHelpers';
 import { wrapPageContentWidth } from '@/lib/layout/pageContentWidthHelpers';
 import type { AgreementAgendaFocus } from '@/pages/agreementWizardLoaders';
 import type { AgreementTableRow } from '@/types/lesson-agreements';
 
-function AgreementDetailManageTabs({
-	canManage,
+function AgreementDetailExtraTabs({
+	access,
 	agreement,
 	onDeleted,
 	onCancelled,
 }: {
-	canManage: boolean;
+	access: AgreementDetailAccess;
 	agreement: AgreementTableRow;
 	onDeleted: () => void;
 	onCancelled: () => void;
 }) {
-	if (!canManage) return null;
 	return (
 		<>
-			<PageTabsContent value="stripe">
-				<SubscriptionCard lessonAgreementId={agreement.id} studentUserId={agreement.student_user_id} />
-			</PageTabsContent>
-			<PageTabsContent value="manage">
-				<AgreementManagePanel agreement={agreement} onDeleted={onDeleted} onCancelled={onCancelled} />
-			</PageTabsContent>
+			{access.canViewStripe ? (
+				<PageTabsContent value="stripe">
+					<SubscriptionCard
+						lessonAgreementId={agreement.id}
+						studentUserId={agreement.student_user_id}
+						allowStaffActions={access.allowStaffStripeActions}
+					/>
+				</PageTabsContent>
+			) : null}
+			{access.canShowManageTab ? (
+				<PageTabsContent value="manage">
+					<AgreementManagePanel
+						agreement={agreement}
+						canCancel={access.canCancel}
+						canDelete={access.canDelete}
+						onDeleted={onDeleted}
+						onCancelled={onCancelled}
+					/>
+				</PageTabsContent>
+			) : null}
 		</>
 	);
 }
@@ -68,13 +82,15 @@ function AgreementDetailReady({
 						agreement={agreement}
 						roomName={roomName}
 						agendaFocus={agendaFocus}
-						isPrivileged={page.canEditAgreement}
+						agendaFocusUserId={page.agendaFocusUserId}
+						isPrivileged={page.access.canEditAgreement}
+						teacherInteractive={page.access.teacherInteractive}
 						onAgreementUpdated={page.reloadAgreement}
 					/>
 				</PageTabsContent>
 
-				<AgreementDetailManageTabs
-					canManage={page.canManage}
+				<AgreementDetailExtraTabs
+					access={page.access}
 					agreement={agreement}
 					onDeleted={onDeleted}
 					onCancelled={page.reloadAgreement}

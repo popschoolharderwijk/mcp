@@ -21,5 +21,5 @@ export async function deleteStudentUser(
 }
 
 export function formatAgreementCount(count: number): string {
-	return `${count} lesovereenkomst${count === 1 ? '' : 'en'}`;
+	return `${count} overeenkomst${count === 1 ? '' : 'en'}`;
 }

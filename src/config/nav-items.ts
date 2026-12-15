@@ -70,7 +70,7 @@ const NAV_ITEMS = {
 	myProfile: {
 		label: 'Mijn profiel',
 		icon: LuUser,
-		description: 'Bekijk je profielgegevens en lesovereenkomsten',
+		description: 'Bekijk je profielgegevens en overeenkomsten',
 	},
 	myStatistics: {
 		label: 'Mijn statistieken',
@@ -83,20 +83,20 @@ const NAV_ITEMS = {
 		description: 'Beheer alle leerlingen en hun gegevens',
 	},
 	myStudents: {
-		label: 'Mijn leerlingen',
+		label: 'Leerlingen',
 		icon: LuUsers,
 		description:
-			'Overzicht van alle leerlingen met lesovereenkomsten bij jou. Klik op een rij om de leerling te openen.',
+			'Overzicht van alle leerlingen met overeenkomsten bij jou. Klik op een rij om de leerling te openen.',
 	},
 	agreements: {
 		label: 'Overeenkomsten',
 		icon: LuClipboardList,
-		description: 'Beheer lesovereenkomsten tussen leerlingen en docenten',
+		description: 'Overeenkomsten tussen leerlingen en docenten',
 	},
 	mandates: {
 		label: 'Machtigingen',
 		icon: LuWallet,
-		description: 'Overzicht van Stripe-machtigingen voor lesovereenkomsten.',
+		description: 'Overzicht van Stripe-machtigingen voor overeenkomsten.',
 	},
 	lessonGroups: {
 		label: 'Groepslessen',

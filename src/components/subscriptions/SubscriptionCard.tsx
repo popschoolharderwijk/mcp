@@ -26,6 +26,7 @@ import type { SubscriptionRow } from '@/types/subscriptions';
 interface SubscriptionCardProps {
 	lessonAgreementId: string;
 	studentUserId: string;
+	allowStaffActions?: boolean;
 }
 
 function StatusLine(props: {
@@ -97,27 +98,18 @@ function ResendInviteButton(props: {
 	);
 }
 
-function SubscriptionActions(props: {
-	loading: boolean;
+function resendInviteLabel(subscription: SubscriptionRow | null): string {
+	if (subscription?.status === 'canceled') return 'Opnieuw aanbieden';
+	return 'Opnieuw versturen';
+}
+
+function StaffRateSyncButtons(props: {
 	busy: boolean;
 	subscription: SubscriptionRow | null;
 	onAction: (action: SubscriptionAction) => void | Promise<void>;
-	resolvePortalHref: () => Promise<string | null>;
 }) {
 	return (
-		<div className="flex flex-wrap gap-2">
-			<ResendInviteButton
-				visible={shouldShowResendAction(props.loading, props.subscription)}
-				busy={props.busy}
-				label={props.subscription?.status === 'canceled' ? 'Opnieuw aanbieden' : 'Opnieuw versturen'}
-				onAction={props.onAction}
-			/>
-			<StripeButton
-				disabled={isPortalActionDisabled(props.busy, props.subscription)}
-				resolveHref={props.resolvePortalHref}
-			>
-				Klantportaal
-			</StripeButton>
+		<>
 			<Button
 				variant="outline"
 				onClick={() => void props.onAction('rebuild')}
@@ -128,6 +120,60 @@ function SubscriptionActions(props: {
 			<StripeButton disabled={props.busy} onClick={() => props.onAction('sync')}>
 				Synchroniseer
 			</StripeButton>
+		</>
+	);
+}
+
+function CustomerPortalButton(props: {
+	busy: boolean;
+	subscription: SubscriptionRow | null;
+	resolvePortalHref: () => Promise<string | null>;
+}) {
+	return (
+		<StripeButton
+			disabled={isPortalActionDisabled(props.busy, props.subscription)}
+			resolveHref={props.resolvePortalHref}
+		>
+			Klantportaal
+		</StripeButton>
+	);
+}
+
+function SubscriptionActions(props: {
+	loading: boolean;
+	busy: boolean;
+	subscription: SubscriptionRow | null;
+	allowStaffActions: boolean;
+	onAction: (action: SubscriptionAction) => void | Promise<void>;
+	resolvePortalHref: () => Promise<string | null>;
+}) {
+	if (!props.allowStaffActions) {
+		if (!props.subscription) return null;
+		return (
+			<div className="flex flex-wrap gap-2">
+				<CustomerPortalButton
+					busy={props.busy}
+					subscription={props.subscription}
+					resolvePortalHref={props.resolvePortalHref}
+				/>
+			</div>
+		);
+	}
+
+	return (
+		<div className="flex flex-wrap gap-2">
+			<ResendInviteButton
+				visible={shouldShowResendAction(props.loading, props.subscription)}
+				busy={props.busy}
+				label={resendInviteLabel(props.subscription)}
+				onAction={props.onAction}
+			/>
+			<CustomerPortalButton
+				busy={props.busy}
+				subscription={props.subscription}
+				resolvePortalHref={props.resolvePortalHref}
+			/>
+			<StaffRateSyncButtons busy={props.busy} subscription={props.subscription} onAction={props.onAction} />
 		</div>
 	);
 }
@@ -165,7 +211,11 @@ async function executeSubscriptionAction(
 }
 
 /** Stripe subscription status and actions for one agreement. */
-export function SubscriptionCard({ lessonAgreementId, studentUserId }: SubscriptionCardProps) {
+export function SubscriptionCard({
+	lessonAgreementId,
+	studentUserId,
+	allowStaffActions = true,
+}: SubscriptionCardProps) {
 	const { subscription, lastInviteAt, awaitingMandate, loading, refresh } = useSubscription(lessonAgreementId);
 	const [busy, setBusy] = useState<SubscriptionAction | null>(null);
 
@@ -206,6 +256,7 @@ export function SubscriptionCard({ lessonAgreementId, studentUserId }: Subscript
 					loading={loading}
 					busy={busy !== null}
 					subscription={subscription}
+					allowStaffActions={allowStaffActions}
 					onAction={runAction}
 					resolvePortalHref={resolvePortalHref}
 				/>

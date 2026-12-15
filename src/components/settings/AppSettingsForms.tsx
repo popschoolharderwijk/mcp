@@ -174,7 +174,7 @@ function SchoolYearSaveConfirmDialog(props: {
 					<AlertDialogTitle>Schooljaar wijzigen?</AlertDialogTitle>
 					<AlertDialogDescription>
 						Aanpassingen aan startmaand, eindmaand of aantal lesweken hebben directe invloed op nieuwe
-						lesovereenkomsten en betalingen. Weet je zeker dat je wilt opslaan?
+						overeenkomsten en betalingen. Weet je zeker dat je wilt opslaan?
 					</AlertDialogDescription>
 				</AlertDialogHeader>
 				<AlertDialogFooter>

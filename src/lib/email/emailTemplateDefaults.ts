@@ -67,10 +67,10 @@ Groet,
 Popschool Harderwijk`,
 	},
 	agreement_created: {
-		subject: 'Je lesovereenkomst bij Popschool Harderwijk is aangemaakt',
+		subject: 'Je overeenkomst bij Popschool Harderwijk is aangemaakt',
 		body_markdown: `Hoi {{leerling_naam}},
 
-Fijn dat je bij ons komt lessen! Je lesovereenkomst is aangemaakt met de volgende gegevens:
+Fijn dat je bij ons komt lessen! Je overeenkomst is aangemaakt met de volgende gegevens:
 
 - **Docent:** {{docent_naam}}
 - **Lestype:** {{les_type}}
@@ -87,10 +87,10 @@ Veel muziekplezier!
 Popschool Harderwijk`,
 	},
 	agreement_created_teacher: {
-		subject: 'Nieuwe lesovereenkomst: {{leerling_naam}}',
+		subject: 'Nieuwe overeenkomst: {{leerling_naam}}',
 		body_markdown: `Hoi {{docent_naam}},
 
-Er is een nieuwe lesovereenkomst aan je gekoppeld:
+Er is een nieuwe overeenkomst aan je gekoppeld:
 
 - **Leerling:** {{leerling_naam}}
 - **Lestype:** {{les_type}}
