@@ -8,7 +8,7 @@
  */
 
 import { homedir } from 'node:os';
-import { isAbsolute, join } from 'node:path';
+import { isAbsolute, join, resolve } from 'node:path';
 import { isRemoteMode } from '../../src/lib/modeHelpers';
 import supabaseConfig from '../../supabase.json';
 
@@ -307,6 +307,53 @@ export function parseSecretsListJson(raw: string): string[] {
 		}
 	}
 	return names;
+}
+
+/** One row from `supabase stack list --output-format json`. */
+export type ManagedStackListEntry = {
+	id: string;
+	project_root: string;
+	owner: string;
+};
+
+function isManagedStackListEntry(value: unknown): value is ManagedStackListEntry {
+	if (value === null || typeof value !== 'object') return false;
+	const row = value as Record<string, unknown>;
+	return typeof row.id === 'string' && typeof row.project_root === 'string' && typeof row.owner === 'string';
+}
+
+/** Parse `supabase stack list --output-format json` into stack rows. */
+export function parseManagedStackListJson(raw: string): ManagedStackListEntry[] {
+	const trimmed = raw.trim();
+	if (trimmed === '') return [];
+	const parsed: unknown = JSON.parse(trimmed);
+	if (parsed === null || typeof parsed !== 'object' || !('stacks' in parsed)) {
+		throw new Error('stack list JSON must include a stacks array');
+	}
+	const stacks = (parsed as { stacks: unknown }).stacks;
+	if (!Array.isArray(stacks)) {
+		throw new Error('stack list JSON must include a stacks array');
+	}
+	const out: ManagedStackListEntry[] = [];
+	for (const item of stacks) {
+		if (isManagedStackListEntry(item) && item.id !== '') out.push(item);
+	}
+	return out;
+}
+
+/**
+ * Stack ids that are reachable for this project root.
+ * Other apps' stacks stay untouched; unavailable rows are already stopped.
+ */
+export function reachableStackIdsForProject(stacks: readonly ManagedStackListEntry[], projectRoot: string): string[] {
+	const normalizedRoot = resolve(projectRoot);
+	const ids: string[] = [];
+	for (const stack of stacks) {
+		if (stack.owner !== 'reachable') continue;
+		if (resolve(stack.project_root) !== normalizedRoot) continue;
+		ids.push(stack.id);
+	}
+	return ids;
 }
 
 /** Log line after remote secrets replace. */

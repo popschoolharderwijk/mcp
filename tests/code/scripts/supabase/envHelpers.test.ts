@@ -22,10 +22,12 @@ import {
 	parseDeployEnv,
 	parseEnvFileEntries,
 	parseEnvFileKeys,
+	parseManagedStackListJson,
 	parseSecretsListJson,
 	parseYesNoAnswer,
 	pickDbPassword,
 	REQUIRED_SECRET_NAMES,
+	reachableStackIdsForProject,
 	resolveDeployTarget,
 	resolveSecretsRoot,
 	runtimeEnvFile,
@@ -317,6 +319,53 @@ describe('parseSecretsListJson', () => {
 		expect(parseSecretsListJson('')).toEqual([]);
 		expect(parseSecretsListJson('   ')).toEqual([]);
 		expect(() => parseSecretsListJson('{"name":"x"}')).toThrow('secrets list JSON must be an array');
+	});
+});
+
+describe('parseManagedStackListJson', () => {
+	it('reads stack rows and skips incomplete entries', () => {
+		expect(
+			parseManagedStackListJson(
+				JSON.stringify({
+					stacks: [
+						{ id: 'aaa', project_root: '/workspace', owner: 'reachable' },
+						{ id: '', project_root: '/workspace', owner: 'reachable' },
+						{ id: 'bbb', project_root: '/other', owner: 1 },
+					],
+				}),
+			),
+		).toEqual([{ id: 'aaa', project_root: '/workspace', owner: 'reachable' }]);
+	});
+
+	it('returns empty for blank input and throws when stacks is missing', () => {
+		expect(parseManagedStackListJson('')).toEqual([]);
+		expect(() => parseManagedStackListJson('{"message":""}')).toThrow(
+			'stack list JSON must include a stacks array',
+		);
+	});
+});
+
+describe('reachableStackIdsForProject', () => {
+	it('keeps reachable stacks for this project root and ignores others', () => {
+		expect(
+			reachableStackIdsForProject(
+				[
+					{ id: 'same-running', project_root: '/workspace', owner: 'reachable' },
+					{ id: 'same-stopped', project_root: '/workspace', owner: 'unavailable' },
+					{ id: 'other-running', project_root: '/other-app', owner: 'reachable' },
+				],
+				'/workspace',
+			),
+		).toEqual(['same-running']);
+	});
+
+	it('treats equivalent project roots as the same project', () => {
+		expect(
+			reachableStackIdsForProject(
+				[{ id: 'normalized', project_root: '/workspace/scripts/../', owner: 'reachable' }],
+				'/workspace',
+			),
+		).toEqual(['normalized']);
 	});
 });
 

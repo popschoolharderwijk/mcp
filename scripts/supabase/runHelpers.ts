@@ -20,9 +20,11 @@ import {
 	mergeRuntimeEnv,
 	parseDeployEnv,
 	parseEnvFileEntries,
+	parseManagedStackListJson,
 	parseYesNoAnswer,
 	pickDbPassword,
 	ROOT_ENV_POINTER_KEY,
+	reachableStackIdsForProject,
 	resolveDeployTarget,
 	resolveSecretsRoot,
 	secretsFilePath,
@@ -369,11 +371,23 @@ export async function isLocalStackRunning(): Promise<boolean> {
 	return code === 0;
 }
 
-/** Stop then start with compose-equivalent flags so `supabase/functions/.env` and config reload. */
-export async function restartLocalSupabaseStack(): Promise<void> {
-	if (await isLocalStackRunning()) {
-		await runSupabase(['stop']);
+/** Stop reachable stacks for this project root (other apps' stacks stay up). */
+async function stopReachableStacksForThisProject(): Promise<void> {
+	const raw = await runSupabaseCapture(['stack', 'list', '--output-format', 'json']);
+	const ids = reachableStackIdsForProject(parseManagedStackListJson(raw), projectRoot);
+	for (const id of ids) {
+		console.log(`Stopping reachable stack ${id.slice(0, 8)}…`);
+		await runSupabase(['stack', 'stop', '--stack', id]);
 	}
+}
+
+/**
+ * Stop reachable stacks for this project, then start the current branch stack with
+ * compose-equivalent flags so `supabase/functions/.env` and config reload.
+ * Branch-scoped stacks share fixed ports; stopping reachable ones frees them after a git checkout.
+ */
+export async function restartLocalSupabaseStack(): Promise<void> {
+	await stopReachableStacksForThisProject();
 	await runSupabase([...LOCAL_SUPABASE_START_ARGS]);
 }
 
