@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.8.1 — 2026-12-15
+
+- Fix: **Machtigingen** laadt weer bij veel openstaande overeenkomsten
+
 ## 1.8.0 — 2026-12-15
 
 - **Geboortedatum** verplicht bij openbare aanmelding en bij los inplannen van een proefles
