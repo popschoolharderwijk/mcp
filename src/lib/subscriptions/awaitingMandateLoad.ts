@@ -44,26 +44,17 @@ type InviteRow = {
 	recipient_email: string;
 };
 
-type StudentParentRow = {
-	user_id: string;
+type AwaitingMandateSideDataRow = {
+	lesson_agreement_id: string;
+	student_user_id: string;
+	first_name: string | null;
+	last_name: string | null;
+	profile_email: string | null;
+	avatar_url: string | null;
 	parent_email: string | null;
+	invite_sent_at: string | null;
+	invite_recipient_email: string | null;
 };
-
-function shouldReplaceInvite(existing: InviteRow | undefined, invite: InviteRow): boolean {
-	if (!existing) return true;
-	return invite.sent_at > existing.sent_at;
-}
-
-function latestInviteByAgreement(invites: InviteRow[] | null): Map<string, InviteRow> {
-	const map = new Map<string, InviteRow>();
-	if (!invites) return map;
-	for (const invite of invites) {
-		if (shouldReplaceInvite(map.get(invite.lesson_agreement_id), invite)) {
-			map.set(invite.lesson_agreement_id, invite);
-		}
-	}
-	return map;
-}
 
 function filterAwaitingCandidates(rows: AgreementQueryRow[], today: string): AgreementQueryRow[] {
 	return rows.filter((row) =>
@@ -148,41 +139,55 @@ function toProfileMap(data: ProfileRow[] | null): Map<string, ProfileRow> {
 	return new Map(data.map((p) => [p.user_id, p]));
 }
 
-function toParentEmailMap(data: StudentParentRow[] | null): Map<string, string | null> {
-	if (!data) return new Map();
-	return new Map(data.map((row) => [row.user_id, row.parent_email]));
+function toParentEmailMap(
+	rows: Array<{ user_id: string; parent_email: string | null }> | null,
+): Map<string, string | null> {
+	if (!rows) return new Map();
+	return new Map(rows.map((row) => [row.user_id, row.parent_email]));
 }
 
 async function loadParentEmailsByUserId(userIds: string[]): Promise<Map<string, string | null>> {
 	if (userIds.length === 0) return new Map();
 	const { data, error } = await supabase.from('students').select('user_id, parent_email').in('user_id', userIds);
 	throwQueryError(error);
-	return toParentEmailMap(data as StudentParentRow[] | null);
+	return toParentEmailMap(data as Array<{ user_id: string; parent_email: string | null }> | null);
+}
+
+function sideDataFromRpc(rows: AwaitingMandateSideDataRow[] | null): {
+	profiles: Map<string, ProfileRow>;
+	parentEmails: Map<string, string | null>;
+	invites: Map<string, InviteRow>;
+} {
+	const profiles = new Map<string, ProfileRow>();
+	const parentEmails = new Map<string, string | null>();
+	const invites = new Map<string, InviteRow>();
+	if (!rows) return { profiles, parentEmails, invites };
+	for (const row of rows) {
+		profiles.set(row.student_user_id, {
+			user_id: row.student_user_id,
+			first_name: row.first_name,
+			last_name: row.last_name,
+			email: row.profile_email ?? '',
+			avatar_url: row.avatar_url,
+		});
+		parentEmails.set(row.student_user_id, row.parent_email);
+		if (row.invite_sent_at && row.invite_recipient_email) {
+			invites.set(row.lesson_agreement_id, {
+				lesson_agreement_id: row.lesson_agreement_id,
+				sent_at: row.invite_sent_at,
+				recipient_email: row.invite_recipient_email,
+			});
+		}
+	}
+	return { profiles, parentEmails, invites };
 }
 
 async function loadAwaitingSideData(candidates: AgreementQueryRow[]) {
-	const studentUserIds = [...new Set(candidates.map((r) => r.student_user_id))];
-	const [profilesRes, invitesRes, parentEmails] = await Promise.all([
-		supabase
-			.from('profiles')
-			.select('user_id, first_name, last_name, email, avatar_url')
-			.in('user_id', studentUserIds),
-		supabase
-			.from('stripe_checkout_invitations')
-			.select('lesson_agreement_id, sent_at, recipient_email')
-			.in(
-				'lesson_agreement_id',
-				candidates.map((r) => r.id),
-			),
-		loadParentEmailsByUserId(studentUserIds),
-	]);
-	throwQueryError(profilesRes.error);
-	throwQueryError(invitesRes.error);
-	return {
-		profiles: toProfileMap(profilesRes.data as ProfileRow[] | null),
-		parentEmails,
-		invites: latestInviteByAgreement(invitesRes.data as InviteRow[] | null),
-	};
+	const { data, error } = await supabase.rpc('get_awaiting_mandate_side_data', {
+		p_lesson_agreement_ids: candidates.map((r) => r.id),
+	});
+	throwQueryError(error);
+	return sideDataFromRpc(data);
 }
 
 const AGREEMENT_MANDATE_SELECT = `
