@@ -122,7 +122,7 @@ export const LESSON_AGREEMENTS = {
 	OPEN_ENDED: 67,
 	/** Finite end_date rows (~⅓ of TOTAL): ended, near-end, at commitment floor, or +8 months. */
 	WITH_END_DATE: 33,
-	/** Subset of WITH_END_DATE where `end_date = commitment_end` (exact min verbintenis). */
+	/** Subset of WITH_END_DATE where `end_date = commitment_end` (exact minimum-term floor). */
 	AT_COMMITMENT_END: 12,
 
 	// Per teacher (from seeds/test.sql)

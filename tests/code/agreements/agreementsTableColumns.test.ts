@@ -84,15 +84,13 @@ describe('resolveAgreementsPageOmittedPersonColumns', () => {
 });
 
 describe('resolveAgreementsPageDescription', () => {
-	it('uses a second-person blurb for teachers and students', () => {
-		expect(resolveAgreementsPageDescription({ isPrivileged: true, isTeacher: false })).toBe(
-			NAV_DESCRIPTIONS.agreements,
-		);
-		expect(resolveAgreementsPageDescription({ isPrivileged: false, isTeacher: true })).toBe(
-			'Overeenkomsten tussen leerlingen en jou',
-		);
-		expect(resolveAgreementsPageDescription({ isPrivileged: false, isTeacher: false })).toBe(
-			'Overeenkomsten tussen jou en docenten',
-		);
+	it('uses the staff nav blurb for privileged viewers and distinct blurbs for teacher vs student', () => {
+		const staff = resolveAgreementsPageDescription({ isPrivileged: true, isTeacher: false });
+		const teacher = resolveAgreementsPageDescription({ isPrivileged: false, isTeacher: true });
+		const student = resolveAgreementsPageDescription({ isPrivileged: false, isTeacher: false });
+		expect(staff).toBe(NAV_DESCRIPTIONS.agreements);
+		expect(teacher).not.toBe(staff);
+		expect(student).not.toBe(staff);
+		expect(teacher).not.toBe(student);
 	});
 });

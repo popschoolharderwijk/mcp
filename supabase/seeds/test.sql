@@ -864,7 +864,7 @@ WHERE NOT EXISTS (
     AND la.start_date = agreement_data.start_date
 );
 
--- Snap 12 of the +8-month ends onto commitment_end (exact min-verbintenis floor).
+-- Snap 12 of the +8-month ends onto commitment_end (exact minimum-term floor).
 UPDATE public.lesson_agreements AS la
 SET end_date = la.commitment_end
 WHERE la.id IN (

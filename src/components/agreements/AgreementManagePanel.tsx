@@ -92,7 +92,7 @@ function cancelAgreementDialogDescription(previewEffectiveDate: string | null, n
 	if (!previewEffectiveDate) {
 		return (
 			<>
-				De overeenkomst krijgt een einddatum op basis van minimale verbintenis, opzegtermijn ({noticeDays}{' '}
+				De overeenkomst krijgt een einddatum op basis van minimale looptijd, opzegtermijn ({noticeDays}{' '}
 				dagen) en schooljaareinde. Tot die datum blijft lesgeld verschuldigd.
 			</>
 		);
@@ -116,7 +116,7 @@ function buildManageDangerActions(params: {
 	if (params.canCancel) {
 		actions.push({
 			title: 'Overeenkomst opzeggen',
-			description: 'Zeg deze overeenkomst op, rekening houdend met opzegtermijn en minimale verbintenis tijd.',
+			description: 'Zeg deze overeenkomst op, rekening houdend met opzegtermijn en minimale looptijd.',
 			label: 'Opzeggen',
 			onAction: params.onCancel,
 			variant: 'destructive',

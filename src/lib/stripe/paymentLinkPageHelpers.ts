@@ -165,7 +165,7 @@ export function formatTermText(commitmentEnd: string | null | undefined, endDate
 	if (!commitment) return '';
 	const end = endDate?.trim() ?? '';
 	if (end && end === commitment) return '';
-	const commitmentLine = `Minimale verbintenis tot en met ${formatDbDateToUi(commitment)}.`;
+	const commitmentLine = `Minimale looptijd tot en met ${formatDbDateToUi(commitment)}.`;
 	if (end) return commitmentLine;
 	return `${commitmentLine} Daarna loopt de overeenkomst per schooljaar door (tot 31 juli) en wordt stilzwijgend verlengd.`;
 }

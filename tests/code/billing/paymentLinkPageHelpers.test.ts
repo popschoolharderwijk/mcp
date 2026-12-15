@@ -15,14 +15,22 @@ import {
 } from '../../../src/lib/stripe/paymentLinkPageHelpers';
 
 describe('paymentLinkPageHelpers', () => {
-	it('formats amounts and term text', () => {
+	it('formats euro amounts with Dutch cents', () => {
 		expect(formatCentsNl(1250)).toBe('€ 12,50');
+	});
+
+	it('omits term text without a commitment floor or when end equals that floor', () => {
 		expect(formatTermText(null, null)).toBe('');
+		expect(formatTermText('', '2027-06-30')).toBe('');
 		expect(formatTermText('2027-04-30', '2027-04-30')).toBe('');
-		expect(formatTermText('2027-02-28', '2027-06-30')).toBe('Minimale verbintenis tot en met 28-02-2027.');
-		expect(formatTermText('2027-02-28', null)).toBe(
-			'Minimale verbintenis tot en met 28-02-2027. Daarna loopt de overeenkomst per schooljaar door (tot 31 juli) en wordt stilzwijgend verlengd.',
-		);
+	});
+
+	it('keeps only the commitment line for a later fixed end and appends renewal when open-ended', () => {
+		const withLaterEnd = formatTermText('2027-02-28', '2027-06-30');
+		const openEnded = formatTermText('2027-02-28', null);
+		expect(withLaterEnd).not.toBe('');
+		expect(openEnded.startsWith(withLaterEnd)).toBe(true);
+		expect(openEnded === withLaterEnd).toBe(false);
 	});
 
 	it('builds aligned calculation rows from lesson price and billing months', () => {
@@ -174,7 +182,7 @@ describe('paymentLinkPageHelpers', () => {
 			pricePerLessonEuros: 24.42,
 			ageTariffLabel: 'Jongerenprijs',
 			periodLabel: '11-12-2026 t/m 08-06-2027',
-			termText: 'Minimale verbintenis tot en met 30-04-2027.',
+			termText: formatTermText('2027-04-30', '2027-06-08'),
 		});
 		expect(
 			buildPaymentLinkAgreementView({

@@ -26,7 +26,7 @@ export function isWizardPeriodStepValid(
 }
 
 function endDateBeforeCommitmentMessage(commitmentEnd: string): string {
-	return `De einddatum mag niet vóór het einde van de minimale verbintenis liggen (${formatDbDateToUi(commitmentEnd)}).`;
+	return `De einddatum mag niet vóór het einde van de minimale looptijd liggen (${formatDbDateToUi(commitmentEnd)}).`;
 }
 
 export function resolveWizardPeriodEndFeedback(

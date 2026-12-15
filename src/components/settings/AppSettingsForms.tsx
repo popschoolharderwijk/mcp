@@ -557,7 +557,7 @@ export function AgreementsSettingsForm({ canEdit, initial, saving, onSave }: Sav
 	return (
 		<SettingsFormCard
 			title="Overeenkomsten"
-			description="Standaard startdatum-offset, minimale verbintenis en opzegtermijn. Nieuwe overeenkomsten zijn doorlopend; een gezet einde mag niet vóór de verbintenis. Betaling verloopt via Stripe."
+			description="Standaard startdatum-offset, minimale looptijd en opzegtermijn. Nieuwe overeenkomsten zijn doorlopend; een gezet einde mag niet vóór de minimale looptijd. Betaling verloopt via Stripe."
 		>
 			<div className="grid gap-4 sm:grid-cols-2">
 				<div className="space-y-2">
@@ -572,7 +572,7 @@ export function AgreementsSettingsForm({ canEdit, initial, saving, onSave }: Sav
 					/>
 				</div>
 				<div className="space-y-2">
-					<Label>Minimale verbintenis (maanden)</Label>
+					<Label>Minimale looptijd (maanden)</Label>
 					<Input
 						type="number"
 						min={1}
