@@ -7,7 +7,6 @@ import {
 	profilePersonalFormFromFields,
 	profilePersonalValueKey,
 	resolveProfilePersonalBootstrap,
-	resolveProfilePersonalSaveError,
 } from '../../../src/lib/profile/profilePersonalHelpers';
 
 describe('getProfilePersonalValidationError', () => {
@@ -74,33 +73,6 @@ describe('profile personal form mapping', () => {
 				{ includeDateOfBirth: false },
 			),
 		).toBe(false);
-	});
-});
-
-describe('resolveProfilePersonalSaveError', () => {
-	const validForm = {
-		first_name: 'Jan',
-		last_name: 'Jansen',
-		email: 'a@b.nl',
-		phone_number: '0612345678',
-		date_of_birth: '2000-01-01',
-	};
-
-	it('blocks unsynced date-of-birth drafts only when DOB is editable', () => {
-		expect(
-			resolveProfilePersonalSaveError({
-				form: validForm,
-				canEditDateOfBirth: true,
-				dateOfBirthDraftSynced: false,
-			}),
-		).toBe('Geboortedatum is ongeldig');
-		expect(
-			resolveProfilePersonalSaveError({
-				form: validForm,
-				canEditDateOfBirth: false,
-				dateOfBirthDraftSynced: false,
-			}),
-		).toBeNull();
 	});
 });
 

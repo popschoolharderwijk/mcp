@@ -41,6 +41,17 @@ textarea::-moz-placeholder {
 	}
 }
 
+/*
+ * Radix (Select/Dialog/etc.) locks body scroll and adds margin for the removed
+ * scrollbar. With scrollbar-gutter: stable that space is already reserved — skip
+ * the compensation or the page shifts (e.g. calendar month/year Select).
+ */
+html body[data-scroll-locked] {
+	--removed-body-scroll-bar-size: 0 !important;
+	margin-right: 0 !important;
+	padding-right: 0 !important;
+}
+
 /* Native scrollbars: themed colors, accessible thumb size (scrollbar-width: auto) */
 @layer base {
 	* {

@@ -11,15 +11,9 @@ interface TeacherProfileCocFieldsProps {
 	form: TeacherCocFormFields;
 	canEdit: boolean;
 	onChange: (patch: Partial<TeacherCocFormFields>) => void;
-	onCocIssuedOnDraftSyncedChange?: (synced: boolean) => void;
 }
 
-export function TeacherProfileCocFields({
-	form,
-	canEdit,
-	onChange,
-	onCocIssuedOnDraftSyncedChange,
-}: TeacherProfileCocFieldsProps) {
+export function TeacherProfileCocFields({ form, canEdit, onChange }: TeacherProfileCocFieldsProps) {
 	return (
 		<div className="space-y-3">
 			<label className="flex items-center gap-2 cursor-pointer">
@@ -42,8 +36,8 @@ export function TeacherProfileCocFields({
 						id="coc-issued-on"
 						value={form.cocIssuedOn || null}
 						onChange={(value) => onChange({ cocIssuedOn: value ?? '' })}
-						onDraftSyncedChange={onCocIssuedOnDraftSyncedChange}
 						disabled={!canEdit}
+						required
 						className="max-w-xs"
 						{...pastDatePickerRange()}
 						calendarAriaLabel="Kies afgiftedatum"

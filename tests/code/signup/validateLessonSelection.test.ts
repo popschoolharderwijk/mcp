@@ -25,6 +25,7 @@ const baseBody: SignupRequest = {
 	first_name: 'Anna',
 	last_name: 'Bakker',
 	email: 'anna@example.com',
+	date_of_birth: '2010-05-01',
 };
 
 async function readError(response: Response): Promise<string> {

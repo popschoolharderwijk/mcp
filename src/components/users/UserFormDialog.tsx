@@ -12,6 +12,7 @@ import { SubmitButton } from '@/components/ui/submit-button';
 import { UserFormFields } from '@/components/users/UserFormFields';
 import { UserRoleChangeConfirmDialog } from '@/components/users/UserRoleChangeConfirmDialog';
 import { useAuth } from '@/hooks/useAuth';
+import { reportDatePickerInputValidity } from '@/lib/date/datePickerHelpers';
 import type { AppRole } from '@/lib/roles';
 import { submitUserForm } from '@/lib/users/submitUserForm';
 import {
@@ -55,13 +56,11 @@ export function UserFormDialog({ open, onOpenChange, onSuccess, user, hideRole =
 	const isEditMode = !!user;
 	const [form, setForm] = useState<UserFormState>(emptyUserForm);
 	const [saving, setSaving] = useState(false);
-	const [dateOfBirthDraftSynced, setDateOfBirthDraftSynced] = useState(true);
 	const [roleConfirmOpen, setRoleConfirmOpen] = useState(false);
 
 	useEffect(() => {
 		if (!open) return;
 		setForm(buildUserFormStateForOpen(user, emptyUserForm));
-		setDateOfBirthDraftSynced(true);
 		setRoleConfirmOpen(false);
 	}, [open, user]);
 
@@ -85,6 +84,7 @@ export function UserFormDialog({ open, onOpenChange, onSuccess, user, hideRole =
 	};
 
 	const handleSubmit = () => {
+		if (!reportDatePickerInputValidity('user-dob')) return;
 		if (shouldConfirmUserRoleChange(isEditMode, user?.role, form.role)) {
 			setRoleConfirmOpen(true);
 			return;
@@ -96,7 +96,7 @@ export function UserFormDialog({ open, onOpenChange, onSuccess, user, hideRole =
 	const roleLocked = isUserRoleLocked(isEditMode, isAdmin, isSiteAdmin, user?.role);
 	const roles = assignableRoles(isSiteAdmin);
 	const initialForm = buildUserFormStateForOpen(user, emptyUserForm);
-	const submitDisabled = resolveUserFormSubmitDisabled(isEditMode, form, initialForm, dateOfBirthDraftSynced);
+	const submitDisabled = resolveUserFormSubmitDisabled(isEditMode, form, initialForm);
 
 	return (
 		<>
@@ -118,7 +118,6 @@ export function UserFormDialog({ open, onOpenChange, onSuccess, user, hideRole =
 						roles={roles}
 						hideRole={hideRole}
 						onFieldChange={setForm}
-						onDateOfBirthDraftSyncedChange={setDateOfBirthDraftSynced}
 					/>
 					<DialogFooter>
 						<Button

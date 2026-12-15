@@ -14,9 +14,9 @@ describe('buildAgreementColumns', () => {
 			'teacher',
 			'lesson_type',
 			'lesson',
-			'duration_minutes',
 			'start_date',
 			'end_date',
+			'subscription_status',
 			'created_at',
 		]);
 	});
@@ -27,13 +27,13 @@ describe('buildAgreementColumns', () => {
 			'teacher',
 			'lesson_type',
 			'lesson',
-			'duration_minutes',
 			'start_date',
 			'end_date',
+			'subscription_status',
 			'created_at',
 		]);
 		expect(columns.find((column) => column.key === 'teacher')?.className).toBeUndefined();
-		expect(columns.find((column) => column.key === 'lesson_type')?.className).toBe('w-[14%]');
+		expect(columns.find((column) => column.key === 'lesson_type')?.className).toBe('w-[10%]');
 	});
 
 	it('omits the teacher column for a teacher-scoped table and lets student absorb the free width', () => {
@@ -42,9 +42,9 @@ describe('buildAgreementColumns', () => {
 			'student',
 			'lesson_type',
 			'lesson',
-			'duration_minutes',
 			'start_date',
 			'end_date',
+			'subscription_status',
 			'created_at',
 		]);
 		expect(columns.find((column) => column.key === 'student')?.className).toBeUndefined();

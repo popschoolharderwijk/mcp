@@ -35,6 +35,7 @@ export function AgreementsDataTable({
 			getRowKey={(row) => row.id}
 			emptyMessage="Geen overeenkomsten gevonden"
 			quickFilter={quickFilterGroups}
+			tableClassName="min-w-[60rem]"
 			serverPagination={{
 				totalCount,
 				currentPage,

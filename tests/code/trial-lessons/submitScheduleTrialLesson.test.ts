@@ -64,6 +64,7 @@ describe('createScheduleTrialLessonSubmitHandler', () => {
 				studentEmail: 'anna@example.com',
 				studentFirstName: 'Anna',
 				studentLastName: 'Bakker',
+				studentDateOfBirth: null,
 				hasSignupRequest: false,
 				onSuccess: () => {
 					onSuccessCalls += 1;
@@ -90,6 +91,7 @@ describe('createScheduleTrialLessonSubmitHandler', () => {
 				studentEmail: '',
 				studentFirstName: '',
 				studentLastName: '',
+				studentDateOfBirth: null,
 				hasSignupRequest: false,
 				onSuccess: () => {
 					onSuccessCalls += 1;
@@ -112,6 +114,7 @@ describe('createScheduleTrialLessonSubmitHandler', () => {
 				studentEmail: 'anna@example.com',
 				studentFirstName: 'Anna',
 				studentLastName: 'Bakker',
+				studentDateOfBirth: null,
 				hasSignupRequest: false,
 				onSuccess: () => {
 					onSuccessCalls += 1;
@@ -138,6 +141,7 @@ describe('createScheduleTrialLessonSubmitHandler', () => {
 				studentEmail: 'anna@example.com',
 				studentFirstName: 'Anna',
 				studentLastName: 'Bakker',
+				studentDateOfBirth: null,
 				hasSignupRequest: true,
 				onSuccess: () => {
 					onSuccessCalls += 1;
@@ -165,6 +169,7 @@ describe('createScheduleTrialLessonSubmitHandler', () => {
 			student_email: undefined,
 			student_first_name: undefined,
 			student_last_name: undefined,
+			student_date_of_birth: undefined,
 		});
 	});
 
@@ -178,6 +183,7 @@ describe('createScheduleTrialLessonSubmitHandler', () => {
 				studentEmail: 'anna@example.com',
 				studentFirstName: 'Anna',
 				studentLastName: 'Bakker',
+				studentDateOfBirth: null,
 				hasSignupRequest: false,
 				onSuccess: () => {
 					onSuccessCalls += 1;
@@ -206,6 +212,7 @@ describe('createScheduleTrialLessonSubmitHandler', () => {
 				studentEmail: 'anna@example.com',
 				studentFirstName: 'Anna',
 				studentLastName: 'Bakker',
+				studentDateOfBirth: null,
 				hasSignupRequest: false,
 				onSuccess: () => {
 					onSuccessCalls += 1;
@@ -234,6 +241,7 @@ describe('createScheduleTrialLessonSubmitHandler', () => {
 				studentEmail: 'anna@example.com',
 				studentFirstName: 'Anna',
 				studentLastName: 'Bakker',
+				studentDateOfBirth: null,
 				hasSignupRequest: false,
 				onSuccess: () => {},
 			}),

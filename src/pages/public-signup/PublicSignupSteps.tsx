@@ -1,4 +1,4 @@
-import type { FormEvent, MutableRefObject } from 'react';
+import { type FormEvent, type MutableRefObject, useState } from 'react';
 import { wizardDefaultStartDate } from '@/components/agreements/wizard/wizardDateDefaults';
 import { LessonTypeOptionSelect, type OptionSnapshot } from '@/components/lesson-type-options/LessonTypeOptionSelect';
 import { Alert } from '@/components/ui/alert';
@@ -11,6 +11,7 @@ import { DAY_NAMES } from '@/lib/date/day-index';
 import { getFrequencyLabel } from '@/lib/frequencies';
 import {
 	buildSignupOverviewRows,
+	getPublicSignupFormValidationError,
 	needsManualSignupChoiceNext,
 	resolveSelectedSignupGroup,
 	type SignupFormFields,
@@ -218,14 +219,27 @@ function DetailsStep(props: {
 	onPrevious: () => void;
 	onNext: () => void;
 }) {
-	const handleContinue = (event: FormEvent) => {
+	const [error, setError] = useState<string | null>(null);
+
+	const handleContinue = (event: FormEvent<HTMLFormElement>) => {
 		event.preventDefault();
+		if (!event.currentTarget.checkValidity()) {
+			event.currentTarget.reportValidity();
+			return;
+		}
+		const validationError = getPublicSignupFormValidationError(props.form);
+		if (validationError) {
+			setError(validationError);
+			return;
+		}
+		setError(null);
 		props.onNext();
 	};
 
 	return (
-		<form className="space-y-4" onSubmit={handleContinue}>
+		<form className="space-y-4" onSubmit={handleContinue} noValidate>
 			<h2 className="text-lg font-semibold">Jouw gegevens</h2>
+			{error ? <Alert variant="error">{error}</Alert> : null}
 			<div className="grid grid-cols-2 gap-3">
 				<SignupFormField
 					id="signup-first-name"
@@ -259,10 +273,12 @@ function DetailsStep(props: {
 				/>
 				<DateOfBirthField
 					id="signup-dob"
+					label="Geboortedatum *"
 					value={props.form.date_of_birth || null}
 					onChange={(date_of_birth) =>
 						props.onFormChange({ ...props.form, date_of_birth: date_of_birth ?? '' })
 					}
+					required
 				/>
 			</div>
 			<PhoneInput

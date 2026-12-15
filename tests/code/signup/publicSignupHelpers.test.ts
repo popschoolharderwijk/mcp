@@ -2,6 +2,7 @@ import { describe, expect, it } from 'bun:test';
 import {
 	applyPublicSignupSubmitOutcome,
 	buildSignupOverviewRows,
+	canAdvancePublicSignupToOverview,
 	executePublicSignupSubmit,
 	getPublicSignupFormValidationError,
 	mapConfirmSignupPayload,
@@ -86,13 +87,14 @@ describe('buildSignupOverviewRows', () => {
 				isWaitlist: true,
 				group: null,
 				option: null,
-				form: { ...baseForm, phone_number: '', date_of_birth: '', notes: '' },
+				form: { ...baseForm, phone_number: '', notes: '' },
 			}),
 		).toEqual([
 			{ label: 'Lestype', value: 'Band' },
 			{ label: 'Groep', value: 'Wachtlijst' },
 			{ label: 'Naam', value: 'Anna Bakker' },
 			{ label: 'E-mail', value: 'anna@example.com' },
+			{ label: 'Geboortedatum', value: '01-05-2010' },
 		]);
 	});
 });
@@ -107,6 +109,17 @@ describe('getPublicSignupFormValidationError', () => {
 				parent_phone_number: '',
 			}),
 		).toBeNull();
+	});
+
+	it('rejects missing date of birth', () => {
+		expect(getPublicSignupFormValidationError({ ...baseForm, date_of_birth: '' })).toBe(
+			'Geboortedatum is verplicht',
+		);
+	});
+
+	it('allows overview when committed form fields are valid', () => {
+		expect(canAdvancePublicSignupToOverview(baseForm)).toBe(true);
+		expect(canAdvancePublicSignupToOverview({ ...baseForm, date_of_birth: '' })).toBe(false);
 	});
 
 	it('rejects incomplete student or parent phone numbers', () => {

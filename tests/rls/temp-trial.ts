@@ -30,6 +30,7 @@ export function createTempTrialKit() {
 			first_name: 'Temp',
 			last_name: 'Trial',
 			email: `${emailPrefix}-${tempSignupCounter}@student-001.test.nl`,
+			date_of_birth: '2010-05-01',
 			lesson_type_id: options.lessonTypeId,
 			status: options.signup_status ?? 'trial_scheduled',
 		};

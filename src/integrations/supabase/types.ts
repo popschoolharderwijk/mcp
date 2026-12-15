@@ -542,7 +542,7 @@ export type Database = {
 					created_agreement_id: string | null;
 					created_at: string;
 					created_by: string | null;
-					date_of_birth: string | null;
+					date_of_birth: string;
 					email: string;
 					first_name: string;
 					id: string;
@@ -570,7 +570,7 @@ export type Database = {
 					created_agreement_id?: string | null;
 					created_at?: string;
 					created_by?: string | null;
-					date_of_birth?: string | null;
+					date_of_birth: string;
 					email: string;
 					first_name: string;
 					id?: string;
@@ -597,7 +597,7 @@ export type Database = {
 					created_agreement_id?: string | null;
 					created_at?: string;
 					created_by?: string | null;
-					date_of_birth?: string | null;
+					date_of_birth?: string;
 					email?: string;
 					first_name?: string;
 					id?: string;

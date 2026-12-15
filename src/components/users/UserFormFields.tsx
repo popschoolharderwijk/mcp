@@ -21,7 +21,6 @@ interface UserFormFieldsProps {
 	canEdit?: boolean;
 	avatar?: ReactNode;
 	onFieldChange: (form: UserFormState) => void;
-	onDateOfBirthDraftSyncedChange?: (synced: boolean) => void;
 }
 
 function UserNameAndContactFields({
@@ -29,13 +28,11 @@ function UserNameAndContactFields({
 	isEditMode,
 	canEdit,
 	updateField,
-	onDateOfBirthDraftSyncedChange,
 }: {
 	form: UserFormState;
 	isEditMode: boolean;
 	canEdit: boolean;
 	updateField: <K extends keyof UserFormState>(key: K, value: UserFormState[K]) => void;
-	onDateOfBirthDraftSyncedChange?: (synced: boolean) => void;
 }) {
 	return (
 		<div className="min-w-0 flex-1 space-y-4">
@@ -83,7 +80,6 @@ function UserNameAndContactFields({
 					id="user-dob"
 					value={form.date_of_birth}
 					onChange={(date_of_birth) => updateField('date_of_birth', date_of_birth)}
-					onDraftSyncedChange={onDateOfBirthDraftSyncedChange}
 					disabled={!canEdit}
 				/>
 			</div>
@@ -162,20 +158,13 @@ export function UserFormFields({
 	canEdit = true,
 	avatar,
 	onFieldChange,
-	onDateOfBirthDraftSyncedChange,
 }: UserFormFieldsProps) {
 	const updateField = <K extends keyof UserFormState>(key: K, value: UserFormState[K]) => {
 		onFieldChange({ ...form, [key]: value });
 	};
 
 	const nameAndContactFields = (
-		<UserNameAndContactFields
-			form={form}
-			isEditMode={isEditMode}
-			canEdit={canEdit}
-			updateField={updateField}
-			onDateOfBirthDraftSyncedChange={onDateOfBirthDraftSyncedChange}
-		/>
+		<UserNameAndContactFields form={form} isEditMode={isEditMode} canEdit={canEdit} updateField={updateField} />
 	);
 
 	return (

@@ -68,6 +68,7 @@ function mapPaginatedAgreementToTableRow(row: PaginatedAgreementsResponseRaw['da
 		commitment_end: null,
 		cancellation_requested_at: null,
 		cancellation_effective_date: null,
+		subscription_status: row.subscription_status ?? null,
 		student: {
 			first_name: row.student.first_name,
 			last_name: row.student.last_name,

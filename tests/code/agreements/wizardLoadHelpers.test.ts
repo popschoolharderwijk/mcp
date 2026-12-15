@@ -74,6 +74,7 @@ describe('mapLoadedAgreementRow', () => {
 			commitment_end: null,
 			cancellation_requested_at: null,
 			cancellation_effective_date: null,
+			subscription_status: null,
 			student: { first_name: 'Jan', last_name: 'Jansen', email: 'jan@example.com', avatar_url: null },
 			teacher: { first_name: 'Piet', last_name: 'Docent', email: 'piet@example.com', avatar_url: null },
 			lesson_type: { id: 'lt-1', name: 'Piano', icon: 'piano', color: '#000000' },

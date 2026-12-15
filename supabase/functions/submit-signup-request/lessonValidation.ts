@@ -13,7 +13,7 @@ export function buildInsertPayload(
 		last_name: body.last_name.trim(),
 		email: body.email.trim().toLowerCase(),
 		phone_number: body.phone_number?.trim() || null,
-		date_of_birth: body.date_of_birth || null,
+		date_of_birth: body.date_of_birth.trim(),
 		parent_name: body.parent_name?.trim() || null,
 		parent_email: body.parent_email?.trim().toLowerCase() || null,
 		parent_phone_number: body.parent_phone_number?.trim() || null,

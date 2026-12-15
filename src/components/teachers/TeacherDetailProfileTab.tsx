@@ -7,6 +7,7 @@ import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { supabase } from '@/integrations/supabase/client';
 import { formatDateTimeShort } from '@/lib/date/date-format';
+import { reportDatePickerInputValidity } from '@/lib/date/datePickerHelpers';
 import {
 	buildTeacherProfileUpdate,
 	isTeacherProfileCocValid,
@@ -56,23 +57,25 @@ function TeacherBioCocSection({
 	const [form, setForm] = useState(() => teacherBioCocFromProfile(teacherProfile));
 	const [baseline, setBaseline] = useState(() => teacherBioCocFromProfile(teacherProfile));
 	const [saving, setSaving] = useState(false);
-	const [cocIssuedOnDraftSynced, setCocIssuedOnDraftSynced] = useState(true);
 
 	useEffect(() => {
 		const next = teacherBioCocFromProfile(teacherProfile);
 		setForm(next);
 		setBaseline(next);
-		setCocIssuedOnDraftSynced(true);
 	}, [teacherProfile]);
 
 	const hasChanges =
 		baseline.bio !== form.bio || baseline.hasCoc !== form.hasCoc || baseline.cocIssuedOn !== form.cocIssuedOn;
 
+	const canSaveTeacherBioCoc = () => {
+		if (form.hasCoc && !reportDatePickerInputValidity('coc-issued-on')) return false;
+		if (isTeacherProfileCocValid(form)) return true;
+		toast.error('Afgiftedatum van de VOG is verplicht');
+		return false;
+	};
+
 	const onSave = async () => {
-		if (!isTeacherProfileCocValid(form) || cocIssuedOnDraftSynced === false) {
-			toast.error('Afgiftedatum van de VOG is verplicht');
-			return;
-		}
+		if (!canSaveTeacherBioCoc()) return;
 		setSaving(true);
 		try {
 			const { error } = await supabase
@@ -116,7 +119,6 @@ function TeacherBioCocSection({
 					form={form}
 					canEdit={canEdit}
 					onChange={(patch) => setForm((current) => ({ ...current, ...patch }))}
-					onCocIssuedOnDraftSyncedChange={setCocIssuedOnDraftSynced}
 				/>
 			</div>
 		</ProfileFormSaveCard>

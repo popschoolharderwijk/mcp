@@ -54,6 +54,7 @@ export function buildScheduleTrialLessonDialogView(params: BuildScheduleTrialLes
 				studentEmail: params.form.studentEmail,
 				studentFirstName: params.form.studentFirstName,
 				studentLastName: params.form.studentLastName,
+				studentDateOfBirth: params.form.studentDateOfBirth,
 				hasSignupRequest: Boolean(params.signupRequest),
 				onSuccess: () => {
 					params.onOpenChange(false);

@@ -26,6 +26,7 @@ export type RawAgreementRow = {
 	commitment_end?: string | null;
 	cancellation_requested_at?: string | null;
 	cancellation_effective_date?: string | null;
+	subscription_status?: string | null;
 	lesson_types:
 		| { id: string; name: string; icon: string; color: string }
 		| { id: string; name: string; icon: string; color: string }[]
@@ -77,6 +78,7 @@ export function mapRawAgreementToTableRow(
 		commitment_end: a.commitment_end ?? null,
 		cancellation_requested_at: a.cancellation_requested_at ?? null,
 		cancellation_effective_date: a.cancellation_effective_date ?? null,
+		subscription_status: a.subscription_status ?? null,
 		student: studentProfile ?? emptyStudent,
 		teacher: teacherProfile ?? emptyTeacher,
 		lesson_type: {

@@ -17,6 +17,7 @@ interface SubmitScheduleTrialLessonInput {
 	studentEmail: string;
 	studentFirstName: string;
 	studentLastName: string;
+	studentDateOfBirth: string | null;
 	hasSignupRequest: boolean;
 	onSuccess: () => void;
 	onSlotUnavailable?: () => void;
@@ -35,6 +36,7 @@ async function submitScheduleTrialLesson(input: SubmitScheduleTrialLessonInput):
 		studentEmail: input.studentEmail,
 		studentFirstName: input.studentFirstName,
 		studentLastName: input.studentLastName,
+		studentDateOfBirth: input.studentDateOfBirth,
 		hasSignupRequest: input.hasSignupRequest,
 	});
 	const { data, error } = await supabase.functions.invoke('schedule-trial-lesson', { body: payload });

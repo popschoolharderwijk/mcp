@@ -38,6 +38,7 @@ const paginatedAgreement = {
 	frequency: 'weekly',
 	price_per_lesson: 2500,
 	duo_pair_id: null,
+	subscription_status: 'active',
 	student: {
 		user_id: 'student-1',
 		first_name: 'Anna',
@@ -152,6 +153,7 @@ describe('agreementsPageLoadHelpers', () => {
 						id: 'agreement-1',
 						student_user_id: 'student-1',
 						teacher_user_id: 'teacher-1',
+						subscription_status: 'active',
 						student: expect.objectContaining({ first_name: 'Anna' }),
 						teacher: expect.objectContaining({ first_name: 'Piet' }),
 					}),
@@ -159,6 +161,34 @@ describe('agreementsPageLoadHelpers', () => {
 				totalCount: 1,
 			});
 			expect(lastRpcArgs?.p_student_user_id).toBeUndefined();
+		});
+
+		it('maps null subscription_status when the RPC omits billing', async () => {
+			rpcResult = {
+				data: {
+					data: [{ ...paginatedAgreement, subscription_status: null }],
+					total_count: 1,
+					limit: 10,
+					offset: 0,
+				},
+				error: null,
+			};
+			const outcome = await executeAgreementsPageLoad({
+				authLoading: false,
+				hasAccess: true,
+				statusFilter: null,
+				selectedLessonTypeId: null,
+				debouncedSearchQuery: '',
+				sortColumn: null,
+				sortDirection: null,
+				currentPage: 1,
+				rowsPerPage: 10,
+			});
+			expect(outcome).toEqual({
+				kind: 'success',
+				agreements: [expect.objectContaining({ id: 'agreement-1', subscription_status: null })],
+				totalCount: 1,
+			});
 		});
 
 		it('passes p_student_user_id when studentUserId is set', async () => {

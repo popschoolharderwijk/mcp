@@ -82,18 +82,6 @@ export function hasProfilePersonalFormChanges(
 	);
 }
 
-/** Gate save before IO: invalid DOB draft or field validation. */
-export function resolveProfilePersonalSaveError(params: {
-	form: ProfilePersonalFormState;
-	canEditDateOfBirth: boolean;
-	dateOfBirthDraftSynced: boolean;
-}): string | null {
-	if (params.canEditDateOfBirth && params.dateOfBirthDraftSynced === false) {
-		return 'Geboortedatum is ongeldig';
-	}
-	return getProfilePersonalValidationError(params.form);
-}
-
 export function nextProfilePersonalBaselineAfterSave(
 	form: ProfilePersonalFormState,
 	baseline: ProfilePersonalFormState,

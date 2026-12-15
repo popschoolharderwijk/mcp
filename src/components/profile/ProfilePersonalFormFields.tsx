@@ -17,7 +17,6 @@ interface ProfilePersonalFormFieldsProps {
 	/** When true, show mailto link; when false (own account), plain read-only email + help. */
 	emailAsMailto?: boolean;
 	avatar?: ReactNode;
-	onDateOfBirthDraftSyncedChange?: (synced: boolean) => void;
 }
 
 function ProfilePersonalEmailField(params: { idPrefix: string; email: string; emailAsMailto: boolean }) {
@@ -44,36 +43,39 @@ function ProfilePersonalEmailField(params: { idPrefix: string; email: string; em
 	);
 }
 
-function profilePersonalDobAdminHelp(idPrefix: string, locked: boolean) {
-	if (!locked) return null;
-	return (
-		<p id={`${idPrefix}-dob-help`} className="text-xs text-muted-foreground">
-			Alleen de administratie kan de geboortedatum wijzigen.
-		</p>
-	);
-}
-
 function ProfilePersonalDobField(params: {
 	idPrefix: string;
 	value: string | null;
 	disabled: boolean;
 	canEditDateOfBirth: boolean;
 	onChange: (value: string | null) => void;
-	onDraftSyncedChange?: (synced: boolean) => void;
 }) {
-	const dobDisabled = params.disabled || !params.canEditDateOfBirth;
-	const showAdminHelp = !params.disabled && !params.canEditDateOfBirth;
+	if (params.canEditDateOfBirth) {
+		return (
+			<DateOfBirthField
+				id={`${params.idPrefix}-dob`}
+				value={params.value}
+				onChange={params.onChange}
+				disabled={params.disabled}
+			/>
+		);
+	}
+
+	const helpId = `${params.idPrefix}-dob-help`;
 	return (
 		<div className="space-y-2">
 			<DateOfBirthField
 				id={`${params.idPrefix}-dob`}
 				value={params.value}
 				onChange={params.onChange}
-				onDraftSyncedChange={params.canEditDateOfBirth ? params.onDraftSyncedChange : undefined}
-				disabled={dobDisabled}
-				aria-describedby={showAdminHelp ? `${params.idPrefix}-dob-help` : undefined}
+				disabled
+				aria-describedby={params.disabled ? undefined : helpId}
 			/>
-			{profilePersonalDobAdminHelp(params.idPrefix, showAdminHelp)}
+			{params.disabled ? null : (
+				<p id={helpId} className="text-xs text-muted-foreground">
+					Alleen de administratie kan de geboortedatum wijzigen.
+				</p>
+			)}
 		</div>
 	);
 }
@@ -86,7 +88,6 @@ export function ProfilePersonalFormFields({
 	idPrefix = 'profile-personal',
 	emailAsMailto = true,
 	avatar,
-	onDateOfBirthDraftSyncedChange,
 }: ProfilePersonalFormFieldsProps) {
 	const update = <K extends keyof ProfilePersonalFormState>(key: K, value: ProfilePersonalFormState[K]) => {
 		onChange({ ...form, [key]: value });
@@ -130,7 +131,6 @@ export function ProfilePersonalFormFields({
 					disabled={disabled}
 					canEditDateOfBirth={canEditDateOfBirth}
 					onChange={(date_of_birth) => update('date_of_birth', date_of_birth)}
-					onDraftSyncedChange={onDateOfBirthDraftSyncedChange}
 				/>
 			</div>
 			<PhoneInput
@@ -149,7 +149,7 @@ export function ProfilePersonalFormFields({
 	if (!avatar) return nameAndContact;
 
 	return (
-		<div className="flex flex-col gap-6 sm:flex-row sm:items-start">
+		<div className="flex items-start gap-4">
 			{avatar}
 			{nameAndContact}
 		</div>

@@ -2287,14 +2287,10 @@ SELECT
     WHEN (ts.teacher_idx + pn.slot_idx) % 11 = 0 THEN NULL
     ELSE '06' || lpad(((ts.teacher_idx * 17 + pn.slot_idx * 31) % 100000000)::text, 8, '0')
   END AS phone_number,
-  -- Most have a date of birth (~86%); skip roughly 1 in 7.
-  CASE
-    WHEN (ts.teacher_idx * 3 + pn.slot_idx) % 7 = 0 THEN NULL
-    ELSE (
-      DATE '2010-01-01'
-      + ((ts.teacher_idx * 37 + pn.slot_idx * 11) % 4000)
-    )
-  END AS date_of_birth,
+  (
+    DATE '2010-01-01'
+    + ((ts.teacher_idx * 37 + pn.slot_idx * 11) % 4000)
+  ) AS date_of_birth,
   -- Some have parent/guardian (~slots 2/4/7, plus ~1 in 5 otherwise).
   CASE
     WHEN pn.slot_idx IN (2, 4, 7) OR (ts.teacher_idx + pn.slot_idx) % 5 = 0 THEN

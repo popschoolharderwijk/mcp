@@ -1,6 +1,7 @@
 import { LuLoaderCircle } from 'react-icons/lu';
 import { TrialLessonSlotPicker } from '@/components/trial-lessons/TrialLessonSlotPicker';
 import { Button } from '@/components/ui/button';
+import { DateOfBirthField } from '@/components/ui/date-of-birth-field';
 import { DatePicker } from '@/components/ui/date-picker';
 import { ExistingOrNewUserSelect } from '@/components/ui/existing-or-new-user-select';
 import { Input } from '@/components/ui/input';
@@ -153,6 +154,7 @@ function ScheduleTrialLessonSignupStudent({
 interface ScheduleTrialLessonFormBodyProps {
 	signupRequest?: ScheduleTrialLessonSignupRequestPrefill | null;
 	selectedStudentUserId: string | null;
+	studentDateOfBirth: string | null;
 	lessonTypeId: string | null;
 	lessonTypes: LessonTypeOption[];
 	fromDate: string;
@@ -165,6 +167,7 @@ interface ScheduleTrialLessonFormBodyProps {
 	slotsGroupedByDate: Map<string, FreeSlotForTeacher[]>;
 	teachers: Map<string, TrialLessonSchedulingTeacher>;
 	onSelectedStudentChange: (user: User | null) => void;
+	onStudentDateOfBirthChange: (value: string | null) => void;
 	onLessonTypeChange: (value: string | null) => void;
 	onFromDateChange: (value: string) => void;
 	onToDateChange: (value: string) => void;
@@ -177,12 +180,14 @@ interface ScheduleTrialLessonFormBodyProps {
 function ScheduleTrialLessonFormPrimaryFields({
 	signupRequest,
 	selectedStudentUserId,
+	studentDateOfBirth,
 	lessonTypeId,
 	lessonTypes,
 	fromDate,
 	toDate,
 	duration,
 	onSelectedStudentChange,
+	onStudentDateOfBirthChange,
 	onLessonTypeChange,
 	onFromDateChange,
 	onToDateChange,
@@ -191,12 +196,14 @@ function ScheduleTrialLessonFormPrimaryFields({
 	ScheduleTrialLessonFormBodyProps,
 	| 'signupRequest'
 	| 'selectedStudentUserId'
+	| 'studentDateOfBirth'
 	| 'lessonTypeId'
 	| 'lessonTypes'
 	| 'fromDate'
 	| 'toDate'
 	| 'duration'
 	| 'onSelectedStudentChange'
+	| 'onStudentDateOfBirthChange'
 	| 'onLessonTypeChange'
 	| 'onFromDateChange'
 	| 'onToDateChange'
@@ -207,14 +214,25 @@ function ScheduleTrialLessonFormPrimaryFields({
 			{signupRequest ? (
 				<ScheduleTrialLessonSignupStudent signupRequest={signupRequest} />
 			) : (
-				<ExistingOrNewUserSelect
-					value={selectedStudentUserId}
-					onChange={onSelectedStudentChange}
-					filter="all"
-					placeholder="Selecteer bestaande gebruiker..."
-					label="Leerling"
-					required
-				/>
+				<>
+					<ExistingOrNewUserSelect
+						value={selectedStudentUserId}
+						onChange={onSelectedStudentChange}
+						filter="all"
+						placeholder="Selecteer bestaande gebruiker..."
+						label="Leerling"
+						required
+					/>
+					{selectedStudentUserId ? (
+						<DateOfBirthField
+							id="schedule-trial-dob"
+							label="Geboortedatum *"
+							value={studentDateOfBirth}
+							onChange={onStudentDateOfBirthChange}
+							required
+						/>
+					) : null}
+				</>
 			)}
 			<div>
 				<Label>Lestype</Label>
@@ -249,6 +267,7 @@ export function ScheduleTrialLessonFormBody(props: ScheduleTrialLessonFormBodyPr
 function ScheduleTrialLessonFormSecondaryFields({
 	signupRequest,
 	selectedStudentUserId,
+	studentDateOfBirth,
 	lessonTypeId,
 	loading,
 	submitting,
@@ -263,6 +282,7 @@ function ScheduleTrialLessonFormSecondaryFields({
 	ScheduleTrialLessonFormBodyProps,
 	| 'signupRequest'
 	| 'selectedStudentUserId'
+	| 'studentDateOfBirth'
 	| 'lessonTypeId'
 	| 'loading'
 	| 'submitting'
@@ -296,6 +316,7 @@ function ScheduleTrialLessonFormSecondaryFields({
 					hasSignupRequest,
 					lessonTypeId,
 					selectedStudentUserId,
+					studentDateOfBirth,
 					selected,
 				})}
 				onCancel={onCancel}

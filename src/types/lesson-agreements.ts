@@ -51,6 +51,8 @@ type LessonAgreementTableFields = LessonAgreementBaseFields &
 	> & {
 		teacher_user_id: string;
 		duo_pair_id?: string | null;
+		/** From get_lesson_agreements_paginated; list status for staff, student, or agreement teacher. */
+		subscription_status?: string | null;
 	};
 
 /** Form state for lesson type create/edit (nullable DB fields as string) */
@@ -191,6 +193,7 @@ type PaginatedAgreementRow = {
 	notes: string | null;
 	created_at: string;
 	updated_at: string;
+	subscription_status: string | null;
 	student: PaginatedAgreementProfile;
 	teacher: PaginatedAgreementProfile;
 	lesson_type: LessonTypeDisplayFields;

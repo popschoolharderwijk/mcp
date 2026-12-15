@@ -4,6 +4,7 @@ import { ProfileFormSaveCard } from '@/components/profile/ProfileFormSaveCard';
 import { ProfilePersonalFormFields } from '@/components/profile/ProfilePersonalFormFields';
 import { useProfilePersonalSection } from '@/components/profile/useProfilePersonalSection';
 import { SectionSkeleton } from '@/components/ui/page-skeleton';
+import { reportDatePickerInputValidity } from '@/lib/date/datePickerHelpers';
 import { getUserInitials } from '@/lib/user-initials';
 import type { ProfilePersonalFields } from '@/types/profile-personal';
 
@@ -55,7 +56,6 @@ export function ProfilePersonalSection({
 		loading,
 		saving,
 		avatarSaving,
-		setDateOfBirthDraftSynced,
 		onSave,
 		onUploadAvatar,
 		onDeleteAvatar,
@@ -71,11 +71,16 @@ export function ProfilePersonalSection({
 		email: form.email,
 	});
 
+	const handleSave = () => {
+		if (canEditDateOfBirth && !reportDatePickerInputValidity(`${idPrefix}-dob`)) return;
+		void onSave();
+	};
+
 	return (
 		<ProfileFormSaveCard
 			title="Persoonlijke gegevens"
 			saving={busy}
-			onSave={() => void onSave()}
+			onSave={handleSave}
 			canEdit={canEdit}
 			disabled={!hasChanges}
 		>
@@ -86,7 +91,6 @@ export function ProfilePersonalSection({
 				disabled={!canEdit}
 				canEditDateOfBirth={canEditDateOfBirth}
 				emailAsMailto={emailAsMailto}
-				onDateOfBirthDraftSyncedChange={setDateOfBirthDraftSynced}
 				avatar={profilePersonalAvatar({
 					canEdit,
 					avatarUrl,

@@ -30,6 +30,7 @@ async function seedSignupRequest(suffix: string): Promise<string> {
 		first_name: 'Trial',
 		last_name: 'Select',
 		email: `trial-select-${suffix}@popschoolharderwijk.nl`,
+		date_of_birth: '2010-05-01',
 		lesson_type_id: lessonTypeId,
 		status: 'trial_scheduled',
 	};

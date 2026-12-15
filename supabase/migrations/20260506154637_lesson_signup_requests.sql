@@ -32,7 +32,7 @@ CREATE TABLE IF NOT EXISTS public.lesson_signup_requests (
   last_name text NOT NULL,
   email text NOT NULL,
   phone_number text NULL,
-  date_of_birth date NULL,
+  date_of_birth date NOT NULL,
   parent_name text NULL,
   parent_email text NULL,
   parent_phone_number text NULL,

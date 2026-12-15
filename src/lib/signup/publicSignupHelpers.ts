@@ -137,8 +137,11 @@ type PublicSignupSubmitOutcome =
 	| { kind: 'response-error'; message: string }
 	| { kind: 'success' };
 
-/** Null when optional phones are empty or exactly 10 digits. */
+/** Null when required fields and optional phones are valid. */
 export function getPublicSignupFormValidationError(form: SignupFormFields): string | null {
+	if (!form.date_of_birth.trim()) {
+		return 'Geboortedatum is verplicht';
+	}
 	if (form.phone_number && !isValidNlPhone(form.phone_number)) {
 		return 'Telefoonnummer moet 10 cijfers bevatten';
 	}
@@ -146,6 +149,11 @@ export function getPublicSignupFormValidationError(form: SignupFormFields): stri
 		return 'Ouder telefoonnummer moet 10 cijfers bevatten';
 	}
 	return null;
+}
+
+/** True when committed details fields are valid for the overview step. */
+export function canAdvancePublicSignupToOverview(form: SignupFormFields): boolean {
+	return getPublicSignupFormValidationError(form) === null;
 }
 
 export async function executePublicSignupSubmit(params: {
@@ -275,9 +283,7 @@ export function buildSignupOverviewRows(input: {
 	});
 	rows.push({ label: 'E-mail', value: input.form.email });
 	pushIfPresent(rows, 'Telefoon', input.form.phone_number);
-	if (input.form.date_of_birth) {
-		rows.push({ label: 'Geboortedatum', value: formatDbDateToUi(input.form.date_of_birth) });
-	}
+	rows.push({ label: 'Geboortedatum', value: formatDbDateToUi(input.form.date_of_birth) });
 	pushIfPresent(rows, 'Ouder/verzorger', input.form.parent_name);
 	pushIfPresent(rows, 'E-mail ouder', input.form.parent_email);
 	pushIfPresent(rows, 'Telefoon ouder', input.form.parent_phone_number);

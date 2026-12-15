@@ -155,11 +155,9 @@ export function resolveUserFormSubmitDisabled(
 	isEditMode: boolean,
 	form: UserFormState,
 	initialForm: UserFormState,
-	dateOfBirthDraftSynced = true,
 ): boolean {
 	const trimmed = trimUserFormState(form);
 	if (!trimmed.email || !trimmed.first_name || !trimmed.last_name) return true;
-	if (!dateOfBirthDraftSynced) return true;
 	if (isEditMode && !hasUserFormChanges(initialForm, form)) return true;
 	return false;
 }

@@ -12,7 +12,7 @@ export type StudentParentFields = {
 	parent_phone_number: string | null;
 };
 
-export type StudentParentFormState = {
+type StudentParentFormState = {
 	parent_name: string;
 	parent_email: string;
 	parent_phone_number: string;

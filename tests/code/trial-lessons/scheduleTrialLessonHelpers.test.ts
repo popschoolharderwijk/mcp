@@ -5,6 +5,7 @@ import {
 	canSubmitScheduleTrialLesson,
 	getScheduleTrialLessonErrorMessage,
 	getScheduleTrialLessonResetValues,
+	scheduleTrialStudentFieldsFromUser,
 	todayPlus,
 } from '../../../src/lib/trial-lessons/scheduleTrialLessonHelpers';
 
@@ -32,6 +33,7 @@ describe('buildScheduleTrialLessonPayload', () => {
 				studentEmail: 'anna@example.com',
 				studentFirstName: 'Anna',
 				studentLastName: 'Bakker',
+				studentDateOfBirth: '2010-05-01',
 				hasSignupRequest: true,
 			}),
 		).toEqual({
@@ -46,7 +48,28 @@ describe('buildScheduleTrialLessonPayload', () => {
 			student_email: undefined,
 			student_first_name: undefined,
 			student_last_name: undefined,
+			student_date_of_birth: undefined,
 		});
+	});
+
+	it('includes student date of birth for loose trial scheduling', () => {
+		expect(
+			buildScheduleTrialLessonPayload({
+				signupRequestId: null,
+				lessonTypeId: 'lt-1',
+				lessonTypeOptionId: null,
+				teacherUserId: 'teacher-1',
+				scheduledDate: '2026-09-07',
+				scheduledStartTime: '09:00:00',
+				durationMinutes: 30,
+				notes: '',
+				studentEmail: 'anna@example.com',
+				studentFirstName: 'Anna',
+				studentLastName: 'Bakker',
+				studentDateOfBirth: '2010-05-01',
+				hasSignupRequest: false,
+			}).student_date_of_birth,
+		).toBe('2010-05-01');
 	});
 });
 
@@ -63,6 +86,7 @@ describe('canSubmitScheduleTrialLesson', () => {
 				hasSignupRequest: true,
 				lessonTypeId: 'lt-1',
 				selectedStudentUserId: null,
+				studentDateOfBirth: null,
 				selected: null,
 			}),
 		).toBe(false);
@@ -71,6 +95,7 @@ describe('canSubmitScheduleTrialLesson', () => {
 				hasSignupRequest: true,
 				lessonTypeId: null,
 				selectedStudentUserId: null,
+				studentDateOfBirth: null,
 				selected: selectedSlot,
 			}),
 		).toBe(false);
@@ -79,17 +104,19 @@ describe('canSubmitScheduleTrialLesson', () => {
 				hasSignupRequest: true,
 				lessonTypeId: 'lt-1',
 				selectedStudentUserId: null,
+				studentDateOfBirth: null,
 				selected: selectedSlot,
 			}),
 		).toBe(true);
 	});
 
-	it('requires lesson type and student for standalone scheduling', () => {
+	it('requires lesson type, student, and date of birth for standalone scheduling', () => {
 		expect(
 			canSubmitScheduleTrialLesson({
 				hasSignupRequest: false,
 				lessonTypeId: 'lt-1',
 				selectedStudentUserId: null,
+				studentDateOfBirth: null,
 				selected: selectedSlot,
 			}),
 		).toBe(false);
@@ -98,9 +125,49 @@ describe('canSubmitScheduleTrialLesson', () => {
 				hasSignupRequest: false,
 				lessonTypeId: 'lt-1',
 				selectedStudentUserId: 'student-1',
+				studentDateOfBirth: null,
+				selected: selectedSlot,
+			}),
+		).toBe(false);
+		expect(
+			canSubmitScheduleTrialLesson({
+				hasSignupRequest: false,
+				lessonTypeId: 'lt-1',
+				selectedStudentUserId: 'student-1',
+				studentDateOfBirth: '2010-05-01',
 				selected: selectedSlot,
 			}),
 		).toBe(true);
+	});
+});
+
+describe('scheduleTrialStudentFieldsFromUser', () => {
+	it('clears fields when no user is selected', () => {
+		expect(scheduleTrialStudentFieldsFromUser(null)).toEqual({
+			selectedStudentUserId: null,
+			studentEmail: '',
+			studentFirstName: '',
+			studentLastName: '',
+			studentDateOfBirth: null,
+		});
+	});
+
+	it('maps null names and date of birth to empty form values', () => {
+		expect(
+			scheduleTrialStudentFieldsFromUser({
+				user_id: 'u-1',
+				email: 'a@b.nl',
+				first_name: null,
+				last_name: null,
+				date_of_birth: null,
+			}),
+		).toEqual({
+			selectedStudentUserId: 'u-1',
+			studentEmail: 'a@b.nl',
+			studentFirstName: '',
+			studentLastName: '',
+			studentDateOfBirth: null,
+		});
 	});
 });
 

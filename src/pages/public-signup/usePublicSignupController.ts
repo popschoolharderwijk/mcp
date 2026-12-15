@@ -3,7 +3,8 @@ import { wizardDefaultStartDate } from '@/components/agreements/wizard/wizardDat
 import type { OptionSnapshot } from '@/components/lesson-type-options/LessonTypeOptionSelect';
 import type { TurnstileWidgetHandle } from '@/components/ui/turnstile-widget';
 import { resolveUpdatedOptionTariffSnapshot } from '@/lib/billing/ageTariff';
-import type { SignupFormFields } from '@/lib/signup/publicSignupHelpers';
+import { isDatePickerInputValid } from '@/lib/date/datePickerHelpers';
+import { canAdvancePublicSignupToOverview, type SignupFormFields } from '@/lib/signup/publicSignupHelpers';
 import type { LessonType } from './types';
 import {
 	usePublicSignupGroups,
@@ -107,6 +108,14 @@ export function usePublicSignupController() {
 		selection.setSelectedOption(next);
 	}, [formState.form.date_of_birth, lessonTypeOptions, selection.selectedOption, selection.setSelectedOption]);
 
+	const handleStepChange = (next: number) => {
+		if (next >= 4) {
+			if (!canAdvancePublicSignupToOverview(formState.form)) return;
+			if (!isDatePickerInputValid('signup-dob')) return;
+		}
+		selection.handleStepChange(next);
+	};
+
 	const submit = usePublicSignupSubmit({
 		selectedType: selection.selectedType,
 		selectedGroupId: selection.selectedGroupId,
@@ -137,7 +146,7 @@ export function usePublicSignupController() {
 		turnstileRef: formState.turnstileRef,
 		setCaptchaToken: formState.setCaptchaToken,
 		handleSelectType: selection.handleSelectType,
-		handleStepChange: selection.handleStepChange,
+		handleStepChange,
 		setSelectedGroupId: selection.setSelectedGroupId,
 		setSelectedOption: selection.setSelectedOption,
 		setForm: formState.setForm,

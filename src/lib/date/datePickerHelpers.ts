@@ -55,6 +55,36 @@ export function isDatePickerDraftSynced(
 	return parseUiDateToDb(trimmed, range, referenceDate) === committedDbValue;
 }
 
+const DATE_PICKER_INVALID_DRAFT_MESSAGE = 'Ongeldige datum';
+
+/** Keep constraint validation in sync with typed draft vs committed value. */
+export function applyDatePickerDraftValidity(
+	input: HTMLInputElement | null,
+	text: string,
+	committedDbValue: string | null,
+	range: DatePickerRange = {},
+	referenceDate: Date = now(),
+): void {
+	if (!input) return;
+	input.setCustomValidity(
+		isDatePickerDraftSynced(text, committedDbValue, range, referenceDate) ? '' : DATE_PICKER_INVALID_DRAFT_MESSAGE,
+	);
+}
+
+/** Report native constraint validation for a date-picker input by id (non-form submit paths). */
+export function reportDatePickerInputValidity(inputId: string): boolean {
+	const el = document.getElementById(inputId);
+	if (!(el instanceof HTMLInputElement)) return true;
+	return el.reportValidity();
+}
+
+/** Silent check for stepper/gates while the input is mounted. */
+export function isDatePickerInputValid(inputId: string): boolean {
+	const el = document.getElementById(inputId);
+	if (!(el instanceof HTMLInputElement)) return true;
+	return el.checkValidity();
+}
+
 export function parseDbDateValue(value: string | null): Date | undefined {
 	if (!value?.trim()) return undefined;
 	const trimmed = value.trim();

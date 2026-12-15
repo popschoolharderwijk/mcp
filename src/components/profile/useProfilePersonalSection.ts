@@ -5,6 +5,7 @@ import { dispatchProfileUpdated } from '@/lib/account/persistence';
 import { deleteProfileAvatar, takeAvatarFileFromInput, uploadProfileAvatar } from '@/lib/account/profileAvatarActions';
 import {
 	buildProfilePersonalUpdateFields,
+	getProfilePersonalValidationError,
 	hasProfilePersonalFormChanges,
 	nextProfilePersonalBaselineAfterSave,
 	PROFILE_PERSONAL_SELECT,
@@ -12,7 +13,6 @@ import {
 	profilePersonalFormFromValueKey,
 	profilePersonalValueKey,
 	resolveProfilePersonalBootstrap,
-	resolveProfilePersonalSaveError,
 } from '@/lib/profile/profilePersonalHelpers';
 import type { ProfilePersonalFields, ProfilePersonalFormState } from '@/types/profile-personal';
 
@@ -48,7 +48,6 @@ export function useProfilePersonalSection(
 	const [loading, setLoading] = useState(bootstrap.loading);
 	const [saving, setSaving] = useState(false);
 	const [avatarSaving, setAvatarSaving] = useState(false);
-	const [dateOfBirthDraftSynced, setDateOfBirthDraftSynced] = useState(true);
 	const personalKey = profilePersonalValueKey(initialPersonal);
 
 	useEffect(() => {
@@ -57,7 +56,6 @@ export function useProfilePersonalSection(
 			setForm(next.form);
 			setBaseline(next.form);
 			setAvatarUrl(next.avatarUrl);
-			setDateOfBirthDraftSynced(true);
 			setLoading(false);
 			return;
 		}
@@ -78,11 +76,7 @@ export function useProfilePersonalSection(
 	}, [personalKey, userId]);
 
 	const onSave = async () => {
-		const saveError = resolveProfilePersonalSaveError({
-			form,
-			canEditDateOfBirth,
-			dateOfBirthDraftSynced,
-		});
+		const saveError = getProfilePersonalValidationError(form);
 		if (saveError) {
 			toast.error(saveError);
 			return;
@@ -137,8 +131,6 @@ export function useProfilePersonalSection(
 		loading,
 		saving,
 		avatarSaving,
-		dateOfBirthDraftSynced,
-		setDateOfBirthDraftSynced,
 		onSave,
 		onUploadAvatar,
 		onDeleteAvatar,

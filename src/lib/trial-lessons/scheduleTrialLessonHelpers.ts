@@ -50,6 +50,7 @@ interface ScheduleTrialLessonFormInput {
 	studentEmail: string;
 	studentFirstName: string;
 	studentLastName: string;
+	studentDateOfBirth: string | null;
 	hasSignupRequest: boolean;
 }
 
@@ -66,6 +67,7 @@ export function buildScheduleTrialLessonPayload(input: ScheduleTrialLessonFormIn
 		student_email: input.hasSignupRequest ? undefined : input.studentEmail,
 		student_first_name: input.hasSignupRequest ? undefined : input.studentFirstName,
 		student_last_name: input.hasSignupRequest ? undefined : input.studentLastName,
+		student_date_of_birth: input.hasSignupRequest ? undefined : input.studentDateOfBirth || undefined,
 	};
 }
 
@@ -135,11 +137,49 @@ export function canSubmitScheduleTrialLesson(input: {
 	hasSignupRequest: boolean;
 	lessonTypeId: string | null | undefined;
 	selectedStudentUserId: string | null;
+	studentDateOfBirth: string | null;
 	selected: FreeSlotForTeacher | null;
 }): boolean {
 	if (!input.selected || !input.lessonTypeId) return false;
 	if (input.hasSignupRequest) return true;
-	return Boolean(input.selectedStudentUserId);
+	if (!input.selectedStudentUserId) return false;
+	return Boolean(input.studentDateOfBirth?.trim());
+}
+
+type ScheduleTrialSelectedStudentFields = {
+	selectedStudentUserId: string | null;
+	studentEmail: string;
+	studentFirstName: string;
+	studentLastName: string;
+	studentDateOfBirth: string | null;
+};
+
+const EMPTY_SCHEDULE_TRIAL_STUDENT_FIELDS: ScheduleTrialSelectedStudentFields = {
+	selectedStudentUserId: null,
+	studentEmail: '',
+	studentFirstName: '',
+	studentLastName: '',
+	studentDateOfBirth: null,
+};
+
+/** Map a picked user (or clear) into schedule-trial student form fields. */
+export function scheduleTrialStudentFieldsFromUser(
+	user: {
+		user_id: string;
+		email: string;
+		first_name: string | null;
+		last_name: string | null;
+		date_of_birth?: string | null;
+	} | null,
+): ScheduleTrialSelectedStudentFields {
+	if (!user) return EMPTY_SCHEDULE_TRIAL_STUDENT_FIELDS;
+	return {
+		selectedStudentUserId: user.user_id,
+		studentEmail: user.email,
+		studentFirstName: user.first_name ? user.first_name : '',
+		studentLastName: user.last_name ? user.last_name : '',
+		studentDateOfBirth: user.date_of_birth ? user.date_of_birth : null,
+	};
 }
 
 interface ScheduleTrialLessonResetValues {
