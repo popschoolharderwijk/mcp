@@ -1,3 +1,5 @@
+import { NAV_LABELS } from '@/config/nav-items';
+
 export type PersonDetailTabId =
 	| 'profile'
 	| 'address'
@@ -69,7 +71,7 @@ export function buildPersonDetailPath(basePath: string, tab: PersonDetailTabId =
 
 const PERSON_DANGER_TAB_ITEM = {
 	value: 'danger' as const,
-	label: 'Account',
+	label: NAV_LABELS.accountDanger,
 	tone: 'destructive' as const,
 };
 

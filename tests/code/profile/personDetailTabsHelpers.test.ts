@@ -80,10 +80,10 @@ describe('teacher detail tab items', () => {
 		expect(buildPersonDetailTabItems({ includeAgenda: false }).some((item) => item.value === 'agenda')).toBe(false);
 	});
 
-	it('appends Account tab when includeDanger is true', () => {
+	it('appends Account verwijderen tab when includeDanger is true', () => {
 		expect(buildPersonDetailTabItems({ includeDanger: true }).at(-1)).toEqual({
 			value: 'danger',
-			label: 'Account',
+			label: 'Account verwijderen',
 			tone: 'destructive',
 		});
 		expect(
