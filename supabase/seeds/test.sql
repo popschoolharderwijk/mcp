@@ -722,7 +722,8 @@ FROM (VALUES
   ('student-016@test.nl', 'teacher-alice@test.nl', 'Drumles', 30, 'weekly'::public.lesson_frequency, 30.00, 1, '14:30', CURRENT_DATE - INTERVAL '45 days', NULL, true),
   ('student-017@test.nl', 'teacher-alice@test.nl', 'Drumles', 30, 'weekly'::public.lesson_frequency, 30.00, 1, '15:15', CURRENT_DATE - INTERVAL '45 days', NULL, true),
   ('student-018@test.nl', 'teacher-alice@test.nl', 'Drumles', 30, 'biweekly'::public.lesson_frequency, 30.00, 1, '16:15', CURRENT_DATE - INTERVAL '45 days', NULL, true),
-  ('student-019@test.nl', 'teacher-alice@test.nl', 'Drumles', 30, 'biweekly'::public.lesson_frequency, 30.00, 1, '16:45', CURRENT_DATE - INTERVAL '45 days', NULL, true),
+  -- Mid-year 21+ Stripe fixture (DOB 2006-02-14 → adult from 2027-03-01); start early so schedule spans Sep–Jul.
+  ('student-019@test.nl', 'teacher-alice@test.nl', 'Drumles', 30, 'biweekly'::public.lesson_frequency, 30.00, 1, '16:45', CURRENT_DATE - INTERVAL '8 months', NULL, true),
   -- student-020: weekly Drumles with Alice (get_hours_report RLS fixtures)
   ('student-020@test.nl', 'teacher-alice@test.nl', 'Drumles', 30, 'weekly'::public.lesson_frequency, 30.00, 1, '17:30', CURRENT_DATE - INTERVAL '45 days', NULL, true),
 
@@ -967,6 +968,7 @@ END $$;
 -- Students: billing age tariff uses threshold 21 (youth vs adult Stripe prices).
 -- As of 2026-11: under 18 → kids; 18–20 → youth tariff; 21+ → adult tariff.
 -- Mix youth and adult on the same lesson options so both Prices can be tested.
+-- student-019: mid-year Stripe switch fixture (adult from 1st of month after 21st birthday).
 -- Teachers / staff / admins: half of each group gets an adult DOB for UI testing.
 -- -----------------------------------------------------------------------------
 UPDATE public.profiles p
@@ -1005,7 +1007,9 @@ FROM (
     ('50000000-0016-0000-0000-000000000000'::uuid, '2001-07-02'::date), -- ~25
     ('50000000-0017-0000-0000-000000000000'::uuid, '2007-12-28'::date), -- ~18
     ('50000000-0018-0000-0000-000000000000'::uuid, '1992-05-16'::date), -- ~34
-    ('50000000-0019-0000-0000-000000000000'::uuid, '2005-12-01'::date), -- ~20 youth (turns 21 late 2026)
+    -- Benjamin Hendriks (student-019): turns 21 on 2027-02-14 → adult tariff from 2027-03-01
+    -- (Sep–Feb youth, Mar–Jul adult in school year 2026/27). Active Alice Drumles agreement for Stripe check.
+    ('50000000-0019-0000-0000-000000000000'::uuid, '2006-02-14'::date),
     ('50000000-0020-0000-0000-000000000000'::uuid, '2005-01-10'::date), -- ~21 adult
     -- 021–032 Bob Bas/Keyboard
     ('50000000-0021-0000-0000-000000000000'::uuid, '2011-04-03'::date), -- ~15

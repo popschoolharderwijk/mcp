@@ -232,6 +232,17 @@ export const STUDENTS = {
 } as const;
 
 /**
+ * student-019 Benjamin Hendriks — mid-year 21+ Stripe fixture (seeds/test.sql).
+ * Turns 21 on 2027-02-14 → adult tariff from 2027-03-01 (Sep–Feb youth, Mar–Jul adult).
+ */
+export const MID_YEAR_AGE_TARIFF_STUDENT = {
+	EMAIL: 'student-019@test.nl',
+	USER_ID: '50000000-0019-0000-0000-000000000000',
+	DATE_OF_BIRTH: '2006-02-14',
+	ADULT_TARIFF_FROM: '2027-03-01',
+} as const;
+
+/**
  * Teachers counts
  */
 export const TEACHERS = {

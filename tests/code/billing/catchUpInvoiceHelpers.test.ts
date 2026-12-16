@@ -24,6 +24,7 @@ import {
 	resolveExistingCatchUpSettleKind,
 	stripeExpandableId,
 } from '../../../supabase/functions/_shared/catchUpInvoiceHelpers';
+import { MID_YEAR_AGE_TARIFF_STUDENT } from '../../rls/seed-data-constants';
 
 const flatAdultPhases = (periodStart: string, periodEnd: string, monthlyCents: number) =>
 	buildPhases(periodStart, periodEnd, {
@@ -94,19 +95,23 @@ describe('buildCatchUpLineItems', () => {
 		const phases = buildPhases('2026-09-01', '2027-07-31', {
 			youthMonthlyCents: 7000,
 			adultMonthlyCents: 9000,
-			dateOfBirth: '2005-10-15',
+			dateOfBirth: MID_YEAR_AGE_TARIFF_STUDENT.DATE_OF_BIRTH,
 		});
 		expect(
 			buildCatchUpLineItems({
 				startDate: '2026-09-01',
-				today: '2026-12-05',
+				today: '2027-04-05',
 				phases,
 			}),
 		).toEqual([
 			{ month: '2026-09', amountCents: 7000 },
 			{ month: '2026-10', amountCents: 7000 },
-			{ month: '2026-11', amountCents: 9000 },
-			{ month: '2026-12', amountCents: 9000 },
+			{ month: '2026-11', amountCents: 7000 },
+			{ month: '2026-12', amountCents: 7000 },
+			{ month: '2027-01', amountCents: 7000 },
+			{ month: '2027-02', amountCents: 7000 },
+			{ month: '2027-03', amountCents: 9000 },
+			{ month: '2027-04', amountCents: 9000 },
 		]);
 	});
 });

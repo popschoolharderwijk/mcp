@@ -27,6 +27,7 @@ import {
 	resolveStripeSubscriptionId,
 	resolveVatAgeThresholdYears,
 } from '../../../supabase/functions/_shared/billingHelpers';
+import { MID_YEAR_AGE_TARIFF_STUDENT } from '../../rls/seed-data-constants';
 
 const flatYouth = {
 	youthMonthlyCents: 1000,
@@ -212,12 +213,12 @@ describe('buildPhases', () => {
 		const phases = buildPhases('2026-09-01', '2027-07-31', {
 			youthMonthlyCents: 7000,
 			adultMonthlyCents: 9000,
-			dateOfBirth: '2005-10-15',
+			dateOfBirth: MID_YEAR_AGE_TARIFF_STUDENT.DATE_OF_BIRTH,
 		});
-		expect(phases.find((phase) => phase.label === '2026-10')?.amountCents).toBe(7000);
-		expect(phases.find((phase) => phase.label === '2026-10')?.tariff).toBe('youth');
-		expect(phases.find((phase) => phase.label === '2026-11')?.amountCents).toBe(9000);
-		expect(phases.find((phase) => phase.label === '2026-11')?.tariff).toBe('adult');
+		expect(phases.find((phase) => phase.label === '2027-02')?.amountCents).toBe(7000);
+		expect(phases.find((phase) => phase.label === '2027-02')?.tariff).toBe('youth');
+		expect(phases.find((phase) => phase.label === '2027-03')?.amountCents).toBe(9000);
+		expect(phases.find((phase) => phase.label === '2027-03')?.tariff).toBe('adult');
 	});
 
 	it('keeps September youth when the Nth birthday falls in the start month', () => {
@@ -235,7 +236,7 @@ describe('buildPhases', () => {
 			buildPhases('2026-09-01', '2027-07-31', {
 				youthMonthlyCents: 7000,
 				adultMonthlyCents: null,
-				dateOfBirth: '2005-10-15',
+				dateOfBirth: MID_YEAR_AGE_TARIFF_STUDENT.DATE_OF_BIRTH,
 			}),
 		).toThrow('Geen prijs ingesteld voor tarief adult');
 	});
