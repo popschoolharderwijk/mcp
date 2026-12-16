@@ -4,6 +4,7 @@ import {
 	isDefinedTemplateVar,
 	isValidTemplateRecipient,
 	normalizeTemplateVars,
+	renderEmailTemplateBody,
 	renderTemplate,
 	resolveResendApiErrorMessage,
 	resolveSendTemplateEmailEventKeyError,
@@ -121,5 +122,56 @@ describe('renderTemplate', () => {
 		expect(renderTemplate('Vanaf {{startdatum}}', { startdatum: '2026-11-10' })).toBe(
 			'Vanaf dinsdag 10 november 2026',
 		);
+	});
+});
+
+describe('renderEmailTemplateBody', () => {
+	it('does not turn Markdown links in plain vars into HTML anchors', () => {
+		const html = renderEmailTemplateBody('Hoi {{leerling_naam}},', {
+			leerling_naam: 'Jan [klik hier](https://evil.example)',
+		});
+		expect(html).toBe('<p>Hoi Jan [klik hier](https://evil.example),</p>');
+		expect(html.includes('<a ')).toBe(false);
+	});
+
+	it('HTML-escapes angle brackets in plain vars', () => {
+		expect(
+			renderEmailTemplateBody('Hoi {{leerling_naam}},', {
+				leerling_naam: '<script>alert(1)</script>',
+			}),
+		).toBe('<p>Hoi &lt;script&gt;alert(1)&lt;/script&gt;,</p>');
+	});
+
+	it('still renders trusted betaalblok Markdown as links', () => {
+		const html = renderEmailTemplateBody('Details:\n\n{{betaalblok}}', {
+			betaalblok: '[Betaalmethode koppelen](https://mcp.example/pay?t=abc)',
+		});
+		expect(html).toBe('<p>Details:</p>\n<p><a href="https://mcp.example/pay?t=abc">Betaalmethode koppelen</a></p>');
+	});
+
+	it('keeps template Markdown links whose href is a placeholder', () => {
+		const html = renderEmailTemplateBody('[Aanmelding bevestigen]({{bevestigingslink}})', {
+			bevestigingslink: 'https://mcp.example/confirm?t=xyz',
+		});
+		expect(html).toBe('<p><a href="https://mcp.example/confirm?t=xyz">Aanmelding bevestigen</a></p>');
+	});
+
+	it('preserves regex replacement tokens like $& in bevestigingslink', () => {
+		const html = renderEmailTemplateBody('[Aanmelding bevestigen]({{bevestigingslink}})', {
+			bevestigingslink: 'https://mcp.example/confirm?t=a$&b',
+		});
+		expect(html).toBe('<p><a href="https://mcp.example/confirm?t=a$&amp;b">Aanmelding bevestigen</a></p>');
+	});
+
+	it('does not treat a non-http bevestigingslink as a safe href', () => {
+		const html = renderEmailTemplateBody('[Aanmelding bevestigen]({{bevestigingslink}})', {
+			bevestigingslink: 'javascript:alert(1)',
+		});
+		expect(html).toBe('<p>Aanmelding bevestigen</p>');
+		expect(html.includes('<a ')).toBe(false);
+	});
+
+	it('formats date placeholders in the body', () => {
+		expect(renderEmailTemplateBody('Op {{datum}}', { datum: '2026-06-03' })).toBe('<p>Op woensdag 3 juni 2026</p>');
 	});
 });

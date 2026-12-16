@@ -120,4 +120,8 @@ export async function sendEmailViaResend(input: {
 	return { messageId: (result as { id?: string }).id ?? null };
 }
 
-export { normalizeTemplateVars as normalizeVars, renderTemplate } from './send-template-email-helpers.ts';
+export {
+	normalizeTemplateVars as normalizeVars,
+	renderEmailTemplateBody,
+	renderTemplate,
+} from './send-template-email-helpers.ts';

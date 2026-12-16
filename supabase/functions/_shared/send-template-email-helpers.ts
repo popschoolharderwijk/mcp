@@ -1,3 +1,5 @@
+import { escapeHtml, markdownToHtml } from './markdownToHtmlHelpers.ts';
+
 export function buildPortalFooter(baseUrl: string, recipient: string): string {
 	const loginUrl = `${baseUrl}/login?email=${encodeURIComponent(recipient)}`;
 	return `
@@ -37,9 +39,76 @@ export function formatMailDate(value: string): string {
 
 const MAIL_DATE_VAR_KEYS = new Set(['datum', 'startdatum']);
 
+/** Values that are trusted Markdown (server-built CTAs), not user/admin free text. */
+const TRUSTED_MARKDOWN_VAR_KEYS = new Set(['betaalblok']);
+
+/** Server-built https URLs used inside template Markdown link targets (e.g. bevestigingslink). */
+const TRUSTED_URL_VAR_KEYS = new Set(['bevestigingslink']);
+
+const TRUSTED_MARKDOWN_SENTINEL_PREFIX = 'EMAILTRUSTEDMD';
+const TRUSTED_MARKDOWN_SENTINEL_SUFFIX = 'END';
+const TRUSTED_HTTP_URL_PATTERN = /^https?:\/\/[^\s)]+$/i;
+
 function resolveTemplateVarValue(key: string, value: string): string {
 	if (MAIL_DATE_VAR_KEYS.has(key)) return formatMailDate(value);
 	return value;
+}
+
+function trustedMarkdownSentinel(key: string): string {
+	return `${TRUSTED_MARKDOWN_SENTINEL_PREFIX}${key}${TRUSTED_MARKDOWN_SENTINEL_SUFFIX}`;
+}
+
+function isTrustedHttpUrl(value: string): boolean {
+	return TRUSTED_HTTP_URL_PATTERN.test(value);
+}
+
+function replaceTrustedUrlPlaceholders(templateMarkdown: string, vars: Record<string, string>): string {
+	let markdown = templateMarkdown;
+	for (const key of TRUSTED_URL_VAR_KEYS) {
+		const value = vars[key];
+		if (value === undefined || !isTrustedHttpUrl(value)) continue;
+		markdown = markdown.replace(new RegExp(`\\{\\{\\s*${key}\\s*\\}\\}`, 'g'), () => value);
+	}
+	return markdown;
+}
+
+function replaceTrustedMarkdownPlaceholders(
+	templateMarkdown: string,
+	vars: Record<string, string>,
+): { markdown: string; trustedHtmlBySentinel: Map<string, string> } {
+	let markdown = templateMarkdown;
+	const trustedHtmlBySentinel = new Map<string, string>();
+
+	for (const key of TRUSTED_MARKDOWN_VAR_KEYS) {
+		const value = vars[key];
+		if (value === undefined) continue;
+		const sentinel = trustedMarkdownSentinel(key);
+		trustedHtmlBySentinel.set(sentinel, markdownToHtml(value));
+		markdown = markdown.replace(new RegExp(`\\{\\{\\s*${key}\\s*\\}\\}`, 'g'), sentinel);
+	}
+
+	return { markdown, trustedHtmlBySentinel };
+}
+
+function restoreTrustedMarkdownFragments(html: string, trustedHtmlBySentinel: Map<string, string>): string {
+	let restored = html;
+	for (const [sentinel, fragmentHtml] of trustedHtmlBySentinel) {
+		const wrapped = `<p>${sentinel}</p>`;
+		if (restored.includes(wrapped)) {
+			restored = restored.split(wrapped).join(fragmentHtml);
+			continue;
+		}
+		restored = restored.split(sentinel).join(fragmentHtml);
+	}
+	return restored;
+}
+
+function substitutePlainVarsAsHtml(html: string, vars: Record<string, string>): string {
+	return html.replace(/\{\{\s*([a-zA-Z0-9_]+)\s*\}\}/g, (match, key: string) => {
+		const value = vars[key];
+		if (value === undefined || value === null) return match;
+		return escapeHtml(resolveTemplateVarValue(key, String(value)));
+	});
 }
 
 export function renderTemplate(template: string, vars: Record<string, string>): string {
@@ -48,6 +117,18 @@ export function renderTemplate(template: string, vars: Record<string, string>): 
 		if (value === undefined || value === null) return match;
 		return resolveTemplateVarValue(key, String(value));
 	});
+}
+
+/**
+ * Renders an email body template safely: Markdown structure comes from the stored
+ * template (and trusted CTA fragments such as betaalblok). All other placeholder
+ * values are HTML-escaped after Markdown conversion so signup names cannot inject links.
+ */
+export function renderEmailTemplateBody(templateMarkdown: string, vars: Record<string, string>): string {
+	const withTrustedUrls = replaceTrustedUrlPlaceholders(templateMarkdown, vars);
+	const { markdown, trustedHtmlBySentinel } = replaceTrustedMarkdownPlaceholders(withTrustedUrls, vars);
+	const html = restoreTrustedMarkdownFragments(markdownToHtml(markdown), trustedHtmlBySentinel);
+	return substitutePlainVarsAsHtml(html, vars);
 }
 
 export function isDefinedTemplateVar(value: string | number | null | undefined): value is string | number {

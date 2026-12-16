@@ -1,9 +1,9 @@
 import type { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
 import { jsonResponse } from '../_shared/http.ts';
-import { markdownToHtml } from '../_shared/markdownToHtmlHelpers.ts';
 import {
 	buildRenderedEmailHtml,
 	normalizeVars,
+	renderEmailTemplateBody,
 	renderTemplate,
 	type SendTemplateEmailBody,
 	sendEmailViaResend,
@@ -50,7 +50,7 @@ async function deliverPreparedTemplateEmail(
 ): Promise<Response> {
 	const vars = normalizeVars(prepared.body.vars);
 	const subject = renderTemplate(prepared.template.subject, vars);
-	const bodyHtml = markdownToHtml(renderTemplate(prepared.template.body_markdown, vars));
+	const bodyHtml = renderEmailTemplateBody(prepared.template.body_markdown, vars);
 	const html = await buildRenderedEmailHtml(prepared.admin, prepared.req, prepared.body, bodyHtml);
 	if (html instanceof Response) return html;
 
