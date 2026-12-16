@@ -1,8 +1,9 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { PaginatedEntityPageControllerParams } from '@/hooks/paginatedEntityPageControllerTypes';
 import { getDisplayName } from '@/lib/display-name';
+import { runGuardedPaginatedPageLoad } from '@/lib/supabase/paginatedRpcHelpers';
 import { buildTeacherDetailPath } from '@/lib/teachers/teacherDetailTabsHelpers';
-import { applyTeachersPageLoadOutcome, executeTeachersPageLoad } from '@/lib/teachers/teachersPageControllerHelpers';
+import { executeTeachersPageLoad } from '@/lib/teachers/teachersPageControllerHelpers';
 import { buildTeachersColumns } from '@/lib/teachers/teachersTableColumns';
 import type { TeacherWithLessonTypes } from '@/types/teachers';
 
@@ -26,26 +27,27 @@ export function useTeachersPageController(params: PaginatedEntityPageControllerP
 		open: boolean;
 		teacher: TeacherWithLessonTypes | null;
 	}>({ open: false, teacher: null });
+	const loadSeqRef = useRef(0);
 
 	const loadTeachers = useCallback(async () => {
-		setLoading(true);
-		const shouldStopLoading = applyTeachersPageLoadOutcome(
-			await executeTeachersPageLoad({
-				hasAccess,
-				limit: rowsPerPage,
-				offset: (currentPage - 1) * rowsPerPage,
-				search: debouncedSearchQuery || null,
-				status: statusFilter ?? 'all',
-				lessonTypeId: selectedLessonTypeId,
-				sortColumn,
-				sortDirection,
-			}),
-			setTeachers,
+		await runGuardedPaginatedPageLoad({
+			loadSeqRef,
+			setLoading,
+			setRows: setTeachers,
 			setTotalCount,
-		);
-		if (shouldStopLoading) {
-			setLoading(false);
-		}
+			execute: (isCurrent) =>
+				executeTeachersPageLoad({
+					hasAccess,
+					limit: rowsPerPage,
+					offset: (currentPage - 1) * rowsPerPage,
+					search: debouncedSearchQuery || null,
+					status: statusFilter ?? 'all',
+					lessonTypeId: selectedLessonTypeId,
+					sortColumn,
+					sortDirection,
+					isCurrent,
+				}),
+		});
 	}, [
 		hasAccess,
 		rowsPerPage,

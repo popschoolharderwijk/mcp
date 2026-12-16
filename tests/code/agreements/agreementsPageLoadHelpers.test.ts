@@ -59,15 +59,10 @@ const paginatedAgreement = {
 };
 
 describe('agreementsPageLoadHelpers', () => {
-	let applyAgreementsPageLoadOutcome: typeof import('../../../src/lib/agreements/agreementsPageLoadHelpers').applyAgreementsPageLoadOutcome;
 	let executeAgreementsPageLoad: typeof import('../../../src/lib/agreements/agreementsPageLoadHelpers').executeAgreementsPageLoad;
-	type AgreementsPageLoadOutcome =
-		import('../../../src/lib/agreements/agreementsPageLoadHelpers').AgreementsPageLoadOutcome;
 
 	beforeAll(async () => {
-		({ applyAgreementsPageLoadOutcome, executeAgreementsPageLoad } = await import(
-			'../../../src/lib/agreements/agreementsPageLoadHelpers'
-		));
+		({ executeAgreementsPageLoad } = await import('../../../src/lib/agreements/agreementsPageLoadHelpers'));
 	});
 
 	beforeEach(() => {
@@ -81,40 +76,6 @@ describe('agreementsPageLoadHelpers', () => {
 			},
 			error: null,
 		};
-	});
-
-	describe('applyAgreementsPageLoadOutcome', () => {
-		it('applies success outcome and returns true', () => {
-			let agreementCount = -1;
-			let totalCount = -1;
-			const outcome: AgreementsPageLoadOutcome = {
-				kind: 'success',
-				agreements: [],
-				totalCount: 4,
-			};
-			const shouldStopLoading = applyAgreementsPageLoadOutcome(
-				outcome,
-				(value) => {
-					agreementCount = value.length;
-				},
-				(value) => {
-					totalCount = value;
-				},
-			);
-			expect(shouldStopLoading).toBe(true);
-			expect(agreementCount).toBe(0);
-			expect(totalCount).toBe(4);
-		});
-
-		it('returns false for skipped outcome', () => {
-			expect(
-				applyAgreementsPageLoadOutcome(
-					{ kind: 'skipped' },
-					() => {},
-					() => {},
-				),
-			).toBe(false);
-		});
 	});
 
 	describe('executeAgreementsPageLoad', () => {
@@ -148,7 +109,7 @@ describe('agreementsPageLoadHelpers', () => {
 			});
 			expect(outcome).toEqual({
 				kind: 'success',
-				agreements: [
+				rows: [
 					expect.objectContaining({
 						id: 'agreement-1',
 						student_user_id: 'student-1',
@@ -186,7 +147,7 @@ describe('agreementsPageLoadHelpers', () => {
 			});
 			expect(outcome).toEqual({
 				kind: 'success',
-				agreements: [expect.objectContaining({ id: 'agreement-1', subscription_status: null })],
+				rows: [expect.objectContaining({ id: 'agreement-1', subscription_status: null })],
 				totalCount: 1,
 			});
 		});

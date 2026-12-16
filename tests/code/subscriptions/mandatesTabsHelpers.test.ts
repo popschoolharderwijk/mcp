@@ -2,16 +2,13 @@ import { describe, expect, it } from 'bun:test';
 import {
 	buildMandatesTabItems,
 	countAwaitingMandatesFromTabs,
-	fetchMandateRowsKeepingUnchanged,
 	formatMandatesReconcileToast,
 	keepIfUnchanged,
-	mandateOverviewLoadErrorMessage,
 	parseMandatesReconcileSummary,
 	parseMandatesTab,
 	resolveAwaitingMandatesNoticeTab,
 	resolveMandatesAccess,
 	resolveMandatesTabRedirect,
-	sameMandatesTabCounts,
 } from '../../../src/lib/subscriptions/mandatesTabsHelpers';
 
 describe('mandatesTabsHelpers', () => {
@@ -109,35 +106,6 @@ describe('mandatesTabsHelpers', () => {
 		const counts = { active: 1, canceled: 0, pending: 2, unsent: 3 };
 		expect(keepIfUnchanged(counts, { active: 1, canceled: 0, pending: 2, unsent: 3 })).toBe(counts);
 		expect(keepIfUnchanged(counts, { active: 2, canceled: 0, pending: 2, unsent: 3 })).not.toBe(counts);
-		expect(sameMandatesTabCounts(counts, { active: 1, canceled: 0, pending: 2, unsent: 3 })).toBe(true);
-		expect(sameMandatesTabCounts(counts, { active: 9, canceled: 0, pending: 2, unsent: 3 })).toBe(false);
-		expect(sameMandatesTabCounts(null, null)).toBe(true);
-	});
-
-	it('applies fetched mandate rows with keepIfUnchanged and maps load errors', async () => {
-		expect(mandateOverviewLoadErrorMessage(new Error('timeout'))).toBe('timeout');
-		expect(mandateOverviewLoadErrorMessage('x')).toBe('Kon het overzicht niet laden');
-
-		const previous = [{ id: 'a' }];
-		let stored = previous;
-		const setRows = (update: typeof previous | ((p: typeof previous) => typeof previous)) => {
-			stored = typeof update === 'function' ? update(stored) : update;
-		};
-
-		const ok = await fetchMandateRowsKeepingUnchanged(async () => [{ id: 'a' }], setRows);
-		expect(ok).toEqual({ ok: true });
-		expect(stored).toBe(previous);
-
-		const changed = await fetchMandateRowsKeepingUnchanged(async () => [{ id: 'b' }], setRows);
-		expect(changed).toEqual({ ok: true });
-		expect(stored).toEqual([{ id: 'b' }]);
-
-		const boom = new Error('db down');
-		const failed = await fetchMandateRowsKeepingUnchanged(async () => {
-			throw boom;
-		}, setRows);
-		expect(failed).toEqual({ ok: false, error: boom });
-		expect(stored).toEqual([{ id: 'b' }]);
 	});
 
 	it('routes the dashboard awaiting notice to the tab that owns the count', () => {

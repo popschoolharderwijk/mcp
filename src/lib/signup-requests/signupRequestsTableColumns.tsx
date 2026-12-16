@@ -22,22 +22,26 @@ function buildCommonColumns(view: SignupRequestsView): DataTableColumn<SignupReq
 		{
 			key: 'name',
 			label: 'Aanmelder',
+			sortable: false,
 			render: (row) => <SignupRequestNameCell row={row} />,
 		},
 		{
 			key: 'type',
 			label: 'Lestype',
+			sortable: false,
 			className: 'w-40',
 			render: (row) => <SignupRequestLessonTypeCell row={row} />,
 		},
 		{
 			key: 'notes',
 			label: 'Opmerkingen',
+			sortable: false,
 			render: (row) => <NotesClampCell notes={row.notes} />,
 		},
 		{
 			key: 'status',
 			label: 'Status',
+			sortable: false,
 			render: (row) => (
 				<SignupRequestStatusCell
 					row={row}
@@ -86,6 +90,7 @@ function buildTrialsViewLeadColumns(showTrialTeacher: boolean): DataTableColumn<
 	columns.push({
 		key: 'trial_teacher',
 		label: 'Docent',
+		sortable: false,
 		className: 'w-[16%] min-w-48',
 		render: (row) =>
 			row.trial_teacher ? (

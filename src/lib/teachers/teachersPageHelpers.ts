@@ -1,13 +1,9 @@
 import { toast } from 'sonner';
 import { supabase } from '@/integrations/supabase/client';
 import { getDisplayName } from '@/lib/display-name';
+import { buildBasePaginatedRpcParams } from '@/lib/supabase/paginatedRpcHelpers';
 import { mapTeachersSortColumn } from '@/lib/teachers/teacherFormDialogHelpers';
-import {
-	flattenTeacherWithLessonTypes,
-	type PaginatedTeachersResponseRaw,
-	type Teacher,
-	type TeacherWithLessonTypes,
-} from '@/types/teachers';
+import type { Teacher } from '@/types/teachers';
 
 export interface FetchTeachersPaginatedParams {
 	limit: number;
@@ -19,34 +15,19 @@ export interface FetchTeachersPaginatedParams {
 	sortDirection: string | null;
 }
 
-export interface FetchTeachersPaginatedResult {
-	teachers: TeacherWithLessonTypes[];
-	totalCount: number;
-	error: string | null;
-}
-
-export async function fetchTeachersPaginated(
-	params: FetchTeachersPaginatedParams,
-): Promise<FetchTeachersPaginatedResult> {
-	const { data, error } = await supabase.rpc('get_teachers_paginated', {
-		p_limit: params.limit,
-		p_offset: params.offset,
-		p_search: params.search ?? undefined,
+export function buildTeachersPaginatedRpcParams(params: FetchTeachersPaginatedParams) {
+	const base = buildBasePaginatedRpcParams({
+		limit: params.limit,
+		offset: params.offset,
+		search: params.search,
+		sortColumn: mapTeachersSortColumn(params.sortColumn),
+		sortDirection: params.sortDirection,
+		defaultSortDirection: 'asc',
+	});
+	return {
+		...base,
 		p_status: params.status,
 		p_lesson_type_id: params.lessonTypeId ?? undefined,
-		p_sort_column: mapTeachersSortColumn(params.sortColumn),
-		p_sort_direction: params.sortDirection || 'asc',
-	});
-
-	if (error) {
-		return { teachers: [], totalCount: 0, error: error.message };
-	}
-
-	const result = data as unknown as PaginatedTeachersResponseRaw;
-	return {
-		teachers: (result.data ?? []).map(flattenTeacherWithLessonTypes),
-		totalCount: result.total_count ?? 0,
-		error: null,
 	};
 }
 

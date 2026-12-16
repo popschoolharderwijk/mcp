@@ -146,6 +146,33 @@ const ANON_MUST_NOT_EXECUTE_RPCS: {
 		args: { _agreement_id: '00000000-0000-0000-0000-000000000001' },
 	},
 	{
+		name: 'get_signup_requests_paginated',
+		args: {
+			p_limit: 20,
+			p_offset: 0,
+			p_search: null,
+			p_status: 'open',
+			p_view: 'all',
+			p_sort_column: null,
+			p_sort_direction: 'desc',
+		},
+	},
+	{
+		name: 'get_mandates_paginated',
+		args: {
+			p_limit: 20,
+			p_offset: 0,
+			p_search: null,
+			p_tab: 'pending',
+			p_sort_column: null,
+			p_sort_direction: 'desc',
+		},
+	},
+	{
+		name: 'get_mandates_tab_counts',
+		args: {},
+	},
+	{
 		name: 'submit_trial_decision',
 		args: { p_trial_id: '00000000-0000-0000-0000-000000000001', p_decision: 'confirm' },
 	},

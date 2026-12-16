@@ -125,24 +125,3 @@ export function countAwaitingMandatesFromTabs(counts: Pick<MandatesTabCounts, 'p
 export function keepIfUnchanged<T>(previous: T, next: T): T {
 	return JSON.stringify(previous) === JSON.stringify(next) ? previous : next;
 }
-
-export function sameMandatesTabCounts(a: MandatesTabCounts | null, b: MandatesTabCounts | null): boolean {
-	return keepIfUnchanged(a, b) === a;
-}
-
-export function mandateOverviewLoadErrorMessage(error: unknown): string {
-	return error instanceof Error ? error.message : 'Kon het overzicht niet laden';
-}
-
-export async function fetchMandateRowsKeepingUnchanged<T>(
-	fetchRows: () => Promise<T[]>,
-	setRows: (update: T[] | ((previous: T[]) => T[])) => void,
-): Promise<{ ok: true } | { ok: false; error: unknown }> {
-	try {
-		const next = await fetchRows();
-		setRows((previous) => keepIfUnchanged(previous, next));
-		return { ok: true };
-	} catch (error) {
-		return { ok: false, error };
-	}
-}

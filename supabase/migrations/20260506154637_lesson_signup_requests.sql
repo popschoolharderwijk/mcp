@@ -58,6 +58,9 @@ CREATE UNIQUE INDEX IF NOT EXISTS lesson_signup_requests_confirmation_token_hash
 
 SELECT public.apply_audit_trail('public.lesson_signup_requests'::regclass);
 
+CREATE INDEX IF NOT EXISTS idx_lesson_signup_requests_created_at
+  ON public.lesson_signup_requests (created_at DESC);
+
 -- 3. RLS lesson_signup_requests (no client INSERT — edge service_role only)
 ALTER TABLE public.lesson_signup_requests ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.lesson_signup_requests FORCE ROW LEVEL SECURITY;

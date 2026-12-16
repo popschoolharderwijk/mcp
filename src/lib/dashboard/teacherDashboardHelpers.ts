@@ -6,7 +6,8 @@ import {
 	type TeacherStatistics,
 	type TeacherStatisticsAgreement,
 } from '@/lib/statistics/myStatisticsHelpers';
-import type { PaginatedStudentsResponseRaw } from '@/types/students';
+import type { PaginatedRpcResponse } from '@/types/pagination';
+import type { StudentWithAgreementsRaw } from '@/types/students';
 
 export const TEACHER_DASHBOARD_STAT_COUNT = 4;
 
@@ -21,7 +22,7 @@ export interface TeacherDashboardData {
 
 export function assembleTeacherDashboardData(params: {
 	agreements: TeacherStatisticsAgreement[];
-	recentStudentsData: PaginatedStudentsResponseRaw | null;
+	recentStudentsData: PaginatedRpcResponse<StudentWithAgreementsRaw> | null;
 	availableSlots: number;
 }): TeacherDashboardData {
 	return {

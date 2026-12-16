@@ -1,8 +1,9 @@
 import { getDisplayName } from '@/lib/display-name';
+import type { PaginatedRpcResponse } from '@/types/pagination';
 import {
 	flattenStudentWithAgreements,
-	type PaginatedStudentsResponseRaw,
 	type StudentWithAgreements,
+	type StudentWithAgreementsRaw,
 } from '@/types/students';
 
 export interface DashboardStats {
@@ -71,7 +72,9 @@ function mapStudentWithAgreementsToDashboardStudent(student: StudentWithAgreemen
 	};
 }
 
-export function parseRecentDashboardStudents(data: PaginatedStudentsResponseRaw | null): DashboardStudent[] {
+export function parseRecentDashboardStudents(
+	data: PaginatedRpcResponse<StudentWithAgreementsRaw> | null,
+): DashboardStudent[] {
 	if (!data?.data) return [];
 	return data.data.map(flattenStudentWithAgreements).map(mapStudentWithAgreementsToDashboardStudent);
 }

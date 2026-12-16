@@ -7,7 +7,6 @@ import {
 	NO_PASSKEY_SIGN_IN_MESSAGE,
 	normalizePasskeyFriendlyName,
 	PASSKEY_INSECURE_ORIGIN_MESSAGE,
-	PASSKEY_SESSION_REQUIRED_MESSAGE,
 	PASSKEY_UNSUPPORTED_MESSAGE,
 	resolveConditionalPasskeySignInOutcome,
 	resolveLoginStateAfterPasskeySignIn,
@@ -79,6 +78,18 @@ describe('resolvePasskeySignInOutcome', () => {
 			message: 'Passkey-verificatie mislukt. Probeer het opnieuw.',
 		});
 	});
+
+	it('maps missing session on intentional sign-in to session-expired', () => {
+		expect(
+			resolvePasskeySignInOutcome(
+				{
+					name: 'AuthSessionMissingError',
+					message: 'Auth session missing!',
+				},
+				'production',
+			),
+		).toEqual({ kind: 'session-expired' });
+	});
 });
 
 describe('resolveConditionalPasskeySignInOutcome', () => {
@@ -128,7 +139,7 @@ describe('resolvePasskeyManageOutcome', () => {
 		).toEqual({ kind: 'silent' });
 	});
 
-	it('explains missing session and insecure local origins', () => {
+	it('maps missing session to session-expired and keeps insecure origin as error', () => {
 		expect(
 			resolvePasskeyManageOutcome(
 				{
@@ -137,10 +148,7 @@ describe('resolvePasskeyManageOutcome', () => {
 				},
 				'production',
 			),
-		).toEqual({
-			kind: 'error',
-			message: PASSKEY_SESSION_REQUIRED_MESSAGE,
-		});
+		).toEqual({ kind: 'session-expired' });
 		expect(
 			resolvePasskeyManageOutcome(
 				{
@@ -159,9 +167,22 @@ describe('resolvePasskeyManageOutcome', () => {
 				},
 				'production',
 			),
+		).toEqual({ kind: 'session-expired' });
+	});
+
+	it('keeps WebAuthn verification failures as manage errors even with HTTP 401', () => {
+		expect(
+			resolvePasskeyManageOutcome(
+				{
+					code: 'webauthn_verification_failed',
+					message: 'failed',
+					status: 401,
+				},
+				'production',
+			),
 		).toEqual({
 			kind: 'error',
-			message: PASSKEY_SESSION_REQUIRED_MESSAGE,
+			message: 'Passkey-verificatie mislukt. Probeer het opnieuw.',
 		});
 	});
 

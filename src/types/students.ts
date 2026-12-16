@@ -81,11 +81,3 @@ export function flattenStudentWithAgreements(t: StudentWithAgreementsRaw): Stude
 		agreements: (agreements ?? []).map(transformAgreement),
 	};
 }
-
-/** Raw paginated response from get_students_paginated RPC. */
-export interface PaginatedStudentsResponseRaw {
-	data: StudentWithAgreementsRaw[];
-	total_count: number;
-	limit: number;
-	offset: number;
-}

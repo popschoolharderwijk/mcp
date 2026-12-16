@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, mock } from 'bun:test';
 import type { NavigateFunction } from 'react-router-dom';
 import {
+	applySignupRequestsPageLoadResult,
 	processSignupRequest,
 	resolveSelectedSignupRequestAfterRows,
 } from '../../../src/lib/signup-requests/signupRequestsPageControllerHelpers';
@@ -151,8 +152,66 @@ describe('resolveSelectedSignupRequestAfterRows', () => {
 		expect(resolveSelectedSignupRequestAfterRows(prev, [next])).toEqual(next);
 	});
 
-	it('clears selection when the row was removed', () => {
-		const prev = mockSignupRequestRow({ id: 'req-1' });
-		expect(resolveSelectedSignupRequestAfterRows(prev, [mockSignupRequestRow({ id: 'req-2' })])).toBeNull();
+	it('keeps off-page selection when the current page does not include the row', () => {
+		const prev = mockSignupRequestRow({ id: 'req-1', notes: 'selected' });
+		expect(resolveSelectedSignupRequestAfterRows(prev, [mockSignupRequestRow({ id: 'req-2' })])).toEqual(prev);
+	});
+});
+
+describe('applySignupRequestsPageLoadResult', () => {
+	it('ignores stale responses and applies successful page loads', () => {
+		const rows = [mockSignupRequestRow({ id: 'req-1' })];
+		const applied: SignupRequestRowBase[][] = [];
+		let totalCount = 0;
+		let loading = true;
+
+		applySignupRequestsPageLoadResult({ kind: 'success', rows, totalCount: 3 }, 1, 2, false, {
+			setRows: () => {},
+			setTotalCount: () => {},
+			setLoading: () => {},
+			onRowsApplied: () => {},
+		});
+		expect(totalCount).toBe(0);
+
+		applySignupRequestsPageLoadResult({ kind: 'success', rows, totalCount: 3 }, 2, 2, false, {
+			setRows: (next) => {
+				applied.push(next);
+			},
+			setTotalCount: (count) => {
+				totalCount = count;
+			},
+			setLoading: (value) => {
+				loading = value;
+			},
+			onRowsApplied: (next) => {
+				applied.push(next);
+			},
+		});
+		expect(totalCount).toBe(3);
+		expect(loading).toBe(false);
+		expect(applied).toEqual([rows, rows]);
+	});
+
+	it('clears loading on error unless quiet', () => {
+		let loading = true;
+		applySignupRequestsPageLoadResult({ kind: 'error' }, 1, 1, true, {
+			setRows: () => {},
+			setTotalCount: () => {},
+			setLoading: (value) => {
+				loading = value;
+			},
+			onRowsApplied: () => {},
+		});
+		expect(loading).toBe(true);
+
+		applySignupRequestsPageLoadResult({ kind: 'error' }, 1, 1, false, {
+			setRows: () => {},
+			setTotalCount: () => {},
+			setLoading: (value) => {
+				loading = value;
+			},
+			onRowsApplied: () => {},
+		});
+		expect(loading).toBe(false);
 	});
 });

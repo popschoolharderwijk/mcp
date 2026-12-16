@@ -1,4 +1,5 @@
 import { afterAll, beforeAll, describe, expect, it } from 'bun:test';
+import type { PaginatedRpcResponse } from '../../../src/types/pagination';
 import { createClientAs } from '../../db';
 import { unwrap } from '../../utils';
 import { type DatabaseState, setupDatabaseStateVerification } from '../db-state';
@@ -6,22 +7,17 @@ import { fixtures } from '../fixtures';
 import { USERS } from '../seed-data-constants';
 import { TestUsers } from '../test-users';
 
-interface PaginatedUsersResponse {
-	data: Array<{
-		user_id: string;
-		email: string;
-		first_name: string | null;
-		last_name: string | null;
-		phone_number: string | null;
-		avatar_url: string | null;
-		created_at: string;
-		last_sign_in_at: string | null;
-		role: 'site_admin' | 'admin' | 'staff' | null;
-	}>;
-	total_count: number;
-	limit: number;
-	offset: number;
-}
+type PaginatedUsersResponse = PaginatedRpcResponse<{
+	user_id: string;
+	email: string;
+	first_name: string | null;
+	last_name: string | null;
+	phone_number: string | null;
+	avatar_url: string | null;
+	created_at: string;
+	last_sign_in_at: string | null;
+	role: 'site_admin' | 'admin' | 'staff' | null;
+}>;
 
 /**
  * RLS tests for get_users_paginated function

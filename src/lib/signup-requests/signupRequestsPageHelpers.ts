@@ -14,6 +14,9 @@ import {
 	type SignupTrialTeacherProfile,
 	signupApplicantForEmail,
 } from '@/lib/signup-requests/signupRequestEnrichmentHelpers';
+import { getDefaultSignupStatusFilter, type SignupRequestsView } from '@/lib/signup-requests/signupRequestStatuses';
+import { executePaginatedRpcLoad } from '@/lib/supabase/paginatedRpc';
+import { buildBasePaginatedRpcParams, type PaginatedLoadOutcome } from '@/lib/supabase/paginatedRpcHelpers';
 import { unwrapRelation } from '@/lib/supabase/unwrapRelationHelpers';
 import {
 	groupAvailabilityByTeacher,
@@ -82,19 +85,62 @@ export type SignupRequestRowBase = Tables<'lesson_signup_requests'> &
 		applicant: SignupApplicantProfile | null;
 	};
 
+type SignupRequestRelationRow = {
+	lesson_types:
+		| { id: string; name: string; is_group_lesson: boolean }
+		| { id: string; name: string; is_group_lesson: boolean }[]
+		| null;
+	lesson_groups: { id: string; name: string } | { id: string; name: string }[] | null;
+};
+
+/** RPC omits confirmation token columns; mapper fills nulls for Tables shape. */
+type SignupRequestPaginatedRpcRow = Omit<
+	Tables<'lesson_signup_requests'>,
+	'confirmation_token_hash' | 'confirmation_expires_at'
+> &
+	SignupRequestRelationRow & {
+		confirmation_token_hash?: string | null;
+		confirmation_expires_at?: string | null;
+	};
+
+export function resolveSignupRequestsStatusFilterParam(filtersStatus: unknown): string | null {
+	if (filtersStatus === undefined) return getDefaultSignupStatusFilter();
+	return filtersStatus as string | null;
+}
+
+export function buildSignupRequestsPaginatedRpcParams(input: {
+	limit: number;
+	offset: number;
+	search: string;
+	status: string | null;
+	view: SignupRequestsView;
+	sortColumn: string | null;
+	sortDirection: 'asc' | 'desc' | null;
+}) {
+	const base = buildBasePaginatedRpcParams({
+		limit: input.limit,
+		offset: input.offset,
+		search: input.search,
+		sortColumn: input.sortColumn,
+		sortDirection: input.sortDirection,
+		defaultSortDirection: 'desc',
+	});
+	return {
+		...base,
+		p_status: input.status ?? undefined,
+		p_view: input.view,
+	};
+}
+
 export function mapSignupRequestBaseRow(
-	row: Tables<'lesson_signup_requests'> & {
-		lesson_types:
-			| { id: string; name: string; is_group_lesson: boolean }
-			| { id: string; name: string; is_group_lesson: boolean }[]
-			| null;
-		lesson_groups: { id: string; name: string } | { id: string; name: string }[] | null;
-	},
+	row: (Tables<'lesson_signup_requests'> | SignupRequestPaginatedRpcRow) & SignupRequestRelationRow,
 ): SignupRequestRowBase {
 	const lessonType = unwrapRelation(row.lesson_types);
 	const lessonGroup = unwrapRelation(row.lesson_groups);
 	return {
 		...row,
+		confirmation_token_hash: row.confirmation_token_hash ?? null,
+		confirmation_expires_at: row.confirmation_expires_at ?? null,
 		lesson_type_name: lessonType?.name ?? null,
 		lesson_group_name: lessonGroup?.name ?? null,
 		is_group_lesson: lessonType?.is_group_lesson ?? false,
@@ -147,7 +193,7 @@ async function loadSignupTrialOverlayMaps(requestIds: string[]): Promise<{
 	return { trialMap, teacherProfiles: buildTeacherProfileMap(profs) };
 }
 
-export async function enrichSignupRequestRows(baseRows: SignupRequestRowBase[]): Promise<SignupRequestRowBase[]> {
+async function enrichSignupRequestRows(baseRows: SignupRequestRowBase[]): Promise<SignupRequestRowBase[]> {
 	const { supabase } = await import('@/integrations/supabase/client');
 	const optionIds = collectUniqueOptionIds(baseRows);
 	let optionMap = new Map<string, string>();
@@ -186,4 +232,51 @@ export async function enrichSignupRequestRows(baseRows: SignupRequestRowBase[]):
 		...enrichSignupRequestRow(row, optionMap, trialMap, teacherProfiles),
 		applicant: signupApplicantForEmail(row.email, applicantMap),
 	}));
+}
+
+export async function loadEnrichedSignupRequestsPage(
+	input: {
+		limit: number;
+		offset: number;
+		search: string;
+		status: string | null;
+		view: SignupRequestsView;
+		sortColumn: string | null;
+		sortDirection: 'asc' | 'desc' | null;
+	},
+	options?: { isCurrent?: () => boolean },
+): Promise<PaginatedLoadOutcome<SignupRequestRowBase>> {
+	const { supabase } = await import('@/integrations/supabase/client');
+	return executePaginatedRpcLoad<SignupRequestPaginatedRpcRow, SignupRequestRowBase>({
+		hasAccess: true,
+		errorToast: 'Fout bij laden aanmeldingen',
+		logLabel: 'signup requests',
+		isCurrent: options?.isCurrent,
+		invoke: () => supabase.rpc('get_signup_requests_paginated', buildSignupRequestsPaginatedRpcParams(input)),
+		mapRow: mapSignupRequestBaseRow,
+		enrichRows: enrichSignupRequestRows,
+	});
+}
+
+export async function loadEnrichedSignupRequestById(requestId: string): Promise<SignupRequestRowBase | null> {
+	const { supabase } = await import('@/integrations/supabase/client');
+	const { data, error } = await supabase
+		.from('lesson_signup_requests')
+		.select('*, lesson_types(id, name, is_group_lesson), lesson_groups(id, name)')
+		.eq('id', requestId)
+		.maybeSingle();
+	if (error || !data) return null;
+	const [enriched] = await enrichSignupRequestRows([mapSignupRequestBaseRow(data)]);
+	return enriched ?? null;
+}
+
+export async function loadEnrichedSignupRequestByTrialId(trialId: string): Promise<SignupRequestRowBase | null> {
+	const { supabase } = await import('@/integrations/supabase/client');
+	const { data: trial, error: trialError } = await supabase
+		.from('trial_lessons')
+		.select('signup_request_id')
+		.eq('id', trialId)
+		.maybeSingle();
+	if (trialError || !trial?.signup_request_id) return null;
+	return loadEnrichedSignupRequestById(trial.signup_request_id);
 }

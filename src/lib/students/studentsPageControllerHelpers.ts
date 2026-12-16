@@ -2,10 +2,12 @@ import { toast } from 'sonner';
 import { supabase } from '@/integrations/supabase/client';
 import { deleteStudentUser } from '@/lib/students/studentsPageHelpers';
 import { mapStudentSortColumn } from '@/lib/students/studentsTableColumns';
+import { executePaginatedRpcLoad } from '@/lib/supabase/paginatedRpc';
+import { buildBasePaginatedRpcParams, type PaginatedLoadOutcome } from '@/lib/supabase/paginatedRpcHelpers';
 import {
 	flattenStudentWithAgreements,
-	type PaginatedStudentsResponseRaw,
 	type StudentWithAgreements,
+	type StudentWithAgreementsRaw,
 } from '@/types/students';
 
 interface ExecuteStudentsPageLoadParams {
@@ -18,69 +20,36 @@ interface ExecuteStudentsPageLoadParams {
 	lessonTypeId: string | null;
 	sortColumn: string | null;
 	sortDirection: 'asc' | 'desc' | null;
+	isCurrent?: () => boolean;
 }
 
-function buildStudentsPageLoadRpcParams(params: ExecuteStudentsPageLoadParams) {
-	return {
-		p_limit: params.limit,
-		p_offset: params.offset,
-		p_search: params.search ? params.search : undefined,
-		p_status: params.statusFilter ?? undefined,
-		p_lesson_type_id: params.lessonTypeId ?? undefined,
-		p_sort_column: mapStudentSortColumn(params.sortColumn),
-		p_sort_direction: params.sortDirection || 'asc',
-		p_include_agreements: true,
-	};
-}
+export async function executeStudentsPageLoad(
+	params: ExecuteStudentsPageLoadParams,
+): Promise<PaginatedLoadOutcome<StudentWithAgreements>> {
+	const base = buildBasePaginatedRpcParams({
+		limit: params.limit,
+		offset: params.offset,
+		search: params.search,
+		sortColumn: mapStudentSortColumn(params.sortColumn),
+		sortDirection: params.sortDirection,
+		defaultSortDirection: 'asc',
+	});
 
-type StudentsPageLoadOutcome =
-	| { kind: 'skipped' }
-	| {
-			kind: 'success';
-			students: StudentWithAgreements[];
-			totalCount: number;
-	  }
-	| { kind: 'error' };
-
-export async function executeStudentsPageLoad(params: ExecuteStudentsPageLoadParams): Promise<StudentsPageLoadOutcome> {
-	if (params.authLoading || !params.hasAccess) {
-		return { kind: 'skipped' };
-	}
-
-	try {
-		const { data, error } = await supabase.rpc('get_students_paginated', buildStudentsPageLoadRpcParams(params));
-
-		if (error) {
-			console.error('Error loading students:', error);
-			toast.error('Fout bij laden leerlingen');
-			return { kind: 'error' };
-		}
-
-		const result = data as unknown as PaginatedStudentsResponseRaw;
-		const students = (result.data ?? []).map(flattenStudentWithAgreements);
-
-		return {
-			kind: 'success',
-			students,
-			totalCount: result.total_count ?? 0,
-		};
-	} catch (loadError) {
-		console.error('Error loading students:', loadError);
-		toast.error('Fout bij laden leerlingen');
-		return { kind: 'error' };
-	}
-}
-
-export function applyStudentsPageLoadOutcome(
-	outcome: StudentsPageLoadOutcome,
-	setStudents: (students: StudentWithAgreements[]) => void,
-	setTotalCount: (count: number) => void,
-): boolean {
-	if (outcome.kind === 'success') {
-		setStudents(outcome.students);
-		setTotalCount(outcome.totalCount);
-	}
-	return outcome.kind !== 'skipped';
+	return executePaginatedRpcLoad<StudentWithAgreementsRaw, StudentWithAgreements>({
+		authLoading: params.authLoading,
+		hasAccess: params.hasAccess,
+		errorToast: 'Fout bij laden leerlingen',
+		logLabel: 'students',
+		isCurrent: params.isCurrent,
+		invoke: () =>
+			supabase.rpc('get_students_paginated', {
+				...base,
+				p_status: params.statusFilter ?? undefined,
+				p_lesson_type_id: params.lessonTypeId ?? undefined,
+				p_include_agreements: true,
+			}),
+		mapRow: flattenStudentWithAgreements,
+	});
 }
 
 type StudentAction = { kind: 'confirm-delete' };

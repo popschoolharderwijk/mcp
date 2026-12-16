@@ -6,6 +6,7 @@ import { type LoginState, shouldAutoSendMagicLink, shouldRedirectLoggedInUser } 
 import { resolveLoginOtpVerifyOutcome, resolveLoginStateAfterOtpVerify } from '@/lib/auth/loginOtpHelpers';
 import { buildMagicLinkSignInOptions, resolveLoginViewMode } from '@/lib/auth/loginPageHelpers';
 import {
+	PASSKEY_SESSION_REQUIRED_MESSAGE,
 	type PasskeyErrorLike,
 	resolveConditionalPasskeySignInOutcome,
 	resolveLoginStateAfterPasskeySignIn,
@@ -16,6 +17,12 @@ import {
 function toPasskeyError(error: { code?: string; message: string; name?: string } | null): PasskeyErrorLike | null {
 	if (!error) return null;
 	return { code: error.code, message: error.message, name: error.name };
+}
+
+function passkeySignInErrorMessage(outcome: ReturnType<typeof resolvePasskeySignInOutcome>): string | null {
+	if (outcome.kind === 'error') return outcome.message;
+	if (outcome.kind === 'session-expired') return PASSKEY_SESSION_REQUIRED_MESSAGE;
+	return null;
 }
 
 export function useLoginPage() {
@@ -94,15 +101,11 @@ export function useLoginPage() {
 		try {
 			const { error: passkeyError } = await supabase.auth.signInWithPasskey();
 			const outcome = resolvePasskeySignInOutcome(toPasskeyError(passkeyError));
-			if (outcome.kind === 'error') {
-				setError(outcome.message);
-			}
+			setError(passkeySignInErrorMessage(outcome));
 			setState(resolveLoginStateAfterPasskeySignIn(outcome));
 		} catch (error) {
 			const outcome = resolvePasskeySignInOutcome(resolveUnknownPasskeyError(error));
-			if (outcome.kind === 'error') {
-				setError(outcome.message);
-			}
+			setError(passkeySignInErrorMessage(outcome));
 			setState('idle');
 		}
 	};
