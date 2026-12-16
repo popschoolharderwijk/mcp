@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.8.3 — 2026-12-16
+
+- Ongeldige sessie: terug naar **Inloggen** i.p.v. vastlopen
+- **Aanmeldingen**: zoeken en bladeren via serverpaginering
+- **Machtigingen**: tabs met serverpaginering en zoeken
+
 ## 1.8.2 — 2026-12-16
 
 - **Leeftijdstarief**: mid-jaar overstap naar volwassenenprijs vanaf de 1e van de maand na de verjaardagsgrens
