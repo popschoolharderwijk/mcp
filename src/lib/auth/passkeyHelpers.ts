@@ -6,12 +6,18 @@ export type PasskeyErrorLike = {
 	code?: string;
 	message: string;
 	name?: string;
+	status?: number;
 };
 
 type PasskeySignInOutcome =
-	{ kind: 'success' } | { kind: 'silent' } | { kind: 'retry' } | { kind: 'error'; message: string };
+	| { kind: 'success' }
+	| { kind: 'silent' }
+	| { kind: 'retry' }
+	| { kind: 'session-expired' }
+	| { kind: 'error'; message: string };
 
-type PasskeyActionOutcome = { kind: 'success' } | { kind: 'silent' } | { kind: 'error'; message: string };
+type PasskeyActionOutcome =
+	{ kind: 'success' } | { kind: 'silent' } | { kind: 'session-expired' } | { kind: 'error'; message: string };
 
 const SILENT_WEBAUTHN_CODES = new Set([
 	'ERROR_CEREMONY_ABORTED',
@@ -87,6 +93,12 @@ function messageLooksMissingSession(message: string): boolean {
 	return /auth session missing/i.test(message);
 }
 
+function isPasskeySessionMissingError(error: PasskeyErrorLike): boolean {
+	if (error.name === 'AuthSessionMissingError') return true;
+	if (error.code === 'session_not_found') return true;
+	return messageLooksMissingSession(error.message);
+}
+
 function formatPasskeyErrorDetails(error: PasskeyErrorLike): string {
 	const parts: string[] = [];
 	if (error.name) parts.push(`name=${error.name}`);
@@ -156,6 +168,7 @@ export function resolvePasskeySignInOutcome(
 	mode: string = import.meta.env.MODE ?? '',
 ): PasskeySignInOutcome {
 	if (!error) return { kind: 'success' };
+	if (isPasskeySessionMissingError(error)) return { kind: 'session-expired' };
 	return { kind: 'error', message: resolvePasskeyErrorMessage(error, 'sign-in', mode) };
 }
 
@@ -164,6 +177,7 @@ export function resolvePasskeyManageOutcome(
 	mode: string = import.meta.env.MODE ?? '',
 ): PasskeyActionOutcome {
 	if (!error) return { kind: 'success' };
+	if (isPasskeySessionMissingError(error)) return { kind: 'session-expired' };
 	const code = resolvePasskeyErrorCode(error);
 	if (code === 'ERROR_CEREMONY_ABORTED' || error.name === 'AbortError' || error.name === 'NotAllowedError') {
 		return { kind: 'silent' };

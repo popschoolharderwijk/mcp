@@ -17,6 +17,7 @@ interface AuthContextType {
 	teacherUserId: string | null;
 	signOut: () => Promise<void>;
 	refreshRole: () => Promise<void>;
+	revalidateSession: () => Promise<void>;
 }
 
 export const AuthContext = createContext<AuthContextType | null>(null);

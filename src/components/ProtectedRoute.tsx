@@ -1,4 +1,5 @@
-import { Navigate } from 'react-router-dom';
+import { useEffect } from 'react';
+import { Navigate, useLocation } from 'react-router-dom';
 import { useAuth } from '@/hooks/useAuth';
 
 interface ProtectedRouteProps {
@@ -6,7 +7,13 @@ interface ProtectedRouteProps {
 }
 
 export function ProtectedRoute({ children }: ProtectedRouteProps) {
-	const { user, isLoading } = useAuth();
+	const { user, isLoading, revalidateSession } = useAuth();
+	const { pathname } = useLocation();
+
+	useEffect(() => {
+		if (pathname.length === 0) return;
+		void revalidateSession();
+	}, [pathname, revalidateSession]);
 
 	if (isLoading) {
 		return (

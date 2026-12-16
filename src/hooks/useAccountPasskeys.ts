@@ -20,8 +20,15 @@ function toPasskeyError(error: { code?: string; message: string; name?: string }
 	return { code: error.code, message: error.message, name: error.name };
 }
 
-function applyManageOutcome(error: PasskeyErrorLike | null, setError: (message: string | null) => void): boolean {
+async function applyManageOutcome(
+	error: PasskeyErrorLike | null,
+	setError: (message: string | null) => void,
+): Promise<boolean> {
 	const outcome = resolvePasskeyManageOutcome(error);
+	if (outcome.kind === 'session-expired') {
+		await supabase.auth.signOut({ scope: 'local' });
+		return false;
+	}
 	if (outcome.kind !== 'error') return true;
 	setError(outcome.message);
 	return false;
@@ -32,7 +39,7 @@ async function deleteAccountPasskey(passkeyId: string, setError: (message: strin
 		const { error: deleteError } = await supabase.auth.passkey.delete({ passkeyId });
 		return applyManageOutcome(toPasskeyError(deleteError), setError);
 	} catch (caught) {
-		applyManageOutcome(resolveUnknownPasskeyError(caught), setError);
+		await applyManageOutcome(resolveUnknownPasskeyError(caught), setError);
 		return false;
 	}
 }
@@ -50,13 +57,13 @@ export function useAccountPasskeys(enabled: boolean) {
 		setError(null);
 		try {
 			const { data, error: listError } = await supabase.auth.passkey.list();
-			if (!applyManageOutcome(toPasskeyError(listError), setError)) {
+			if (!(await applyManageOutcome(toPasskeyError(listError), setError))) {
 				setPasskeys([]);
 				return;
 			}
 			setPasskeys(data ?? []);
 		} catch (caught) {
-			applyManageOutcome(resolveUnknownPasskeyError(caught), setError);
+			await applyManageOutcome(resolveUnknownPasskeyError(caught), setError);
 			setPasskeys([]);
 		} finally {
 			setLoading(false);
@@ -76,10 +83,10 @@ export function useAccountPasskeys(enabled: boolean) {
 		setError(null);
 		try {
 			const { error: registerError } = await supabase.auth.registerPasskey();
-			if (!applyManageOutcome(toPasskeyError(registerError), setError)) return;
+			if (!(await applyManageOutcome(toPasskeyError(registerError), setError))) return;
 			await loadPasskeys();
 		} catch (caught) {
-			applyManageOutcome(resolveUnknownPasskeyError(caught), setError);
+			await applyManageOutcome(resolveUnknownPasskeyError(caught), setError);
 		} finally {
 			setRegistering(false);
 		}
@@ -96,11 +103,11 @@ export function useAccountPasskeys(enabled: boolean) {
 				passkeyId,
 				friendlyName: normalized,
 			});
-			if (!applyManageOutcome(toPasskeyError(updateError), setError)) return false;
+			if (!(await applyManageOutcome(toPasskeyError(updateError), setError))) return false;
 			await loadPasskeys();
 			return true;
 		} catch (caught) {
-			applyManageOutcome(resolveUnknownPasskeyError(caught), setError);
+			await applyManageOutcome(resolveUnknownPasskeyError(caught), setError);
 			return false;
 		} finally {
 			setSavingId(null);
