@@ -6,6 +6,8 @@ interface ExecutePaginatedRpcLoadParams<TRaw, TRow> {
 	hasAccess: boolean;
 	authLoading?: boolean;
 	errorToast: string;
+	/** When false, log errors but do not toast (silent poll / visibility refresh). Default true. */
+	toastOnError?: boolean;
 	logLabel: string;
 	invoke: () => PromiseLike<{ data: unknown; error: { message?: string } | null }>;
 	mapRow: (row: TRaw) => TRow;
@@ -21,13 +23,14 @@ export async function executePaginatedRpcLoad<TRaw, TRow>(
 	}
 
 	const shouldApply = () => params.isCurrent?.() ?? true;
+	const toastOnError = params.toastOnError !== false;
 
 	try {
 		const { data, error } = await params.invoke();
 
 		if (error) {
 			console.error(`Error loading ${params.logLabel}:`, error);
-			if (shouldApply()) {
+			if (shouldApply() && toastOnError) {
 				toast.error(params.errorToast);
 			}
 			return { kind: 'error' };
@@ -47,7 +50,7 @@ export async function executePaginatedRpcLoad<TRaw, TRow>(
 		};
 	} catch (loadError) {
 		console.error(`Error loading ${params.logLabel}:`, loadError);
-		if (shouldApply()) {
+		if (shouldApply() && toastOnError) {
 			toast.error(params.errorToast);
 		}
 		return { kind: 'error' };

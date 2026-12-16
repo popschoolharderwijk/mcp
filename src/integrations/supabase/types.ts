@@ -1656,20 +1656,6 @@ export type Database = {
 				Returns: string;
 			};
 			function_exists: { Args: { p_regprocedure: string }; Returns: boolean };
-			get_awaiting_mandate_side_data: {
-				Args: { p_lesson_agreement_ids: string[] };
-				Returns: {
-					avatar_url: string;
-					first_name: string;
-					invite_recipient_email: string;
-					invite_sent_at: string;
-					last_name: string;
-					lesson_agreement_id: string;
-					parent_email: string;
-					profile_email: string;
-					student_user_id: string;
-				}[];
-			};
 			get_duo_partner_display_name: {
 				Args: { _agreement_id: string };
 				Returns: {
@@ -1695,6 +1681,18 @@ export type Database = {
 				};
 				Returns: Json;
 			};
+			get_mandates_paginated: {
+				Args: {
+					p_limit?: number;
+					p_offset?: number;
+					p_search?: string;
+					p_sort_column?: string;
+					p_sort_direction?: string;
+					p_tab?: string;
+				};
+				Returns: Json;
+			};
+			get_mandates_tab_counts: { Args: Record<PropertyKey, never>; Returns: Json };
 			get_public_function_pronames: { Args: Record<PropertyKey, never>; Returns: string[] };
 			get_public_table_names: {
 				Args: Record<PropertyKey, never>;

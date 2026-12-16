@@ -1,4 +1,4 @@
-import { type ReactNode, useCallback, useEffect, useMemo, useState } from 'react';
+import { type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Navigate, useNavigate, useParams } from 'react-router-dom';
 import { toast } from 'sonner';
 import { AgreementOverviewPanel } from '@/components/agreements/AgreementOverviewPanel';
@@ -8,7 +8,7 @@ import { PaymentInviteSentIndicator } from '@/components/subscriptions/PaymentIn
 import { ActiveStatusIndicator } from '@/components/ui/active-status-indicator';
 import { Autocomplete } from '@/components/ui/autocomplete';
 import { Button } from '@/components/ui/button';
-import { DataTable, type DataTableColumn } from '@/components/ui/data-table';
+import { DataTable, type DataTableColumn, type SortDirection } from '@/components/ui/data-table';
 import { DataTableDateCell, DataTableDbDateCell, dataTableDateColumnClass } from '@/components/ui/data-table-date-cell';
 import {
 	Dialog,
@@ -29,6 +29,7 @@ import { UserDisplayStatic } from '@/components/ui/user-display';
 import { NAV_DESCRIPTIONS, NAV_LABELS } from '@/config/nav-items';
 import { useAuth } from '@/hooks/useAuth';
 import { type PaymentInviteBusyKind, useResendPaymentInvite } from '@/hooks/useResendPaymentInvite';
+import { useServerPaginatedListState } from '@/hooks/useServerPaginatedListState';
 import { supabase } from '@/integrations/supabase/client';
 import { getInvokeErrorMessage } from '@/lib/auth/invokeError';
 import { formatDbDateToUi } from '@/lib/date/date-format';
@@ -36,27 +37,25 @@ import { getDisplayName } from '@/lib/display-name';
 import {
 	type AwaitingMandateRow,
 	buildMandateRecipientSuggestions,
-	filterAwaitingByInviteSent,
 	type MandateStatusRow,
 	mandateStatusRowToInviteTarget,
 	resolveMandateInviteSeedEmail,
-	sortByLongestWaiting,
 } from '@/lib/subscriptions/awaitingMandateHelpers';
 import {
-	fetchAwaitingMandates,
-	fetchMandatesByLifecycle,
+	executeMandatesPaginatedLoad,
 	fetchMandatesTabCounts,
+	mapMandatesPaginatedAwaitingRow,
+	mapMandatesPaginatedStatusRow,
+	runMandatesPanelLoad,
 } from '@/lib/subscriptions/awaitingMandateLoad';
 import {
 	buildMandatesTabItems,
-	fetchMandateRowsKeepingUnchanged,
 	formatMandatesReconcileToast,
 	isMandatesTabId,
 	keepIfUnchanged,
 	MANDATES_VISIBLE_POLL_MS,
 	type MandatesTabCounts,
 	type MandatesTabId,
-	mandateOverviewLoadErrorMessage,
 	parseMandatesReconcileSummary,
 	parseMandatesTab,
 	resolveMandatesAccess,
@@ -492,38 +491,6 @@ function WaitingMandateResendDialog(props: {
 	);
 }
 
-function filterBySearch<T>(rows: T[], search: string, values: (row: T) => Array<string | null | undefined>): T[] {
-	const q = search.trim().toLowerCase();
-	if (!q) return rows;
-	return rows.filter((row) => values(row).some((v) => v?.toLowerCase().includes(q)));
-}
-
-type MandateRowsSetter<T> = (update: T[] | ((previous: T[]) => T[])) => void;
-
-function setMandateLoadingVisible(silent: boolean, setLoading: (loading: boolean) => void, loading: boolean): void {
-	if (!silent) setLoading(loading);
-}
-
-function toastMandateLoadFailureIfVisible(silent: boolean, error: unknown): void {
-	if (silent) return;
-	toast.error(mandateOverviewLoadErrorMessage(error));
-}
-
-async function loadMandateRowsIntoState<T>(
-	fetchRows: () => Promise<T[]>,
-	setRows: MandateRowsSetter<T>,
-	setLoading: (loading: boolean) => void,
-	options?: { silent?: boolean },
-): Promise<void> {
-	const silent = options?.silent === true;
-	setMandateLoadingVisible(silent, setLoading, true);
-	const result = await fetchMandateRowsKeepingUnchanged(fetchRows, setRows);
-	if (result.ok === false) {
-		toastMandateLoadFailureIfVisible(silent, result.error);
-	}
-	setMandateLoadingVisible(silent, setLoading, false);
-}
-
 function lifecycleEmptyMessage(lifecycle: 'active' | 'canceled'): string {
 	return lifecycle === 'active' ? 'Geen actieve machtigingen.' : 'Geen geannuleerde machtigingen.';
 }
@@ -548,32 +515,42 @@ function lifecycleInviteDialogConfig(
 	return { mode: 'active', allowSend: false, showSend: false, showPayLink: false };
 }
 
-function mandatePersonSearchValues(row: MandateTablePerson): Array<string | null | undefined> {
-	return [getDisplayName(row.student), row.student.email, row.lesson_type_name];
-}
-
 function MandateAgreementsTable<T extends MandateTablePerson & { lesson_agreement_id: string }>(props: {
 	rows: T[];
-	search: string;
-	onSearchChange: (value: string) => void;
 	columns: DataTableColumn<T>[];
 	loading: boolean;
 	emptyMessage: string;
-	initialSortColumn: string;
-	searchValues: (row: T) => Array<string | null | undefined>;
+	searchQuery: string;
+	onSearchChange: (value: string) => void;
+	totalCount: number;
+	currentPage: number;
+	rowsPerPage: number;
+	onPageChange: (page: number) => void;
+	onRowsPerPageChange: (rowsPerPage: number) => void;
+	sortColumn: string | null;
+	sortDirection: SortDirection;
+	onSortChange: (column: string | null, direction: SortDirection) => void;
 	onSelect: (row: T) => void;
 }) {
 	return (
 		<DataTable
-			data={filterBySearch(props.rows, props.search, props.searchValues)}
+			data={props.rows}
 			columns={props.columns}
 			loading={props.loading}
-			searchQuery={props.search}
+			searchQuery={props.searchQuery}
 			onSearchChange={props.onSearchChange}
 			getRowKey={(r) => r.lesson_agreement_id}
 			emptyMessage={props.emptyMessage}
-			initialSortColumn={props.initialSortColumn}
-			initialSortDirection="desc"
+			serverPagination={{
+				totalCount: props.totalCount,
+				currentPage: props.currentPage,
+				rowsPerPage: props.rowsPerPage,
+				onPageChange: props.onPageChange,
+				onRowsPerPageChange: props.onRowsPerPageChange,
+			}}
+			initialSortColumn={props.sortColumn || undefined}
+			initialSortDirection={props.sortDirection || undefined}
+			onSortChange={props.onSortChange}
 			rowActions={{
 				onEdit: props.onSelect,
 			}}
@@ -583,61 +560,144 @@ function MandateAgreementsTable<T extends MandateTablePerson & { lesson_agreemen
 
 type MandatePanelLoadOptions = { silent?: boolean };
 
-function useMandatePanelRows<T>(
-	fetchRows: () => Promise<T[]>,
-	refreshToken: number,
-): {
-	rows: T[];
-	loading: boolean;
-	search: string;
-	setSearch: (value: string) => void;
-	load: (options?: MandatePanelLoadOptions) => Promise<void>;
-} {
-	const [rows, setRows] = useState<T[]>([]);
-	const [loading, setLoading] = useState(true);
-	const [search, setSearch] = useState('');
+function useMandatePaginatedPanel<TRow>(input: {
+	tab: MandatesTabId;
+	storageKey: string;
+	initialSortColumn: string;
+	initialSortDirection: 'asc' | 'desc';
+	refreshToken: number;
+	mapRow: (row: Parameters<typeof mapMandatesPaginatedAwaitingRow>[0]) => TRow;
+	errorToast: string;
+}) {
+	const [rows, setRows] = useState<TRow[]>([]);
+	const loadSeqRef = useRef(0);
+	const loadRef = useRef<(options?: MandatePanelLoadOptions) => Promise<void>>(async () => undefined);
+	const prevRefreshTokenRef = useRef(input.refreshToken);
+	const {
+		loading,
+		setLoading,
+		totalCount,
+		setTotalCount,
+		searchQuery,
+		debouncedSearchQuery,
+		handleSearchChange,
+		currentPage,
+		rowsPerPage,
+		handlePageChange,
+		handleRowsPerPageChange,
+		sortColumn,
+		sortDirection,
+		handleSortChange,
+	} = useServerPaginatedListState({
+		storageKey: input.storageKey,
+		initialSortColumn: input.initialSortColumn,
+		initialSortDirection: input.initialSortDirection,
+	});
+
 	const load = useCallback(
 		async (options?: MandatePanelLoadOptions) => {
-			await loadMandateRowsIntoState(fetchRows, setRows, setLoading, options);
+			const silent = options?.silent === true;
+			await runMandatesPanelLoad({
+				loadSeqRef,
+				silent,
+				setLoading,
+				setRows,
+				setTotalCount,
+				execute: (isCurrent) =>
+					executeMandatesPaginatedLoad({
+						hasAccess: true,
+						tab: input.tab,
+						currentPage,
+						rowsPerPage,
+						search: debouncedSearchQuery,
+						sortColumn,
+						sortDirection,
+						defaultSortDirection: input.initialSortDirection,
+						mapRow: input.mapRow,
+						isCurrent,
+						errorToast: input.errorToast,
+						toastOnError: !silent,
+					}),
+			});
 		},
-		[fetchRows],
+		[
+			currentPage,
+			debouncedSearchQuery,
+			input.errorToast,
+			input.initialSortDirection,
+			input.mapRow,
+			input.tab,
+			rowsPerPage,
+			setLoading,
+			setTotalCount,
+			sortColumn,
+			sortDirection,
+		],
 	);
+	loadRef.current = load;
 
 	useEffect(() => {
 		void load();
 	}, [load]);
 
 	useEffect(() => {
-		if (refreshToken === 0) return;
-		void load({ silent: true });
-	}, [refreshToken, load]);
+		if (input.refreshToken === 0) return;
+		if (prevRefreshTokenRef.current === input.refreshToken) return;
+		prevRefreshTokenRef.current = input.refreshToken;
+		void loadRef.current({ silent: true });
+	}, [input.refreshToken]);
 
-	return { rows, loading, search, setSearch, load };
+	return {
+		rows,
+		loading,
+		totalCount,
+		searchQuery,
+		handleSearchChange,
+		currentPage,
+		rowsPerPage,
+		handlePageChange,
+		handleRowsPerPageChange,
+		sortColumn,
+		sortDirection,
+		handleSortChange,
+		load,
+	};
 }
 
 function MandatesAwaitingPanel({ inviteSent, refreshToken }: { inviteSent: boolean; refreshToken: number }) {
+	const tab: MandatesTabId = inviteSent ? 'pending' : 'unsent';
 	const columns = useMemo(() => buildPendingColumns(inviteSent), [inviteSent]);
-	const fetchRows = useCallback(
-		async () => sortByLongestWaiting(filterAwaitingByInviteSent(await fetchAwaitingMandates(), inviteSent)),
-		[inviteSent],
-	);
-	const { rows, loading, search, setSearch, load } = useMandatePanelRows(fetchRows, refreshToken);
+	const panel = useMandatePaginatedPanel({
+		tab,
+		storageKey: `mandates-${tab}`,
+		initialSortColumn: inviteSent ? 'days_waiting' : 'start_date',
+		initialSortDirection: 'desc',
+		refreshToken,
+		mapRow: mapMandatesPaginatedAwaitingRow,
+		errorToast: 'Kon machtigingen niet laden',
+	});
 	const { selected, setSelected, handlers } = useMandateInviteSelection(emailFromAwaitingRow, () => {
-		void load();
+		void panel.load();
 	});
 	const emptyMessage = inviteSent ? 'Geen machtigingen in afwachting.' : 'Geen onverzonden betaalverzoeken.';
 
 	return (
 		<>
 			<MandateAgreementsTable
-				rows={rows}
-				search={search}
-				onSearchChange={setSearch}
+				rows={panel.rows}
 				columns={columns}
-				loading={loading}
+				loading={panel.loading}
 				emptyMessage={emptyMessage}
-				initialSortColumn={inviteSent ? 'days_waiting' : 'start_date'}
-				searchValues={(r) => [...mandatePersonSearchValues(r), r.recipient_email]}
+				searchQuery={panel.searchQuery}
+				onSearchChange={panel.handleSearchChange}
+				totalCount={panel.totalCount}
+				currentPage={panel.currentPage}
+				rowsPerPage={panel.rowsPerPage}
+				onPageChange={panel.handlePageChange}
+				onRowsPerPageChange={panel.handleRowsPerPageChange}
+				sortColumn={panel.sortColumn}
+				sortDirection={panel.sortDirection}
+				onSortChange={panel.handleSortChange}
 				onSelect={setSelected}
 			/>
 			<WaitingMandateResendDialog
@@ -699,23 +759,40 @@ function MandatesLifecyclePanel({
 	refreshToken: number;
 }) {
 	const columns = useMemo(() => buildLifecycleColumns(), []);
-	const fetchRows = useCallback(() => fetchMandatesByLifecycle(lifecycle), [lifecycle]);
-	const { rows, loading, search, setSearch, load } = useMandatePanelRows(fetchRows, refreshToken);
+	const mapRow = useCallback(
+		(row: Parameters<typeof mapMandatesPaginatedStatusRow>[0]) => mapMandatesPaginatedStatusRow(row, lifecycle),
+		[lifecycle],
+	);
+	const panel = useMandatePaginatedPanel({
+		tab: lifecycle,
+		storageKey: `mandates-${lifecycle}`,
+		initialSortColumn: 'agreement_active',
+		initialSortDirection: 'desc',
+		refreshToken,
+		mapRow,
+		errorToast: 'Kon machtigingen niet laden',
+	});
 	const { selected, setSelected, handlers } = useMandateInviteSelection(emailFromStatusRow, () => {
-		void load();
+		void panel.load();
 	});
 
 	return (
 		<>
 			<MandateAgreementsTable
-				rows={rows}
-				search={search}
-				onSearchChange={setSearch}
+				rows={panel.rows}
 				columns={columns}
-				loading={loading}
+				loading={panel.loading}
 				emptyMessage={lifecycleEmptyMessage(lifecycle)}
-				initialSortColumn="agreement_active"
-				searchValues={mandatePersonSearchValues}
+				searchQuery={panel.searchQuery}
+				onSearchChange={panel.handleSearchChange}
+				totalCount={panel.totalCount}
+				currentPage={panel.currentPage}
+				rowsPerPage={panel.rowsPerPage}
+				onPageChange={panel.handlePageChange}
+				onRowsPerPageChange={panel.handleRowsPerPageChange}
+				sortColumn={panel.sortColumn}
+				sortDirection={panel.sortDirection}
+				onSortChange={panel.handleSortChange}
 				onSelect={setSelected}
 			/>
 			<LifecycleMandateInviteDialog lifecycle={lifecycle} selected={selected} handlers={handlers} />
