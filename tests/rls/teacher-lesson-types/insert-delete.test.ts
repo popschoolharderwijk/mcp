@@ -249,27 +249,25 @@ describe('TRIGGER: teacher_lesson_types DELETE - blocked when agreements exist',
 	it('admin can delete teacher_lesson_type when no agreement exists for that combination', async () => {
 		const db = await createClientAs(TestUsers.ADMIN_ONE);
 
-		const zangLessonTypeId = fixtures.requireLessonTypeId('Zangles');
+		unwrap(
+			await dbNoRLS
+				.from('teacher_lesson_types')
+				.insert({
+					teacher_user_id: teacherUserId,
+					lesson_type_id: saxLessonTypeId,
+				})
+				.select(),
+		);
 
 		const data = unwrap(
 			await db
 				.from('teacher_lesson_types')
 				.delete()
 				.eq('teacher_user_id', teacherUserId)
-				.eq('lesson_type_id', zangLessonTypeId)
+				.eq('lesson_type_id', saxLessonTypeId)
 				.select(),
 		);
 
 		expect(data).toHaveLength(1);
-
-		unwrap(
-			await dbNoRLS
-				.from('teacher_lesson_types')
-				.insert({
-					teacher_user_id: teacherUserId,
-					lesson_type_id: zangLessonTypeId,
-				})
-				.select(),
-		);
 	});
 });
