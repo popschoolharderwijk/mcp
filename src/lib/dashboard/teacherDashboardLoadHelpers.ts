@@ -2,7 +2,8 @@ import type { SupabaseClient } from '@supabase/supabase-js';
 import { assertDashboardQueriesOk } from '@/lib/dashboard/dashboardLoadErrorHelpers';
 import { assembleTeacherDashboardData, type TeacherDashboardData } from '@/lib/dashboard/teacherDashboardHelpers';
 import type { TeacherStatisticsAgreement } from '@/lib/statistics/myStatisticsHelpers';
-import type { PaginatedStudentsResponseRaw } from '@/types/students';
+import type { PaginatedRpcResponse } from '@/types/pagination';
+import type { StudentWithAgreementsRaw } from '@/types/students';
 
 export async function fetchTeacherDashboardData(
 	supabase: SupabaseClient,
@@ -35,7 +36,7 @@ export async function fetchTeacherDashboardData(
 
 	return assembleTeacherDashboardData({
 		agreements: (agreementsRes.data ?? []) as TeacherStatisticsAgreement[],
-		recentStudentsData: studentsRes.data as unknown as PaginatedStudentsResponseRaw | null,
+		recentStudentsData: studentsRes.data as unknown as PaginatedRpcResponse<StudentWithAgreementsRaw> | null,
 		availableSlots: slotsRes.count ?? 0,
 	});
 }

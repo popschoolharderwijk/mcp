@@ -15,6 +15,8 @@ import {
 	signupApplicantForEmail,
 } from '@/lib/signup-requests/signupRequestEnrichmentHelpers';
 import { getDefaultSignupStatusFilter, type SignupRequestsView } from '@/lib/signup-requests/signupRequestStatuses';
+import { executePaginatedRpcLoad } from '@/lib/supabase/paginatedRpc';
+import { buildBasePaginatedRpcParams, type PaginatedLoadOutcome } from '@/lib/supabase/paginatedRpcHelpers';
 import { unwrapRelation } from '@/lib/supabase/unwrapRelationHelpers';
 import {
 	groupAvailabilityByTeacher,
@@ -101,13 +103,6 @@ type SignupRequestPaginatedRpcRow = Omit<
 		confirmation_expires_at?: string | null;
 	};
 
-type SignupRequestsPaginatedResponse = {
-	data: SignupRequestPaginatedRpcRow[];
-	total_count: number;
-	limit: number;
-	offset: number;
-};
-
 export function resolveSignupRequestsStatusFilterParam(filtersStatus: unknown): string | null {
 	if (filtersStatus === undefined) return getDefaultSignupStatusFilter();
 	return filtersStatus as string | null;
@@ -122,14 +117,18 @@ export function buildSignupRequestsPaginatedRpcParams(input: {
 	sortColumn: string | null;
 	sortDirection: 'asc' | 'desc' | null;
 }) {
+	const base = buildBasePaginatedRpcParams({
+		limit: input.limit,
+		offset: input.offset,
+		search: input.search,
+		sortColumn: input.sortColumn,
+		sortDirection: input.sortDirection,
+		defaultSortDirection: 'desc',
+	});
 	return {
-		p_limit: input.limit,
-		p_offset: input.offset,
-		p_search: input.search ? input.search : undefined,
+		...base,
 		p_status: input.status ?? undefined,
 		p_view: input.view,
-		p_sort_column: input.sortColumn ?? undefined,
-		p_sort_direction: input.sortDirection || 'desc',
 	};
 }
 
@@ -148,16 +147,6 @@ export function mapSignupRequestBaseRow(
 		option_label: null,
 		...EMPTY_SIGNUP_REQUEST_TRIAL_FIELDS,
 		applicant: null,
-	};
-}
-
-export function mapSignupRequestsPaginatedResponse(raw: SignupRequestsPaginatedResponse | null | undefined): {
-	rows: SignupRequestRowBase[];
-	totalCount: number;
-} {
-	return {
-		rows: (raw?.data ?? []).map(mapSignupRequestBaseRow),
-		totalCount: raw?.total_count ?? 0,
 	};
 }
 
@@ -245,24 +234,28 @@ async function enrichSignupRequestRows(baseRows: SignupRequestRowBase[]): Promis
 	}));
 }
 
-export async function loadEnrichedSignupRequestsPage(input: {
-	limit: number;
-	offset: number;
-	search: string;
-	status: string | null;
-	view: SignupRequestsView;
-	sortColumn: string | null;
-	sortDirection: 'asc' | 'desc' | null;
-}): Promise<{ rows: SignupRequestRowBase[]; totalCount: number } | null> {
+export async function loadEnrichedSignupRequestsPage(
+	input: {
+		limit: number;
+		offset: number;
+		search: string;
+		status: string | null;
+		view: SignupRequestsView;
+		sortColumn: string | null;
+		sortDirection: 'asc' | 'desc' | null;
+	},
+	options?: { isCurrent?: () => boolean },
+): Promise<PaginatedLoadOutcome<SignupRequestRowBase>> {
 	const { supabase } = await import('@/integrations/supabase/client');
-	const { data, error } = await supabase.rpc(
-		'get_signup_requests_paginated',
-		buildSignupRequestsPaginatedRpcParams(input),
-	);
-	if (error) return null;
-	const mapped = mapSignupRequestsPaginatedResponse(data as unknown as SignupRequestsPaginatedResponse);
-	const rows = await enrichSignupRequestRows(mapped.rows);
-	return { rows, totalCount: mapped.totalCount };
+	return executePaginatedRpcLoad<SignupRequestPaginatedRpcRow, SignupRequestRowBase>({
+		hasAccess: true,
+		errorToast: 'Fout bij laden aanmeldingen',
+		logLabel: 'signup requests',
+		isCurrent: options?.isCurrent,
+		invoke: () => supabase.rpc('get_signup_requests_paginated', buildSignupRequestsPaginatedRpcParams(input)),
+		mapRow: mapSignupRequestBaseRow,
+		enrichRows: enrichSignupRequestRows,
+	});
 }
 
 export async function loadEnrichedSignupRequestById(requestId: string): Promise<SignupRequestRowBase | null> {

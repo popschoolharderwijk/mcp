@@ -17,13 +17,6 @@ export interface UserWithRole {
 	role: AppRole | null;
 }
 
-interface PaginatedUsersResponse {
-	data: UserWithRole[];
-	total_count: number;
-	limit: number;
-	offset: number;
-}
-
 const USERS_SORT_COLUMNS: Record<string, string> = {
 	user: 'name',
 	email: 'email',
@@ -115,8 +108,4 @@ export function buildUsersColumns(currentUserId: string | undefined): DataTableC
 			className: dataTableDateColumnClass(),
 		},
 	];
-}
-
-export function parsePaginatedUsersResponse(data: unknown): PaginatedUsersResponse {
-	return data as PaginatedUsersResponse;
 }

@@ -11,12 +11,10 @@ import {
 	markSignupTrialGiven,
 	processSignupRequest,
 	rejectSignupRequest,
-	resolveSelectedSignupRequestAfterRows,
-	selectedSignupRequestNeedsOffPageRefresh,
+	syncSignupRequestSelectionAfterPageLoad,
 	unmarkSignupTrialGiven,
 } from '@/lib/signup-requests/signupRequestsPageControllerHelpers';
 import {
-	loadEnrichedSignupRequestById,
 	resolveSignupRequestsStatusFilterParam,
 	type SignupRequestRowBase,
 } from '@/lib/signup-requests/signupRequestsPageHelpers';
@@ -142,16 +140,17 @@ function useSignupRequestSelectedActions(
 	};
 }
 
-export function useSignupRequestsPageController(params: UseSignupRequestsPageControllerParams) {
+function useSignupRequestsPageLoad(params: {
+	view: SignupRequestsView;
+	isPrivileged: boolean;
+	isTeacher: boolean;
+	selectedRef: { current: SignupRequestRowBase | null };
+	setSelected: (
+		value: SignupRequestRowBase | null | ((current: SignupRequestRowBase | null) => SignupRequestRowBase | null),
+	) => void;
+}) {
 	const [rows, setRows] = useState<SignupRequestRowBase[]>([]);
-	const [selected, setSelected] = useState<SignupRequestRowBase | null>(null);
-	const [trialFor, setTrialFor] = useState<SignupRequestRowBase | null>(null);
-	const [openLooseSchedule, setOpenLooseSchedule] = useState(false);
 	const loadSeqRef = useRef(0);
-	const selectedRef = useRef(selected);
-	selectedRef.current = selected;
-
-	const returnTo = params.view === 'trials' ? '/trial-lessons' : '/signup-requests';
 	const pagination = useServerPaginatedListState({
 		storageKey: resolveSignupRequestsStorageKey(params.view),
 		initialSortColumn: resolveSignupRequestsInitialSortColumn(params.view),
@@ -162,19 +161,12 @@ export function useSignupRequestsPageController(params: UseSignupRequestsPageCon
 	const statusFilter = resolveSignupRequestsStatusFilterParam(pagination.filters.status);
 	const canLoad = canLoadSignupRequestsPage(params.isPrivileged, params.isTeacher, params.view);
 
-	const syncSelectedAfterPageLoad = useCallback((nextRows: SignupRequestRowBase[]) => {
-		const resolved = resolveSelectedSignupRequestAfterRows(selectedRef.current, nextRows);
-		setSelected(resolved);
-		if (!selectedSignupRequestNeedsOffPageRefresh(resolved, nextRows)) return;
-		const selectedId = resolved?.id;
-		if (!selectedId) return;
-		void loadEnrichedSignupRequestById(selectedId).then((fresh) => {
-			setSelected((current) => {
-				if (!current || current.id !== selectedId) return current;
-				return fresh;
-			});
-		});
-	}, []);
+	const syncSelectedAfterPageLoad = useCallback(
+		(nextRows: SignupRequestRowBase[]) => {
+			syncSignupRequestSelectionAfterPageLoad(params.selectedRef.current, nextRows, params.setSelected);
+		},
+		[params.selectedRef, params.setSelected],
+	);
 
 	const loadSignupRequests = useCallback(
 		(options?: { quiet?: boolean }) => {
@@ -227,21 +219,6 @@ export function useSignupRequestsPageController(params: UseSignupRequestsPageCon
 		loadSignupRequests();
 	}, [loadSignupRequests]);
 
-	const columns = useMemo(
-		() => buildSignupRequestColumns(params.view, { showTrialTeacher: params.isPrivileged }),
-		[params.view, params.isPrivileged],
-	);
-	useSignupRequestDeepLinkSelection(pagination.loading, setSelected, params.view, params.setDetailTab);
-
-	const selectedActions = useSignupRequestSelectedActions(
-		selected,
-		setSelected,
-		reloadSignupRequests,
-		refreshSignupRequestsQuietly,
-		params.navigate,
-		returnTo,
-	);
-
 	const setStatusFilter = useCallback(
 		(value: string | null) => {
 			pagination.setFilters((prev) => ({ ...prev, status: value }));
@@ -250,9 +227,50 @@ export function useSignupRequestsPageController(params: UseSignupRequestsPageCon
 	);
 
 	return {
-		view: params.view,
 		rows,
-		loading: pagination.loading,
+		pagination,
+		statusFilter,
+		setStatusFilter,
+		reloadSignupRequests,
+		refreshSignupRequestsQuietly,
+	};
+}
+
+export function useSignupRequestsPageController(params: UseSignupRequestsPageControllerParams) {
+	const [selected, setSelected] = useState<SignupRequestRowBase | null>(null);
+	const [trialFor, setTrialFor] = useState<SignupRequestRowBase | null>(null);
+	const [openLooseSchedule, setOpenLooseSchedule] = useState(false);
+	const selectedRef = useRef(selected);
+	selectedRef.current = selected;
+
+	const returnTo = params.view === 'trials' ? '/trial-lessons' : '/signup-requests';
+	const list = useSignupRequestsPageLoad({
+		view: params.view,
+		isPrivileged: params.isPrivileged,
+		isTeacher: params.isTeacher,
+		selectedRef,
+		setSelected,
+	});
+
+	const columns = useMemo(
+		() => buildSignupRequestColumns(params.view, { showTrialTeacher: params.isPrivileged }),
+		[params.view, params.isPrivileged],
+	);
+	useSignupRequestDeepLinkSelection(list.pagination.loading, setSelected, params.view, params.setDetailTab);
+
+	const selectedActions = useSignupRequestSelectedActions(
+		selected,
+		setSelected,
+		list.reloadSignupRequests,
+		list.refreshSignupRequestsQuietly,
+		params.navigate,
+		returnTo,
+	);
+
+	return {
+		view: params.view,
+		rows: list.rows,
+		loading: list.pagination.loading,
 		busyId: selectedActions.busyId,
 		selected,
 		setSelected,
@@ -266,21 +284,21 @@ export function useSignupRequestsPageController(params: UseSignupRequestsPageCon
 		setTrialFor,
 		openLooseSchedule,
 		setOpenLooseSchedule,
-		loadSignupRequests: reloadSignupRequests,
-		refreshSignupRequestsQuietly,
+		loadSignupRequests: list.reloadSignupRequests,
+		refreshSignupRequestsQuietly: list.refreshSignupRequestsQuietly,
 		columns,
 		returnTo,
-		statusFilter,
-		setStatusFilter,
-		searchQuery: pagination.searchQuery,
-		handleSearchChange: pagination.handleSearchChange,
-		totalCount: pagination.totalCount,
-		currentPage: pagination.currentPage,
-		rowsPerPage: pagination.rowsPerPage,
-		handlePageChange: pagination.handlePageChange,
-		handleRowsPerPageChange: pagination.handleRowsPerPageChange,
-		sortColumn: pagination.sortColumn,
-		sortDirection: pagination.sortDirection,
-		handleSortChange: pagination.handleSortChange,
+		statusFilter: list.statusFilter,
+		setStatusFilter: list.setStatusFilter,
+		searchQuery: list.pagination.searchQuery,
+		handleSearchChange: list.pagination.handleSearchChange,
+		totalCount: list.pagination.totalCount,
+		currentPage: list.pagination.currentPage,
+		rowsPerPage: list.pagination.rowsPerPage,
+		handlePageChange: list.pagination.handlePageChange,
+		handleRowsPerPageChange: list.pagination.handleRowsPerPageChange,
+		sortColumn: list.pagination.sortColumn,
+		sortDirection: list.pagination.sortDirection,
+		handleSortChange: list.pagination.handleSortChange,
 	};
 }

@@ -3,16 +3,13 @@ import { toast } from 'sonner';
 import { getInvokeErrorMessage } from '@/lib/auth/invokeError';
 import { getDisplayName } from '@/lib/display-name';
 import type { AppRole } from '@/lib/roles';
-import { mapUsersSortColumn, parsePaginatedUsersResponse, type UserWithRole } from '@/lib/users/usersPageHelpers';
-
-interface UsersPaginatedRpcParams {
-	p_limit: number;
-	p_offset: number;
-	p_search: string | null;
-	p_role: AppRole | 'none' | null;
-	p_sort_column: string;
-	p_sort_direction: 'asc' | 'desc';
-}
+import { executePaginatedRpcLoad } from '@/lib/supabase/paginatedRpc';
+import {
+	applyPaginatedLoadOutcome,
+	buildBasePaginatedRpcParams,
+	type PaginatedLoadOutcome,
+} from '@/lib/supabase/paginatedRpcHelpers';
+import { mapUsersSortColumn, type UserWithRole } from '@/lib/users/usersPageHelpers';
 
 function buildUsersPaginatedRpcParams(params: {
 	currentPage: number;
@@ -21,14 +18,18 @@ function buildUsersPaginatedRpcParams(params: {
 	selectedRole: AppRole | null | 'none';
 	sortColumn: string | null;
 	sortDirection: 'asc' | 'desc' | null;
-}): UsersPaginatedRpcParams {
+}) {
+	const base = buildBasePaginatedRpcParams({
+		currentPage: params.currentPage,
+		rowsPerPage: params.rowsPerPage,
+		search: params.debouncedSearchQuery,
+		sortColumn: mapUsersSortColumn(params.sortColumn),
+		sortDirection: params.sortDirection,
+		defaultSortDirection: 'asc',
+	});
 	return {
-		p_limit: params.rowsPerPage,
-		p_offset: (params.currentPage - 1) * params.rowsPerPage,
-		p_search: params.debouncedSearchQuery || null,
+		...base,
 		p_role: params.selectedRole === null ? null : params.selectedRole,
-		p_sort_column: mapUsersSortColumn(params.sortColumn),
-		p_sort_direction: params.sortDirection || 'asc',
 	};
 }
 
@@ -59,10 +60,10 @@ interface FetchUsersPageParams {
 	setLoading: (loading: boolean) => void;
 	setTotalCount: (count: number) => void;
 	setUsers: (users: UserWithRole[]) => void;
+	isCurrent?: () => boolean;
 }
 
-type FetchUsersPageOutcome =
-	{ kind: 'skipped' } | { kind: 'error' } | { kind: 'success'; users: UserWithRole[]; totalCount: number };
+type FetchUsersPageOutcome = PaginatedLoadOutcome<UserWithRole>;
 
 interface ExecuteFetchUsersPageParams {
 	hasAccess: boolean;
@@ -73,50 +74,28 @@ interface ExecuteFetchUsersPageParams {
 	sortColumn: string | null;
 	sortDirection: 'asc' | 'desc' | null;
 	supabase: SupabaseClient;
+	isCurrent?: () => boolean;
 }
 
 async function executeFetchUsersPage(params: ExecuteFetchUsersPageParams): Promise<FetchUsersPageOutcome> {
-	if (!params.hasAccess) return { kind: 'skipped' };
-
-	try {
-		const { data, error } = await params.supabase.rpc('get_users_paginated', buildUsersPaginatedRpcParams(params));
-
-		if (error) {
-			console.error('Error loading users:', error);
-			toast.error('Fout bij laden gebruikers');
-			return { kind: 'error' };
-		}
-
-		const result = parsePaginatedUsersResponse(data);
-		return {
-			kind: 'success',
-			users: result.data ?? [],
-			totalCount: result.total_count ?? 0,
-		};
-	} catch (error) {
-		console.error('Error loading users:', error);
-		toast.error('Fout bij laden gebruikers');
-		return { kind: 'error' };
-	}
-}
-
-function applyFetchUsersPageOutcome(
-	outcome: FetchUsersPageOutcome,
-	setUsers: (users: UserWithRole[]) => void,
-	setTotalCount: (count: number) => void,
-): boolean {
-	if (outcome.kind === 'success') {
-		setUsers(outcome.users);
-		setTotalCount(outcome.totalCount);
-	}
-	return outcome.kind !== 'skipped';
+	return executePaginatedRpcLoad<UserWithRole, UserWithRole>({
+		hasAccess: params.hasAccess,
+		errorToast: 'Fout bij laden gebruikers',
+		logLabel: 'users',
+		isCurrent: params.isCurrent,
+		invoke: () => params.supabase.rpc('get_users_paginated', buildUsersPaginatedRpcParams(params)),
+		mapRow: (row) => row,
+	});
 }
 
 export async function fetchUsersPage(params: FetchUsersPageParams): Promise<void> {
 	params.setLoading(true);
 	const outcome = await executeFetchUsersPage(params);
-	applyFetchUsersPageOutcome(outcome, params.setUsers, params.setTotalCount);
-	if (outcome.kind !== 'skipped') {
+	if (params.isCurrent && !params.isCurrent()) {
+		return;
+	}
+	const shouldStopLoading = applyPaginatedLoadOutcome(outcome, params.setUsers, params.setTotalCount);
+	if (shouldStopLoading) {
 		params.setLoading(false);
 	}
 }

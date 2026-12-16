@@ -11,9 +11,10 @@ import {
 	EMPTY_COMMAND_PALETTE_RESULTS,
 	membershipIdsFromRows,
 } from '@/lib/layout/commandPaletteSearchHelpers';
-import { parsePaginatedUsersResponse } from '@/lib/users/usersPageHelpers';
-import { flattenStudentWithAgreements, type PaginatedStudentsResponseRaw } from '@/types/students';
-import { flattenTeacherWithLessonTypes, type PaginatedTeachersResponseRaw } from '@/types/teachers';
+import type { UserWithRole } from '@/lib/users/usersPageHelpers';
+import type { PaginatedRpcResponse } from '@/types/pagination';
+import { flattenStudentWithAgreements, type StudentWithAgreementsRaw } from '@/types/students';
+import { flattenTeacherWithLessonTypes, type TeacherWithLessonTypesRaw } from '@/types/teachers';
 
 type RpcResult = { data: unknown; error: { message: string } | null };
 
@@ -24,19 +25,20 @@ function toastSearchError(label: string, error: { message: string } | null): voi
 
 function parseStudentPeople(rpc: RpcResult) {
 	if (rpc.error) return [];
-	const payload = rpc.data as unknown as PaginatedStudentsResponseRaw;
+	const payload = rpc.data as unknown as PaginatedRpcResponse<StudentWithAgreementsRaw>;
 	return (payload.data ?? []).map((row) => commandPalettePersonFromUser(flattenStudentWithAgreements(row)));
 }
 
 function parseTeacherPeople(rpc: RpcResult) {
 	if (rpc.error) return [];
-	const payload = rpc.data as unknown as PaginatedTeachersResponseRaw;
+	const payload = rpc.data as unknown as PaginatedRpcResponse<TeacherWithLessonTypesRaw>;
 	return (payload.data ?? []).map((row) => commandPalettePersonFromUser(flattenTeacherWithLessonTypes(row)));
 }
 
 function parseUserPeople(rpc: RpcResult) {
 	if (rpc.error) return [];
-	return (parsePaginatedUsersResponse(rpc.data).data ?? []).map((row) => commandPalettePersonFromUser(row));
+	const payload = rpc.data as unknown as PaginatedRpcResponse<UserWithRole>;
+	return (payload.data ?? []).map((row) => commandPalettePersonFromUser(row));
 }
 
 function peopleFromRpcBundle(

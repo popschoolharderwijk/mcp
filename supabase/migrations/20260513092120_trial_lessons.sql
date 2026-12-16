@@ -513,16 +513,9 @@ BEGIN
     ELSE 'display_name'
   END;
 
-  v_sort_direction := CASE LOWER(p_sort_direction)
-    WHEN 'desc' THEN 'DESC'
-    ELSE 'ASC'
-  END;
+  v_sort_direction := private.pagination_sort_direction(p_sort_direction, 'ASC');
 
-  v_search_pattern := CASE
-    WHEN p_search IS NOT NULL AND p_search != ''
-    THEN '%' || LOWER(p_search) || '%'
-    ELSE NULL
-  END;
+  v_search_pattern := private.pagination_search_pattern(p_search);
 
   v_is_privileged := public.is_privileged();
   v_caller_id := public.current_user_id();
@@ -640,9 +633,9 @@ BEGIN
             OR ($9 IS NOT NULL AND la.teacher_user_id = $9)
           )
       )
-      SELECT JSON_BUILD_OBJECT(
-        'data', COALESCE(
-          (SELECT JSON_AGG(
+      SELECT private.pagination_envelope(
+      COALESCE(
+        (SELECT JSON_AGG(
             JSON_BUILD_OBJECT(
               'id', ps.user_id, 'user_id', ps.user_id,
               'parent_name', ps.parent_name, 'parent_email', ps.parent_email,
@@ -683,11 +676,12 @@ BEGIN
             )
             ORDER BY %I %s NULLS LAST, ps.display_name ASC, ps.user_id ASC
           ) FROM paginated_students ps),
-          '[]'::JSON
-        ),
-        'total_count', COALESCE((SELECT total_count FROM filtered_total), 0),
-        'limit', $4, 'offset', $5
-      )
+        '[]'::JSON
+      ),
+      COALESCE((SELECT total_count FROM filtered_total), 0),
+      $4,
+      $5
+    )
     $q$, v_sort_column, v_sort_direction, v_sort_column, v_sort_direction);
   ELSE
     v_query := format($q$
@@ -784,9 +778,9 @@ BEGIN
             OR ($9 IS NOT NULL AND la.teacher_user_id = $9)
           )
       )
-      SELECT JSON_BUILD_OBJECT(
-        'data', COALESCE(
-          (SELECT JSON_AGG(
+      SELECT private.pagination_envelope(
+      COALESCE(
+        (SELECT JSON_AGG(
             JSON_BUILD_OBJECT(
               'id', ps.user_id, 'user_id', ps.user_id,
               'parent_name', ps.parent_name, 'parent_email', ps.parent_email,
@@ -828,11 +822,12 @@ BEGIN
             ORDER BY %I %s NULLS LAST, ps.display_name ASC, ps.user_id ASC
           ) FROM paginated_students ps
           LEFT JOIN page_counts pc ON pc.student_user_id = ps.user_id),
-          '[]'::JSON
-        ),
-        'total_count', COALESCE((SELECT total_count FROM filtered_total), 0),
-        'limit', $4, 'offset', $5
-      )
+        '[]'::JSON
+      ),
+      COALESCE((SELECT total_count FROM filtered_total), 0),
+      $4,
+      $5
+    )
     $q$, v_sort_column, v_sort_direction, v_sort_column, v_sort_direction);
   END IF;
 
@@ -889,16 +884,9 @@ BEGIN
     ELSE 'display_name'
   END;
 
-  v_sort_direction := CASE LOWER(p_sort_direction)
-    WHEN 'desc' THEN 'DESC'
-    ELSE 'ASC'
-  END;
+  v_sort_direction := private.pagination_sort_direction(p_sort_direction, 'ASC');
 
-  v_search_pattern := CASE
-    WHEN p_search IS NOT NULL AND p_search != ''
-    THEN '%' || LOWER(p_search) || '%'
-    ELSE NULL
-  END;
+  v_search_pattern := private.pagination_search_pattern(p_search);
 
   v_is_privileged := public.is_privileged();
   v_caller_id := public.current_user_id();
@@ -976,8 +964,8 @@ BEGIN
       INNER JOIN paginated_teachers pt ON tlt.teacher_user_id = pt.user_id
       GROUP BY tlt.teacher_user_id
     )
-    SELECT JSON_BUILD_OBJECT(
-      'data', COALESCE(
+    SELECT private.pagination_envelope(
+      COALESCE(
         (SELECT JSON_AGG(
           JSON_BUILD_OBJECT(
             'id', pt.user_id,
@@ -1001,9 +989,9 @@ BEGIN
         LEFT JOIN teacher_lesson_types_data tlt ON tlt.teacher_user_id = pt.user_id),
         '[]'::JSON
       ),
-      'total_count', COALESCE((SELECT total_count FROM filtered_total), 0),
-      'limit', $4,
-      'offset', $5
+      COALESCE((SELECT total_count FROM filtered_total), 0),
+      $4,
+      $5
     )
   $q$, v_sort_column, v_sort_direction, v_sort_column, v_sort_direction);
 
@@ -1072,18 +1060,10 @@ BEGIN
   v_view := CASE WHEN lower(COALESCE(p_view, 'all')) = 'trials' THEN 'trials' ELSE 'all' END;
 
   IF NOT v_is_privileged AND NOT (v_teacher_id IS NOT NULL AND v_view = 'trials') THEN
-    RETURN JSON_BUILD_OBJECT(
-      'data', '[]'::JSON,
-      'total_count', 0,
-      'limit', p_limit,
-      'offset', p_offset
-    );
+    RETURN private.pagination_envelope('[]'::JSON, 0, p_limit, p_offset);
   END IF;
 
-  v_sort_direction := CASE LOWER(COALESCE(p_sort_direction, 'desc'))
-    WHEN 'asc' THEN 'ASC'
-    ELSE 'DESC'
-  END;
+  v_sort_direction := private.pagination_sort_direction(p_sort_direction, 'DESC');
 
   v_sort_key := CASE
     WHEN p_sort_column = 'created_at' THEN 'created_at'
@@ -1101,11 +1081,7 @@ BEGIN
     v_order_by := format('sb.created_at %s, sb.id ASC', v_sort_direction);
   END IF;
 
-  v_search_pattern := CASE
-    WHEN p_search IS NOT NULL AND btrim(p_search) <> ''
-    THEN '%' || lower(btrim(p_search)) || '%'
-    ELSE NULL
-  END;
+  v_search_pattern := private.pagination_search_pattern(p_search);
 
   IF v_view = 'trials' THEN
     v_trial_join := 'INNER JOIN public.trial_lessons tl ON tl.signup_request_id = lsr.id AND tl.cancelled_at IS NULL';
@@ -1204,8 +1180,8 @@ BEGIN
       LIMIT $2
       OFFSET $3
     )
-    SELECT JSON_BUILD_OBJECT(
-      'data', COALESCE(
+    SELECT private.pagination_envelope(
+      COALESCE(
         (
           SELECT JSON_AGG(row_json ORDER BY ord)
           FROM (
@@ -1259,9 +1235,9 @@ BEGIN
         ),
         '[]'::JSON
       ),
-      'total_count', COALESCE((SELECT total_count FROM filtered_total), 0),
-      'limit', $2,
-      'offset', $3
+      COALESCE((SELECT total_count FROM filtered_total), 0),
+      $2,
+      $3
     )
   $q$, v_trial_join, v_access_sql, v_status_sql, v_search_sql, v_order_by);
 

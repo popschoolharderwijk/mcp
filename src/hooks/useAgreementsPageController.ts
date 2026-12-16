@@ -1,6 +1,7 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import type { NavigateFunction } from 'react-router-dom';
-import { applyAgreementsPageLoadOutcome, executeAgreementsPageLoad } from '@/lib/agreements/agreementsPageLoadHelpers';
+import { executeAgreementsPageLoad } from '@/lib/agreements/agreementsPageLoadHelpers';
+import { runGuardedPaginatedPageLoad } from '@/lib/supabase/paginatedRpcHelpers';
 import type { AgreementTableRow } from '@/types/lesson-agreements';
 
 interface UseAgreementsPageControllerParams {
@@ -38,29 +39,30 @@ export function useAgreementsPageController(params: UseAgreementsPageControllerP
 		teacherUserId,
 	} = params;
 	const [agreements, setAgreements] = useState<AgreementTableRow[]>([]);
+	const loadSeqRef = useRef(0);
 
 	const loadAgreements = useCallback(async () => {
-		setLoading(true);
-		const shouldStopLoading = applyAgreementsPageLoadOutcome(
-			await executeAgreementsPageLoad({
-				authLoading,
-				hasAccess,
-				statusFilter,
-				selectedLessonTypeId,
-				debouncedSearchQuery,
-				sortColumn,
-				sortDirection,
-				currentPage,
-				rowsPerPage,
-				studentUserId,
-				teacherUserId,
-			}),
-			setAgreements,
+		await runGuardedPaginatedPageLoad({
+			loadSeqRef,
+			setLoading,
+			setRows: setAgreements,
 			setTotalCount,
-		);
-		if (shouldStopLoading) {
-			setLoading(false);
-		}
+			execute: (isCurrent) =>
+				executeAgreementsPageLoad({
+					authLoading,
+					hasAccess,
+					statusFilter,
+					selectedLessonTypeId,
+					debouncedSearchQuery,
+					sortColumn,
+					sortDirection,
+					currentPage,
+					rowsPerPage,
+					studentUserId,
+					teacherUserId,
+					isCurrent,
+				}),
+		});
 	}, [
 		authLoading,
 		hasAccess,

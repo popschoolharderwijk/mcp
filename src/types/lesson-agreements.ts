@@ -176,7 +176,7 @@ type PaginatedAgreementProfile = {
 };
 
 /** One agreement row from get_lesson_agreements_paginated. */
-type PaginatedAgreementRow = {
+export type PaginatedAgreementRow = {
 	id: string;
 	student_user_id: string;
 	teacher_user_id: string;
@@ -198,11 +198,3 @@ type PaginatedAgreementRow = {
 	teacher: PaginatedAgreementProfile;
 	lesson_type: LessonTypeDisplayFields;
 };
-
-/** Raw paginated response from get_lesson_agreements_paginated RPC. */
-export interface PaginatedAgreementsResponseRaw {
-	data: PaginatedAgreementRow[];
-	total_count: number;
-	limit: number;
-	offset: number;
-}

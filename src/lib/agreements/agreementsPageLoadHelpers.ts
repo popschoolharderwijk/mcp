@@ -1,7 +1,8 @@
-import { toast } from 'sonner';
 import { supabase } from '@/integrations/supabase/client';
 import { mapAgreementSortColumn } from '@/lib/agreements/agreementsTableColumns';
-import type { AgreementTableRow, LessonFrequency, PaginatedAgreementsResponseRaw } from '@/types/lesson-agreements';
+import { executePaginatedRpcLoad } from '@/lib/supabase/paginatedRpc';
+import { buildBasePaginatedRpcParams, type PaginatedLoadOutcome } from '@/lib/supabase/paginatedRpcHelpers';
+import type { AgreementTableRow, LessonFrequency, PaginatedAgreementRow } from '@/types/lesson-agreements';
 
 interface ExecuteAgreementsPageLoadParams {
 	authLoading: boolean;
@@ -15,16 +16,8 @@ interface ExecuteAgreementsPageLoadParams {
 	rowsPerPage: number;
 	studentUserId?: string | null;
 	teacherUserId?: string | null;
+	isCurrent?: () => boolean;
 }
-
-export type AgreementsPageLoadOutcome =
-	| { kind: 'skipped' }
-	| {
-			kind: 'success';
-			agreements: AgreementTableRow[];
-			totalCount: number;
-	  }
-	| { kind: 'error' };
 
 function resolveIsActiveFilter(statusFilter: string | null): boolean | undefined {
 	if (statusFilter === 'active') return true;
@@ -32,21 +25,7 @@ function resolveIsActiveFilter(statusFilter: string | null): boolean | undefined
 	return undefined;
 }
 
-function buildAgreementsPageLoadRpcParams(params: ExecuteAgreementsPageLoadParams) {
-	return {
-		p_limit: params.rowsPerPage,
-		p_offset: (params.currentPage - 1) * params.rowsPerPage,
-		p_search: params.debouncedSearchQuery ? params.debouncedSearchQuery : undefined,
-		p_lesson_type_id: params.selectedLessonTypeId ?? undefined,
-		p_is_active: resolveIsActiveFilter(params.statusFilter),
-		p_sort_column: mapAgreementSortColumn(params.sortColumn),
-		p_sort_direction: params.sortDirection || 'desc',
-		p_student_user_id: params.studentUserId ?? undefined,
-		p_teacher_user_id: params.teacherUserId ?? undefined,
-	};
-}
-
-function mapPaginatedAgreementToTableRow(row: PaginatedAgreementsResponseRaw['data'][number]): AgreementTableRow {
+function mapPaginatedAgreementToTableRow(row: PaginatedAgreementRow): AgreementTableRow {
 	return {
 		id: row.id,
 		created_at: row.created_at,
@@ -92,45 +71,30 @@ function mapPaginatedAgreementToTableRow(row: PaginatedAgreementsResponseRaw['da
 
 export async function executeAgreementsPageLoad(
 	params: ExecuteAgreementsPageLoadParams,
-): Promise<AgreementsPageLoadOutcome> {
-	if (params.authLoading || !params.hasAccess) {
-		return { kind: 'skipped' };
-	}
+): Promise<PaginatedLoadOutcome<AgreementTableRow>> {
+	const base = buildBasePaginatedRpcParams({
+		currentPage: params.currentPage,
+		rowsPerPage: params.rowsPerPage,
+		search: params.debouncedSearchQuery,
+		sortColumn: mapAgreementSortColumn(params.sortColumn),
+		sortDirection: params.sortDirection,
+		defaultSortDirection: 'desc',
+	});
 
-	try {
-		const { data, error } = await supabase.rpc(
-			'get_lesson_agreements_paginated',
-			buildAgreementsPageLoadRpcParams(params),
-		);
-
-		if (error) {
-			console.error('Error loading agreements:', error);
-			toast.error('Fout bij laden overeenkomsten');
-			return { kind: 'error' };
-		}
-
-		const result = data as unknown as PaginatedAgreementsResponseRaw;
-
-		return {
-			kind: 'success',
-			agreements: (result.data ?? []).map(mapPaginatedAgreementToTableRow),
-			totalCount: result.total_count ?? 0,
-		};
-	} catch (loadError) {
-		console.error('Error loading agreements:', loadError);
-		toast.error('Fout bij laden overeenkomsten');
-		return { kind: 'error' };
-	}
-}
-
-export function applyAgreementsPageLoadOutcome(
-	outcome: AgreementsPageLoadOutcome,
-	setAgreements: (agreements: AgreementTableRow[]) => void,
-	setTotalCount: (count: number) => void,
-): boolean {
-	if (outcome.kind === 'success') {
-		setAgreements(outcome.agreements);
-		setTotalCount(outcome.totalCount);
-	}
-	return outcome.kind !== 'skipped';
+	return executePaginatedRpcLoad<PaginatedAgreementRow, AgreementTableRow>({
+		authLoading: params.authLoading,
+		hasAccess: params.hasAccess,
+		errorToast: 'Fout bij laden overeenkomsten',
+		logLabel: 'agreements',
+		isCurrent: params.isCurrent,
+		invoke: () =>
+			supabase.rpc('get_lesson_agreements_paginated', {
+				...base,
+				p_lesson_type_id: params.selectedLessonTypeId ?? undefined,
+				p_is_active: resolveIsActiveFilter(params.statusFilter),
+				p_student_user_id: params.studentUserId ?? undefined,
+				p_teacher_user_id: params.teacherUserId ?? undefined,
+			}),
+		mapRow: mapPaginatedAgreementToTableRow,
+	});
 }

@@ -165,7 +165,7 @@ describe('applySignupRequestsPageLoadResult', () => {
 		let totalCount = 0;
 		let loading = true;
 
-		applySignupRequestsPageLoadResult({ rows, totalCount: 3 }, 1, 2, false, {
+		applySignupRequestsPageLoadResult({ kind: 'success', rows, totalCount: 3 }, 1, 2, false, {
 			setRows: () => {},
 			setTotalCount: () => {},
 			setLoading: () => {},
@@ -173,7 +173,7 @@ describe('applySignupRequestsPageLoadResult', () => {
 		});
 		expect(totalCount).toBe(0);
 
-		applySignupRequestsPageLoadResult({ rows, totalCount: 3 }, 2, 2, false, {
+		applySignupRequestsPageLoadResult({ kind: 'success', rows, totalCount: 3 }, 2, 2, false, {
 			setRows: (next) => {
 				applied.push(next);
 			},
@@ -192,9 +192,9 @@ describe('applySignupRequestsPageLoadResult', () => {
 		expect(applied).toEqual([rows, rows]);
 	});
 
-	it('toasts on null result and still clears loading unless quiet', () => {
+	it('clears loading on error unless quiet', () => {
 		let loading = true;
-		applySignupRequestsPageLoadResult(null, 1, 1, true, {
+		applySignupRequestsPageLoadResult({ kind: 'error' }, 1, 1, true, {
 			setRows: () => {},
 			setTotalCount: () => {},
 			setLoading: (value) => {
@@ -204,7 +204,7 @@ describe('applySignupRequestsPageLoadResult', () => {
 		});
 		expect(loading).toBe(true);
 
-		applySignupRequestsPageLoadResult(null, 1, 1, false, {
+		applySignupRequestsPageLoadResult({ kind: 'error' }, 1, 1, false, {
 			setRows: () => {},
 			setTotalCount: () => {},
 			setLoading: (value) => {

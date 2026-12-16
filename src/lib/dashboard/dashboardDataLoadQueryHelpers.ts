@@ -10,11 +10,12 @@ import {
 } from '@/lib/dashboard/dashboardDataHelpers';
 import { assertDashboardQueriesOk } from '@/lib/dashboard/dashboardLoadErrorHelpers';
 import { OPEN_SIGNUP_REQUEST_STATUSES } from '@/lib/signup-requests/signupRequestStatuses';
-import type { PaginatedStudentsResponseRaw } from '@/types/students';
+import type { PaginatedRpcResponse } from '@/types/pagination';
+import type { StudentWithAgreementsRaw } from '@/types/students';
 
 interface DashboardCoreQueryResults {
 	counts: DashboardCountResults;
-	recentStudentsData: PaginatedStudentsResponseRaw | null;
+	recentStudentsData: PaginatedRpcResponse<StudentWithAgreementsRaw> | null;
 	teacherUserIds: string[];
 }
 
@@ -72,7 +73,7 @@ export async function fetchDashboardCoreQueryResults(supabase: SupabaseClient): 
 			slotsCount: slotsRes.count,
 			lessonTypesCount: lessonTypesRes.count,
 		},
-		recentStudentsData: recentStudentsRes.data as unknown as PaginatedStudentsResponseRaw | null,
+		recentStudentsData: recentStudentsRes.data as unknown as PaginatedRpcResponse<StudentWithAgreementsRaw> | null,
 		teacherUserIds: (teacherListRes.data ?? []).map((row) => row.user_id),
 	};
 }

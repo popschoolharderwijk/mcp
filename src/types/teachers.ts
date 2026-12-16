@@ -18,7 +18,7 @@ export type TeacherWithLessonTypes = Teacher & {
 };
 
 /** Raw shape from get_teachers_paginated RPC (nested profile). */
-type TeacherWithLessonTypesRaw = TeacherRow & {
+export type TeacherWithLessonTypesRaw = TeacherRow & {
 	profile: User;
 	lesson_types: LessonTypeDisplayFields[];
 };
@@ -27,12 +27,4 @@ type TeacherWithLessonTypesRaw = TeacherRow & {
 export function flattenTeacherWithLessonTypes(t: TeacherWithLessonTypesRaw): TeacherWithLessonTypes {
 	const { profile, lesson_types, ...rest } = t;
 	return { ...rest, ...profile, lesson_types };
-}
-
-/** Raw paginated response from get_teachers_paginated RPC. */
-export interface PaginatedTeachersResponseRaw {
-	data: TeacherWithLessonTypesRaw[];
-	total_count: number;
-	limit: number;
-	offset: number;
 }

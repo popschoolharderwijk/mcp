@@ -28,6 +28,82 @@ REVOKE ALL ON TABLE public.view_profiles_with_display_name FROM anon;
 COMMENT ON VIEW view_profiles_with_display_name IS 'Profile data with calculated display_name field. Uses security_invoker=on to respect RLS policies. Used by pagination functions for students, teachers, and other entities.';
 
 -- =============================================================================
+-- private.pagination_* helpers (SECURITY DEFINER RPCs run as postgres)
+-- =============================================================================
+
+CREATE OR REPLACE FUNCTION private.pagination_search_pattern(p_search text)
+RETURNS text
+LANGUAGE sql
+IMMUTABLE
+SET search_path = public
+AS $$
+	SELECT CASE
+		WHEN p_search IS NOT NULL AND btrim(p_search) <> ''
+		THEN '%' || lower(btrim(p_search)) || '%'
+		ELSE NULL
+	END;
+$$;
+
+COMMENT ON FUNCTION private.pagination_search_pattern(text) IS
+	'Normalize a pagination search string into a lowercased LIKE pattern, or NULL when empty.';
+
+REVOKE ALL ON FUNCTION private.pagination_search_pattern(text) FROM PUBLIC;
+REVOKE ALL ON FUNCTION private.pagination_search_pattern(text) FROM anon, authenticated;
+ALTER FUNCTION private.pagination_search_pattern(text) OWNER TO postgres;
+
+CREATE OR REPLACE FUNCTION private.pagination_sort_direction(
+	p_direction text,
+	p_default text DEFAULT 'ASC'
+)
+RETURNS text
+LANGUAGE sql
+IMMUTABLE
+SET search_path = public
+AS $$
+	SELECT CASE LOWER(COALESCE(p_direction, ''))
+		WHEN 'asc' THEN 'ASC'
+		WHEN 'desc' THEN 'DESC'
+		ELSE CASE LOWER(COALESCE(p_default, 'asc'))
+			WHEN 'desc' THEN 'DESC'
+			ELSE 'ASC'
+		END
+	END;
+$$;
+
+COMMENT ON FUNCTION private.pagination_sort_direction(text, text) IS
+	'Normalize pagination sort direction to ASC/DESC, falling back to p_default.';
+
+REVOKE ALL ON FUNCTION private.pagination_sort_direction(text, text) FROM PUBLIC;
+REVOKE ALL ON FUNCTION private.pagination_sort_direction(text, text) FROM anon, authenticated;
+ALTER FUNCTION private.pagination_sort_direction(text, text) OWNER TO postgres;
+
+CREATE OR REPLACE FUNCTION private.pagination_envelope(
+	p_data json,
+	p_total_count bigint,
+	p_limit int,
+	p_offset int
+)
+RETURNS json
+LANGUAGE sql
+IMMUTABLE
+SET search_path = public
+AS $$
+	SELECT JSON_BUILD_OBJECT(
+		'data', COALESCE(p_data, '[]'::json),
+		'total_count', COALESCE(p_total_count, 0),
+		'limit', p_limit,
+		'offset', p_offset
+	);
+$$;
+
+COMMENT ON FUNCTION private.pagination_envelope(json, bigint, int, int) IS
+	'Build the standard { data, total_count, limit, offset } JSON envelope for paginated RPCs.';
+
+REVOKE ALL ON FUNCTION private.pagination_envelope(json, bigint, int, int) FROM PUBLIC;
+REVOKE ALL ON FUNCTION private.pagination_envelope(json, bigint, int, int) FROM anon, authenticated;
+ALTER FUNCTION private.pagination_envelope(json, bigint, int, int) OWNER TO postgres;
+
+-- =============================================================================
 -- get_students_paginated
 -- =============================================================================
 -- SECURITY DEFINER: list scans must not pay per-row RLS (FORCE RLS + is_privileged /
@@ -71,16 +147,9 @@ BEGIN
     ELSE 'display_name'
   END;
 
-  v_sort_direction := CASE LOWER(p_sort_direction)
-    WHEN 'desc' THEN 'DESC'
-    ELSE 'ASC'
-  END;
+  v_sort_direction := private.pagination_sort_direction(p_sort_direction, 'ASC');
 
-  v_search_pattern := CASE
-    WHEN p_search IS NOT NULL AND p_search != ''
-    THEN '%' || LOWER(p_search) || '%'
-    ELSE NULL
-  END;
+  v_search_pattern := private.pagination_search_pattern(p_search);
 
   v_is_privileged := public.is_privileged();
   v_caller_id := public.current_user_id();
@@ -191,9 +260,9 @@ BEGIN
             OR ($9 IS NOT NULL AND la.teacher_user_id = $9)
           )
       )
-      SELECT JSON_BUILD_OBJECT(
-        'data', COALESCE(
-          (SELECT JSON_AGG(
+      SELECT private.pagination_envelope(
+      COALESCE(
+        (SELECT JSON_AGG(
             JSON_BUILD_OBJECT(
               'id', ps.user_id, 'user_id', ps.user_id,
               'parent_name', ps.parent_name, 'parent_email', ps.parent_email,
@@ -232,11 +301,12 @@ BEGIN
             )
             ORDER BY %I %s NULLS LAST, ps.display_name ASC, ps.user_id ASC
           ) FROM paginated_students ps),
-          '[]'::JSON
-        ),
-        'total_count', COALESCE((SELECT total_count FROM filtered_total), 0),
-        'limit', $4, 'offset', $5
-      )
+        '[]'::JSON
+      ),
+      COALESCE((SELECT total_count FROM filtered_total), 0),
+      $4,
+      $5
+    )
     $q$, v_sort_column, v_sort_direction, v_sort_column, v_sort_direction);
   ELSE
     v_query := format($q$
@@ -326,9 +396,9 @@ BEGIN
             OR ($9 IS NOT NULL AND la.teacher_user_id = $9)
           )
       )
-      SELECT JSON_BUILD_OBJECT(
-        'data', COALESCE(
-          (SELECT JSON_AGG(
+      SELECT private.pagination_envelope(
+      COALESCE(
+        (SELECT JSON_AGG(
             JSON_BUILD_OBJECT(
               'id', ps.user_id, 'user_id', ps.user_id,
               'parent_name', ps.parent_name, 'parent_email', ps.parent_email,
@@ -368,11 +438,12 @@ BEGIN
             ORDER BY %I %s NULLS LAST, ps.display_name ASC, ps.user_id ASC
           ) FROM paginated_students ps
           LEFT JOIN page_counts pc ON pc.student_user_id = ps.user_id),
-          '[]'::JSON
-        ),
-        'total_count', COALESCE((SELECT total_count FROM filtered_total), 0),
-        'limit', $4, 'offset', $5
-      )
+        '[]'::JSON
+      ),
+      COALESCE((SELECT total_count FROM filtered_total), 0),
+      $4,
+      $5
+    )
     $q$, v_sort_column, v_sort_direction, v_sort_column, v_sort_direction);
   END IF;
 
@@ -436,16 +507,9 @@ BEGIN
     ELSE 'display_name'
   END;
 
-  v_sort_direction := CASE LOWER(p_sort_direction)
-    WHEN 'desc' THEN 'DESC'
-    ELSE 'ASC'
-  END;
+  v_sort_direction := private.pagination_sort_direction(p_sort_direction, 'ASC');
 
-  v_search_pattern := CASE
-    WHEN p_search IS NOT NULL AND p_search != ''
-    THEN '%' || LOWER(p_search) || '%'
-    ELSE NULL
-  END;
+  v_search_pattern := private.pagination_search_pattern(p_search);
 
   v_is_privileged := public.is_privileged();
   v_caller_id := public.current_user_id();
@@ -528,8 +592,8 @@ BEGIN
       INNER JOIN paginated_teachers pt ON tlt.teacher_user_id = pt.user_id
       GROUP BY tlt.teacher_user_id
     )
-    SELECT JSON_BUILD_OBJECT(
-      'data', COALESCE(
+    SELECT private.pagination_envelope(
+      COALESCE(
         (SELECT JSON_AGG(
           JSON_BUILD_OBJECT(
             'id', pt.user_id,
@@ -553,9 +617,9 @@ BEGIN
         LEFT JOIN teacher_lesson_types_data tlt ON tlt.teacher_user_id = pt.user_id),
         '[]'::JSON
       ),
-      'total_count', COALESCE((SELECT total_count FROM filtered_total), 0),
-      'limit', $4,
-      'offset', $5
+      COALESCE((SELECT total_count FROM filtered_total), 0),
+      $4,
+      $5
     )
   $q$, v_sort_column, v_sort_direction, v_sort_column, v_sort_direction);
 
@@ -623,16 +687,9 @@ BEGIN
     ELSE 'created_at'
   END;
 
-  v_sort_direction := CASE LOWER(p_sort_direction)
-    WHEN 'desc' THEN 'DESC'
-    ELSE 'ASC'
-  END;
+  v_sort_direction := private.pagination_sort_direction(p_sort_direction, 'ASC');
 
-  v_search_pattern := CASE
-    WHEN p_search IS NOT NULL AND p_search != ''
-    THEN '%' || LOWER(p_search) || '%'
-    ELSE NULL
-  END;
+  v_search_pattern := private.pagination_search_pattern(p_search);
 
   v_is_privileged := public.is_privileged();
   v_caller_id := public.current_user_id();
@@ -715,8 +772,8 @@ BEGIN
       LIMIT $6
       OFFSET $7
     )
-    SELECT JSON_BUILD_OBJECT(
-      'data', COALESCE(
+    SELECT private.pagination_envelope(
+      COALESCE(
         (SELECT JSON_AGG(
           JSON_BUILD_OBJECT(
             'id', pa.id,
@@ -760,9 +817,9 @@ BEGIN
         ) FROM paginated_agreements pa),
         '[]'::JSON
       ),
-      'total_count', COALESCE((SELECT total_count FROM paginated_agreements LIMIT 1), 0),
-      'limit', $6,
-      'offset', $7
+      COALESCE((SELECT total_count FROM paginated_agreements LIMIT 1), 0),
+      $6,
+      $7
     )
   $q$, v_sort_column, v_sort_direction);
 
@@ -837,16 +894,9 @@ BEGIN
     ELSE 'display_name'
   END;
 
-  v_sort_direction := CASE LOWER(p_sort_direction)
-    WHEN 'desc' THEN 'DESC'
-    ELSE 'ASC'
-  END;
+  v_sort_direction := private.pagination_sort_direction(p_sort_direction, 'ASC');
 
-  v_search_pattern := CASE
-    WHEN p_search IS NOT NULL AND p_search != ''
-    THEN '%' || LOWER(p_search) || '%'
-    ELSE NULL
-  END;
+  v_search_pattern := private.pagination_search_pattern(p_search);
 
   v_query := format($q$
     WITH user_base AS (
@@ -896,8 +946,8 @@ BEGIN
       LIMIT $3
       OFFSET $4
     )
-    SELECT JSON_BUILD_OBJECT(
-      'data', COALESCE(
+    SELECT private.pagination_envelope(
+      COALESCE(
         (SELECT JSON_AGG(
           JSON_BUILD_OBJECT(
             'user_id', pu.user_id,
@@ -914,9 +964,9 @@ BEGIN
         ) FROM paginated_users pu),
         '[]'::JSON
       ),
-      'total_count', COALESCE((SELECT total_count FROM paginated_users LIMIT 1), 0),
-      'limit', $3,
-      'offset', $4
+      COALESCE((SELECT total_count FROM paginated_users LIMIT 1), 0),
+      $3,
+      $4
     )
   $q$, v_sort_column, v_sort_direction, v_sort_column, v_sort_direction);
 

@@ -1,15 +1,25 @@
 import { beforeAll, beforeEach, describe, expect, it, mock } from 'bun:test';
-import { applyTeachersPageLoadOutcome } from '../../../src/lib/teachers/teachersPageControllerHelpers';
 
 type RpcResult = { data: unknown; error: { message: string } | null };
 
 let rpcResult: RpcResult = { data: { data: [], total_count: 0 }, error: null };
+
+mock.module('sonner', () => ({
+	toast: {
+		error: () => {},
+		success: () => {},
+	},
+}));
 
 const supabaseMock = {
 	rpc: () => Promise.resolve(rpcResult),
 };
 
 mock.module('../../../src/integrations/supabase/client', () => ({
+	supabase: supabaseMock,
+}));
+
+mock.module('@/integrations/supabase/client', () => ({
 	supabase: supabaseMock,
 }));
 
@@ -96,11 +106,8 @@ describe('executeTeachersPageLoad', () => {
 		});
 		expect(outcome).toEqual({
 			kind: 'success',
-			result: {
-				teachers: [paginatedTeacher],
-				totalCount: 1,
-				error: null,
-			},
+			rows: [paginatedTeacher],
+			totalCount: 1,
 		});
 	});
 
@@ -117,40 +124,5 @@ describe('executeTeachersPageLoad', () => {
 			sortDirection: null,
 		});
 		expect(outcome).toEqual({ kind: 'error' });
-	});
-});
-
-describe('applyTeachersPageLoadOutcome', () => {
-	it('updates teachers and total count on success', () => {
-		let teachers: TeacherWithLessonTypes[] = [paginatedTeacher];
-		let totalCount = 0;
-		const shouldStopLoading = applyTeachersPageLoadOutcome(
-			{
-				kind: 'success',
-				result: {
-					teachers: [paginatedTeacher],
-					totalCount: 3,
-					error: null,
-				},
-			},
-			(nextTeachers) => {
-				teachers = nextTeachers;
-			},
-			(count) => {
-				totalCount = count;
-			},
-		);
-		expect(shouldStopLoading).toBe(true);
-		expect(teachers).toEqual([paginatedTeacher]);
-		expect(totalCount).toBe(3);
-	});
-
-	it('returns false when loading was skipped', () => {
-		const shouldStopLoading = applyTeachersPageLoadOutcome(
-			{ kind: 'skipped' },
-			() => {},
-			() => {},
-		);
-		expect(shouldStopLoading).toBe(false);
 	});
 });

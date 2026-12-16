@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import type { AppRole } from '@/lib/roles';
 import { fetchUsersPage } from '@/lib/users/usersPageControllerHelpers';
@@ -39,23 +39,11 @@ export function useUsersPageController(params: UseUsersPageControllerParams) {
 		open: false,
 		user: null,
 	});
+	const loadSeqRef = useRef(0);
 
-	const loadUsers = useCallback(
-		() =>
-			fetchUsersPage({
-				hasAccess,
-				currentPage,
-				rowsPerPage,
-				debouncedSearchQuery,
-				selectedRole,
-				sortColumn,
-				sortDirection,
-				supabase,
-				setLoading,
-				setTotalCount,
-				setUsers,
-			}),
-		[
+	const loadUsers = useCallback(() => {
+		const seq = ++loadSeqRef.current;
+		return fetchUsersPage({
 			hasAccess,
 			currentPage,
 			rowsPerPage,
@@ -63,10 +51,23 @@ export function useUsersPageController(params: UseUsersPageControllerParams) {
 			selectedRole,
 			sortColumn,
 			sortDirection,
+			supabase,
 			setLoading,
 			setTotalCount,
-		],
-	);
+			setUsers,
+			isCurrent: () => loadSeqRef.current === seq,
+		});
+	}, [
+		hasAccess,
+		currentPage,
+		rowsPerPage,
+		debouncedSearchQuery,
+		selectedRole,
+		sortColumn,
+		sortDirection,
+		setLoading,
+		setTotalCount,
+	]);
 
 	useEffect(() => {
 		if (!authLoading) {

@@ -1,35 +1,19 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Navigate, useNavigate } from 'react-router-dom';
-import { toast } from 'sonner';
 import { DataTable } from '@/components/ui/data-table';
 import { NavPageShell } from '@/components/ui/nav-page-shell';
 import { useAuth } from '@/hooks/useAuth';
 import { useServerPaginatedListState } from '@/hooks/useServerPaginatedListState';
 import { supabase } from '@/integrations/supabase/client';
-import { buildMyStudentsLoadParams, mapMyStudentsPaginatedResponse } from '@/lib/students/myStudentsPageHelpers';
 import { buildStudentDetailPath } from '@/lib/students/studentDetailTabsHelpers';
 import { buildMyStudentColumns } from '@/lib/students/studentsTableColumns';
-import type { StudentWithAgreements } from '@/types/students';
-
-function applyMyStudentsLoadResult(
-	result: { data: unknown; error: { message?: string } | null },
-	handlers: {
-		setStudents: (students: StudentWithAgreements[]) => void;
-		setTotalCount: (count: number) => void;
-		setLoading: (loading: boolean) => void;
-	},
-) {
-	if (result.error) {
-		console.error('Error loading students:', result.error);
-		toast.error('Fout bij laden leerlingen');
-		handlers.setLoading(false);
-		return;
-	}
-	const mapped = mapMyStudentsPaginatedResponse(result.data);
-	handlers.setStudents(mapped.students);
-	handlers.setTotalCount(mapped.totalCount);
-	handlers.setLoading(false);
-}
+import { executePaginatedRpcLoad } from '@/lib/supabase/paginatedRpc';
+import { applyPaginatedLoadOutcome, buildBasePaginatedRpcParams } from '@/lib/supabase/paginatedRpcHelpers';
+import {
+	flattenStudentWithAgreements,
+	type StudentWithAgreements,
+	type StudentWithAgreementsRaw,
+} from '@/types/students';
 
 function useMyStudentsList(teacherUserId: string | null, enabled: boolean) {
 	const [students, setStudents] = useState<StudentWithAgreements[]>([]);
@@ -56,23 +40,34 @@ function useMyStudentsList(teacherUserId: string | null, enabled: boolean) {
 
 		let cancelled = false;
 		setLoading(true);
-		const loadParams = buildMyStudentsLoadParams(currentPage, rowsPerPage, debouncedSearchQuery);
+		const base = buildBasePaginatedRpcParams({
+			currentPage,
+			rowsPerPage,
+			search: debouncedSearchQuery,
+			sortColumn: 'name',
+			sortDirection: 'asc',
+			defaultSortDirection: 'asc',
+		});
 
-		void supabase
-			.rpc('get_students_paginated', {
-				p_limit: loadParams.limit,
-				p_offset: loadParams.offset,
-				p_search: loadParams.search,
-				p_status: 'all',
-				p_lesson_type_id: null,
-				p_sort_column: 'name',
-				p_sort_direction: 'asc',
-				p_include_agreements: true,
-			})
-			.then((result) => {
-				if (cancelled) return;
-				applyMyStudentsLoadResult(result, { setStudents, setTotalCount, setLoading });
-			});
+		void executePaginatedRpcLoad<StudentWithAgreementsRaw, StudentWithAgreements>({
+			hasAccess: true,
+			errorToast: 'Fout bij laden leerlingen',
+			logLabel: 'students',
+			isCurrent: () => !cancelled,
+			invoke: () =>
+				supabase.rpc('get_students_paginated', {
+					...base,
+					p_status: 'all',
+					p_lesson_type_id: undefined,
+					p_include_agreements: true,
+				}),
+			mapRow: flattenStudentWithAgreements,
+		}).then((outcome) => {
+			if (cancelled) return;
+			if (applyPaginatedLoadOutcome(outcome, setStudents, setTotalCount)) {
+				setLoading(false);
+			}
+		});
 
 		return () => {
 			cancelled = true;

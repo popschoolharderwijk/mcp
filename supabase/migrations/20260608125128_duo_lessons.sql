@@ -638,16 +638,9 @@ BEGIN
     ELSE 'created_at'
   END;
 
-  v_sort_direction := CASE LOWER(p_sort_direction)
-    WHEN 'desc' THEN 'DESC'
-    ELSE 'ASC'
-  END;
+  v_sort_direction := private.pagination_sort_direction(p_sort_direction, 'ASC');
 
-  v_search_pattern := CASE
-    WHEN p_search IS NOT NULL AND p_search != ''
-    THEN '%' || LOWER(p_search) || '%'
-    ELSE NULL
-  END;
+  v_search_pattern := private.pagination_search_pattern(p_search);
 
   v_is_privileged := public.is_privileged();
   v_caller_id := public.current_user_id();
@@ -717,9 +710,9 @@ BEGIN
         INNER JOIN view_profiles_with_display_name tp ON pi.teacher_user_id = tp.user_id
         INNER JOIN lesson_types lt ON pi.lesson_type_id = lt.id
       )
-      SELECT JSON_BUILD_OBJECT(
-        'data', COALESCE(
-          (SELECT JSON_AGG(
+      SELECT private.pagination_envelope(
+      COALESCE(
+        (SELECT JSON_AGG(
             JSON_BUILD_OBJECT(
               'id', pa.id, 'student_user_id', pa.student_user_id, 'teacher_user_id', pa.teacher_user_id,
               'lesson_type_id', pa.lesson_type_id, 'duration_minutes', pa.duration_minutes,
@@ -770,11 +763,12 @@ BEGIN
               )
             )
           ) FROM paginated_agreements pa),
-          '[]'::JSON
-        ),
-        'total_count', COALESCE((SELECT total_count FROM filtered_total), 0),
-        'limit', $6, 'offset', $7
-      )
+        '[]'::JSON
+      ),
+      COALESCE((SELECT total_count FROM filtered_total), 0),
+      $6,
+      $7
+    )
     $q$, v_sort_column, v_sort_direction);
   ELSE
     v_query := format($q$
@@ -822,9 +816,9 @@ BEGIN
         INNER JOIN view_profiles_with_display_name tp ON pi.teacher_user_id = tp.user_id
         INNER JOIN lesson_types lt ON pi.lesson_type_id = lt.id
       )
-      SELECT JSON_BUILD_OBJECT(
-        'data', COALESCE(
-          (SELECT JSON_AGG(
+      SELECT private.pagination_envelope(
+      COALESCE(
+        (SELECT JSON_AGG(
             JSON_BUILD_OBJECT(
               'id', pa.id, 'student_user_id', pa.student_user_id, 'teacher_user_id', pa.teacher_user_id,
               'lesson_type_id', pa.lesson_type_id, 'duration_minutes', pa.duration_minutes,
@@ -875,11 +869,12 @@ BEGIN
               )
             )
           ) FROM paginated_agreements pa),
-          '[]'::JSON
-        ),
-        'total_count', COALESCE((SELECT total_count FROM filtered_total), 0),
-        'limit', $6, 'offset', $7
-      )
+        '[]'::JSON
+      ),
+      COALESCE((SELECT total_count FROM filtered_total), 0),
+      $6,
+      $7
+    )
     $q$, v_sort_column, v_sort_direction);
   END IF;
 

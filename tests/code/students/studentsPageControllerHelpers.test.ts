@@ -69,12 +69,11 @@ mock.module('@/lib/students/fetchStudentAgreements', () => ({
 }));
 
 describe('studentsPageControllerHelpers', () => {
-	let applyStudentsPageLoadOutcome: typeof import('../../../src/lib/students/studentsPageControllerHelpers').applyStudentsPageLoadOutcome;
 	let executeStudentsPageLoad: typeof import('../../../src/lib/students/studentsPageControllerHelpers').executeStudentsPageLoad;
 	let runStudentPageAction: typeof import('../../../src/lib/students/studentsPageControllerHelpers').runStudentPageAction;
 
 	beforeAll(async () => {
-		({ applyStudentsPageLoadOutcome, executeStudentsPageLoad, runStudentPageAction } = await import(
+		({ executeStudentsPageLoad, runStudentPageAction } = await import(
 			'../../../src/lib/students/studentsPageControllerHelpers'
 		));
 	});
@@ -92,40 +91,6 @@ describe('studentsPageControllerHelpers', () => {
 
 	afterEach(() => {
 		mock.restore();
-	});
-
-	describe('applyStudentsPageLoadOutcome', () => {
-		it('applies success outcome and returns true', () => {
-			let totalCount = 0;
-			let appliedStudentCount = -1;
-			const outcome = {
-				kind: 'success' as const,
-				students: [],
-				totalCount: 12,
-			};
-			const shouldStopLoading = applyStudentsPageLoadOutcome(
-				outcome,
-				(value) => {
-					appliedStudentCount = value.length;
-				},
-				(value) => {
-					totalCount = value;
-				},
-			);
-			expect(shouldStopLoading).toBe(true);
-			expect(totalCount).toBe(12);
-			expect(appliedStudentCount).toBe(0);
-		});
-
-		it('returns false for skipped outcome', () => {
-			expect(
-				applyStudentsPageLoadOutcome(
-					{ kind: 'skipped' },
-					() => {},
-					() => {},
-				),
-			).toBe(false);
-		});
 	});
 
 	describe('runStudentPageAction', () => {
@@ -203,7 +168,7 @@ describe('studentsPageControllerHelpers', () => {
 			});
 			expect(outcome).toEqual({
 				kind: 'success',
-				students: [
+				rows: [
 					{
 						user_id: 'student-1',
 						email: 'student@example.com',

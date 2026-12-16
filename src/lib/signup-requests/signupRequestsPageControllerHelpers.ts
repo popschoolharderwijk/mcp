@@ -10,6 +10,7 @@ import {
 	type SignupRequestRowBase,
 	shouldSkipAgreementWizard,
 } from '@/lib/signup-requests/signupRequestsPageHelpers';
+import { applyPaginatedLoadOutcome, type PaginatedLoadOutcome } from '@/lib/supabase/paginatedRpcHelpers';
 
 async function resolveCurrentUserId(): Promise<string | null> {
 	const { data } = await supabase.auth.getUser();
@@ -25,12 +26,32 @@ export function resolveSelectedSignupRequestAfterRows<T extends { id: string }>(
 	return nextRows.find((row) => row.id === prev.id) ?? prev;
 }
 
-export function selectedSignupRequestNeedsOffPageRefresh<T extends { id: string }>(
+function selectedSignupRequestNeedsOffPageRefresh<T extends { id: string }>(
 	selected: T | null,
 	pageRows: readonly T[],
 ): boolean {
 	if (!selected) return false;
 	return !pageRows.some((row) => row.id === selected.id);
+}
+
+export function syncSignupRequestSelectionAfterPageLoad(
+	prev: SignupRequestRowBase | null,
+	nextRows: SignupRequestRowBase[],
+	setSelected: (
+		value: SignupRequestRowBase | null | ((current: SignupRequestRowBase | null) => SignupRequestRowBase | null),
+	) => void,
+): void {
+	const resolved = resolveSelectedSignupRequestAfterRows(prev, nextRows);
+	setSelected(resolved);
+	if (!selectedSignupRequestNeedsOffPageRefresh(resolved, nextRows)) return;
+	const selectedId = resolved?.id;
+	if (!selectedId) return;
+	void loadEnrichedSignupRequestById(selectedId).then((fresh) => {
+		setSelected((current) => {
+			if (!current || current.id !== selectedId) return current;
+			return fresh;
+		});
+	});
 }
 
 export async function loadSignupRequestForDeepLink(
@@ -42,8 +63,6 @@ export async function loadSignupRequestForDeepLink(
 	return null;
 }
 
-type SignupPageLoadResult = { rows: SignupRequestRowBase[]; totalCount: number };
-
 type SignupPageLoadSetters = {
 	setRows: (rows: SignupRequestRowBase[]) => void;
 	setTotalCount: (count: number) => void;
@@ -52,21 +71,22 @@ type SignupPageLoadSetters = {
 };
 
 export function applySignupRequestsPageLoadResult(
-	result: SignupPageLoadResult | null,
+	outcome: PaginatedLoadOutcome<SignupRequestRowBase>,
 	seq: number,
 	currentSeq: number,
 	quiet: boolean,
 	setters: SignupPageLoadSetters,
 ): void {
 	if (seq !== currentSeq) return;
-	if (!result) {
-		toast.error('Fout bij laden aanmeldingen');
+	if (outcome.kind === 'error') {
 		if (!quiet) setters.setLoading(false);
 		return;
 	}
-	setters.setRows(result.rows);
-	setters.setTotalCount(result.totalCount);
-	setters.onRowsApplied(result.rows);
+	if (outcome.kind === 'skipped') {
+		return;
+	}
+	applyPaginatedLoadOutcome(outcome, setters.setRows, setters.setTotalCount);
+	setters.onRowsApplied(outcome.rows);
 	if (!quiet) setters.setLoading(false);
 }
 
@@ -89,8 +109,10 @@ export function beginSignupRequestsPageLoad(input: {
 	if (!input.canLoad) return;
 	const seq = input.bumpSeq();
 	if (!input.quiet) input.setters.setLoading(true);
-	void loadEnrichedSignupRequestsPage(input.page).then((result) => {
-		applySignupRequestsPageLoadResult(result, seq, input.getSeq(), input.quiet, input.setters);
+	void loadEnrichedSignupRequestsPage(input.page, {
+		isCurrent: () => seq === input.getSeq(),
+	}).then((outcome) => {
+		applySignupRequestsPageLoadResult(outcome, seq, input.getSeq(), input.quiet, input.setters);
 	});
 }
 
