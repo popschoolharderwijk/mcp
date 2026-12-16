@@ -5,13 +5,16 @@
  * No Deno/Stripe/Supabase imports (Bun-testable).
  */
 
-import type { BillingPhase, SchoolYearBounds } from './billingHelpers.ts';
-import { needsCatchUpInvoice } from './paymentLinkHelpers.ts';
-import { isNonBillingMonthString } from './schoolYearBoundsHelpers.ts';
+import type { BillingPhase } from './billingHelpers.ts';
 
 interface CatchUpLineItem {
 	month: string;
 	amountCents: number;
+}
+
+/** True when the mandate month is after the agreement start month. */
+export function needsCatchUpInvoice(startDate: string, today: string): boolean {
+	return startDate.slice(0, 7) < today.slice(0, 7);
 }
 
 export interface CatchUpInvoicePlan {
@@ -21,65 +24,32 @@ export interface CatchUpInvoicePlan {
 	amountCents: number;
 }
 
-function pad(n: number): string {
-	return n.toString().padStart(2, '0');
-}
-
-function monthLabel(year: number, month: number): string {
-	return `${year}-${pad(month)}`;
-}
-
-/** Billing months YYYY-MM from periodStart through periodEnd (exclusive of non-billing). */
-export function listBillingMonthLabels(periodStart: string, periodEnd: string, bounds?: SchoolYearBounds): string[] {
-	const start = new Date(`${periodStart}T00:00:00Z`);
-	const end = new Date(`${periodEnd}T00:00:00Z`);
-	let cursor = new Date(Date.UTC(start.getUTCFullYear(), start.getUTCMonth(), 1));
-	const labels: string[] = [];
-	while (cursor <= end) {
-		const year = cursor.getUTCFullYear();
-		const month = cursor.getUTCMonth() + 1;
-		const probe = `${year}-${pad(month)}-15`;
-		if (!isNonBillingMonthString(probe, bounds)) {
-			labels.push(monthLabel(year, month));
-		}
-		cursor = new Date(Date.UTC(year, month, 1));
-	}
-	return labels;
-}
-
 /**
- * Line items for one catch-up invoice: billing months from the agreement start month
- * through the current calendar month. Empty when catch-up is not needed or no billable months.
+ * Line items for one catch-up invoice: schedule phases whose label falls in
+ * [startDate month, today month]. Amounts come from those phases.
  */
 export function buildCatchUpLineItems(input: {
 	startDate: string;
 	today: string;
-	monthlyCents: number;
-	periodStart: string;
-	periodEnd: string;
-	schoolYearBounds?: SchoolYearBounds;
+	phases: BillingPhase[];
 }): CatchUpLineItem[] {
 	if (!needsCatchUpInvoice(input.startDate, input.today)) return [];
 
-	const allMonths = listBillingMonthLabels(input.periodStart, input.periodEnd, input.schoolYearBounds);
 	const from = input.startDate.slice(0, 7);
 	const to = input.today.slice(0, 7);
 
-	return allMonths
-		.filter((month) => month >= from && month <= to)
-		.map((month) => ({
-			month,
-			amountCents: input.monthlyCents,
+	return input.phases
+		.filter((phase) => phase.label >= from && phase.label <= to)
+		.map((phase) => ({
+			month: phase.label,
+			amountCents: phase.amountCents,
 		}));
 }
 
 export function buildCatchUpInvoicePlan(input: {
 	startDate: string;
 	today: string;
-	monthlyCents: number;
-	periodStart: string;
-	periodEnd: string;
-	schoolYearBounds?: SchoolYearBounds;
+	phases: BillingPhase[];
 }): CatchUpInvoicePlan | null {
 	const lines = buildCatchUpLineItems(input);
 	const amountCents = lines.reduce((sum, line) => sum + line.amountCents, 0);

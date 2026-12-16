@@ -16,7 +16,7 @@ import {
 	buildLessonProductIdempotencyKey,
 	buildLessonProductRecoveryIdempotencyKey,
 	buildLessonTypeOptionProductSearchQuery,
-	buildPhases,
+	buildPhasesForBilling,
 	buildSetupScheduleIdempotencyKey,
 	buildStripeTuitionPriceNickname,
 	buildStripeTuitionProductName,
@@ -24,18 +24,19 @@ import {
 	isTerminalScheduleStatus,
 	type LessonFrequency,
 	pickSharedRecurringMonthlyPriceId,
-	resolveSchoolYearConfig,
+	resolveBillingSettingsFromAppRows,
 	resolveStripeSubscriptionId,
 	type YearlyResult,
 } from './billingHelpers.ts';
-import { issueCatchUpInvoice, planCatchUpInvoice, retrieveUsableStripeProductId } from './catchUpInvoice.ts';
+import { issueCatchUpInvoice, retrieveUsableStripeProductId } from './catchUpInvoice.ts';
 import {
+	buildCatchUpInvoicePlan,
 	filterPhasesAfterCatchUpMonth,
 	isStripeResourceMissingError,
 	isUsableStripeProduct,
+	needsCatchUpInvoice,
 } from './catchUpInvoiceHelpers.ts';
 import { cancelScheduleIfActive } from './force-start-subscription-core.ts';
-import { needsCatchUpInvoice } from './paymentLinkHelpers.ts';
 import {
 	alignFuturePhasePayloads,
 	collectKeptSchedulePhases,
@@ -214,22 +215,25 @@ async function toStripePhasePayloads(
 	tuition: {
 		lessonTypeOptionId: string;
 		productName: string;
-		tariff: AgeTariff;
 	},
 	defaultPm?: string,
 ): Promise<StripePhasePayload[]> {
 	const agreementMetadata = buildAgreementStripeMetadata(agreement);
 	const productId = await ensureLessonProduct(stripe, tuition.lessonTypeOptionId, tuition.productName);
+	const priceIdByAmount = new Map<number, string>();
 	const payloads: StripePhasePayload[] = [];
-	const nickname = buildStripeTuitionPriceNickname(tuition.tariff);
 	for (const phase of phases) {
-		const priceId = await ensureRecurringMonthlyPrice(
-			stripe,
-			productId,
-			tuition.lessonTypeOptionId,
-			phase.amountCents,
-			nickname,
-		);
+		let priceId = priceIdByAmount.get(phase.amountCents);
+		if (!priceId) {
+			priceId = await ensureRecurringMonthlyPrice(
+				stripe,
+				productId,
+				tuition.lessonTypeOptionId,
+				phase.amountCents,
+				buildStripeTuitionPriceNickname(phase.tariff),
+			);
+			priceIdByAmount.set(phase.amountCents, priceId);
+		}
 		payloads.push(buildStripePhasePayload(priceId, phase.label, agreementMetadata, defaultPm));
 	}
 	return payloads;
@@ -285,21 +289,22 @@ async function loadBillingContext(
 }> {
 	const agreement = await loadAgreementRow(admin, lessonAgreementId);
 	const agreementForBilling = endDateOverride === undefined ? agreement : { ...agreement, end_date: endDateOverride };
-	const [option, studentResult, lessonTypeResult, schoolYearResult] = await Promise.all([
+	const [option, studentResult, lessonTypeResult, settingsResult] = await Promise.all([
 		loadLessonTypeOptionRow(admin, agreementForBilling),
 		admin.from('profiles').select('date_of_birth').eq('user_id', agreement.student_user_id).maybeSingle(),
 		admin.from('lesson_types').select('name').eq('id', agreement.lesson_type_id).maybeSingle(),
-		admin.from('app_settings').select('value').eq('key', 'school_year').maybeSingle(),
+		admin.from('app_settings').select('key, value').in('key', ['school_year', 'vat']),
 	]);
-	const schoolYear = resolveSchoolYearConfig(schoolYearResult.data?.value);
+	const settings = resolveBillingSettingsFromAppRows(settingsResult.data);
 	const assembled = assembleBillingContextFromLoadedRows({
 		agreement: agreementForBilling,
 		option,
 		student: studentResult.data,
 		lessonType: lessonTypeResult.data,
 		today: new Date().toISOString().slice(0, 10),
-		schoolYearBounds: schoolYear.bounds,
-		lessonWeeks: schoolYear.lessonWeeks,
+		schoolYearBounds: settings.schoolYearBounds,
+		lessonWeeks: settings.lessonWeeks,
+		ageThresholdYears: settings.ageThresholdYears,
 	});
 	return { ...assembled, agreement };
 }
@@ -311,7 +316,6 @@ function buildTuitionProductContext(
 ): {
 	lessonTypeOptionId: string;
 	productName: string;
-	tariff: AgeTariff;
 } {
 	return {
 		lessonTypeOptionId,
@@ -320,7 +324,6 @@ function buildTuitionProductContext(
 			durationMinutes: billing.agreement.duration_minutes,
 			frequency: billing.agreement.frequency,
 		}),
-		tariff: billing.tariff,
 	};
 }
 
@@ -355,12 +358,7 @@ function resolveSchedulePhases(
 	billing: BillingComputation,
 	today: string,
 ): { phases: BillingPhase[]; catchUpThroughMonth: string | null } {
-	const allPhases = buildPhases(
-		billing.periodStart,
-		billing.periodEnd,
-		billing.yearly.monthlyCents,
-		billing.schoolYearBounds,
-	);
+	const allPhases = buildPhasesForBilling(billing);
 	if (!needsCatchUpInvoice(billing.agreement.start_date, today)) {
 		return { phases: allPhases, catchUpThroughMonth: null };
 	}
@@ -439,13 +437,10 @@ export async function ensureCatchUpInvoiceForAgreement(
 	const { billing } = await loadBillingContext(admin, ctx.lessonAgreementId);
 	if (!needsCatchUpInvoice(billing.agreement.start_date, today)) return;
 
-	const plan = planCatchUpInvoice({
+	const plan = buildCatchUpInvoicePlan({
 		startDate: billing.agreement.start_date,
 		today,
-		monthlyCents: billing.yearly.monthlyCents,
-		periodStart: billing.periodStart,
-		periodEnd: billing.periodEnd,
-		schoolYearBounds: billing.schoolYearBounds,
+		phases: buildPhasesForBilling(billing),
 	});
 	if (!plan) return;
 
@@ -462,6 +457,7 @@ interface RebuildResult {
 	scheduleId: string;
 	keptPhases: number;
 	updatedPhases: number;
+	/** Start-tariff monthly cents (`billing.yearly`), not necessarily the next future phase after a mid-year age switch. */
 	newMonthlyCents: number;
 	skipped?: 'no_future_phases';
 }
@@ -526,7 +522,6 @@ async function updateFutureSchedulePhases(input: {
 	tuition: {
 		lessonTypeOptionId: string;
 		productName: string;
-		tariff: AgeTariff;
 	};
 	newPhases: BillingPhase[];
 	keptPayloads: Array<Record<string, unknown>>;
@@ -576,12 +571,7 @@ export async function rebuildScheduleForAgreement(
 ): Promise<RebuildResult> {
 	const { scheduleId, schedule } = await loadScheduleForRebuild(admin, stripe, lessonAgreementId);
 	const { billing, lessonTypeOptionId, lessonTypeName } = await loadBillingContext(admin, lessonAgreementId);
-	const newPhases = buildPhases(
-		billing.periodStart,
-		billing.periodEnd,
-		billing.yearly.monthlyCents,
-		billing.schoolYearBounds,
-	);
+	const newPhases = buildPhasesForBilling(billing);
 	const schedulePhases = schedule.phases ?? [];
 	const { keptPayloads, firstFutureIndex } = collectKeptSchedulePhases(schedulePhases, Math.floor(Date.now() / 1000));
 	if (firstFutureIndex === -1) return skippedRebuildResult(scheduleId, keptPayloads.length, billing);
@@ -655,12 +645,7 @@ async function updateAgreementPeriodWithStripeSchedule(
 		input.lessonAgreementId,
 		input.endDate,
 	);
-	const newPhases = buildPhases(
-		billing.periodStart,
-		billing.periodEnd,
-		billing.yearly.monthlyCents,
-		billing.schoolYearBounds,
-	);
+	const newPhases = buildPhasesForBilling(billing);
 	assertHasBillingPhases(newPhases.length);
 
 	const schedulePhases = schedule.phases ?? [];

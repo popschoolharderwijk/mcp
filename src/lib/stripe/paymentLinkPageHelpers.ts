@@ -67,7 +67,7 @@ export function buildPaymentLinkCalculationRows(preview: PaymentLinkPreview): Pa
 		preview.catchUpMonths > 0
 	) {
 		rows.push({
-			formula: `${preview.catchUpMonths} gemiste maanden × maandtermijn`,
+			formula: `${preview.catchUpMonths} gemiste maanden`,
 			amountCents: preview.catchUpCents,
 		});
 	}

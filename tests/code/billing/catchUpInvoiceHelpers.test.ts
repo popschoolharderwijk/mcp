@@ -16,7 +16,6 @@ import {
 	isStripeIdempotencyKeyInUseError,
 	isStripeResourceMissingError,
 	isUsableStripeProduct,
-	listBillingMonthLabels,
 	needsCatchUpPaymentMethodUpdate,
 	pickActiveGlobalCatchUpProductId,
 	pickAdoptableLegacyCatchUpProductId,
@@ -26,23 +25,12 @@ import {
 	stripeExpandableId,
 } from '../../../supabase/functions/_shared/catchUpInvoiceHelpers';
 
-describe('listBillingMonthLabels', () => {
-	it('lists eleven school-year months and skips August', () => {
-		expect(listBillingMonthLabels('2026-09-01', '2027-07-31')).toEqual([
-			'2026-09',
-			'2026-10',
-			'2026-11',
-			'2026-12',
-			'2027-01',
-			'2027-02',
-			'2027-03',
-			'2027-04',
-			'2027-05',
-			'2027-06',
-			'2027-07',
-		]);
+const flatAdultPhases = (periodStart: string, periodEnd: string, monthlyCents: number) =>
+	buildPhases(periodStart, periodEnd, {
+		youthMonthlyCents: monthlyCents,
+		adultMonthlyCents: monthlyCents,
+		dateOfBirth: null,
 	});
-});
 
 describe('buildCatchUpLineItems', () => {
 	it('returns no lines when mandate is in the start month', () => {
@@ -50,9 +38,7 @@ describe('buildCatchUpLineItems', () => {
 			buildCatchUpLineItems({
 				startDate: '2026-10-01',
 				today: '2026-10-20',
-				monthlyCents: 7000,
-				periodStart: '2026-10-01',
-				periodEnd: '2027-07-31',
+				phases: flatAdultPhases('2026-10-01', '2027-07-31', 7000),
 			}),
 		).toEqual([]);
 	});
@@ -62,9 +48,7 @@ describe('buildCatchUpLineItems', () => {
 			buildCatchUpLineItems({
 				startDate: '2026-11-15',
 				today: '2026-10-21',
-				monthlyCents: 7000,
-				periodStart: '2026-11-15',
-				periodEnd: '2027-07-31',
+				phases: flatAdultPhases('2026-11-15', '2027-07-31', 7000),
 			}),
 		).toEqual([]);
 	});
@@ -74,9 +58,7 @@ describe('buildCatchUpLineItems', () => {
 			buildCatchUpLineItems({
 				startDate: '2026-10-15',
 				today: '2026-12-03',
-				monthlyCents: 7338,
-				periodStart: '2026-10-15',
-				periodEnd: '2027-07-31',
+				phases: flatAdultPhases('2026-10-15', '2027-07-31', 7338),
 			}),
 		).toEqual([
 			{ month: '2026-10', amountCents: 7338 },
@@ -90,9 +72,7 @@ describe('buildCatchUpLineItems', () => {
 			buildCatchUpLineItems({
 				startDate: '2026-07-01',
 				today: '2026-09-10',
-				monthlyCents: 5000,
-				periodStart: '2026-07-01',
-				periodEnd: '2026-09-30',
+				phases: flatAdultPhases('2026-07-01', '2026-09-30', 5000),
 			}),
 		).toEqual([
 			{ month: '2026-07', amountCents: 5000 },
@@ -102,13 +82,31 @@ describe('buildCatchUpLineItems', () => {
 			buildCatchUpLineItems({
 				startDate: '2027-06-01',
 				today: '2027-07-20',
-				monthlyCents: 1000,
-				periodStart: '2026-09-01',
-				periodEnd: '2027-07-31',
+				phases: flatAdultPhases('2026-09-01', '2027-07-31', 1000),
 			}),
 		).toEqual([
 			{ month: '2027-06', amountCents: 1000 },
 			{ month: '2027-07', amountCents: 1000 },
+		]);
+	});
+
+	it('uses youth then adult amounts across a mid-year birthday switch', () => {
+		const phases = buildPhases('2026-09-01', '2027-07-31', {
+			youthMonthlyCents: 7000,
+			adultMonthlyCents: 9000,
+			dateOfBirth: '2005-10-15',
+		});
+		expect(
+			buildCatchUpLineItems({
+				startDate: '2026-09-01',
+				today: '2026-12-05',
+				phases,
+			}),
+		).toEqual([
+			{ month: '2026-09', amountCents: 7000 },
+			{ month: '2026-10', amountCents: 7000 },
+			{ month: '2026-11', amountCents: 9000 },
+			{ month: '2026-12', amountCents: 9000 },
 		]);
 	});
 });
@@ -119,9 +117,7 @@ describe('buildCatchUpInvoicePlan', () => {
 			buildCatchUpInvoicePlan({
 				startDate: '2026-10-01',
 				today: '2026-10-20',
-				monthlyCents: 7000,
-				periodStart: '2026-10-01',
-				periodEnd: '2027-07-31',
+				phases: flatAdultPhases('2026-10-01', '2027-07-31', 7000),
 			}),
 		).toBeNull();
 	});
@@ -131,9 +127,7 @@ describe('buildCatchUpInvoicePlan', () => {
 			buildCatchUpInvoicePlan({
 				startDate: '2026-10-15',
 				today: '2026-12-03',
-				monthlyCents: 7338,
-				periodStart: '2026-10-15',
-				periodEnd: '2027-07-31',
+				phases: flatAdultPhases('2026-10-15', '2027-07-31', 7338),
 			}),
 		).toEqual({
 			lines: [
@@ -150,7 +144,7 @@ describe('buildCatchUpInvoicePlan', () => {
 
 describe('filterPhasesAfterCatchUpMonth', () => {
 	it('drops phases covered by the catch-up invoice', () => {
-		const phases = buildPhases('2026-09-01', '2027-07-31', 1000);
+		const phases = flatAdultPhases('2026-09-01', '2027-07-31', 1000);
 		const remaining = filterPhasesAfterCatchUpMonth(phases, '2026-12');
 		expect(remaining.map((phase) => phase.label)).toEqual([
 			'2027-01',

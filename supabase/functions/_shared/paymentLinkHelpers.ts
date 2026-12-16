@@ -5,6 +5,14 @@
 
 import { getDayNameFromDbIndex } from '../../../src/lib/date/day-index.ts';
 import { type FrequencyKey, getFrequencyLabel } from '../../../src/lib/frequenciesHelpers.ts';
+import {
+	buildBillingComputationFromLoadedData,
+	buildPhasesForBilling,
+	type LessonFrequency,
+	resolveBillingSettingsFromAppRows,
+} from './billingHelpers.ts';
+import { buildCatchUpInvoicePlan } from './catchUpInvoiceHelpers.ts';
+import { billingMonthsPerSchoolYear } from './schoolYearBoundsHelpers.ts';
 import { generateUrlToken, hashUrlToken, isPlausibleUrlToken, urlTokenMatches } from './tokenCryptoHelpers.ts';
 
 const PAYMENT_LINK_REQUESTS_PER_HOUR = 3;
@@ -120,10 +128,6 @@ export function buildPaymentLinkRequestResponse(): { ok: true; message: string }
 }
 
 /** True when the agreement started in an earlier calendar month than today. */
-export function needsCatchUpInvoice(startDate: string, today: string): boolean {
-	return startDate.slice(0, 7) < today.slice(0, 7);
-}
-
 /**
  * Markdown CTA for the pay link (Dutch user-facing copy).
  * Email templates insert this via the `{{betaalblok}}` placeholder.
@@ -267,7 +271,7 @@ export function buildPaymentLinkParties(
 
 type PaymentLinkAgeTariff = 'youth' | 'adult';
 
-export type PaymentLinkOverviewCalc = {
+type PaymentLinkOverviewCalc = {
 	pricePerLessonCents: number;
 	ageTariff: PaymentLinkAgeTariff;
 };
@@ -368,4 +372,52 @@ export function buildOpenPaymentLinkInfoFromComputed(
 	computed: { preview: PaymentLinkPreviewAmounts; overview: PaymentLinkOverviewCalc } | null,
 ) {
 	return buildOpenPaymentLinkInfo(agreement, computed?.preview ?? null, parties, computed?.overview ?? null);
+}
+
+/** Preview + overview for /pay from loaded student/option/app_settings rows. */
+export function buildPaymentLinkComputationFromLoadedParts(input: {
+	agreement: PaymentLinkInfoAgreement;
+	today: string;
+	dateOfBirth: string | null;
+	option: {
+		price_per_lesson_youth_cents: number | null;
+		price_per_lesson_adult_cents: number | null;
+	} | null;
+	settingsRows: Array<{ key: string; value: unknown }> | null | undefined;
+}): {
+	preview: PaymentLinkPreviewAmounts;
+	overview: PaymentLinkOverviewCalc;
+} | null {
+	if (!input.option) return null;
+	const settings = resolveBillingSettingsFromAppRows(input.settingsRows);
+	const billing = buildBillingComputationFromLoadedData({
+		agreement: {
+			...input.agreement,
+			frequency: input.agreement.frequency as LessonFrequency,
+		},
+		option: input.option,
+		dateOfBirth: input.dateOfBirth,
+		today: input.today,
+		schoolYearBounds: settings.schoolYearBounds,
+		lessonWeeks: settings.lessonWeeks,
+		ageThresholdYears: settings.ageThresholdYears,
+	});
+	if (billing.yearly.yearlyCents <= 0) return null;
+	const catchUpPlan = buildCatchUpInvoicePlan({
+		startDate: input.agreement.start_date,
+		today: input.today,
+		phases: buildPhasesForBilling(billing),
+	});
+	const preview = buildPaymentLinkPreview(billing.yearly, catchUpPlan, {
+		pricePerLessonCents: billing.pricePerLessonCents,
+		billingMonths: billingMonthsPerSchoolYear(billing.schoolYearBounds),
+	});
+	if (!preview) return null;
+	return {
+		preview,
+		overview: {
+			pricePerLessonCents: billing.pricePerLessonCents,
+			ageTariff: billing.tariff,
+		},
+	};
 }

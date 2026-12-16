@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'bun:test';
 import {
+	adultTariffStartMonth,
 	assembleBillingContextFromLoadedRows,
 	assertHasBillingPhases,
 	assertPositiveYearlyCents,
@@ -17,13 +18,21 @@ import {
 	getOccurrenceDates,
 	getSchoolYearForDateString,
 	isTerminalScheduleStatus,
-	pickAgeTariff,
+	pickAgeTariffForBillingMonth,
 	pickPriceCentsForTariff,
 	pickSharedRecurringMonthlyPriceId,
 	resolveBillingReferenceDate,
+	resolveBillingSettingsFromAppRows,
 	resolveSchoolYearConfig,
 	resolveStripeSubscriptionId,
+	resolveVatAgeThresholdYears,
 } from '../../../supabase/functions/_shared/billingHelpers';
+
+const flatYouth = {
+	youthMonthlyCents: 1000,
+	adultMonthlyCents: 1000,
+	dateOfBirth: '2010-01-01' as string | null,
+};
 
 describe('getSchoolYearForDateString', () => {
 	it('places September in the new school year', () => {
@@ -108,22 +117,81 @@ describe('calculateYearly', () => {
 	});
 });
 
-describe('pickAgeTariff', () => {
-	it('switches to adult on the 21st birthday', () => {
-		expect(pickAgeTariff('2010-06-15', '2026-09-01')).toBe('youth');
-		expect(pickAgeTariff('2005-06-15', '2026-09-01')).toBe('adult');
-		expect(pickAgeTariff('2005-09-01', '2026-09-01')).toBe('adult');
-		expect(pickAgeTariff('2005-09-02', '2026-09-01')).toBe('youth');
-		expect(pickAgeTariff(null, '2026-09-01')).toBe('adult');
+describe('adultTariffStartMonth', () => {
+	it('starts adult on the 1st of the month after the 21st birthday', () => {
+		expect(adultTariffStartMonth('2005-03-14')).toBe('2026-04-01');
+		expect(adultTariffStartMonth('2005-03-01')).toBe('2026-04-01');
+		expect(adultTariffStartMonth('2005-12-15')).toBe('2027-01-01');
+	});
+
+	it('keeps leap-day birthdays aligned with Postgres month arithmetic', () => {
+		expect(adultTariffStartMonth('2004-02-29')).toBe('2025-03-01');
+	});
+
+	it('returns null without a date of birth', () => {
+		expect(adultTariffStartMonth(null)).toBeNull();
+	});
+});
+
+describe('pickAgeTariffForBillingMonth', () => {
+	it('uses the first of the month after the Nth birthday', () => {
+		expect(pickAgeTariffForBillingMonth('2005-03-14', '2026-03-01')).toBe('youth');
+		expect(pickAgeTariffForBillingMonth('2005-03-14', '2026-04-01')).toBe('adult');
+		expect(pickAgeTariffForBillingMonth('2005-03-01', '2026-03-01')).toBe('youth');
+		expect(pickAgeTariffForBillingMonth(null, '2026-09-01')).toBe('adult');
+	});
+});
+
+describe('resolveVatAgeThresholdYears', () => {
+	it('reads a valid vat setting and falls back otherwise', () => {
+		expect(resolveVatAgeThresholdYears({ age_threshold_years: 18, standard_rate_percent: 21 })).toBe(18);
+		expect(resolveVatAgeThresholdYears({ age_threshold_years: 0 })).toBe(21);
+		expect(resolveVatAgeThresholdYears(null)).toBe(21);
+	});
+});
+
+describe('resolveBillingSettingsFromAppRows', () => {
+	it('reads school year and vat rows together', () => {
+		expect(
+			resolveBillingSettingsFromAppRows([
+				{ key: 'school_year', value: { start_month: 9, end_month: 6, lesson_weeks: 38 } },
+				{ key: 'vat', value: { age_threshold_years: 18, standard_rate_percent: 21 } },
+			]),
+		).toEqual({
+			schoolYearBounds: { start_month: 9, end_month: 6 },
+			lessonWeeks: 38,
+			ageThresholdYears: 18,
+		});
+	});
+
+	it('falls back to bootstrap defaults for missing rows', () => {
+		expect(resolveBillingSettingsFromAppRows(null)).toEqual({
+			schoolYearBounds: { start_month: 9, end_month: 7 },
+			lessonWeeks: 40,
+			ageThresholdYears: 21,
+		});
 	});
 });
 
 describe('buildPhases', () => {
 	it('builds eleven billing months with a flat monthly amount', () => {
-		const phases = buildPhases('2026-09-01', '2027-07-31', 1000);
+		const phases = buildPhases('2026-09-01', '2027-07-31', flatYouth);
 		expect(phases).toHaveLength(11);
 		expect(phases.map((phase) => phase.amountCents)).toEqual([
 			1000, 1000, 1000, 1000, 1000, 1000, 1000, 1000, 1000, 1000, 1000,
+		]);
+		expect(phases.map((phase) => phase.tariff)).toEqual([
+			'youth',
+			'youth',
+			'youth',
+			'youth',
+			'youth',
+			'youth',
+			'youth',
+			'youth',
+			'youth',
+			'youth',
+			'youth',
 		]);
 		expect(phases.map((phase) => phase.label)).toEqual([
 			'2026-09',
@@ -140,8 +208,51 @@ describe('buildPhases', () => {
 		]);
 	});
 
+	it('switches to adult monthly amount from the month after the birthday', () => {
+		const phases = buildPhases('2026-09-01', '2027-07-31', {
+			youthMonthlyCents: 7000,
+			adultMonthlyCents: 9000,
+			dateOfBirth: '2005-10-15',
+		});
+		expect(phases.find((phase) => phase.label === '2026-10')?.amountCents).toBe(7000);
+		expect(phases.find((phase) => phase.label === '2026-10')?.tariff).toBe('youth');
+		expect(phases.find((phase) => phase.label === '2026-11')?.amountCents).toBe(9000);
+		expect(phases.find((phase) => phase.label === '2026-11')?.tariff).toBe('adult');
+	});
+
+	it('keeps September youth when the Nth birthday falls in the start month', () => {
+		const phases = buildPhases('2026-09-15', '2027-07-31', {
+			youthMonthlyCents: 7000,
+			adultMonthlyCents: 9000,
+			dateOfBirth: '2005-09-05',
+		});
+		expect(phases[0]).toEqual(expect.objectContaining({ label: '2026-09', amountCents: 7000, tariff: 'youth' }));
+		expect(phases.find((phase) => phase.label === '2026-10')?.tariff).toBe('adult');
+	});
+
+	it('throws when an adult phase is required but adult cents are missing', () => {
+		expect(() =>
+			buildPhases('2026-09-01', '2027-07-31', {
+				youthMonthlyCents: 7000,
+				adultMonthlyCents: null,
+				dateOfBirth: '2005-10-15',
+			}),
+		).toThrow('Geen prijs ingesteld voor tarief adult');
+	});
+
+	it('allows null youth cents when every billing month is already adult', () => {
+		const phases = buildPhases('2026-09-01', '2027-07-31', {
+			youthMonthlyCents: null,
+			adultMonthlyCents: 9000,
+			dateOfBirth: '2000-01-15',
+		});
+		expect(phases).toHaveLength(11);
+		expect(phases.every((phase) => phase.tariff === 'adult')).toBe(true);
+		expect(phases.every((phase) => phase.amountCents === 9000)).toBe(true);
+	});
+
 	it('skips non-billing months from configured school-year bounds', () => {
-		const phases = buildPhases('2026-09-01', '2027-08-31', 1000, { start_month: 9, end_month: 6 });
+		const phases = buildPhases('2026-09-01', '2027-08-31', flatYouth, { start_month: 9, end_month: 6 });
 		expect(phases.map((phase) => phase.label)).toEqual([
 			'2026-09',
 			'2026-10',
@@ -237,6 +348,19 @@ describe('buildBillingComputationFromLoadedData', () => {
 		expect(result.pricePerLessonCents).toBe(2000);
 		expect(result.periodStart).toBe('2026-09-01');
 		expect(result.yearly).toEqual({ lessonsCount: 40, yearlyCents: 80000, monthlyCents: 7272 });
+		expect(result.youthMonthlyCents).toBe(7272);
+	});
+
+	it('uses first-phase tariff when birthday falls in the start month', () => {
+		const result = buildBillingComputationFromLoadedData({
+			agreement: { ...baseAgreement, start_date: '2026-09-15' },
+			option: { price_per_lesson_youth_cents: 2000, price_per_lesson_adult_cents: 2500 },
+			dateOfBirth: '2005-09-05',
+			today: '2026-09-15',
+		});
+		expect(result.tariff).toBe('youth');
+		expect(result.pricePerLessonCents).toBe(2000);
+		expect(result.periodStart).toBe('2026-09-15');
 	});
 
 	it('rejects inactive agreements and missing prices', () => {

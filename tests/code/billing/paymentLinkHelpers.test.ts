@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'bun:test';
+import { needsCatchUpInvoice } from '../../../supabase/functions/_shared/catchUpInvoiceHelpers';
 import {
 	buildAgreementCreatedPaymentMailVars,
 	buildAgreementPaymentMailDisplayName,
@@ -12,7 +13,6 @@ import {
 	isPaymentLinkRequestRateLimited,
 	isPlausiblePaymentLinkToken,
 	isValidEmailInput,
-	needsCatchUpInvoice,
 	PAYMENT_LINK_REQUEST_MESSAGE,
 	paymentLinkTokenMatches,
 	resolveBillingRecipient,

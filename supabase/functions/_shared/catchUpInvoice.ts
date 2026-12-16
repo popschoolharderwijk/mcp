@@ -1,11 +1,9 @@
 /** Stripe IO for catch-up invoices. Pure math lives in catchUpInvoiceHelpers.ts. */
 
 import type Stripe from 'npm:stripe@23.3.0';
-import type { SchoolYearBounds } from './billingHelpers.ts';
 import {
 	buildCatchUpFinalizeIdempotencyKey,
 	buildCatchUpInvoiceIdempotencyKey,
-	buildCatchUpInvoicePlan,
 	buildCatchUpLineIdempotencyKey,
 	buildCatchUpProductIdempotencyKey,
 	buildCatchUpProductRecoveryIdempotencyKey,
@@ -385,15 +383,4 @@ export async function issueCatchUpInvoice(
 	}
 
 	return createAndFinalizeCatchUpInvoice(stripe, input);
-}
-
-export function planCatchUpInvoice(input: {
-	startDate: string;
-	today: string;
-	monthlyCents: number;
-	periodStart: string;
-	periodEnd: string;
-	schoolYearBounds?: SchoolYearBounds;
-}): CatchUpInvoicePlan | null {
-	return buildCatchUpInvoicePlan(input);
 }

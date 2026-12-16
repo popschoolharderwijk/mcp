@@ -60,7 +60,7 @@ describe('paymentLinkPageHelpers', () => {
 		).toEqual([
 			{ formula: 'Per schooljaar (40 × € 24,42)', amountCents: 97680 },
 			{ formula: '÷ 11 factuurmaanden', amountCents: 8880 },
-			{ formula: '3 gemiste maanden × maandtermijn', amountCents: 26640 },
+			{ formula: '3 gemiste maanden', amountCents: 26640 },
 		]);
 	});
 

@@ -11,6 +11,7 @@ Stripe is the only payment source of truth. One `SubscriptionSchedule` per activ
 5. **Catalog:** one tuition Product per `lesson_type_option_id`; one global catch-up Product (`kind=catch_up`, `scope=global`, name **Inhalen lesgeld**). Youth/adult = Prices under the same Product. Lazy create; no sync job. Stable idempotency keys + verify + recovery key after sandbox wipe (search can replay deleted ids).
 6. **Dual webhooks:** both setup events may race the same idempotency key → Stripe `409 idempotency_key_in_use` is expected; catch-up/catalog writers retry briefly.
 7. **Catch-up:** late mandate → one catch-up invoice for missed months; rematch reuses draft/open/paid catch-up (update PM, retry) — never double-charge.
+8. **Age tariff mid-year:** schedule phases and catch-up lines switch to adult on the **1st of the month after** the Nth birthday (`app_settings.vat.age_threshold_years`, default 21). Agreement UI snapshots still use age on a reference date only.
 
 ## Flow
 
