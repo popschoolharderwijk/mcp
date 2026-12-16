@@ -1,4 +1,4 @@
-import type { CreateUserRequestBody } from './create-user-validation.ts';
+import type { CreateUserRequestBody } from './createUserValidation.ts';
 
 export function buildCreateUserSuccessResponse(userId: string, email: string | undefined) {
 	return {

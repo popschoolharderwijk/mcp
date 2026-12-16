@@ -3,7 +3,7 @@ import {
 	requireValidUuidField,
 	resolveAllowedRedirectUrl,
 	resolveAllowedSiteUrl,
-} from '../../../supabase/functions/_shared/http';
+} from '../../../supabase/functions/_shared/http/http';
 
 describe('resolveAllowedSiteUrl', () => {
 	it('returns origin only for allow-listed https URLs', () => {

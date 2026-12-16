@@ -17,7 +17,7 @@ import {
 	shouldHandleSubscriptionCheckout,
 	shouldProcessSetupCheckoutSession,
 	stripeUnixTimestampToIso,
-} from '../../../supabase/functions/_shared/stripeWebhookHandlersHelpers';
+} from '../../../supabase/functions/_shared/stripe/stripeWebhookHandlersHelpers';
 
 const SUBSCRIPTION_ID = '11111111-1111-1111-1111-111111111111';
 

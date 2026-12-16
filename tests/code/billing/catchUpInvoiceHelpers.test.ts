@@ -3,7 +3,7 @@ import {
 	assertHasBillingPhases,
 	buildBillingComputationFromLoadedData,
 	buildPhases,
-} from '../../../supabase/functions/_shared/billingHelpers';
+} from '../../../supabase/functions/_shared/billing/billingHelpers';
 import {
 	buildCatchUpInvoicePlan,
 	buildCatchUpLineItems,
@@ -30,7 +30,7 @@ import {
 	resolveExistingCatchUpSettleKind,
 	resolveSchedulePhases,
 	stripeExpandableId,
-} from '../../../supabase/functions/_shared/catchUpInvoiceHelpers';
+} from '../../../supabase/functions/_shared/billing/catchUpInvoiceHelpers';
 import { MID_YEAR_AGE_TARIFF_STUDENT } from '../../rls/seed-data-constants';
 
 const flatAdultPhases = (periodStart: string, periodEnd: string, monthlyCents: number) =>

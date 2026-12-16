@@ -1,5 +1,5 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
-import { jsonResponse } from '../http.ts';
+import { jsonResponse } from '../http/http.ts';
 
 export interface EnsureStudentIdentity {
 	email: string;

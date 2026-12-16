@@ -1,5 +1,5 @@
-import { jsonResponse } from '../_shared/http.ts';
-import { getSafeErrorMessage, getStripe } from '../_shared/stripe.ts';
+import { jsonResponse } from '../_shared/http/http.ts';
+import { getSafeErrorMessage, getStripe } from '../_shared/stripe/stripe.ts';
 import { authenticateCheckoutRequest } from './authenticateCheckoutRequest.ts';
 import { ensureStripeCustomer, handleCheckoutMode, handleCompleteMode, handleDirectMode } from './checkoutFlows.ts';
 import { resolveCheckoutFlowMode } from './createSubscriptionCheckoutHandlerHelpers.ts';

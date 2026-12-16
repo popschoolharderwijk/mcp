@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'bun:test';
-import { resolveSchoolYearStartAndEndYear } from '../../../supabase/functions/_shared/schoolYearStartYearHelpers';
+import { resolveSchoolYearStartAndEndYear } from '../../../supabase/functions/_shared/billing/schoolYearStartYearHelpers';
 
 describe('resolveSchoolYearStartAndEndYear', () => {
 	const sepStart = 901;

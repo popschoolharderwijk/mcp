@@ -1,15 +1,15 @@
 // Public: validate payment-link token and return agreement + billing preview for /pay.
-import { jsonResponse } from '../_shared/http.ts';
-import { verifyAgreementPaymentLink } from '../_shared/paymentLink.ts';
+import { jsonResponse } from '../_shared/http/http.ts';
+import { verifyAgreementPaymentLink } from '../_shared/payment-link/paymentLink.ts';
 import {
 	buildArrangedPaymentLinkInfo,
 	buildOpenPaymentLinkInfoFromComputed,
 	buildPaymentLinkComputationFromLoadedParts,
 	buildPaymentLinkParties,
 	type PaymentLinkInfoAgreement,
-} from '../_shared/paymentLinkHelpers.ts';
-import { beginPublicPaymentLinkTokenRequest } from '../_shared/paymentLinkHttpHelpers.ts';
-import { createPaymentLinkAdminClient } from '../_shared/paymentLinkServiceClient.ts';
+} from '../_shared/payment-link/paymentLinkHelpers.ts';
+import { beginPublicPaymentLinkTokenRequest } from '../_shared/payment-link/paymentLinkHttpHelpers.ts';
+import { createPaymentLinkAdminClient } from '../_shared/payment-link/paymentLinkServiceClient.ts';
 
 async function loadPreviewParts(
 	admin: ReturnType<typeof createPaymentLinkAdminClient>,

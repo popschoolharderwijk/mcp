@@ -1,9 +1,9 @@
 import type { SupabaseClient, User } from 'https://esm.sh/@supabase/supabase-js@2';
-import { updateAgreementPeriodForAgreement } from '../_shared/billing.ts';
-import { beginAuthenticatedPostRequest, jsonResponse } from '../_shared/http.ts';
-import { getSafeErrorMessage, getStripe } from '../_shared/stripe.ts';
+import { updateAgreementPeriodForAgreement } from '../_shared/billing/billing.ts';
+import { AGREEMENT_INACTIVE_PERIOD_ERROR } from '../_shared/billing/updateAgreementPeriodHelpers.ts';
+import { beginAuthenticatedPostRequest, jsonResponse } from '../_shared/http/http.ts';
+import { getSafeErrorMessage, getStripe } from '../_shared/stripe/stripe.ts';
 import { createSupabaseClients, requireAuthenticatedUser } from '../_shared/supabase.ts';
-import { AGREEMENT_INACTIVE_PERIOD_ERROR } from '../_shared/updateAgreementPeriodHelpers.ts';
 import { type CancelAgreementBody, validateCancelAgreementBody } from './validation.ts';
 
 const CLIENT_CANCEL_MARKERS = [

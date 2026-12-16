@@ -1,6 +1,6 @@
-import { updateAgreementPeriodForAgreement } from '../_shared/billing.ts';
-import { jsonResponse } from '../_shared/http.ts';
-import { getSafeErrorMessage, getStripe } from '../_shared/stripe.ts';
+import { updateAgreementPeriodForAgreement } from '../_shared/billing/billing.ts';
+import { jsonResponse } from '../_shared/http/http.ts';
+import { getSafeErrorMessage, getStripe } from '../_shared/stripe/stripe.ts';
 import { authenticatePrivilegedPostRequest } from '../_shared/supabase.ts';
 import { type UpdateAgreementPeriodBody, validateUpdateAgreementPeriodBody } from './validation.ts';
 

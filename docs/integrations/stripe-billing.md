@@ -69,11 +69,11 @@ Also: schedule `school_year` (+ `last_rebuild_at` on rebuild); phase `phase_labe
 | `force-start-subscription`      | admin           | ops only, no UI                                       |
 | `stripe-webhook`                | signature       | fulfill + mirrors                                     |
 
-Shared: `_shared/billing.ts`, `billingHelpers.ts`, `catchUpInvoice.ts`, `catchUpInvoiceHelpers.ts`, `paymentLink.ts`, `paymentLinkHelpers.ts`. Event list: `STRIPE_WEBHOOK_ENABLED_EVENTS`.
+Shared: `_shared/billing/` (`billing.ts`, `billingHelpers.ts`, `catchUpInvoice.ts`, `catchUpInvoiceHelpers.ts`), `_shared/payment-link/` (`paymentLink.ts`, `paymentLinkHelpers.ts`). Event list: `STRIPE_WEBHOOK_ENABLED_EVENTS`.
 
 ## Stripe API
 
-Edge client (`_shared/stripe.ts`): `npm:stripe@23.3.0`, API version **`2026-11-18.endive`**. New subscription schedules use **`billing_mode: flexible`**. Invoice → subscription id is read from `invoice.parent.subscription_details.subscription` (Basil+). Billing periods come from subscription items (`items.data[].current_period_*`). New Event Destinations from `stripe:setup:webhooks` pin the same `snapshot_api_version` (immutable after create — recreate the destination if an older snapshot version is stuck).
+Edge client (`_shared/stripe/stripe.ts`): `npm:stripe@23.3.0`, API version **`2026-11-18.endive`**. New subscription schedules use **`billing_mode: flexible`**. Invoice → subscription id is read from `invoice.parent.subscription_details.subscription` (Basil+). Billing periods come from subscription items (`items.data[].current_period_*`). New Event Destinations from `stripe:setup:webhooks` pin the same `snapshot_api_version` (immutable after create — recreate the destination if an older snapshot version is stuck).
 
 ## Secrets (edge only)
 

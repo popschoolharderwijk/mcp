@@ -4,7 +4,7 @@ import {
 	type StripeSubscriptionLike,
 	stripeTimestampToIso,
 	subscriptionToState,
-} from '../../../supabase/functions/_shared/stripe-subscription-mapping';
+} from '../../../supabase/functions/_shared/stripe/stripeSubscriptionMapping';
 
 const baseSubscription: StripeSubscriptionLike = {
 	id: 'sub_1',

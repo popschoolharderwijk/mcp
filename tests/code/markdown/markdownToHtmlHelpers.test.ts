@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'bun:test';
-import { escapeHtml, markdownToHtml } from '../../../supabase/functions/_shared/markdownToHtmlHelpers';
+import { escapeHtml, markdownToHtml } from '../../../supabase/functions/_shared/markdown/markdownToHtmlHelpers';
 
 describe('escapeHtml', () => {
 	it('escapes angle brackets and ampersands', () => {

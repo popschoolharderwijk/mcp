@@ -15,7 +15,7 @@ import {
 	STRIPE_ACTIVE_PHASE_SHORTEN_ERROR,
 	STRIPE_START_DATE_LOCKED_ERROR,
 	withResolvedKeptPhaseEndDates,
-} from '../../../supabase/functions/_shared/updateAgreementPeriodHelpers';
+} from '../../../supabase/functions/_shared/billing/updateAgreementPeriodHelpers';
 
 describe('updateAgreementPeriodHelpers', () => {
 	it('rejects start-date changes when Stripe is linked', () => {

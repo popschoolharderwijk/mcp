@@ -1,6 +1,8 @@
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
-import { getEmailEvent } from './email-events.ts';
-import { jsonResponse, missingSiteBaseUrlResponse, resolveAllowedSiteUrl, resolveSiteBaseUrl } from './http.ts';
+import { jsonResponse, missingSiteBaseUrlResponse, resolveAllowedSiteUrl, resolveSiteBaseUrl } from '../http/http.ts';
+import { fetchUserRole, requireAuthenticatedUser } from '../supabase.ts';
+import { isAdminRole } from '../supabaseHelpers.ts';
+import { getEmailEvent } from './emailEvents.ts';
 import {
 	appendFooter,
 	buildPendingFooter,
@@ -8,11 +10,9 @@ import {
 	resolveResendApiErrorMessage,
 	type SendTemplateEmailBody,
 	validateSendTemplateEmailBodyInput,
-} from './send-template-email-helpers.ts';
-import { fetchUserRole, requireAuthenticatedUser } from './supabase.ts';
-import { isAdminRole } from './supabaseHelpers.ts';
+} from './sendTemplateEmailBodyHelpers.ts';
 
-export type { SendTemplateEmailBody } from './send-template-email-helpers.ts';
+export type { SendTemplateEmailBody } from './sendTemplateEmailBodyHelpers.ts';
 
 export function validateSendTemplateEmailBody(body: SendTemplateEmailBody): Response | null {
 	const error = validateSendTemplateEmailBodyInput(body);
@@ -124,4 +124,4 @@ export {
 	normalizeTemplateVars as normalizeVars,
 	renderEmailTemplateBody,
 	renderTemplate,
-} from './send-template-email-helpers.ts';
+} from './sendTemplateEmailBodyHelpers.ts';

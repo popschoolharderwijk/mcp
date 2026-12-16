@@ -1,4 +1,4 @@
-import { escapeHtml, markdownToHtml } from './markdownToHtmlHelpers.ts';
+import { escapeHtml, markdownToHtml } from '../markdown/markdownToHtmlHelpers.ts';
 
 export function buildPortalFooter(baseUrl: string, recipient: string): string {
 	const loginUrl = `${baseUrl}/login?email=${encodeURIComponent(recipient)}`;

@@ -1,5 +1,5 @@
-import { corsHeaders } from '../_shared/cors.ts';
-import { isPlausibleUrlToken } from '../_shared/tokenCryptoHelpers.ts';
+import { isPlausibleUrlToken } from '../_shared/crypto/tokenCryptoHelpers.ts';
+import { corsHeaders } from '../_shared/http/cors.ts';
 
 export const SIGNUP_CONFIRM_INVALID_MESSAGE = 'Ongeldige of al gebruikte bevestigingslink.';
 export const SIGNUP_CONFIRM_MAIL_WARN = 'Je aanmelding is bevestigd; de bevestigingsmail kon niet worden verzonden.';

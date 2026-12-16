@@ -1,9 +1,9 @@
 import type { SupabaseClient } from 'https://esm.sh/@supabase/supabase-js@2';
 import type Stripe from 'npm:stripe@23.3.0';
-import { jsonResponse } from '../_shared/http.ts';
-import { shouldClearAgreementScheduleForSubscriptionStatus } from '../_shared/stripeWebhookHandlersHelpers.ts';
-import { writeSubscriptionState } from '../_shared/subscription-storage.ts';
-import { clearAgreementScheduleId } from '../_shared/subscriptionScheduleCancel.ts';
+import { jsonResponse } from '../_shared/http/http.ts';
+import { shouldClearAgreementScheduleForSubscriptionStatus } from '../_shared/stripe/stripeWebhookHandlersHelpers.ts';
+import { clearAgreementScheduleId } from '../_shared/stripe/subscriptionScheduleCancel.ts';
+import { writeSubscriptionState } from '../_shared/stripe/subscriptionStorage.ts';
 import { buildSubscriptionPayload } from './buildSubscriptionPayload.ts';
 
 async function persistSyncedSubscription(

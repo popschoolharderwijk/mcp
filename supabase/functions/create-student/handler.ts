@@ -1,5 +1,5 @@
 import type { SupabaseClient } from 'https://esm.sh/@supabase/supabase-js@2';
-import { beginAuthenticatedPostRequest, jsonResponse } from '../_shared/http.ts';
+import { beginAuthenticatedPostRequest, jsonResponse } from '../_shared/http/http.ts';
 import { createSupabaseClients, requirePrivilegedUser } from '../_shared/supabase.ts';
 import {
 	type CreateStudentRequestSteps,

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'bun:test';
-import { parseMarkdownBlocks } from '../../../supabase/functions/_shared/markdownBlockParseHelpers';
+import { parseMarkdownBlocks } from '../../../supabase/functions/_shared/markdown/markdownBlockParseHelpers';
 
 describe('parseMarkdownBlocks', () => {
 	it('parses a single paragraph', () => {

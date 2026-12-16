@@ -1,5 +1,7 @@
 import type { SupabaseClient } from 'https://esm.sh/@supabase/supabase-js@2';
 import type Stripe from 'npm:stripe@23.3.0';
+import { buildCanceledSubscriptionUpdate } from '../stripe/stripeWebhookHandlersHelpers.ts';
+import { applyCanceledScheduleLocally, clearAgreementScheduleId } from '../stripe/subscriptionScheduleCancel.ts';
 import { isTerminalScheduleStatus, resolveStripeSubscriptionId } from './billingHelpers.ts';
 import { isStripeResourceMissingError } from './catchUpInvoiceHelpers.ts';
 import {
@@ -7,9 +9,7 @@ import {
 	hasAgreementDeleteStripeTargets,
 	shouldCancelStripeSubscription,
 } from './deleteAgreementHelpers.ts';
-import { cancelScheduleIfActive } from './force-start-subscription-core.ts';
-import { buildCanceledSubscriptionUpdate } from './stripeWebhookHandlersHelpers.ts';
-import { applyCanceledScheduleLocally, clearAgreementScheduleId } from './subscriptionScheduleCancel.ts';
+import { cancelScheduleIfActive } from './forceStartSubscriptionCore.ts';
 
 type AgreementDeleteStripeRow = {
 	id: string;

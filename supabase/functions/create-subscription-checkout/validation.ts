@@ -1,4 +1,4 @@
-import { jsonResponse, UUID_RE } from '../_shared/http.ts';
+import { jsonResponse, UUID_RE } from '../_shared/http/http.ts';
 import type { Body, CheckoutMode } from './types.ts';
 
 export function validateCheckoutBody(body: Body): Response | null {

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'bun:test';
-import { needsCatchUpInvoice } from '../../../supabase/functions/_shared/catchUpInvoiceHelpers';
+import { needsCatchUpInvoice } from '../../../supabase/functions/_shared/billing/catchUpInvoiceHelpers';
 import {
 	buildAgreementCreatedPaymentMailVars,
 	buildAgreementPaymentMailDisplayName,
@@ -18,7 +18,7 @@ import {
 	resolveBillingRecipient,
 	resolveIssuedLinkRecipientGate,
 	resolveIssuePaymentRecipient,
-} from '../../../supabase/functions/_shared/paymentLinkHelpers';
+} from '../../../supabase/functions/_shared/payment-link/paymentLinkHelpers';
 import { isAdminRole } from '../../../supabase/functions/_shared/supabaseHelpers';
 
 describe('payment link tokens', () => {

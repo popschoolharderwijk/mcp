@@ -3,18 +3,18 @@
  * Only the SHA-256 hash of the token is stored. No Deno/DB IO (Bun-testable).
  */
 
-import { getDayNameFromDbIndex } from '../../../src/lib/date/day-index.ts';
-import { type FrequencyKey, getFrequencyLabel } from '../../../src/lib/frequenciesHelpers.ts';
-import type { PaymentLinkPreviewAmounts } from '../../../src/lib/stripe/paymentLinkPreviewHelpers.ts';
+import { getDayNameFromDbIndex } from '../../../../src/lib/date/day-index.ts';
+import { type FrequencyKey, getFrequencyLabel } from '../../../../src/lib/frequenciesHelpers.ts';
+import type { PaymentLinkPreviewAmounts } from '../../../../src/lib/stripe/paymentLinkPreviewHelpers.ts';
 import {
 	buildBillingComputationFromLoadedData,
 	buildPhasesForBilling,
 	type LessonFrequency,
 	resolveBillingSettingsFromAppRows,
-} from './billingHelpers.ts';
-import { buildOpeningInvoicePlan } from './catchUpInvoiceHelpers.ts';
-import { billingMonthsPerSchoolYear } from './schoolYearBoundsHelpers.ts';
-import { generateUrlToken, hashUrlToken, isPlausibleUrlToken, urlTokenMatches } from './tokenCryptoHelpers.ts';
+} from '../billing/billingHelpers.ts';
+import { buildOpeningInvoicePlan } from '../billing/catchUpInvoiceHelpers.ts';
+import { billingMonthsPerSchoolYear } from '../billing/schoolYearBoundsHelpers.ts';
+import { generateUrlToken, hashUrlToken, isPlausibleUrlToken, urlTokenMatches } from '../crypto/tokenCryptoHelpers.ts';
 
 const PAYMENT_LINK_REQUESTS_PER_HOUR = 3;
 

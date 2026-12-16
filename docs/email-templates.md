@@ -53,7 +53,7 @@ RLS: authenticated users may **SELECT**. Only `is_site_admin()` may **INSERT / U
 
 ### Which events exist
 
-Defined in `supabase/functions/_shared/email-events.ts` (mirrored in `src/lib/email/events.ts`). Each entry describes:
+Defined in `supabase/functions/_shared/email/emailEvents.ts` (mirrored in `src/lib/email/events.ts`). Each entry describes:
 
 - `eventKey` — link to `email_templates.event_key`
 - `label` + `description` — shown in the manager
@@ -74,7 +74,7 @@ Other edge functions (`issue-payment-link`, `approve-signup-request`, `schedule-
 
 ### Testing from the UI
 
-In the manager you can send a **test mail** per template to your own signed-in address. Placeholder sample values come from `email-events.ts`.
+In the manager you can send a **test mail** per template to your own signed-in address. Placeholder sample values come from `supabase/functions/_shared/email/emailEvents.ts`.
 
 ---
 

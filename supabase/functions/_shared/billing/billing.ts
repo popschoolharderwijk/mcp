@@ -3,6 +3,8 @@
 
 import type { SupabaseClient } from 'https://esm.sh/@supabase/supabase-js@2';
 import type Stripe from 'npm:stripe@23.3.0';
+import { applyCanceledScheduleLocally } from '../stripe/subscriptionScheduleCancel.ts';
+import { writeSubscriptionState } from '../stripe/subscriptionStorage.ts';
 import {
 	type AgeTariff,
 	assembleBillingContextFromLoadedRows,
@@ -37,14 +39,12 @@ import {
 	type OpeningInvoicePlan,
 	resolveSchedulePhases,
 } from './catchUpInvoiceHelpers.ts';
-import { cancelScheduleIfActive } from './force-start-subscription-core.ts';
+import { cancelScheduleIfActive } from './forceStartSubscriptionCore.ts';
 import {
 	alignFuturePhasePayloads,
 	collectKeptSchedulePhases,
 	inheritSchedulePaymentMethod,
 } from './rebuildScheduleHelpers.ts';
-import { writeSubscriptionState } from './subscription-storage.ts';
-import { applyCanceledScheduleLocally } from './subscriptionScheduleCancel.ts';
 import {
 	assertAgreementPeriodUpdateAllowed,
 	hasStripeScheduleId,

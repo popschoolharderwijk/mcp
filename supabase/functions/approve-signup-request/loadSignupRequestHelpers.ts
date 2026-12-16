@@ -1,4 +1,4 @@
-import { jsonResponse } from '../_shared/http.ts';
+import { jsonResponse } from '../_shared/http/http.ts';
 import type { SignupRequestRow } from './types.ts';
 
 const OPEN_APPROVE_STATUSES = [

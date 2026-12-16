@@ -4,7 +4,7 @@
  * (or documents local Stripe CLI listen). Same env targets as `db:reset`.
  */
 
-import { STRIPE_WEBHOOK_ENABLED_EVENTS } from '../../supabase/functions/_shared/stripeWebhookHandlersHelpers.ts';
+import { STRIPE_WEBHOOK_ENABLED_EVENTS } from '../../supabase/functions/_shared/stripe/stripeWebhookHandlersHelpers.ts';
 import { DEPLOY_ENV_CLI_USAGE, type DeployEnv } from '../supabase/envHelpers.ts';
 import { isProductionSupabaseUrl } from './resetHelpers.ts';
 

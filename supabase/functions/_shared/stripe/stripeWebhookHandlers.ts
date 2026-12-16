@@ -4,9 +4,9 @@ import {
 	buildSetupScheduleIdempotencyKey,
 	createScheduleForAgreement,
 	ensureOpeningInvoiceForAgreement,
-} from './billing.ts';
+} from '../billing/billing.ts';
 import { attachDefaultPaymentMethod, getReusablePaymentMethodIdFromSetupIntent, getStripeId } from './stripe.ts';
-import { subscriptionToState } from './stripe-subscription-mapping.ts';
+import { subscriptionToState } from './stripeSubscriptionMapping.ts';
 import {
 	buildSubscriptionInvoiceUpsertRow,
 	extractCheckoutSubscriptionId,
@@ -23,8 +23,8 @@ import {
 	shouldHandleSubscriptionCheckout,
 	shouldProcessSetupCheckoutSession,
 } from './stripeWebhookHandlersHelpers.ts';
-import { writeSubscriptionState } from './subscription-storage.ts';
 import { applyCanceledScheduleLocally, clearAgreementScheduleId } from './subscriptionScheduleCancel.ts';
+import { writeSubscriptionState } from './subscriptionStorage.ts';
 
 async function hasExistingSchedule(admin: SupabaseClient, lessonAgreementId: string): Promise<boolean> {
 	const { data } = await admin

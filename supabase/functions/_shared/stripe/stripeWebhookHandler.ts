@@ -1,8 +1,8 @@
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
 import type Stripe from 'npm:stripe@23.3.0';
-import { jsonResponse } from './http.ts';
+import { jsonResponse } from '../http/http.ts';
 import { getSafeErrorMessage, getStripe } from './stripe.ts';
-import { handleStripeWebhookEvent } from './stripe-webhook-handlers.ts';
+import { handleStripeWebhookEvent } from './stripeWebhookHandlers.ts';
 import { readStripeWebhookEnv, validateStripeWebhookRequest } from './stripeWebhookRequestHelpers.ts';
 
 export async function executeStripeWebhook(req: Request): Promise<Response> {

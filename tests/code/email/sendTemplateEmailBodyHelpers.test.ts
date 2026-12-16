@@ -10,7 +10,7 @@ import {
 	resolveSendTemplateEmailEventKeyError,
 	resolveSendTemplateEmailRecipientError,
 	validateSendTemplateEmailBodyInput,
-} from '../../../supabase/functions/_shared/send-template-email-helpers';
+} from '../../../supabase/functions/_shared/email/sendTemplateEmailBodyHelpers';
 
 describe('resolveResendApiErrorMessage', () => {
 	it('maps an unverified domain to a Dutch config hint', () => {

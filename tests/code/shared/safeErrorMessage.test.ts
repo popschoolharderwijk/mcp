@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'bun:test';
-import { getSafeErrorMessage } from '../../../supabase/functions/_shared/errors';
+import { getSafeErrorMessage } from '../../../supabase/functions/_shared/http/errors';
 
 describe('getSafeErrorMessage', () => {
 	it('returns only the first line of an Error message', () => {

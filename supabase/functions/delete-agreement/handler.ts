@@ -1,6 +1,6 @@
-import { deleteAgreementForAgreement } from '../_shared/deleteAgreement.ts';
-import { jsonResponse } from '../_shared/http.ts';
-import { getSafeErrorMessage, getStripe } from '../_shared/stripe.ts';
+import { deleteAgreementForAgreement } from '../_shared/billing/deleteAgreement.ts';
+import { jsonResponse } from '../_shared/http/http.ts';
+import { getSafeErrorMessage, getStripe } from '../_shared/stripe/stripe.ts';
 import { authenticatePrivilegedPostRequest } from '../_shared/supabase.ts';
 import { type DeleteAgreementBody, validateDeleteAgreementBody } from './validation.ts';
 

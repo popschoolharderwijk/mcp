@@ -6,7 +6,7 @@ import {
 	selectDuplicateFingerprintPaymentMethodIds,
 } from './stripeHelpers.ts';
 
-export { getSafeErrorMessage } from './errors.ts';
+export { getSafeErrorMessage } from '../http/errors.ts';
 export { getStripeId } from './stripeHelpers.ts';
 
 export function getStripe(): Stripe {

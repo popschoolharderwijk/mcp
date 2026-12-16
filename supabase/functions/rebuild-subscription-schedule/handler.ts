@@ -1,6 +1,6 @@
-import { rebuildScheduleForAgreement } from '../_shared/billing.ts';
-import { jsonResponse } from '../_shared/http.ts';
-import { getSafeErrorMessage, getStripe } from '../_shared/stripe.ts';
+import { rebuildScheduleForAgreement } from '../_shared/billing/billing.ts';
+import { jsonResponse } from '../_shared/http/http.ts';
+import { getSafeErrorMessage, getStripe } from '../_shared/stripe/stripe.ts';
 import { authenticateRebuildScheduleRequest } from './rebuildSubscriptionScheduleHandlerHelpers.ts';
 import {
 	buildRebuildScheduleFailureResult,

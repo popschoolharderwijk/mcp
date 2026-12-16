@@ -1,5 +1,4 @@
 import type { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
-import { jsonResponse } from '../_shared/http.ts';
 import {
 	buildRenderedEmailHtml,
 	normalizeVars,
@@ -7,7 +6,8 @@ import {
 	renderTemplate,
 	type SendTemplateEmailBody,
 	sendEmailViaResend,
-} from '../_shared/send-template-email-core.ts';
+} from '../_shared/email/sendTemplateEmailCore.ts';
+import { jsonResponse } from '../_shared/http/http.ts';
 import { authorizeTemplateEmailRequest, beginTemplateEmailRequest, loadTemplateEmail } from './prepareTemplateEmail.ts';
 import { readTemplateEmailEnv } from './prepareTemplateEmailHelpers.ts';
 

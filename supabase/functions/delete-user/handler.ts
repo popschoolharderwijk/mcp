@@ -1,5 +1,5 @@
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
-import { jsonResponse } from '../_shared/http.ts';
+import { jsonResponse } from '../_shared/http/http.ts';
 import { resolveDeleteUserRequestAuth } from './deleteUserHandlerHelpers.ts';
 import { executeDeleteUser } from './executeDeleteUser.ts';
 

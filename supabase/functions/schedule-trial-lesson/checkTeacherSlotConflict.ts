@@ -3,7 +3,7 @@ import {
 	agendaEventMayTouchDate,
 	agendaEventOccursOnDate,
 } from '../../../src/lib/agenda/agendaEventOccurrenceHelpers.ts';
-import { jsonResponse } from '../_shared/http.ts';
+import { jsonResponse } from '../_shared/http/http.ts';
 
 const SLOT_UNAVAILABLE_CODE = 'slot_unavailable';
 const SLOT_UNAVAILABLE_ERROR = 'Dit tijdslot is niet meer beschikbaar';

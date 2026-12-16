@@ -1,6 +1,6 @@
 /** Shared public POST helpers for payment-link edge functions (Bun-testable). */
 
-import { handleCorsPreflight, jsonResponse, requirePost, UUID_RE } from './http.ts';
+import { handleCorsPreflight, jsonResponse, requirePost, UUID_RE } from '../http/http.ts';
 
 type PublicJsonPostResult<T> = { ok: true; body: T } | { ok: false; response: Response };
 

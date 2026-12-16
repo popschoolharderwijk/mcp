@@ -8,11 +8,11 @@ import {
 	buildPaymentLinkParties,
 	buildPaymentLinkPreview,
 	resolveLessonTypeName,
-} from '../../../supabase/functions/_shared/paymentLinkHelpers';
+} from '../../../supabase/functions/_shared/payment-link/paymentLinkHelpers';
 import {
 	invalidPaymentLinkParamsResponse,
 	parsePaymentLinkTokenBody,
-} from '../../../supabase/functions/_shared/paymentLinkHttpHelpers';
+} from '../../../supabase/functions/_shared/payment-link/paymentLinkHttpHelpers';
 
 const agreement = {
 	id: 'a1',

@@ -1,4 +1,4 @@
-import { beginAuthenticatedPostRequest, jsonResponse } from '../_shared/http.ts';
+import { beginAuthenticatedPostRequest, jsonResponse } from '../_shared/http/http.ts';
 import { ensureStudentUser } from '../_shared/signup/ensureStudentUser.ts';
 import { createSupabaseClients, requireAdminUser } from '../_shared/supabase.ts';
 import { buildApproveSignupSuccessPayload, resolveTargetGroupId } from './approveSignupRequestHelpers.ts';

@@ -5,7 +5,7 @@
 // 'scheduled' to 'active' once Stripe emits customer.subscription.created.
 //
 // Privileged staff/admin only.
-import { serveLessonAgreementPost } from '../_shared/http-serve.ts';
+import { serveLessonAgreementPost } from '../_shared/http/httpServe.ts';
 import { handleForceStartSubscription } from './handler.ts';
 
 serveLessonAgreementPost(handleForceStartSubscription);

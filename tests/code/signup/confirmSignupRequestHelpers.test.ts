@@ -4,7 +4,7 @@ import {
 	hashUrlToken,
 	isPlausibleUrlToken,
 	urlTokenMatches,
-} from '../../../supabase/functions/_shared/tokenCryptoHelpers';
+} from '../../../supabase/functions/_shared/crypto/tokenCryptoHelpers';
 import {
 	buildConfirmSignupSuccessBody,
 	resolveConfirmUpdateResult,

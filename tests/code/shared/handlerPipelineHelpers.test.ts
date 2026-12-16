@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'bun:test';
-import { resolvePipelineFailure } from '../../../supabase/functions/_shared/handlerPipelineHelpers';
+import { resolvePipelineFailure } from '../../../supabase/functions/_shared/http/handlerPipelineHelpers';
 
 describe('resolvePipelineFailure', () => {
 	it('returns null when all steps succeeded', () => {

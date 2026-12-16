@@ -110,12 +110,12 @@ bun run db:push:functions production
 
 ## Edge Functions structure
 
-Shared under `supabase/functions/_shared/` (billing: `billing.ts` / `billingHelpers.ts`, `catchUpInvoice.ts` / `catchUpInvoiceHelpers.ts`, `paymentLink.ts` / `paymentLinkHelpers.ts`; also `cors.ts`, `stripe.ts`, `subscription-storage.ts`, `email-events.ts`).
+Shared under `supabase/functions/_shared/` (domain folders: `billing/`, `stripe/`, `payment-link/`, `email/`, `http/`, …; cross-cutting `supabase.ts` / `supabaseHelpers.ts` at root).
 
 ### Creating a new Edge Function
 
 1. Folder: `supabase/functions/<function-name>/index.ts`
-2. Import `corsHeaders` from `../_shared/cors.ts`.
+2. Import `corsHeaders` from `../_shared/http/cors.ts`.
 3. Handle `OPTIONS` for preflight.
 4. Wrap errors with `getSafeErrorMessage`.
 5. Configure in `supabase/config.toml`:

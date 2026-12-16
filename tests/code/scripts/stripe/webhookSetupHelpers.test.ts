@@ -15,7 +15,7 @@ import {
 	stripeEventDestinationMutationResult,
 } from '../../../../scripts/stripe/webhookSetupHelpers';
 import { DEPLOY_ENV_CLI_USAGE, PRODUCTION_PROJECT_REF } from '../../../../scripts/supabase/envHelpers';
-import { STRIPE_WEBHOOK_ENABLED_EVENTS } from '../../../../supabase/functions/_shared/stripeWebhookHandlersHelpers';
+import { STRIPE_WEBHOOK_ENABLED_EVENTS } from '../../../../supabase/functions/_shared/stripe/stripeWebhookHandlersHelpers';
 
 describe('stripeWebhookSetupHelpers', () => {
 	it('uses the same env CLI usage as db:reset', () => {

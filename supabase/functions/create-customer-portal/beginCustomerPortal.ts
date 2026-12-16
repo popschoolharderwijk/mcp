@@ -5,7 +5,7 @@ import {
 	requireAuthHeader,
 	requirePost,
 	resolveSiteBaseUrl,
-} from '../_shared/http.ts';
+} from '../_shared/http/http.ts';
 import { createSupabaseClients, requireAuthenticatedUser } from '../_shared/supabase.ts';
 import { buildCustomerPortalPostSuccess, resolveCustomerPortalPostGate } from './beginCustomerPortalHelpers.ts';
 import { resolveCustomerPortalTargetUserId } from './validation.ts';

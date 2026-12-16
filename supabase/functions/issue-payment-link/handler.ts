@@ -1,18 +1,21 @@
 import type { SupabaseClient } from 'https://esm.sh/@supabase/supabase-js@2';
+import { sendTemplateEmail } from '../_shared/email/sendTemplateEmail.ts';
 import {
 	beginAuthenticatedPostWithUuidField,
 	jsonResponse,
 	missingSiteBaseUrlResponse,
 	resolveSiteBaseUrl,
-} from '../_shared/http.ts';
+} from '../_shared/http/http.ts';
 import {
 	buildPaymentLinkEmailHtml,
 	issueAgreementPaymentLink,
 	loadAgreementCreatedPaymentMailVars,
 	loadBillingRecipientForStudent,
-} from '../_shared/paymentLink.ts';
-import { resolveIssuedLinkRecipientGate, resolveIssuePaymentRecipient } from '../_shared/paymentLinkHelpers.ts';
-import { sendTemplateEmail } from '../_shared/sendTemplateEmail.ts';
+} from '../_shared/payment-link/paymentLink.ts';
+import {
+	resolveIssuedLinkRecipientGate,
+	resolveIssuePaymentRecipient,
+} from '../_shared/payment-link/paymentLinkHelpers.ts';
 import { fetchUserRole, requireAuthenticatedClients } from '../_shared/supabase.ts';
 import { isAdminRole } from '../_shared/supabaseHelpers.ts';
 import { resolveStripeCheckoutAgreementAccessError } from '../send-stripe-checkout-invite/sendStripeCheckoutInviteHelpers.ts';

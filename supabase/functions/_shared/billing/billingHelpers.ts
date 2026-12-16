@@ -1,7 +1,7 @@
 /** Pure billing helpers shared by Deno edge functions (no Deno/Stripe/Supabase imports). */
 
-import { amountsFromLessonWeeks } from '../../../src/lib/billing/billingLessonCountHelpers.ts';
-import { getFrequencyLabel } from '../../../src/lib/frequenciesHelpers.ts';
+import { amountsFromLessonWeeks } from '../../../../src/lib/billing/billingLessonCountHelpers.ts';
+import { getFrequencyLabel } from '../../../../src/lib/frequenciesHelpers.ts';
 import {
 	billingMonthsPerSchoolYear,
 	clampToSchoolYear,

@@ -1,4 +1,4 @@
-import { UUID_RE } from '../_shared/http.ts';
+import { UUID_RE } from '../_shared/http/http.ts';
 import { type Body, DATE_RE, TIME_RE, VALID_FREQUENCIES } from './types.ts';
 
 export function validateDuoBody(body: unknown): { ok: true; value: Body } | { ok: false; error: string } {

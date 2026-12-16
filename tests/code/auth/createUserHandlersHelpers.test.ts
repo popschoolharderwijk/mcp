@@ -6,7 +6,7 @@ import {
 	hasCreatedAuthUser,
 	resolveMissingCreatedUserError,
 	shouldAssignCreateUserRole,
-} from '../../../supabase/functions/_shared/createUserHandlersHelpers';
+} from '../../../supabase/functions/_shared/users/createUserHandlersHelpers';
 
 describe('buildCreateUserSuccessResponse', () => {
 	it('builds the success payload', () => {

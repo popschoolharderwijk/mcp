@@ -1,6 +1,6 @@
 import type { SupabaseClient } from 'https://esm.sh/@supabase/supabase-js@2';
-import { loadTeacherAvailabilityRoomLabel } from '../_shared/mailRoomLabel.ts';
-import { sendTemplateEmail } from '../_shared/sendTemplateEmail.ts';
+import { loadTeacherAvailabilityRoomLabel } from '../_shared/email/mailRoomLabel.ts';
+import { sendTemplateEmail } from '../_shared/email/sendTemplateEmail.ts';
 import { buildTrialNotificationMails } from './sendTrialNotificationsHelpers.ts';
 import type { Body } from './types.ts';
 

@@ -1,4 +1,4 @@
-import { resolveAllowedSiteUrl } from './http.ts';
+import { resolveAllowedSiteUrl } from '../http/http.ts';
 import {
 	buildSendTemplateEmailFetchInit,
 	type buildSendTemplateEmailRequestBody,

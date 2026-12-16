@@ -1,5 +1,5 @@
 import type { User } from 'https://esm.sh/@supabase/supabase-js@2';
-import { beginAuthenticatedPostWithBodyValidation, jsonResponse } from '../_shared/http.ts';
+import { beginAuthenticatedPostWithBodyValidation, jsonResponse } from '../_shared/http/http.ts';
 import { createSupabaseClients, requireAuthenticatedUser } from '../_shared/supabase.ts';
 import { resolveCheckoutInitiatorAuthorization } from './checkoutAuthHandlerHelpers.ts';
 import { loadAgreementContext } from './loadAgreementContext.ts';

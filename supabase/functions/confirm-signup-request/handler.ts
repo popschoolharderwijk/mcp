@@ -1,6 +1,6 @@
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
+import { hashUrlToken } from '../_shared/crypto/tokenCryptoHelpers.ts';
 import { sendSignupReceivedEmail } from '../_shared/signup/mail.ts';
-import { hashUrlToken } from '../_shared/tokenCryptoHelpers.ts';
 import {
 	buildConfirmSuccessResponse,
 	parseConfirmRequestBody,

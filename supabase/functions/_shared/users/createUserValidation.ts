@@ -1,4 +1,4 @@
-import { compactOrNull } from './normalizeTextHelpers.ts';
+import { compactOrNull } from '../util/normalizeTextHelpers.ts';
 
 export interface CreateUserRequestBody {
 	email: string;

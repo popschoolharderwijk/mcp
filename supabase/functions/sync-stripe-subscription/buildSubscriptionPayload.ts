@@ -1,4 +1,4 @@
-import { type StripeSubscriptionLike, stripeTimestampToIso } from '../_shared/stripe-subscription-mapping.ts';
+import { type StripeSubscriptionLike, stripeTimestampToIso } from '../_shared/stripe/stripeSubscriptionMapping.ts';
 
 export function buildSubscriptionPayload(
 	sub: StripeSubscriptionLike,

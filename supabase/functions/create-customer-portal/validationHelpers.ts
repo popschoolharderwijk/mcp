@@ -1,4 +1,4 @@
-import { jsonResponse, resolveAllowedRedirectUrl, UUID_RE } from '../_shared/http.ts';
+import { jsonResponse, resolveAllowedRedirectUrl, UUID_RE } from '../_shared/http/http.ts';
 
 export interface CustomerPortalBody {
 	user_id?: string;

@@ -1,7 +1,7 @@
 import type { SupabaseClient } from 'https://esm.sh/@supabase/supabase-js@2';
-import type { ForceStartAgreementMeta } from '../_shared/force-start-subscription-core.ts';
-import { jsonResponse } from '../_shared/http.ts';
-import { getSafeErrorMessage } from '../_shared/stripe.ts';
+import type { ForceStartAgreementMeta } from '../_shared/billing/forceStartSubscriptionCore.ts';
+import { jsonResponse } from '../_shared/http/http.ts';
+import { getSafeErrorMessage } from '../_shared/stripe/stripe.ts';
 import { executeForceStartSubscription } from './executeForceStartSubscription.ts';
 
 export async function runForceStartSubscription(

@@ -30,7 +30,7 @@ import {
 	resolveStartMonthProRata,
 	resolveStripeSubscriptionId,
 	resolveVatAgeThresholdYears,
-} from '../../../supabase/functions/_shared/billingHelpers';
+} from '../../../supabase/functions/_shared/billing/billingHelpers';
 import { MID_YEAR_AGE_TARIFF_STUDENT } from '../../rls/seed-data-constants';
 
 const flatYouth = {

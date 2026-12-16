@@ -1,11 +1,6 @@
 import { createClient, type SupabaseClient } from 'https://esm.sh/@supabase/supabase-js@2';
-import {
-	type CreateUserRequestBody,
-	canAssignCreateUserRole,
-	getRequiredProfileNamesError,
-	isDuplicateCreateUserError,
-	isValidCreateUserEmail,
-} from './create-user-validation.ts';
+import { jsonResponse } from '../http/http.ts';
+import { compactOrNull } from '../util/normalizeTextHelpers.ts';
 import {
 	buildCreatedUserProfilePatch,
 	buildCreateUserRoleWarningResponse,
@@ -14,8 +9,13 @@ import {
 	resolveMissingCreatedUserError,
 	shouldAssignCreateUserRole,
 } from './createUserHandlersHelpers.ts';
-import { jsonResponse } from './http.ts';
-import { compactOrNull } from './normalizeTextHelpers.ts';
+import {
+	type CreateUserRequestBody,
+	canAssignCreateUserRole,
+	getRequiredProfileNamesError,
+	isDuplicateCreateUserError,
+	isValidCreateUserEmail,
+} from './createUserValidation.ts';
 
 type CreateUserRequest = CreateUserRequestBody;
 

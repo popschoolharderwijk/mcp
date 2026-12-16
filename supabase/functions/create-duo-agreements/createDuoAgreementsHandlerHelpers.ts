@@ -1,4 +1,4 @@
-import { beginAuthenticatedPostWithBodyValidation, jsonResponse } from '../_shared/http.ts';
+import { beginAuthenticatedPostWithBodyValidation, jsonResponse } from '../_shared/http/http.ts';
 import { requireAuthenticatedClients, requireUserRole } from '../_shared/supabase.ts';
 import type { Body } from './types.ts';
 import { validateDuoBody } from './validation.ts';

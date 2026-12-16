@@ -8,7 +8,7 @@ import { APP_SETTINGS_BOOTSTRAP } from '@/lib/settings/appSettingsDefaults';
 import {
 	computeCancellationEffectiveDate,
 	computeCommitmentEnd,
-} from '../../../supabase/functions/_shared/commitmentHelpers.ts';
+} from '../../../supabase/functions/_shared/billing/commitmentHelpers.ts';
 
 export { computeCancellationEffectiveDate, computeCommitmentEnd };
 

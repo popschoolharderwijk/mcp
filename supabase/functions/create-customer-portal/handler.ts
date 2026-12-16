@@ -1,7 +1,7 @@
 import type { SupabaseClient } from 'https://esm.sh/@supabase/supabase-js@2';
-import { jsonResponse } from '../_shared/http.ts';
-import { ensurePortalConfiguration } from '../_shared/portalConfiguration.ts';
-import { getSafeErrorMessage, getStripe } from '../_shared/stripe.ts';
+import { jsonResponse } from '../_shared/http/http.ts';
+import { ensurePortalConfiguration } from '../_shared/stripe/portalConfiguration.ts';
+import { getSafeErrorMessage, getStripe } from '../_shared/stripe/stripe.ts';
 import { authorizeCustomerPortalAccess, beginCustomerPortalPost } from './beginCustomerPortal.ts';
 import {
 	buildCustomerPortalSuccessPayload,

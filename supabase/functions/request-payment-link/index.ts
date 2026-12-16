@@ -1,6 +1,7 @@
 // Public: request a new payment-link mail (rate-limited). Always returns the same message.
 
-import { jsonResponse, resolveSiteBaseUrl, UUID_RE } from '../_shared/http.ts';
+import { sendTemplateEmail } from '../_shared/email/sendTemplateEmail.ts';
+import { jsonResponse, resolveSiteBaseUrl, UUID_RE } from '../_shared/http/http.ts';
 import {
 	buildPaymentLinkEmailHtml,
 	buildPaymentLinkRequestResponse,
@@ -12,10 +13,9 @@ import {
 	loadAgreementCreatedPaymentMailVars,
 	loadBillingRecipientForStudent,
 	paymentLinkRequestWindowStart,
-} from '../_shared/paymentLink.ts';
-import { beginPublicJsonPost } from '../_shared/paymentLinkHttpHelpers.ts';
-import { createPaymentLinkAdminClient } from '../_shared/paymentLinkServiceClient.ts';
-import { sendTemplateEmail } from '../_shared/sendTemplateEmail.ts';
+} from '../_shared/payment-link/paymentLink.ts';
+import { beginPublicJsonPost } from '../_shared/payment-link/paymentLinkHttpHelpers.ts';
+import { createPaymentLinkAdminClient } from '../_shared/payment-link/paymentLinkServiceClient.ts';
 
 type Body = { lesson_agreement_id?: string; email?: string };
 
