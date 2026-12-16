@@ -2,7 +2,7 @@ import { describe, expect, it } from 'bun:test';
 import {
 	computeCancellationEffectiveDate,
 	computeCommitmentEnd,
-} from '../../../supabase/functions/_shared/commitmentHelpers';
+} from '../../../supabase/functions/_shared/billing/commitmentHelpers';
 import { APP_SETTINGS } from '../../rls/seed-data-constants';
 
 const schoolYear = APP_SETTINGS.SCHOOL_YEAR;

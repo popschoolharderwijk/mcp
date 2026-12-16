@@ -1,8 +1,8 @@
 /** DB IO for fixed payment links. Pure token math lives in paymentLinkHelpers.ts. */
 
 import type { SupabaseClient } from 'https://esm.sh/@supabase/supabase-js@2';
-import { UNKNOWN_ROOM_LABEL } from '../../../src/lib/email/sendAgreementCreatedMailsHelpers.ts';
-import { loadTeacherAvailabilityRoomLabel } from './mailRoomLabel.ts';
+import { UNKNOWN_ROOM_LABEL } from '../../../../src/lib/email/sendAgreementCreatedMailsHelpers.ts';
+import { loadTeacherAvailabilityRoomLabel } from '../email/mailRoomLabel.ts';
 import {
 	buildAgreementCreatedPaymentMailVars,
 	buildBillingRecipientBundle,

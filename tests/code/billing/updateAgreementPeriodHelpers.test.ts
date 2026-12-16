@@ -15,7 +15,7 @@ import {
 	STRIPE_ACTIVE_PHASE_SHORTEN_ERROR,
 	STRIPE_START_DATE_LOCKED_ERROR,
 	withResolvedKeptPhaseEndDates,
-} from '../../../supabase/functions/_shared/updateAgreementPeriodHelpers';
+} from '../../../supabase/functions/_shared/billing/updateAgreementPeriodHelpers';
 
 describe('updateAgreementPeriodHelpers', () => {
 	it('rejects start-date changes when Stripe is linked', () => {
@@ -194,6 +194,21 @@ describe('updateAgreementPeriodHelpers', () => {
 				schedulePhases: [{ start_date: januaryStart, end_date: null }],
 				firstFutureIndex: 0,
 				newPhases: [decemberPhase],
+			}),
+		).toEqual({ kind: 'cancel_unstarted_schedule' });
+	});
+
+	it('cancels when anchored next-SY schedule has empty newPhases before Sep', () => {
+		const nextSyStart = Date.parse('2027-09-01T00:00:00Z') / 1000;
+		expect(
+			resolveStripePeriodUpdatePlan({
+				agreementStartDate: '2027-07-05',
+				proposedStartDate: '2027-07-05',
+				proposedEndDate: '2027-07-31',
+				keptPayloads: [],
+				schedulePhases: [{ start_date: nextSyStart, end_date: null }],
+				firstFutureIndex: 0,
+				newPhases: [],
 			}),
 		).toEqual({ kind: 'cancel_unstarted_schedule' });
 	});

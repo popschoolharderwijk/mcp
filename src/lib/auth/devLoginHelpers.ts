@@ -28,6 +28,8 @@ export const DEV_STUDENTS: DevUser[] = [
 	{ email: 'student-045@test.nl', firstName: 'Ivy', description: 'DJ / Beats, Basles' },
 	{ email: 'student-061@test.nl', firstName: 'Otto', description: 'Proefles Gitaarles' },
 	{ email: 'student-062@test.nl', firstName: 'Pip', description: 'Proefles Bandcoaching' },
+	{ email: 'student-063@test.nl', firstName: 'Niels', description: 'Stripe catch-up (midden maand, verleden)' },
+	{ email: 'student-064@test.nl', firstName: 'Fleur', description: 'Stripe first_month (midden maand, toekomst)' },
 ];
 
 export const DEV_USERS: DevUser[] = [

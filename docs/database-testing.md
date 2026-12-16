@@ -29,14 +29,14 @@ On remote `db reset --remote=<ref>`, these seed files are applied (see `supabase
 
 `seeds/test.sql` includes:
 
-| Type                | Users                                                       |
-| ------------------- | ----------------------------------------------------------- |
-| **site_admin**      | `site-admin@test.nl` (1)                                    |
-| **admin**           | `admin-one@test.nl`, `admin-two@test.nl` (2)                |
-| **staff**           | `staff-one@test.nl` through `staff-five@test.nl` (5)        |
-| **teachers**        | `teacher-alice@test.nl` through `teacher-jack@test.nl` (10) |
-| **students**        | `student-001@test.nl` through `student-060@test.nl` (60)    |
-| **users (no role)** | `user-001@test.nl` through `user-010@test.nl` (10)          |
+| Type                | Users                                                                                     |
+| ------------------- | ----------------------------------------------------------------------------------------- |
+| **site_admin**      | `site-admin@test.nl` (1)                                                                  |
+| **admin**           | `admin-one@test.nl`, `admin-two@test.nl` (2)                                              |
+| **staff**           | `staff-one@test.nl` through `staff-five@test.nl` (5)                                      |
+| **teachers**        | `teacher-alice@test.nl` through `teacher-jack@test.nl` (10)                               |
+| **students**        | `student-001@test.nl`–`060` (+ `061`–`062` trial-only, `063`–`064` mid-month Stripe) (64) |
+| **users (no role)** | `user-001@test.nl` through `user-010@test.nl` (10)                                        |
 
 `seeds/test.sql` also contains (lesson-types.sql supplies lesson types):
 

@@ -3,7 +3,7 @@ import {
 	agreementRoomNameFromJoin,
 	resolveAgreementRoomLabel,
 	UNKNOWN_ROOM_LABEL,
-} from '../../../src/lib/email/sendAgreementCreatedMailsHelpers.ts';
+} from '../../../../src/lib/email/sendAgreementCreatedMailsHelpers.ts';
 
 /** Resolves the room label for a teacher slot from `teacher_availability`. */
 export async function loadTeacherAvailabilityRoomLabel(

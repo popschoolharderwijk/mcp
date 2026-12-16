@@ -3,7 +3,7 @@ import {
 	collectAgreementDeleteScheduleIds,
 	hasAgreementDeleteStripeTargets,
 	shouldCancelStripeSubscription,
-} from '../../../supabase/functions/_shared/deleteAgreementHelpers';
+} from '../../../supabase/functions/_shared/billing/deleteAgreementHelpers';
 
 describe('collectAgreementDeleteScheduleIds', () => {
 	it('dedupes agreement and subscription schedule ids and drops nulls', () => {

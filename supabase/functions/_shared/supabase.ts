@@ -1,5 +1,5 @@
 import { createClient, type SupabaseClient, type User } from 'https://esm.sh/@supabase/supabase-js@2';
-import { beginAuthenticatedPostRequest, jsonResponse } from './http.ts';
+import { beginAuthenticatedPostRequest, jsonResponse } from './http/http.ts';
 import { type AppRole, isAdminRole, isAppRole } from './supabaseHelpers.ts';
 
 type SupabaseClients = {

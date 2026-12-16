@@ -1,4 +1,4 @@
-import { jsonResponse } from '../_shared/http.ts';
+import { jsonResponse } from '../_shared/http/http.ts';
 import { authenticateCreateDuoRequest } from './createDuoAgreementsHandlerHelpers.ts';
 import { createDuoPair } from './createDuoPair.ts';
 

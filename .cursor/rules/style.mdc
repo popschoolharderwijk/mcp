@@ -27,6 +27,15 @@ One scheme everywhere — frontend (`src/`), scripts, and edge (`supabase/functi
 * Keep IO in the plain-named sibling; re-export helper symbols from the IO module when callers need a single import surface.
 * Matching Bun tests live under `tests/code/` and import the `*Helpers` module (e.g. `billingHelpers.test.ts` → `billingHelpers.ts`).
 
+## Edge `_shared` layout
+
+Under `supabase/functions/_shared/`:
+
+* **Directories:** kebab-case domain folders (`billing/`, `stripe/`, `payment-link/`, `email/`, `http/`, `markdown/`, `users/`, `crypto/`, `util/`, `signup/`).
+* **Modules:** camelCase filenames (`billingHelpers.ts`, `httpServe.ts`, `sendTemplateEmailBodyHelpers.ts`).
+* **Cross-cutting at root:** `supabase.ts`, `supabaseHelpers.ts` only.
+* **No** barrel `index.ts` re-exports and **no** dual-path compatibility shims after moves.
+
 ## Theme colors and brand hex
 
 * **Canonical CSS:** [`src/styles/theme-tokens.css`](../../src/styles/theme-tokens.css) — edit `:root` / `.dark` here for rebrand; do not duplicate HSL in components.

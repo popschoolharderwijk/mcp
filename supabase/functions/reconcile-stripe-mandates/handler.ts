@@ -1,5 +1,5 @@
-import { beginAuthenticatedPostRequest, jsonResponse } from '../_shared/http.ts';
-import { getSafeErrorMessage, getStripe } from '../_shared/stripe.ts';
+import { beginAuthenticatedPostRequest, jsonResponse } from '../_shared/http/http.ts';
+import { getSafeErrorMessage, getStripe } from '../_shared/stripe/stripe.ts';
 import { createSupabaseClients, requirePrivilegedUser } from '../_shared/supabase.ts';
 import { runReconcileStripeMandates } from './runReconcileStripeMandates.ts';
 

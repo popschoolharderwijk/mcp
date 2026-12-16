@@ -2,7 +2,7 @@ import { describe, expect, it } from 'bun:test';
 import {
 	readStripeWebhookEnv,
 	validateStripeWebhookRequest,
-} from '../../../supabase/functions/_shared/stripeWebhookRequestHelpers';
+} from '../../../supabase/functions/_shared/stripe/stripeWebhookRequestHelpers';
 
 describe('validateStripeWebhookRequest', () => {
 	it('returns ok when signature and secret are present', () => {

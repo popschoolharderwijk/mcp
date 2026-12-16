@@ -6,7 +6,7 @@ import {
 	resolveForceStartBillingErrors,
 	resolveForceStartMissingSchedule,
 	resolveForceStartScheduleStatusError,
-} from '../../../supabase/functions/_shared/forceStartSubscriptionHandlerHelpers';
+} from '../../../supabase/functions/_shared/billing/forceStartSubscriptionHandlerHelpers';
 
 describe('resolveForceStartAgreementNotFound', () => {
 	it('returns not found when agreement is missing', () => {

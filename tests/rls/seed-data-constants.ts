@@ -116,17 +116,17 @@ export const LESSON_TYPE_OPTIONS = {
  */
 export const LESSON_AGREEMENTS = {
 	// Total number of lesson agreements in seed data
-	// 8 (Bandcoaching) + 12 (Alice) + 12 (Bob) + 12 (Charlie) + 8 (Diana) + 12 (Frank) + 12 (Grace) + 12 (Henry) + 12 (Iris) = 100
-	TOTAL: 100,
+	// 8 (Bandcoaching) + 14 (Alice) + 12 (Bob) + 12 (Charlie) + 8 (Diana) + 12 (Frank) + 12 (Grace) + 12 (Henry) + 12 (Iris) = 102
+	TOTAL: 102,
 	/** Open-ended rows (`end_date` NULL) in seeds/test.sql (~⅔ of TOTAL). */
-	OPEN_ENDED: 67,
+	OPEN_ENDED: 69,
 	/** Finite end_date rows (~⅓ of TOTAL): ended, near-end, at commitment floor, or +8 months. */
 	WITH_END_DATE: 33,
 	/** Subset of WITH_END_DATE where `end_date = commitment_end` (exact minimum-term floor). */
 	AT_COMMITMENT_END: 12,
 
 	// Per teacher (from seeds/test.sql)
-	TEACHER_ALICE: 12, // students 009-020 (Gitaar 6, Drums 6)
+	TEACHER_ALICE: 14, // students 009-020 (Gitaar 6, Drums 6) + 063/064 mid-month pro-rata
 	TEACHER_BOB: 12, // students 021-032 (Bas 6, Keyboard 6)
 	TEACHER_CHARLIE: 12, // students 033-044 (Saxofoon 12)
 	TEACHER_DIANA: 8, // students 045-052 (DJ/Beats)
@@ -226,9 +226,41 @@ export const TEACHER_VIEWED_BY_STUDENT = {
  */
 export const STUDENTS = {
 	// Total number of students in seed data
-	TOTAL: 62, // students 001-060 (agreements) + 061-062 (trial-only)
+	TOTAL: 64, // 001-060 agreements + 061-062 trial-only + 063-064 mid-month pro-rata
 	/** First email when sorted by display_name ASC (Adam van der Wal) */
 	FIRST_EMAIL_BY_DISPLAY_NAME_ASC: 'student-017@test.nl',
+} as const;
+
+/**
+ * student-019 Benjamin Hendriks — mid-year 21+ Stripe fixture (seeds/test.sql).
+ * Turns 21 on 2027-02-14 → adult tariff from 2027-03-01 (Sep–Feb youth, Mar–Jul adult).
+ */
+export const MID_YEAR_AGE_TARIFF_STUDENT = {
+	EMAIL: 'student-019@test.nl',
+	USER_ID: '50000000-0019-0000-0000-000000000000',
+	DATE_OF_BIRTH: '2006-02-14',
+	ADULT_TARIFF_FROM: '2027-03-01',
+} as const;
+
+/**
+ * Mid-month Stripe pro-rata fixtures (Alice Friday 11:00/11:30 Zangles, open-ended).
+ * Pinned dates in seeds/test.sql (Fri 09:00 left free for dev_teacher_funnel).
+ * 063: 2026-10-15 → catch_up (+ pro-rata start month) when mandate is later.
+ * 064: 2027-01-15 → first_month pro-rata when mandate is on/before that month.
+ */
+export const MID_MONTH_PRORATA_STUDENTS = {
+	PAST: {
+		EMAIL: 'student-063@test.nl',
+		USER_ID: '50000000-0063-0000-0000-000000000000',
+		TEACHER_EMAIL: 'teacher-alice@test.nl',
+		START_DATE: '2026-10-15',
+	},
+	FUTURE: {
+		EMAIL: 'student-064@test.nl',
+		USER_ID: '50000000-0064-0000-0000-000000000000',
+		TEACHER_EMAIL: 'teacher-alice@test.nl',
+		START_DATE: '2027-01-15',
+	},
 } as const;
 
 /**
@@ -264,9 +296,9 @@ export const TEACHERS = {
  */
 export const AGENDA_EVENTS = {
 	// manual + lesson_agreement + project + trial_lesson appointments
-	TOTAL: 200, // +45 active/given trials from DevLogin funnel (teachers 01–09; Jack omitted)
+	TOTAL: 202, // +45 active/given trials from DevLogin funnel (teachers 01–09; Jack omitted)
 	MANUAL_TOTAL: 46, // includes +4 for trial-only students 061–062 in DevLogin agenda seeds
-	LESSON_AGREEMENT_TOTAL: 92,
+	LESSON_AGREEMENT_TOTAL: 94,
 	PROJECT_TOTAL: 12,
 	TRIAL_LESSON_TOTAL: 50, // 5 showcase + 45 active/given DevLogin teacher fixtures (cancelled have no agenda)
 
@@ -278,7 +310,7 @@ export const AGENDA_EVENTS = {
 	NON_PARTICIPATING_MANUAL_FOR_STUDENT_002: 45,
 
 	// Alice-owned rows: agreements + manual + projects + Otto trial + 5 DevLogin funnel trials
-	TEACHER_ALICE_OWNED: 24,
+	TEACHER_ALICE_OWNED: 26,
 } as const;
 
 /**
@@ -301,14 +333,14 @@ export const USER_ROLES = {
  */
 export const USERS = {
 	// Total number of users in seed data
-	TOTAL: 90, // 1 site_admin, 2 admins, 5 staff, 10 teachers, 62 students, 10 users without role
+	TOTAL: 92, // 1 site_admin, 2 admins, 5 staff, 10 teachers, 64 students, 10 users without role
 	// Per role (from seeds/test.sql)
 	SITE_ADMIN: 1,
 	ADMIN: 2,
 	STAFF: 5,
 	// Users without app_role (teachers, students, and regular users)
-	// 10 teachers + 62 students + 10 users without role = 82
-	WITHOUT_ROLE: 82,
+	// 10 teachers + 64 students + 10 users without role = 84
+	WITHOUT_ROLE: 84,
 	/** Profiles matching user-*.test.nl (no teacher/student row, no user_roles) */
 	PLAIN_USERS: 10,
 	/** First email when sorted by display_name ASC (Adam van der Wal) */

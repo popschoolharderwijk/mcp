@@ -1,6 +1,6 @@
-import { getRequiredProfileNamesError, isValidCreateUserEmail } from '../_shared/create-user-validation.ts';
-import { UUID_RE } from '../_shared/http.ts';
-import { compactOrNull, trimOrNull } from '../_shared/normalizeTextHelpers.ts';
+import { UUID_RE } from '../_shared/http/http.ts';
+import { getRequiredProfileNamesError, isValidCreateUserEmail } from '../_shared/users/createUserValidation.ts';
+import { compactOrNull, trimOrNull } from '../_shared/util/normalizeTextHelpers.ts';
 
 export type CreateStudentMode = 'new-user' | 'existing-user';
 

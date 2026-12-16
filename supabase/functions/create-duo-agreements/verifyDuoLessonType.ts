@@ -1,5 +1,5 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
-import { jsonResponse } from '../_shared/http.ts';
+import { jsonResponse } from '../_shared/http/http.ts';
 import type { LessonTypeRow } from './types.ts';
 
 export async function verifyDuoLessonType(

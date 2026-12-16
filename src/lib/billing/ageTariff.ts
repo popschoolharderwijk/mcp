@@ -1,9 +1,9 @@
 /**
- * Age-tariff selection for lesson fees.
+ * Age-tariff selection for agreement UI / option snapshots.
  *
- * Tariff is determined on the **phase start date** (usually school-year start or the
- * agreement start_date). A mid-year birthday does not trigger an automatic
- * tariff switch (consistent with "no proration").
+ * Tariff is determined on a **reference date** (usually agreement start_date).
+ * Mid-year youth→adult switching for Stripe schedules and catch-up invoices lives in
+ * edge `billingHelpers` (1st of the month after the Nth birthday) — not here.
  */
 
 import { APP_SETTINGS_BOOTSTRAP } from '@/lib/settings/appSettingsDefaults';

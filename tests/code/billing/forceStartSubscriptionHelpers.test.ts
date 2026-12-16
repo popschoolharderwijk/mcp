@@ -2,7 +2,7 @@ import { describe, expect, it } from 'bun:test';
 import {
 	canForceStartSchedule,
 	readScheduleBillingDetails,
-} from '../../../supabase/functions/_shared/force-start-subscription-helpers';
+} from '../../../supabase/functions/_shared/billing/forceStartSubscriptionHelpers';
 
 describe('canForceStartSchedule', () => {
 	it('allows not_started and active schedules', () => {

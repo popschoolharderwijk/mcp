@@ -4,7 +4,7 @@ import {
 	getRequiredProfileNamesError,
 	isDuplicateCreateUserError,
 	isValidCreateUserEmail,
-} from '../../../supabase/functions/_shared/create-user-validation';
+} from '../../../supabase/functions/_shared/users/createUserValidation';
 
 describe('isValidCreateUserEmail', () => {
 	it('accepts valid email addresses', () => {

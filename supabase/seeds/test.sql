@@ -70,9 +70,10 @@
 --   40000000-0009-0000-0000-000000000000 (Teacher Iris - has students, no VOG)
 --   40000000-0010-0000-0000-000000000000 (Teacher Jack - NO students, no VOG)
 --
--- students (62)
+-- students (64)
 --   50000000-0001 t/m 50000000-0060 — agreement students
 --   50000000-0061 t/m 50000000-0062 — trial-only (no lesson_agreement)
+--   50000000-0063 t/m 50000000-0064 — Stripe pro-rata fixtures (mid-month start past / future)
 --
 -- users without any role (10)
 --   60000000-0001 t/m 60000000-0010
@@ -95,8 +96,8 @@ BEGIN
   -- INSERT USERS INTO TEMP TABLE
   -- -------------------------------------------------------------------------
   -- Logic: Insert all users with new UUID structure
-  -- - 1 site_admin, 2 admins, 5 staff, 10 teachers, 62 students, 10 users (no role)
-  -- - Total: 90 users
+  -- - 1 site_admin, 2 admins, 5 staff, 10 teachers, 64 students, 10 users (no role)
+  -- - Total: 92 users
   -- -------------------------------------------------------------------------
   INSERT INTO new_users (id, email, first_name, last_name, phone_number)
   VALUES
@@ -190,6 +191,9 @@ BEGIN
     -- Trial-only students (no lesson_agreement; student row via ensure_student_exists)
     (UUID '50000000-0061-0000-0000-000000000000', 'student-061@test.nl', 'Otto', 'Peters', '0656789070'),
     (UUID '50000000-0062-0000-0000-000000000000', 'student-062@test.nl', 'Pip', 'Vos', '0656789071'),
+    -- Stripe pro-rata: past mid-month start (catch-up) / future mid-month start (first_month)
+    (UUID '50000000-0063-0000-0000-000000000000', 'student-063@test.nl', 'Niels', 'ProRata', '0656789072'),
+    (UUID '50000000-0064-0000-0000-000000000000', 'student-064@test.nl', 'Fleur', 'ProRata', '0656789073'),
 
     -- Users without any role (10)
     (UUID '60000000-0001-0000-0000-000000000000', 'user-001@test.nl', 'Koen', 'van der Berg', '0667890123'),
@@ -722,9 +726,18 @@ FROM (VALUES
   ('student-016@test.nl', 'teacher-alice@test.nl', 'Drumles', 30, 'weekly'::public.lesson_frequency, 30.00, 1, '14:30', CURRENT_DATE - INTERVAL '45 days', NULL, true),
   ('student-017@test.nl', 'teacher-alice@test.nl', 'Drumles', 30, 'weekly'::public.lesson_frequency, 30.00, 1, '15:15', CURRENT_DATE - INTERVAL '45 days', NULL, true),
   ('student-018@test.nl', 'teacher-alice@test.nl', 'Drumles', 30, 'biweekly'::public.lesson_frequency, 30.00, 1, '16:15', CURRENT_DATE - INTERVAL '45 days', NULL, true),
-  ('student-019@test.nl', 'teacher-alice@test.nl', 'Drumles', 30, 'biweekly'::public.lesson_frequency, 30.00, 1, '16:45', CURRENT_DATE - INTERVAL '45 days', NULL, true),
+  -- Mid-year 21+ Stripe fixture (DOB 2006-02-14 → adult from 2027-03-01); start early so schedule spans Sep–Jul.
+  ('student-019@test.nl', 'teacher-alice@test.nl', 'Drumles', 30, 'biweekly'::public.lesson_frequency, 30.00, 1, '16:45', CURRENT_DATE - INTERVAL '8 months', NULL, true),
   -- student-020: weekly Drumles with Alice (get_hours_report RLS fixtures)
   ('student-020@test.nl', 'teacher-alice@test.nl', 'Drumles', 30, 'weekly'::public.lesson_frequency, 30.00, 1, '17:30', CURRENT_DATE - INTERVAL '45 days', NULL, true),
+  -- Stripe pro-rata fixtures on Alice Friday afternoon (keeps Fri 09:00 free for dev_teacher_funnel).
+  -- Pinned calendar dates stay in billing months (not August / not prev-SY July relative drift).
+  -- 063: mid-month past → catch_up + pro-rata start month when mandate is today.
+  ('student-063@test.nl', 'teacher-alice@test.nl', 'Zangles', 30, 'weekly'::public.lesson_frequency, 30.00, 5, '11:00',
+    DATE '2026-10-15', NULL, true),
+  -- 064: mid-month future → first_month pro-rata when mandate is on/before that month.
+  ('student-064@test.nl', 'teacher-alice@test.nl', 'Zangles', 30, 'weekly'::public.lesson_frequency, 30.00, 5, '11:30',
+    DATE '2027-01-15', NULL, true),
 
   -- ========================================================================
   -- TEACHER 2 (Bob) - Basles, Keyboardles
@@ -967,6 +980,7 @@ END $$;
 -- Students: billing age tariff uses threshold 21 (youth vs adult Stripe prices).
 -- As of 2026-11: under 18 → kids; 18–20 → youth tariff; 21+ → adult tariff.
 -- Mix youth and adult on the same lesson options so both Prices can be tested.
+-- student-019: mid-year Stripe switch fixture (adult from 1st of month after 21st birthday).
 -- Teachers / staff / admins: half of each group gets an adult DOB for UI testing.
 -- -----------------------------------------------------------------------------
 UPDATE public.profiles p
@@ -1005,7 +1019,9 @@ FROM (
     ('50000000-0016-0000-0000-000000000000'::uuid, '2001-07-02'::date), -- ~25
     ('50000000-0017-0000-0000-000000000000'::uuid, '2007-12-28'::date), -- ~18
     ('50000000-0018-0000-0000-000000000000'::uuid, '1992-05-16'::date), -- ~34
-    ('50000000-0019-0000-0000-000000000000'::uuid, '2005-12-01'::date), -- ~20 youth (turns 21 late 2026)
+    -- Benjamin Hendriks (student-019): turns 21 on 2027-02-14 → adult tariff from 2027-03-01
+    -- (Sep–Feb youth, Mar–Jul adult in school year 2026/27). Active Alice Drumles agreement for Stripe check.
+    ('50000000-0019-0000-0000-000000000000'::uuid, '2006-02-14'::date),
     ('50000000-0020-0000-0000-000000000000'::uuid, '2005-01-10'::date), -- ~21 adult
     -- 021–032 Bob Bas/Keyboard
     ('50000000-0021-0000-0000-000000000000'::uuid, '2011-04-03'::date), -- ~15
@@ -1053,7 +1069,10 @@ FROM (
     ('50000000-0060-0000-0000-000000000000'::uuid, '1994-09-21'::date), -- ~32
     -- 061–062 trial-only
     ('50000000-0061-0000-0000-000000000000'::uuid, '2012-05-16'::date), -- ~14
-    ('50000000-0062-0000-0000-000000000000'::uuid, '2009-09-08'::date)  -- ~17
+    ('50000000-0062-0000-0000-000000000000'::uuid, '2009-09-08'::date), -- ~17
+    -- 063–064 Stripe pro-rata (youth)
+    ('50000000-0063-0000-0000-000000000000'::uuid, '2012-03-10'::date), -- ~14
+    ('50000000-0064-0000-0000-000000000000'::uuid, '2011-11-22'::date)  -- ~15
   ) AS t(user_id, date_of_birth)
 ) dob
 WHERE p.user_id = dob.user_id;

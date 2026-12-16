@@ -4,19 +4,18 @@ import { formatAgreementLessonTypeLabel, formatAgreementPeriodLabel } from '@/li
 import { getInvokeErrorMessage } from '@/lib/auth/invokeError';
 import { AGE_TARIFF_LABELS } from '@/lib/billing/ageTariff';
 import { formatDbDateToUi } from '@/lib/date/date-format';
+import type { PaymentLinkPreviewAmounts } from '@/lib/stripe/paymentLinkPreviewHelpers';
 
-export interface PaymentLinkPreview {
-	monthlyCents: number;
-	yearlyCents: number;
+/** Client may omit calc fields when the edge preview is partial. */
+export type PaymentLinkPreview = Omit<
+	PaymentLinkPreviewAmounts,
+	'lessonsCount' | 'pricePerLessonCents' | 'billingMonths' | 'catchUpMonths'
+> & {
 	lessonsCount?: number;
 	pricePerLessonCents?: number;
 	billingMonths?: number;
-	catchUp: boolean;
-	catchUpCents: number | null;
-	catchUpFromMonth: string | null;
-	catchUpToMonth: string | null;
 	catchUpMonths?: number | null;
-}
+};
 
 /** Display YYYY-MM as MM-YYYY for Dutch pay-page copy. */
 function formatBillingMonthLabel(month: string): string {
@@ -42,42 +41,121 @@ export type PaymentLinkCalculationRow = {
 	/** Left column: arithmetic only (no restated total label). */
 	formula: string;
 	amountCents: number;
+	/** Sum line: thick rule + plus above the amount (inhaalfactuur total). */
+	isSumTotal?: boolean;
 };
 
+function monthCountLabel(count: number): string {
+	return count === 1 ? 'maand' : 'maanden';
+}
+
+function fullMonthCountLabel(count: number): string {
+	return count === 1 ? '1 volledige maand' : `${count} volledige maanden`;
+}
+
+function missedLessonsLabel(missedLessons: number): string {
+	return missedLessons === 1 ? '1 les minder' : `${missedLessons} lessen minder`;
+}
+
 /**
- * Formula → amount rows for the Berekening section.
+ * Yearly → monthly rows for the Berekening section.
  * Empty when lessonsCount, pricePerLessonCents, or billingMonths are missing.
  */
 export function buildPaymentLinkCalculationRows(preview: PaymentLinkPreview): PaymentLinkCalculationRow[] {
 	if (!hasPaymentLinkCalculation(preview)) return [];
-	const rows: PaymentLinkCalculationRow[] = [
+	return [
 		{
-			formula: `Per schooljaar (${preview.lessonsCount} × ${formatCentsNl(preview.pricePerLessonCents)})`,
+			formula: `Schooljaar (${preview.lessonsCount} × ${formatCentsNl(preview.pricePerLessonCents)})`,
 			amountCents: preview.yearlyCents,
 		},
 		{
-			formula: `÷ ${preview.billingMonths} factuurmaanden`,
+			formula: `Maandbedrag (÷ ${preview.billingMonths})`,
 			amountCents: preview.monthlyCents,
 		},
 	];
-	if (
-		preview.catchUp &&
-		preview.catchUpCents != null &&
-		typeof preview.catchUpMonths === 'number' &&
-		preview.catchUpMonths > 0
-	) {
-		rows.push({
-			formula: `${preview.catchUpMonths} gemiste maanden × maandtermijn`,
-			amountCents: preview.catchUpCents,
-		});
-	}
-	return rows;
 }
 
-/** Short date range under the catch-up invoice amount label, or null. */
+/**
+ * Separate Inhaalfactuur / eerste-maand berekening (not mixed into maandbedrag).
+ * Catch-up with pro-rata: start month + remaining full months = invoice total.
+ */
+export function buildPaymentLinkOpeningCalculationRows(preview: PaymentLinkPreview): PaymentLinkCalculationRow[] {
+	const catchUpCents = preview.catchUpCents;
+	const catchUpMonths = preview.catchUpMonths;
+	const hasCatchUp =
+		preview.catchUp && catchUpCents != null && typeof catchUpMonths === 'number' && catchUpMonths > 0;
+
+	if (
+		hasCatchUp &&
+		preview.proRata &&
+		preview.proRataCents != null &&
+		preview.proRataCents > 0 &&
+		typeof preview.missedLessons === 'number'
+	) {
+		const rows: PaymentLinkCalculationRow[] = [
+			{
+				formula: `Startmaand na rato (${missedLessonsLabel(preview.missedLessons)})`,
+				amountCents: preview.proRataCents,
+			},
+		];
+		const fullMonths = catchUpMonths - 1;
+		if (fullMonths > 0) {
+			rows.push({
+				formula: fullMonthCountLabel(fullMonths),
+				amountCents: catchUpCents - preview.proRataCents,
+			});
+		}
+		rows.push({
+			formula: 'Totaal inhaalfactuur',
+			amountCents: catchUpCents,
+			isSumTotal: true,
+		});
+		return rows;
+	}
+
+	if (hasCatchUp) {
+		return [
+			{
+				formula: fullMonthCountLabel(catchUpMonths),
+				amountCents: catchUpCents,
+			},
+		];
+	}
+
+	if (preview.proRata && preview.proRataCents != null && typeof preview.missedLessons === 'number') {
+		return [
+			{
+				formula: `Startmaand na rato (${missedLessonsLabel(preview.missedLessons)})`,
+				amountCents: preview.proRataCents,
+			},
+		];
+	}
+
+	return [];
+}
+
+/** Heading for the opening-invoice calculation block given non-empty opening rows. */
+export function resolveOpeningCalculationHeading(preview: PaymentLinkPreview): string {
+	if (preview.catchUp && typeof preview.catchUpMonths === 'number' && preview.catchUpMonths > 0) {
+		return `Inhaalfactuur (${preview.catchUpMonths} ${monthCountLabel(preview.catchUpMonths)})`;
+	}
+	return 'Eerste maand';
+}
+
+/** Short date range for catch-up period copy (tests / hints). */
 export function buildCatchUpRangeHint(preview: PaymentLinkPreview): string | null {
 	if (!preview.catchUp || !preview.catchUpFromMonth || !preview.catchUpToMonth) return null;
+	if (preview.catchUpFromMonth === preview.catchUpToMonth) {
+		return formatBillingMonthLabel(preview.catchUpFromMonth);
+	}
 	return `${formatBillingMonthLabel(preview.catchUpFromMonth)} t/m ${formatBillingMonthLabel(preview.catchUpToMonth)}`;
+}
+
+/** Payable amounts row for standalone first_month (incl. explicit €0); null when catch-up owns the invoice. */
+export function resolveFirstMonthAmountRow(preview: PaymentLinkPreview): { label: string; amountCents: number } | null {
+	if (preview.catchUp) return null;
+	if (!preview.firstMonth || !preview.proRata || preview.proRataCents == null) return null;
+	return { label: 'Eenmalige eerste maand', amountCents: preview.proRataCents };
 }
 
 interface PaymentLinkPartyProfile {

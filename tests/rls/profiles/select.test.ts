@@ -3,7 +3,7 @@ import { createClientAs } from '../../db';
 import { unwrap, unwrapSingleRow } from '../../utils';
 import { type DatabaseState, setupDatabaseStateVerification } from '../db-state';
 import { fixtures } from '../fixtures';
-import { LESSON_AGREEMENTS, TEACHER_LINKED_STUDENTS } from '../seed-data-constants';
+import { LESSON_AGREEMENTS, MID_MONTH_PRORATA_STUDENTS, TEACHER_LINKED_STUDENTS } from '../seed-data-constants';
 import { createTempTrialKit } from '../temp-trial';
 import { TestUsers } from '../test-users';
 
@@ -67,12 +67,20 @@ describe('RLS: profiles SELECT', () => {
 
 		const data = unwrap(await db.from('profiles').select('*'));
 
-		// Own profile + agreement students 009–020 + trial-only student-061
-		const teacherAliceStudentEmails = Array.from(
-			{ length: LESSON_AGREEMENTS.TEACHER_ALICE },
+		// Own profile + agreement students 009–020 + pro-rata 063/064 + trial-only 061
+		const teacherAliceSequentialEmails = Array.from(
+			{ length: 12 },
 			(_, i) => `student-${String(i + 9).padStart(3, '0')}@test.nl`,
 		);
-		const allowedEmails = new Set([TestUsers.TEACHER_ALICE, ...teacherAliceStudentEmails, TestUsers.STUDENT_061]);
+		const allowedEmails = new Set([
+			TestUsers.TEACHER_ALICE,
+			...teacherAliceSequentialEmails,
+			MID_MONTH_PRORATA_STUDENTS.PAST.EMAIL,
+			MID_MONTH_PRORATA_STUDENTS.FUTURE.EMAIL,
+			TestUsers.STUDENT_061,
+		]);
+		expect(LESSON_AGREEMENTS.TEACHER_ALICE).toBe(14);
+		expect(teacherAliceSequentialEmails).toHaveLength(12);
 
 		expect(data).toHaveLength(TEACHER_LINKED_STUDENTS.TEACHER_ALICE + 1);
 		expect(data).toHaveLength(allowedEmails.size);

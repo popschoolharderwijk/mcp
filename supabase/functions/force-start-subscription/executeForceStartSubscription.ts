@@ -5,13 +5,13 @@ import {
 	type ForceStartAgreementMeta,
 	persistForcedSubscription,
 	readScheduleBillingDetails,
-} from '../_shared/force-start-subscription-core.ts';
+} from '../_shared/billing/forceStartSubscriptionCore.ts';
 import {
 	buildForceStartSuccessPayload,
 	resolveForceStartBillingErrors,
 	resolveForceStartScheduleStatusError,
-} from '../_shared/forceStartSubscriptionHandlerHelpers.ts';
-import { getStripe } from '../_shared/stripe.ts';
+} from '../_shared/billing/forceStartSubscriptionHandlerHelpers.ts';
+import { getStripe } from '../_shared/stripe/stripe.ts';
 
 export async function executeForceStartSubscription(
 	admin: SupabaseClient,

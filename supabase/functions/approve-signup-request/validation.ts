@@ -1,4 +1,4 @@
-import { jsonResponse, UUID_RE } from '../_shared/http.ts';
+import { jsonResponse, UUID_RE } from '../_shared/http/http.ts';
 import type { Body } from './types.ts';
 
 export function validateApproveBody(body: Body): Response | null {

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'bun:test';
 import { normalizeCompactTextOrNull, normalizeTrimmedTextOrNull } from '../../../src/lib/text/normalizeText';
-import { compactOrNull, trimOrNull } from '../../../supabase/functions/_shared/normalizeTextHelpers';
+import { compactOrNull, trimOrNull } from '../../../supabase/functions/_shared/util/normalizeTextHelpers';
 
 describe('compactOrNull', () => {
 	it('collapses whitespace and nullifies blanks including tabs', () => {

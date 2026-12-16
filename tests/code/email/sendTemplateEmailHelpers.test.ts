@@ -5,7 +5,7 @@ import {
 	prepareSendTemplateEmailRequest,
 	resolveMissingSendTemplateEmailConfig,
 	resolveSendTemplateEmailHttpFailure,
-} from '../../../supabase/functions/_shared/sendTemplateEmailHelpers';
+} from '../../../supabase/functions/_shared/email/sendTemplateEmailHelpers';
 
 describe('buildSendTemplateEmailRequestBody', () => {
 	it('builds request body with defaults', () => {

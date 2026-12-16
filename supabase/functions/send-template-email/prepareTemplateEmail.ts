@@ -1,5 +1,4 @@
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
-import { beginAuthenticatedPostRequest } from '../_shared/http.ts';
 import {
 	authenticateSendTemplateEmailRequest,
 	loadEmailTemplate,
@@ -7,7 +6,8 @@ import {
 	type SendTemplateEmailBody,
 	validateMailConfig,
 	validateSendTemplateEmailBody,
-} from '../_shared/send-template-email-core.ts';
+} from '../_shared/email/sendTemplateEmailCore.ts';
+import { beginAuthenticatedPostRequest } from '../_shared/http/http.ts';
 import { isFailedEmailEventResult, readTemplateEmailEnv } from './prepareTemplateEmailHelpers.ts';
 
 type BegunTemplateEmailRequest = Extract<

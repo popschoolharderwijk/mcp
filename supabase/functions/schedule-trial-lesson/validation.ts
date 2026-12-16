@@ -1,5 +1,5 @@
-import { getRequiredProfileNamesError } from '../_shared/create-user-validation.ts';
-import { jsonResponse, UUID_RE } from '../_shared/http.ts';
+import { jsonResponse, UUID_RE } from '../_shared/http/http.ts';
+import { getRequiredProfileNamesError } from '../_shared/users/createUserValidation.ts';
 import type { Body } from './types.ts';
 
 export function validateScheduleBody(body: Body): Response | null {

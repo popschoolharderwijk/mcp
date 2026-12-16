@@ -1,4 +1,4 @@
-import { jsonResponse, requireRequiredUuidField } from '../_shared/http.ts';
+import { jsonResponse, requireRequiredUuidField } from '../_shared/http/http.ts';
 
 export type UpdateAgreementPeriodBody = {
 	lesson_agreement_id?: string;

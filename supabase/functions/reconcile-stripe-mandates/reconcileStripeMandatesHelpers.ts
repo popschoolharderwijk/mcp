@@ -1,4 +1,4 @@
-import { isTerminalScheduleStatus, resolveStripeSubscriptionId } from '../_shared/billingHelpers.ts';
+import { isTerminalScheduleStatus, resolveStripeSubscriptionId } from '../_shared/billing/billingHelpers.ts';
 
 export type ReconcileCandidate = {
 	lessonAgreementId: string;

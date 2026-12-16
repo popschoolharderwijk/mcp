@@ -1,4 +1,4 @@
-import { jsonResponse, resolveAllowedRedirectUrl } from '../_shared/http.ts';
+import { jsonResponse, resolveAllowedRedirectUrl } from '../_shared/http/http.ts';
 
 export function validateCompleteCheckoutSessionId(checkoutSessionId: string | undefined): Response | null {
 	if (!checkoutSessionId?.startsWith('cs_')) {

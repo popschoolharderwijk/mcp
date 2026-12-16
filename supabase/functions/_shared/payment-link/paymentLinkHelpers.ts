@@ -3,9 +3,18 @@
  * Only the SHA-256 hash of the token is stored. No Deno/DB IO (Bun-testable).
  */
 
-import { getDayNameFromDbIndex } from '../../../src/lib/date/day-index.ts';
-import { type FrequencyKey, getFrequencyLabel } from '../../../src/lib/frequenciesHelpers.ts';
-import { generateUrlToken, hashUrlToken, isPlausibleUrlToken, urlTokenMatches } from './tokenCryptoHelpers.ts';
+import { getDayNameFromDbIndex } from '../../../../src/lib/date/day-index.ts';
+import { type FrequencyKey, getFrequencyLabel } from '../../../../src/lib/frequenciesHelpers.ts';
+import type { PaymentLinkPreviewAmounts } from '../../../../src/lib/stripe/paymentLinkPreviewHelpers.ts';
+import {
+	buildBillingComputationFromLoadedData,
+	buildPhasesForBilling,
+	type LessonFrequency,
+	resolveBillingSettingsFromAppRows,
+} from '../billing/billingHelpers.ts';
+import { buildOpeningInvoicePlan } from '../billing/catchUpInvoiceHelpers.ts';
+import { billingMonthsPerSchoolYear } from '../billing/schoolYearBoundsHelpers.ts';
+import { generateUrlToken, hashUrlToken, isPlausibleUrlToken, urlTokenMatches } from '../crypto/tokenCryptoHelpers.ts';
 
 const PAYMENT_LINK_REQUESTS_PER_HOUR = 3;
 
@@ -120,10 +129,6 @@ export function buildPaymentLinkRequestResponse(): { ok: true; message: string }
 }
 
 /** True when the agreement started in an earlier calendar month than today. */
-export function needsCatchUpInvoice(startDate: string, today: string): boolean {
-	return startDate.slice(0, 7) < today.slice(0, 7);
-}
-
 /**
  * Markdown CTA for the pay link (Dutch user-facing copy).
  * Email templates insert this via the `{{betaalblok}}` placeholder.
@@ -267,26 +272,10 @@ export function buildPaymentLinkParties(
 
 type PaymentLinkAgeTariff = 'youth' | 'adult';
 
-export type PaymentLinkOverviewCalc = {
+type PaymentLinkOverviewCalc = {
 	pricePerLessonCents: number;
 	ageTariff: PaymentLinkAgeTariff;
 };
-
-interface PaymentLinkPreviewAmounts {
-	monthlyCents: number;
-	yearlyCents: number;
-	/** Billable lessons in the school year (from lesson weeks × frequency). */
-	lessonsCount: number;
-	pricePerLessonCents: number;
-	/** Months the yearly amount is spread over (school-year gap months excluded). */
-	billingMonths: number;
-	catchUp: boolean;
-	catchUpCents: number | null;
-	catchUpFromMonth: string | null;
-	catchUpToMonth: string | null;
-	/** Number of missed billing months in the catch-up invoice. */
-	catchUpMonths: number | null;
-}
 
 export function resolveLessonTypeName(lessonTypes: { name?: string } | null | undefined): string {
 	return lessonTypes?.name ?? 'Les';
@@ -319,11 +308,15 @@ export function buildPaymentLinkPreview(
 		yearlyCents: number;
 		lessonsCount: number;
 	} | null,
-	catchUpPlan: {
+	openingPlan: {
+		kind: 'first_month' | 'catch_up';
 		amountCents: number;
 		fromMonth: string;
 		toMonth: string;
 		lines: readonly unknown[];
+		proRata: boolean;
+		proRataCents: number | null;
+		missedLessons: number | null;
 	} | null,
 	calc: {
 		pricePerLessonCents: number;
@@ -331,17 +324,23 @@ export function buildPaymentLinkPreview(
 	} | null,
 ): PaymentLinkPreviewAmounts | null {
 	if (!yearly || !calc) return null;
+	const isCatchUp = openingPlan?.kind === 'catch_up' && openingPlan.amountCents > 0;
+	const isFirstMonth = openingPlan?.kind === 'first_month';
 	return {
 		monthlyCents: yearly.monthlyCents,
 		yearlyCents: yearly.yearlyCents,
 		lessonsCount: yearly.lessonsCount,
 		pricePerLessonCents: calc.pricePerLessonCents,
 		billingMonths: calc.billingMonths,
-		catchUp: catchUpPlan != null,
-		catchUpCents: catchUpPlan?.amountCents ?? null,
-		catchUpFromMonth: catchUpPlan?.fromMonth ?? null,
-		catchUpToMonth: catchUpPlan?.toMonth ?? null,
-		catchUpMonths: catchUpPlan ? catchUpPlan.lines.length : null,
+		catchUp: isCatchUp,
+		catchUpCents: isCatchUp ? openingPlan.amountCents : null,
+		catchUpFromMonth: isCatchUp ? openingPlan.fromMonth : null,
+		catchUpToMonth: isCatchUp ? openingPlan.toMonth : null,
+		catchUpMonths: isCatchUp ? openingPlan.lines.length : null,
+		proRata: openingPlan?.proRata ?? false,
+		proRataCents: openingPlan?.proRata ? (openingPlan.proRataCents ?? 0) : null,
+		missedLessons: openingPlan?.proRata ? (openingPlan.missedLessons ?? null) : null,
+		firstMonth: isFirstMonth,
 	};
 }
 
@@ -368,4 +367,56 @@ export function buildOpenPaymentLinkInfoFromComputed(
 	computed: { preview: PaymentLinkPreviewAmounts; overview: PaymentLinkOverviewCalc } | null,
 ) {
 	return buildOpenPaymentLinkInfo(agreement, computed?.preview ?? null, parties, computed?.overview ?? null);
+}
+
+/** Preview + overview for /pay from loaded student/option/app_settings rows. */
+export function buildPaymentLinkComputationFromLoadedParts(input: {
+	agreement: PaymentLinkInfoAgreement;
+	today: string;
+	dateOfBirth: string | null;
+	option: {
+		price_per_lesson_youth_cents: number | null;
+		price_per_lesson_adult_cents: number | null;
+	} | null;
+	settingsRows: Array<{ key: string; value: unknown }> | null | undefined;
+}): {
+	preview: PaymentLinkPreviewAmounts;
+	overview: PaymentLinkOverviewCalc;
+} | null {
+	if (!input.option) return null;
+	const settings = resolveBillingSettingsFromAppRows(input.settingsRows);
+	const billing = buildBillingComputationFromLoadedData({
+		agreement: {
+			...input.agreement,
+			frequency: input.agreement.frequency as LessonFrequency,
+		},
+		option: input.option,
+		dateOfBirth: input.dateOfBirth,
+		today: input.today,
+		schoolYearBounds: settings.schoolYearBounds,
+		lessonWeeks: settings.lessonWeeks,
+		ageThresholdYears: settings.ageThresholdYears,
+	});
+	if (billing.yearly.yearlyCents <= 0) return null;
+	const openingPlan = buildOpeningInvoicePlan({
+		startDate: input.agreement.start_date,
+		today: input.today,
+		phases: buildPhasesForBilling(billing),
+		dayOfWeek: input.agreement.day_of_week,
+		frequency: input.agreement.frequency as LessonFrequency,
+		pricePerLessonCents: billing.pricePerLessonCents,
+		schoolYearBounds: billing.schoolYearBounds,
+	});
+	const preview = buildPaymentLinkPreview(billing.yearly, openingPlan, {
+		pricePerLessonCents: billing.pricePerLessonCents,
+		billingMonths: billingMonthsPerSchoolYear(billing.schoolYearBounds),
+	});
+	if (!preview) return null;
+	return {
+		preview,
+		overview: {
+			pricePerLessonCents: billing.pricePerLessonCents,
+			ageTariff: billing.tariff,
+		},
+	};
 }

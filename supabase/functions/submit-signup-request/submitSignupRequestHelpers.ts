@@ -1,4 +1,4 @@
-import { corsHeaders } from '../_shared/cors.ts';
+import { corsHeaders } from '../_shared/http/cors.ts';
 import { SIGNUP_RATE_LIMIT_MESSAGE } from './rateLimitHelpers.ts';
 
 export function buildSignupInsertErrorMessage(error: { message: string; code?: string | null }): string {

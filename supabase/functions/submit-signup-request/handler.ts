@@ -1,8 +1,8 @@
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
-import { missingSiteBaseUrlResponse, resolveSiteBaseUrl } from '../_shared/http.ts';
+import { generateUrlToken, hashUrlToken } from '../_shared/crypto/tokenCryptoHelpers.ts';
+import { missingSiteBaseUrlResponse, resolveSiteBaseUrl } from '../_shared/http/http.ts';
 import { sendSignupConfirmEmail } from '../_shared/signup/mail.ts';
 import { resolveSignupMailRecipientEmail } from '../_shared/signup/mailHelpers.ts';
-import { generateUrlToken, hashUrlToken } from '../_shared/tokenCryptoHelpers.ts';
 import { buildInsertPayload } from './lessonValidation.ts';
 import { isSignupSubmitRateLimited, recordSignupSubmitAttempt } from './rateLimit.ts';
 import { resolveSignupClientIp, signupConfirmationExpiresAt } from './rateLimitHelpers.ts';

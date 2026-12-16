@@ -13,7 +13,7 @@ import {
 	isNonBillingMonthString,
 	type SchoolYearBounds,
 	type SchoolYearWindow,
-} from '../../../supabase/functions/_shared/schoolYearBoundsHelpers.ts';
+} from '../../../supabase/functions/_shared/billing/schoolYearBoundsHelpers.ts';
 
 export type { SchoolYearBounds };
 export { clampToSchoolYear, getSchoolYearForDateString, isNonBillingMonthString };

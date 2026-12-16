@@ -1,5 +1,5 @@
-import { corsHeaders } from '../_shared/cors.ts';
-import { UUID_RE } from '../_shared/http.ts';
+import { corsHeaders } from '../_shared/http/cors.ts';
+import { UUID_RE } from '../_shared/http/http.ts';
 
 export function bad(message: string, status = 400): Response {
 	return new Response(JSON.stringify({ error: message }), {

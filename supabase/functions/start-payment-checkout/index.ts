@@ -1,10 +1,10 @@
 // Public (token): start Stripe Checkout setup for a payment link.
 // Fulfillment (schedule + catch-up) is webhook-only; /pay polls payment-link-info after return.
-import { jsonResponse, missingSiteBaseUrlResponse, resolveSiteBaseUrl } from '../_shared/http.ts';
-import { buildPaymentLinkUrl, verifyAgreementPaymentLink } from '../_shared/paymentLink.ts';
-import { beginPublicPaymentLinkTokenRequest } from '../_shared/paymentLinkHttpHelpers.ts';
-import { createPaymentLinkAdminClient } from '../_shared/paymentLinkServiceClient.ts';
-import { getSafeErrorMessage, getStripe } from '../_shared/stripe.ts';
+import { jsonResponse, missingSiteBaseUrlResponse, resolveSiteBaseUrl } from '../_shared/http/http.ts';
+import { buildPaymentLinkUrl, verifyAgreementPaymentLink } from '../_shared/payment-link/paymentLink.ts';
+import { beginPublicPaymentLinkTokenRequest } from '../_shared/payment-link/paymentLinkHttpHelpers.ts';
+import { createPaymentLinkAdminClient } from '../_shared/payment-link/paymentLinkServiceClient.ts';
+import { getSafeErrorMessage, getStripe } from '../_shared/stripe/stripe.ts';
 import { ensureStripeCustomer, handleCheckoutMode } from '../create-subscription-checkout/checkoutFlows.ts';
 import type { AgreementRow, ProfileRow } from '../create-subscription-checkout/types.ts';
 

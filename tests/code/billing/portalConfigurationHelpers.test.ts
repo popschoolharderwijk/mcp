@@ -5,7 +5,7 @@ import {
 	PORTAL_CONFIGURATION_METADATA_KEY,
 	PORTAL_CONFIGURATION_METADATA_VALUE,
 	parseStoredPortalConfigurationId,
-} from '../../../supabase/functions/_shared/portalConfigurationHelpers';
+} from '../../../supabase/functions/_shared/stripe/portalConfigurationHelpers';
 
 describe('buildPortalConfigurationParams', () => {
 	it('enables payment and customer updates while disabling subscription cancel and update', () => {

@@ -4,7 +4,7 @@ import {
 	getMarkdownHeadingTag,
 	parseMarkdownInline,
 } from '@/lib/markdown/markdownInlineHelpers';
-import { parseMarkdownBlocks } from '../../../supabase/functions/_shared/markdownBlockParseHelpers.ts';
+import { parseMarkdownBlocks } from '../../../supabase/functions/_shared/markdown/markdownBlockParseHelpers.ts';
 
 /**
  * Minimal, safe markdown renderer for announcements.

@@ -1,4 +1,4 @@
-import { isDuplicateCreateUserError } from '../_shared/create-user-validation.ts';
+import { isDuplicateCreateUserError } from '../_shared/users/createUserValidation.ts';
 
 export function resolveCreateStudentAuthError(message: string): { status: number; error: string } {
 	if (isDuplicateCreateUserError(message)) {

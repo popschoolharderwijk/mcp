@@ -3,16 +3,35 @@ import {
 	buildCatchUpRangeHint,
 	buildPaymentLinkAgreementView,
 	buildPaymentLinkCalculationRows,
+	buildPaymentLinkOpeningCalculationRows,
 	formatCentsNl,
 	formatTermText,
+	type PaymentLinkPreview,
 	paymentLinkStudentProfile,
 	resolveCheckoutStartError,
+	resolveFirstMonthAmountRow,
 	resolveMandateAwaitPollResult,
+	resolveOpeningCalculationHeading,
 	resolvePaymentLinkInfoFromInvoke,
 	resolvePaymentLinkPriceCents,
 	resolvePayPageView,
 	runMandateAwaitPoll,
 } from '../../../src/lib/stripe/paymentLinkPageHelpers';
+
+function preview(
+	partial: Partial<PaymentLinkPreview> & Pick<PaymentLinkPreview, 'monthlyCents' | 'yearlyCents' | 'catchUp'>,
+): PaymentLinkPreview {
+	return {
+		catchUpCents: null,
+		catchUpFromMonth: null,
+		catchUpToMonth: null,
+		proRata: false,
+		proRataCents: null,
+		missedLessons: null,
+		firstMonth: false,
+		...partial,
+	};
+}
 
 describe('paymentLinkPageHelpers', () => {
 	it('formats euro amounts with Dutch cents', () => {
@@ -33,67 +52,131 @@ describe('paymentLinkPageHelpers', () => {
 		expect(openEnded === withLaterEnd).toBe(false);
 	});
 
-	it('builds aligned calculation rows from lesson price and billing months', () => {
+	it('builds monthly calculation separate from catch-up / first-month opening rows', () => {
 		expect(
-			buildPaymentLinkCalculationRows({
-				monthlyCents: 8880,
-				yearlyCents: 97680,
-				catchUp: false,
-				catchUpCents: null,
-				catchUpFromMonth: null,
-				catchUpToMonth: null,
-			}),
+			buildPaymentLinkCalculationRows(preview({ monthlyCents: 8880, yearlyCents: 97680, catchUp: false })),
 		).toEqual([]);
-		expect(
-			buildPaymentLinkCalculationRows({
-				monthlyCents: 8880,
-				yearlyCents: 97680,
-				lessonsCount: 40,
-				pricePerLessonCents: 2442,
-				billingMonths: 11,
-				catchUp: true,
-				catchUpCents: 26640,
-				catchUpFromMonth: '2026-09',
-				catchUpToMonth: '2026-11',
-				catchUpMonths: 3,
-			}),
-		).toEqual([
-			{ formula: 'Per schooljaar (40 × € 24,42)', amountCents: 97680 },
-			{ formula: '÷ 11 factuurmaanden', amountCents: 8880 },
-			{ formula: '3 gemiste maanden × maandtermijn', amountCents: 26640 },
+		const catchUpFull = preview({
+			monthlyCents: 8880,
+			yearlyCents: 97680,
+			lessonsCount: 40,
+			pricePerLessonCents: 2442,
+			billingMonths: 11,
+			catchUp: true,
+			catchUpCents: 26640,
+			catchUpFromMonth: '2026-09',
+			catchUpToMonth: '2026-11',
+			catchUpMonths: 3,
+		});
+		expect(buildPaymentLinkCalculationRows(catchUpFull)).toEqual([
+			{ formula: 'Schooljaar (40 × € 24,42)', amountCents: 97680 },
+			{ formula: 'Maandbedrag (÷ 11)', amountCents: 8880 },
 		]);
+		expect(buildPaymentLinkOpeningCalculationRows(catchUpFull)).toEqual([
+			{ formula: '3 volledige maanden', amountCents: 26640 },
+		]);
+		expect(resolveOpeningCalculationHeading(catchUpFull)).toBe('Inhaalfactuur (3 maanden)');
+
+		const catchUpProRata = preview({
+			monthlyCents: 7338,
+			yearlyCents: 80720,
+			lessonsCount: 40,
+			pricePerLessonCents: 2018,
+			billingMonths: 11,
+			catchUp: true,
+			catchUpCents: 17978,
+			catchUpFromMonth: '2026-10',
+			catchUpToMonth: '2026-12',
+			catchUpMonths: 3,
+			proRata: true,
+			proRataCents: 3302,
+			missedLessons: 2,
+		});
+		expect(buildPaymentLinkCalculationRows(catchUpProRata)).toEqual([
+			{ formula: 'Schooljaar (40 × € 20,18)', amountCents: 80720 },
+			{ formula: 'Maandbedrag (÷ 11)', amountCents: 7338 },
+		]);
+		expect(buildPaymentLinkOpeningCalculationRows(catchUpProRata)).toEqual([
+			{ formula: 'Startmaand na rato (2 lessen minder)', amountCents: 3302 },
+			{ formula: '2 volledige maanden', amountCents: 14676 },
+			{ formula: 'Totaal inhaalfactuur', amountCents: 17978, isSumTotal: true },
+		]);
+		expect(resolveOpeningCalculationHeading(catchUpProRata)).toBe('Inhaalfactuur (3 maanden)');
+
+		const firstMonth = preview({
+			monthlyCents: 8000,
+			yearlyCents: 88000,
+			lessonsCount: 40,
+			pricePerLessonCents: 2000,
+			billingMonths: 11,
+			catchUp: false,
+			proRata: true,
+			proRataCents: 4000,
+			missedLessons: 2,
+			firstMonth: true,
+		});
+		expect(buildPaymentLinkCalculationRows(firstMonth)).toEqual([
+			{ formula: 'Schooljaar (40 × € 20,00)', amountCents: 88000 },
+			{ formula: 'Maandbedrag (÷ 11)', amountCents: 8000 },
+		]);
+		expect(buildPaymentLinkOpeningCalculationRows(firstMonth)).toEqual([
+			{ formula: 'Startmaand na rato (2 lessen minder)', amountCents: 4000 },
+		]);
+		expect(resolveOpeningCalculationHeading(firstMonth)).toBe('Eerste maand');
+	});
+
+	it('shows first-month amounts row including explicit €0, not when catch-up', () => {
+		expect(
+			resolveFirstMonthAmountRow(
+				preview({
+					monthlyCents: 8000,
+					yearlyCents: 88000,
+					catchUp: false,
+					firstMonth: true,
+					proRata: true,
+					proRataCents: 0,
+				}),
+			),
+		).toEqual({ label: 'Eenmalige eerste maand', amountCents: 0 });
+		expect(
+			resolveFirstMonthAmountRow(
+				preview({
+					monthlyCents: 8000,
+					yearlyCents: 88000,
+					catchUp: true,
+					catchUpCents: 20000,
+					catchUpFromMonth: '2026-10',
+					catchUpToMonth: '2026-12',
+					proRata: true,
+					proRataCents: 4000,
+				}),
+			),
+		).toBeNull();
 	});
 
 	it('builds catch-up range hint without restating the amount', () => {
+		expect(buildCatchUpRangeHint(preview({ monthlyCents: 7000, yearlyCents: 70000, catchUp: false }))).toBeNull();
 		expect(
-			buildCatchUpRangeHint({
-				monthlyCents: 7000,
-				yearlyCents: 70000,
-				catchUp: false,
-				catchUpCents: null,
-				catchUpFromMonth: null,
-				catchUpToMonth: null,
-			}),
+			buildCatchUpRangeHint(
+				preview({
+					monthlyCents: 7000,
+					yearlyCents: 70000,
+					catchUp: true,
+					catchUpCents: 21000,
+				}),
+			),
 		).toBeNull();
 		expect(
-			buildCatchUpRangeHint({
-				monthlyCents: 7000,
-				yearlyCents: 70000,
-				catchUp: true,
-				catchUpCents: 21000,
-				catchUpFromMonth: null,
-				catchUpToMonth: null,
-			}),
-		).toBeNull();
-		expect(
-			buildCatchUpRangeHint({
-				monthlyCents: 7000,
-				yearlyCents: 70000,
-				catchUp: true,
-				catchUpCents: 21000,
-				catchUpFromMonth: '2026-09',
-				catchUpToMonth: '2026-11',
-			}),
+			buildCatchUpRangeHint(
+				preview({
+					monthlyCents: 7000,
+					yearlyCents: 70000,
+					catchUp: true,
+					catchUpCents: 21000,
+					catchUpFromMonth: '2026-09',
+					catchUpToMonth: '2026-11',
+				}),
+			),
 		).toBe('09-2026 t/m 11-2026');
 	});
 
@@ -102,29 +185,23 @@ describe('paymentLinkPageHelpers', () => {
 			resolvePaymentLinkPriceCents({
 				valid: true,
 				price_per_lesson_cents: 2442,
-				preview: {
+				preview: preview({
 					monthlyCents: 1,
 					yearlyCents: 1,
 					catchUp: false,
-					catchUpCents: null,
-					catchUpFromMonth: null,
-					catchUpToMonth: null,
 					pricePerLessonCents: 9999,
-				},
+				}),
 			}),
 		).toBe(2442);
 		expect(
 			resolvePaymentLinkPriceCents({
 				valid: true,
-				preview: {
+				preview: preview({
 					monthlyCents: 1,
 					yearlyCents: 1,
 					catchUp: false,
-					catchUpCents: null,
-					catchUpFromMonth: null,
-					catchUpToMonth: null,
 					pricePerLessonCents: 1375,
-				},
+				}),
 			}),
 		).toBe(1375);
 		expect(resolvePaymentLinkPriceCents({ valid: true })).toBeNull();
@@ -201,15 +278,12 @@ describe('paymentLinkPageHelpers', () => {
 		expect(
 			buildPaymentLinkAgreementView({
 				valid: true,
-				preview: {
+				preview: preview({
 					monthlyCents: 1,
 					yearlyCents: 1,
 					catchUp: false,
-					catchUpCents: null,
-					catchUpFromMonth: null,
-					catchUpToMonth: null,
 					pricePerLessonCents: 1375,
-				},
+				}),
 			}).pricePerLessonEuros,
 		).toBe(13.75);
 	});

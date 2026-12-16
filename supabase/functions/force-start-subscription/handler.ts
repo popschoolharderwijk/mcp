@@ -1,4 +1,4 @@
-import type { LessonAgreementPostContext } from '../_shared/http-serve.ts';
+import type { LessonAgreementPostContext } from '../_shared/http/httpServe.ts';
 import { createSupabaseClients, requirePrivilegedUser } from '../_shared/supabase.ts';
 import { loadForceStartAgreement } from './loadForceStartAgreement.ts';
 import { runForceStartSubscription } from './runForceStartSubscription.ts';

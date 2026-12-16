@@ -6,7 +6,7 @@
 // Uses admin API to delete from auth.users, which CASCADE deletes profile and roles
 // The database trigger `protect_last_site_admin` prevents deleting the last site_admin
 
-import { serveAuthenticatedJsonRequest } from '../_shared/http-serve.ts';
+import { serveAuthenticatedJsonRequest } from '../_shared/http/httpServe.ts';
 import { handleDeleteUserRequest } from './handler.ts';
 
 serveAuthenticatedJsonRequest(handleDeleteUserRequest);

@@ -1,4 +1,4 @@
-import { jsonResponse } from '../_shared/http.ts';
+import { jsonResponse } from '../_shared/http/http.ts';
 import type { Body } from './types.ts';
 
 export function validateSyncBody(body: Body): Response | null {

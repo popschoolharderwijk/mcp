@@ -1,6 +1,6 @@
 import type { SupabaseClient } from 'https://esm.sh/@supabase/supabase-js@2';
-import { getSafeErrorMessage } from '../_shared/errors.ts';
-import { jsonResponse } from '../_shared/http.ts';
+import { getSafeErrorMessage } from '../_shared/http/errors.ts';
+import { jsonResponse } from '../_shared/http/http.ts';
 import { requireAuthenticatedClients, requireUserRole } from '../_shared/supabase.ts';
 
 export async function requireScheduleTrialLessonAccess(

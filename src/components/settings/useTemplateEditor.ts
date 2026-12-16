@@ -8,7 +8,7 @@ import {
 import { saveEmailTemplateForEvent, sendTestEmailForTemplate } from '@/lib/email/emailTemplateEditorHelpers';
 import type { EmailTemplateRow } from '@/lib/email/emailTemplateManagerHelpers';
 import type { EmailEventDefinition } from '@/lib/email/events';
-import { renderTemplate } from '../../../supabase/functions/_shared/send-template-email-helpers.ts';
+import { renderTemplate } from '../../../supabase/functions/_shared/email/sendTemplateEmailBodyHelpers.ts';
 
 interface UseTemplateEditorParams {
 	event: EmailEventDefinition;

@@ -5,7 +5,7 @@
 // Auth required. Allowed: privileged staff (admin/teacher) or the student themselves.
 // For a minor student (date_of_birth -> <18 now), the email is sent to
 // `parent_email` if present, otherwise to the student account.
-import { serveLessonAgreementPost } from '../_shared/http-serve.ts';
+import { serveLessonAgreementPost } from '../_shared/http/httpServe.ts';
 import { handleSendStripeCheckoutInvite } from './handler.ts';
 
 serveLessonAgreementPost(handleSendStripeCheckoutInvite);

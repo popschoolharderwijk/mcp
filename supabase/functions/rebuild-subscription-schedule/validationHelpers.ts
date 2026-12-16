@@ -1,4 +1,4 @@
-import { jsonResponse, UUID_RE } from '../_shared/http.ts';
+import { jsonResponse, UUID_RE } from '../_shared/http/http.ts';
 
 export interface RebuildScheduleBody {
 	lesson_agreement_id?: string;

@@ -1,4 +1,4 @@
-import { requireRequiredUuidField } from '../_shared/http.ts';
+import { requireRequiredUuidField } from '../_shared/http/http.ts';
 
 export type CancelAgreementBody = {
 	lesson_agreement_id?: string;

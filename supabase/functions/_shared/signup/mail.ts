@@ -1,5 +1,5 @@
 import type { SupabaseClient } from 'https://esm.sh/@supabase/supabase-js@2';
-import { type SendTemplateEmailResult, sendTemplateEmail } from '../sendTemplateEmail.ts';
+import { type SendTemplateEmailResult, sendTemplateEmail } from '../email/sendTemplateEmail.ts';
 import {
 	buildSignupConfirmationOptionDetails,
 	buildSignupConfirmEmailVars,

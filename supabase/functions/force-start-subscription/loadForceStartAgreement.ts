@@ -1,7 +1,7 @@
 import type { SupabaseClient } from 'https://esm.sh/@supabase/supabase-js@2';
-import type { ForceStartAgreementMeta } from '../_shared/force-start-subscription-core.ts';
-import { resolveForceStartAgreementGate } from '../_shared/forceStartSubscriptionHandlerHelpers.ts';
-import { jsonResponse } from '../_shared/http.ts';
+import type { ForceStartAgreementMeta } from '../_shared/billing/forceStartSubscriptionCore.ts';
+import { resolveForceStartAgreementGate } from '../_shared/billing/forceStartSubscriptionHandlerHelpers.ts';
+import { jsonResponse } from '../_shared/http/http.ts';
 
 type ForceStartAgreementRow = ForceStartAgreementMeta & { stripe_schedule_id: string };
 

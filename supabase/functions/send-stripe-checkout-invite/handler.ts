@@ -1,7 +1,7 @@
 import { createClient, type SupabaseClient } from 'https://esm.sh/@supabase/supabase-js@2';
-import { jsonResponse, missingSiteBaseUrlResponse, resolveSiteBaseUrl } from '../_shared/http.ts';
-import type { LessonAgreementPostContext } from '../_shared/http-serve.ts';
-import { getSafeErrorMessage } from '../_shared/stripe.ts';
+import { jsonResponse, missingSiteBaseUrlResponse, resolveSiteBaseUrl } from '../_shared/http/http.ts';
+import type { LessonAgreementPostContext } from '../_shared/http/httpServe.ts';
+import { getSafeErrorMessage } from '../_shared/stripe/stripe.ts';
 import { fetchUserRole, requireAuthenticatedClients } from '../_shared/supabase.ts';
 import { isAdminRole } from '../_shared/supabaseHelpers.ts';
 import {

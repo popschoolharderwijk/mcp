@@ -6,7 +6,7 @@ import {
 	readGeneratedSepaDebitPaymentMethodId,
 	readPaymentMethodFingerprint,
 	selectDuplicateFingerprintPaymentMethodIds,
-} from '../../../supabase/functions/_shared/stripeHelpers';
+} from '../../../supabase/functions/_shared/stripe/stripeHelpers';
 
 describe('getStripeId', () => {
 	it('returns string ids unchanged', () => {

@@ -2,7 +2,7 @@
 // For each type we define the label, description, and available variables
 // that can be used in subject and body via {{variable}} notation.
 //
-// Changes here must also be mirrored in `supabase/functions/_shared/email-events.ts`.
+// Changes here must also be mirrored in `supabase/functions/_shared/email/emailEvents.ts`.
 
 export interface EmailEventDefinition {
 	key: string;
