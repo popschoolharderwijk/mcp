@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.8.2 — 2026-12-16
+
+- **Leeftijdstarief**: mid-jaar overstap naar volwassenenprijs vanaf de 1e van de maand na de verjaardagsgrens
+- **Na rato berekenen**: ander tarfief bij start midden in de maand (gemiste lessen)
+- **Betaallink**: duidelijkere **berekening**
+- Fix: veiliger markdown in template-e-mails
+
 ## 1.8.1 — 2026-12-15
 
 - Fix: **Machtigingen** laadt weer bij veel openstaande overeenkomsten

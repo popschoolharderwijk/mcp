@@ -15,15 +15,19 @@ import {
 	buildStripeTuitionProductName,
 	calculateYearly,
 	clampToSchoolYear,
+	EMPTY_BILLING_WINDOW_MESSAGE,
 	getOccurrenceDates,
 	getSchoolYearForDateString,
+	isEmptyBillingWindowError,
 	isTerminalScheduleStatus,
+	nextSchoolYearWindow,
 	pickAgeTariffForBillingMonth,
 	pickPriceCentsForTariff,
 	pickSharedRecurringMonthlyPriceId,
 	resolveBillingReferenceDate,
 	resolveBillingSettingsFromAppRows,
 	resolveSchoolYearConfig,
+	resolveStartMonthProRata,
 	resolveStripeSubscriptionId,
 	resolveVatAgeThresholdYears,
 } from '../../../supabase/functions/_shared/billingHelpers';
@@ -500,5 +504,194 @@ describe('pickSharedRecurringMonthlyPriceId', () => {
 				7338,
 			),
 		).toBeNull();
+	});
+});
+
+describe('resolveStartMonthProRata — week × frequency matrix', () => {
+	const WEDNESDAY = 3;
+	const MONTHLY = 8000;
+	const PRICE = 2000;
+	const weeklyStarts = {
+		week1: '2026-10-05',
+		week2: '2026-10-14',
+		week3: '2026-10-21',
+		week4: '2026-10-28',
+	} as const;
+
+	it('lists October 2026 Wednesday occurrences for the fixture', () => {
+		expect(getOccurrenceDates(WEDNESDAY, '2026-10-01', '2026-10-31', 'weekly')).toEqual([
+			'2026-10-07',
+			'2026-10-14',
+			'2026-10-21',
+			'2026-10-28',
+		]);
+		expect(getOccurrenceDates(WEDNESDAY, '2026-10-01', '2026-10-31', 'biweekly')).toEqual([
+			'2026-10-07',
+			'2026-10-21',
+		]);
+	});
+
+	it('weekly: week 1 start before first lesson → no pro-rata', () => {
+		expect(
+			resolveStartMonthProRata({
+				startDate: weeklyStarts.week1,
+				dayOfWeek: WEDNESDAY,
+				frequency: 'weekly',
+				monthlyCents: MONTHLY,
+				pricePerLessonCents: PRICE,
+			}),
+		).toEqual({
+			month: '2026-10',
+			isProrated: false,
+			missedLessons: 0,
+			billableLessons: 4,
+			amountCents: MONTHLY,
+		});
+	});
+
+	it('weekly: week 2–4 deduct missed lessons from monthly', () => {
+		expect(
+			resolveStartMonthProRata({
+				startDate: weeklyStarts.week2,
+				dayOfWeek: WEDNESDAY,
+				frequency: 'weekly',
+				monthlyCents: MONTHLY,
+				pricePerLessonCents: PRICE,
+			}),
+		).toMatchObject({ isProrated: true, missedLessons: 1, amountCents: MONTHLY - PRICE });
+		expect(
+			resolveStartMonthProRata({
+				startDate: weeklyStarts.week3,
+				dayOfWeek: WEDNESDAY,
+				frequency: 'weekly',
+				monthlyCents: MONTHLY,
+				pricePerLessonCents: PRICE,
+			}),
+		).toMatchObject({ isProrated: true, missedLessons: 2, amountCents: MONTHLY - 2 * PRICE });
+		expect(
+			resolveStartMonthProRata({
+				startDate: weeklyStarts.week4,
+				dayOfWeek: WEDNESDAY,
+				frequency: 'weekly',
+				monthlyCents: MONTHLY,
+				pricePerLessonCents: PRICE,
+			}),
+		).toMatchObject({ isProrated: true, missedLessons: 3, amountCents: MONTHLY - 3 * PRICE });
+	});
+
+	it('biweekly: same calendar weeks miss fewer occurrences than weekly', () => {
+		expect(
+			resolveStartMonthProRata({
+				startDate: weeklyStarts.week2,
+				dayOfWeek: WEDNESDAY,
+				frequency: 'biweekly',
+				monthlyCents: MONTHLY,
+				pricePerLessonCents: PRICE,
+			}),
+		).toMatchObject({ isProrated: true, missedLessons: 1, amountCents: MONTHLY - PRICE });
+		expect(
+			resolveStartMonthProRata({
+				startDate: weeklyStarts.week3,
+				dayOfWeek: WEDNESDAY,
+				frequency: 'biweekly',
+				monthlyCents: MONTHLY,
+				pricePerLessonCents: PRICE,
+			}),
+		).toMatchObject({ isProrated: true, missedLessons: 1, amountCents: MONTHLY - PRICE });
+		expect(
+			resolveStartMonthProRata({
+				startDate: weeklyStarts.week4,
+				dayOfWeek: WEDNESDAY,
+				frequency: 'biweekly',
+				monthlyCents: MONTHLY,
+				pricePerLessonCents: PRICE,
+			}),
+		).toMatchObject({ isProrated: true, missedLessons: 2, amountCents: MONTHLY - 2 * PRICE });
+	});
+
+	it('clamps to zero when missed lessons exceed monthly', () => {
+		expect(
+			resolveStartMonthProRata({
+				startDate: weeklyStarts.week4,
+				dayOfWeek: WEDNESDAY,
+				frequency: 'weekly',
+				monthlyCents: 1000,
+				pricePerLessonCents: 2000,
+			}),
+		).toMatchObject({ isProrated: true, missedLessons: 3, amountCents: 0 });
+	});
+
+	it('returns null for August non-billing start', () => {
+		expect(
+			resolveStartMonthProRata({
+				startDate: '2026-08-15',
+				dayOfWeek: WEDNESDAY,
+				frequency: 'weekly',
+				monthlyCents: MONTHLY,
+				pricePerLessonCents: PRICE,
+			}),
+		).toBeNull();
+	});
+});
+
+describe('nextSchoolYearWindow and anchored period-update phases', () => {
+	it('advances one school year from the current window', () => {
+		const sy = getSchoolYearForDateString('2027-07-05');
+		expect(sy.startYear).toBe(2026);
+		expect(nextSchoolYearWindow(sy).start).toBe('2027-09-01');
+		expect(nextSchoolYearWindow(sy).end).toBe('2028-07-31');
+	});
+
+	it('keeps rebuild/update on the schedule school year via phaseAnchorDate', () => {
+		const billing = buildBillingComputationFromLoadedData({
+			agreement: {
+				id: 'a1',
+				student_user_id: 's1',
+				lesson_type_id: 'lt1',
+				frequency: 'weekly',
+				duration_minutes: 30,
+				day_of_week: 3,
+				start_date: '2027-07-05',
+				end_date: null,
+				is_active: true,
+			},
+			option: {
+				price_per_lesson_youth_cents: 2000,
+				price_per_lesson_adult_cents: 2500,
+			},
+			dateOfBirth: '2010-01-01',
+			today: '2027-08-15',
+			phaseAnchorDate: '2027-09-01',
+		});
+		expect(billing.schoolYear.startYear).toBe(2027);
+		expect(billing.periodStart).toBe('2027-09-01');
+	});
+
+	it('flags empty billing window when endDate precedes an anchored next-SY schedule', () => {
+		expect(() =>
+			buildBillingComputationFromLoadedData({
+				agreement: {
+					id: 'a1',
+					student_user_id: 's1',
+					lesson_type_id: 'lt1',
+					frequency: 'weekly',
+					duration_minutes: 30,
+					day_of_week: 3,
+					start_date: '2027-07-05',
+					end_date: '2027-07-31',
+					is_active: true,
+				},
+				option: {
+					price_per_lesson_youth_cents: 2000,
+					price_per_lesson_adult_cents: 2500,
+				},
+				dateOfBirth: '2010-01-01',
+				today: '2027-07-10',
+				phaseAnchorDate: '2027-09-01',
+			}),
+		).toThrow(EMPTY_BILLING_WINDOW_MESSAGE);
+		expect(isEmptyBillingWindowError(new Error(EMPTY_BILLING_WINDOW_MESSAGE))).toBe(true);
+		expect(isEmptyBillingWindowError(new Error('other'))).toBe(false);
+		expect(isEmptyBillingWindowError('Geen lesperiode binnen het huidige schooljaar.')).toBe(false);
 	});
 });

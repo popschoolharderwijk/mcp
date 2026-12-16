@@ -10,8 +10,17 @@ Stripe is the only payment source of truth. One `SubscriptionSchedule` per activ
 4. **Identity:** always `lesson_agreement_id` on Stripe objects. Never rematch by type + frequency + duration.
 5. **Catalog:** one tuition Product per `lesson_type_option_id`; one global catch-up Product (`kind=catch_up`, `scope=global`, name **Inhalen lesgeld**). Youth/adult = Prices under the same Product. Lazy create; no sync job. Stable idempotency keys + verify + recovery key after sandbox wipe (search can replay deleted ids).
 6. **Dual webhooks:** both setup events may race the same idempotency key → Stripe `409 idempotency_key_in_use` is expected; catch-up/catalog writers retry briefly.
-7. **Catch-up:** late mandate → one catch-up invoice for missed months; rematch reuses draft/open/paid catch-up (update PM, retry) — never double-charge.
+7. **Opening invoice vs catch-up:** mid-month start → pro-rata on the **start month only** (missed lesson occurrences before `start_date` × price, deducted from monthly; billing biweekly anchors to the 1st). Mandate on/before start month → `kind=first_month` (skip Stripe invoice when €0; still exclude start month from the schedule). Mandate after start month → `kind=catch_up` (start line may be pro-rata; later months full; €0 start line omitted and `fromMonth` shifts). Schedule never covers months the opening invoice already covers; create validates phases **before** charging. Rematch reuses draft/open/paid opening invoices — never double-charge. Closed-end with no remaining phases after exclude → hard fail (no invoice-only arranged). Open-ended July → next school year phases; rebuild/update anchors on the schedule’s first phase.
 8. **Age tariff mid-year:** schedule phases and catch-up lines switch to adult on the **1st of the month after** the Nth birthday (`app_settings.vat.age_threshold_years`, default 21). Agreement UI snapshots still use age on a reference date only.
+
+## Seed fixtures (local / test)
+
+| Student                       | Start                                  | Expected opening when mandate is “today” (2026-12) |
+| ----------------------------- | -------------------------------------- | -------------------------------------------------- |
+| `student-063@test.nl` (Niels) | `2026-10-15` (Alice Fri 11:00 Zangles) | `catch_up` with pro-rata start month               |
+| `student-064@test.nl` (Fleur) | `2027-01-15` (Alice Fri 11:30 Zangles) | `first_month` pro-rata                             |
+
+Constants: `MID_MONTH_PRORATA_STUDENTS` in `tests/rls/seed-data-constants.ts`. Both are on the Dev Login student list.
 
 ## Flow
 

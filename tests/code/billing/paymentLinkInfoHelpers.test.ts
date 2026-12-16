@@ -75,14 +75,22 @@ describe('paymentLinkInfoHelpers', () => {
 			catchUpFromMonth: '2026-09',
 			catchUpToMonth: '2026-11',
 			catchUpMonths: 3,
+			proRata: false,
+			proRataCents: null,
+			missedLessons: null,
+			firstMonth: false,
 		};
 		const preview = buildPaymentLinkPreview(
 			{ monthlyCents: 5000, yearlyCents: 55000, lessonsCount: 40 },
 			{
+				kind: 'catch_up',
 				amountCents: 15000,
 				fromMonth: '2026-09',
 				toMonth: '2026-11',
 				lines: [{ month: '2026-09' }, { month: '2026-10' }, { month: '2026-11' }],
+				proRata: false,
+				proRataCents: null,
+				missedLessons: null,
 			},
 			{ pricePerLessonCents: 1375, billingMonths: 11 },
 		);
@@ -123,6 +131,10 @@ describe('paymentLinkInfoHelpers', () => {
 			catchUpFromMonth: null,
 			catchUpToMonth: null,
 			catchUpMonths: null,
+			proRata: false,
+			proRataCents: null,
+			missedLessons: null,
+			firstMonth: false,
 		});
 	});
 
@@ -157,6 +169,55 @@ describe('paymentLinkInfoHelpers', () => {
 		expect(computed?.preview.catchUp).toBe(true);
 		expect(computed?.preview.catchUpMonths).toBe(4);
 		expect(computed?.preview.catchUpCents).toBe((computed?.preview.monthlyCents ?? 0) * 4);
+	});
+
+	it('marks first_month pro-rata preview for mid-month start in the mandate month', () => {
+		const computed = buildPaymentLinkComputationFromLoadedParts({
+			agreement: { ...agreement, start_date: '2026-10-21', day_of_week: 3 },
+			today: '2026-10-25',
+			dateOfBirth: '2010-01-01',
+			option: {
+				price_per_lesson_youth_cents: 2000,
+				price_per_lesson_adult_cents: 2500,
+			},
+			settingsRows: [
+				{ key: 'school_year', value: { start_month: 9, end_month: 7, lesson_weeks: 40 } },
+				{ key: 'vat', value: { age_threshold_years: 21, standard_rate_percent: 21 } },
+			],
+		});
+		expect(computed?.preview.firstMonth).toBe(true);
+		expect(computed?.preview.catchUp).toBe(false);
+		expect(computed?.preview.proRata).toBe(true);
+		expect(computed?.preview.missedLessons).toBe(2);
+		expect(computed?.preview.proRataCents).toBe(
+			(computed?.preview.monthlyCents ?? 0) - 2 * (computed?.preview.pricePerLessonCents ?? 0),
+		);
+	});
+
+	it('marks catch_up pro-rata preview when mandate is after a mid-month start', () => {
+		const computed = buildPaymentLinkComputationFromLoadedParts({
+			agreement: { ...agreement, start_date: '2026-10-14', day_of_week: 3 },
+			today: '2026-12-05',
+			dateOfBirth: '2010-01-01',
+			option: {
+				price_per_lesson_youth_cents: 2000,
+				price_per_lesson_adult_cents: 2500,
+			},
+			settingsRows: [
+				{ key: 'school_year', value: { start_month: 9, end_month: 7, lesson_weeks: 40 } },
+				{ key: 'vat', value: { age_threshold_years: 21, standard_rate_percent: 21 } },
+			],
+		});
+		expect(computed?.preview.catchUp).toBe(true);
+		expect(computed?.preview.firstMonth).toBe(false);
+		expect(computed?.preview.proRata).toBe(true);
+		expect(computed?.preview.missedLessons).toBe(1);
+		expect(computed?.preview.catchUpMonths).toBe(3);
+		expect(computed?.preview.catchUpCents).toBe(
+			(computed?.preview.monthlyCents ?? 0) -
+				(computed?.preview.pricePerLessonCents ?? 0) +
+				2 * (computed?.preview.monthlyCents ?? 0),
+		);
 	});
 
 	it('splits catch-up amounts across youth and adult months after birthday', () => {

@@ -198,6 +198,21 @@ describe('updateAgreementPeriodHelpers', () => {
 		).toEqual({ kind: 'cancel_unstarted_schedule' });
 	});
 
+	it('cancels when anchored next-SY schedule has empty newPhases before Sep', () => {
+		const nextSyStart = Date.parse('2027-09-01T00:00:00Z') / 1000;
+		expect(
+			resolveStripePeriodUpdatePlan({
+				agreementStartDate: '2027-07-05',
+				proposedStartDate: '2027-07-05',
+				proposedEndDate: '2027-07-31',
+				keptPayloads: [],
+				schedulePhases: [{ start_date: nextSyStart, end_date: null }],
+				firstFutureIndex: 0,
+				newPhases: [],
+			}),
+		).toEqual({ kind: 'cancel_unstarted_schedule' });
+	});
+
 	it('rewrites future phases when the schedule still has months after the kept boundary', () => {
 		const decemberStart = Date.parse('2026-12-01T00:00:00Z') / 1000;
 		const januaryStart = Date.parse('2027-01-01T00:00:00Z') / 1000;

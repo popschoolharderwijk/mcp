@@ -2,23 +2,23 @@
 
 import type Stripe from 'npm:stripe@23.3.0';
 import {
-	buildCatchUpFinalizeIdempotencyKey,
-	buildCatchUpInvoiceIdempotencyKey,
-	buildCatchUpLineIdempotencyKey,
 	buildCatchUpProductIdempotencyKey,
 	buildCatchUpProductRecoveryIdempotencyKey,
 	buildCatchUpProductSearchQuery,
-	type CatchUpInvoicePlan,
+	buildOpeningFinalizeIdempotencyKey,
+	buildOpeningInvoiceIdempotencyKey,
+	buildOpeningLineIdempotencyKey,
 	catchUpDraftNeedsLineItems,
 	catchUpIdempotencyRetryDelayMs,
-	catchUpInvoiceDescription,
 	catchUpLineDescription,
 	isStripeResourceMissingError,
 	isUsableStripeProduct,
 	needsCatchUpPaymentMethodUpdate,
+	type OpeningInvoicePlan,
+	openingInvoiceDescription,
 	pickActiveGlobalCatchUpProductId,
 	pickAdoptableLegacyCatchUpProductId,
-	pickReusableCatchUpInvoice,
+	pickReusableOpeningInvoice,
 	resolveExistingCatchUpSettleKind,
 	STRIPE_CATCH_UP_PRODUCT_NAME,
 	STRIPE_CATCH_UP_PRODUCT_SCOPE,
@@ -158,7 +158,7 @@ async function attachDefaultPaymentMethodIfNeeded(
 	await stripe.invoices.update(invoice.id, { default_payment_method: defaultPaymentMethod });
 }
 
-async function addCatchUpLineItems(
+async function addOpeningLineItems(
 	stripe: Stripe,
 	input: {
 		customerId: string;
@@ -166,7 +166,7 @@ async function addCatchUpLineItems(
 		productId: string;
 		lessonAgreementId: string;
 		attemptId: string;
-		plan: CatchUpInvoicePlan;
+		plan: OpeningInvoicePlan;
 		metadata: Record<string, string>;
 	},
 ): Promise<void> {
@@ -177,16 +177,21 @@ async function addCatchUpLineItems(
 				{
 					customer: input.customerId,
 					invoice: input.invoiceId,
-					description: catchUpLineDescription(line.month),
+					description: catchUpLineDescription(line.month, line.isProrated),
 					price_data: {
 						currency: 'eur',
 						product: input.productId,
 						unit_amount: line.amountCents,
 					},
-					metadata: { ...input.metadata, line_month: line.month },
+					metadata: {
+						...input.metadata,
+						line_month: line.month,
+						...(line.isProrated ? { is_prorated: 'true' } : {}),
+					},
 				},
 				{
-					idempotencyKey: buildCatchUpLineIdempotencyKey(
+					idempotencyKey: buildOpeningLineIdempotencyKey(
+						plan.kind,
 						lessonAgreementId,
 						plan.fromMonth,
 						plan.toMonth,
@@ -199,11 +204,11 @@ async function addCatchUpLineItems(
 	}
 }
 
-async function finalizeCatchUpDraft(
+async function finalizeOpeningDraft(
 	stripe: Stripe,
 	invoiceId: string,
 	lessonAgreementId: string,
-	plan: CatchUpInvoicePlan,
+	plan: OpeningInvoicePlan,
 	attemptId: string,
 ): Promise<string> {
 	const finalized = await withCatchUpIdempotencyRetry(() =>
@@ -211,7 +216,8 @@ async function finalizeCatchUpDraft(
 			invoiceId,
 			{ auto_advance: true },
 			{
-				idempotencyKey: buildCatchUpFinalizeIdempotencyKey(
+				idempotencyKey: buildOpeningFinalizeIdempotencyKey(
+					plan.kind,
 					lessonAgreementId,
 					plan.fromMonth,
 					plan.toMonth,
@@ -239,76 +245,76 @@ async function settleOpenCatchUpInvoice(
 	}
 }
 
-type ExistingCatchUpSettleInput = {
+type ExistingOpeningSettleInput = {
 	invoiceId: string;
 	customerId: string;
 	lessonAgreementId: string;
 	attemptId: string;
-	plan: CatchUpInvoicePlan;
+	plan: OpeningInvoicePlan;
+	productId: string;
 	defaultPaymentMethod?: string;
 };
 
-async function fillEmptyDraftCatchUpLines(
+function openingInvoiceMetadata(lessonAgreementId: string, plan: OpeningInvoicePlan): Record<string, string> {
+	return {
+		lesson_agreement_id: lessonAgreementId,
+		kind: plan.kind,
+		month: plan.fromMonth,
+		to_month: plan.toMonth,
+		...(plan.proRata ? { is_prorated: 'true' } : {}),
+	};
+}
+
+async function fillEmptyDraftOpeningLines(
 	stripe: Stripe,
 	invoice: Stripe.Invoice,
-	input: ExistingCatchUpSettleInput,
+	input: ExistingOpeningSettleInput,
 ): Promise<void> {
 	if ((invoice.lines?.data?.length ?? 0) > 0) return;
-	const productId = await ensureCatchUpProduct(stripe);
-	await addCatchUpLineItems(stripe, {
+	await addOpeningLineItems(stripe, {
 		customerId: input.customerId,
 		invoiceId: invoice.id,
-		productId,
+		productId: input.productId,
 		lessonAgreementId: input.lessonAgreementId,
 		attemptId: input.attemptId,
 		plan: input.plan,
-		metadata: {
-			lesson_agreement_id: input.lessonAgreementId,
-			kind: 'catch_up',
-			month: input.plan.fromMonth,
-			to_month: input.plan.toMonth,
-		},
+		metadata: openingInvoiceMetadata(input.lessonAgreementId, input.plan),
 	});
 }
 
-async function settleDraftCatchUpInvoice(
+async function settleDraftOpeningInvoice(
 	stripe: Stripe,
 	invoice: Stripe.Invoice,
-	input: ExistingCatchUpSettleInput,
+	input: ExistingOpeningSettleInput,
 ): Promise<string> {
 	await attachDefaultPaymentMethodIfNeeded(stripe, invoice, input.defaultPaymentMethod);
-	await fillEmptyDraftCatchUpLines(stripe, invoice, input);
-	return finalizeCatchUpDraft(stripe, invoice.id, input.lessonAgreementId, input.plan, input.attemptId);
+	await fillEmptyDraftOpeningLines(stripe, invoice, input);
+	return finalizeOpeningDraft(stripe, invoice.id, input.lessonAgreementId, input.plan, input.attemptId);
 }
 
-async function settleExistingCatchUpInvoice(stripe: Stripe, input: ExistingCatchUpSettleInput): Promise<string> {
+async function settleExistingOpeningInvoice(stripe: Stripe, input: ExistingOpeningSettleInput): Promise<string> {
 	const live = await stripe.invoices.retrieve(input.invoiceId, { expand: ['lines'] });
 	const settleKind = resolveExistingCatchUpSettleKind(live.status);
 	if (settleKind === 'done') return live.id;
 	if (settleKind === 'pay_open') {
 		return settleOpenCatchUpInvoice(stripe, live, input.defaultPaymentMethod);
 	}
-	return settleDraftCatchUpInvoice(stripe, live, input);
+	return settleDraftOpeningInvoice(stripe, live, input);
 }
 
-async function createAndFinalizeCatchUpInvoice(
+async function createAndFinalizeOpeningInvoice(
 	stripe: Stripe,
 	input: {
 		lessonAgreementId: string;
 		customerId: string;
 		defaultPaymentMethod?: string;
-		plan: CatchUpInvoicePlan;
+		plan: OpeningInvoicePlan;
 		attemptId: string;
+		productId: string;
 	},
 ): Promise<string> {
-	const { plan, lessonAgreementId, customerId, attemptId } = input;
-	const productId = await ensureCatchUpProduct(stripe);
-	const metadata = {
-		lesson_agreement_id: lessonAgreementId,
-		kind: 'catch_up',
-		month: plan.fromMonth,
-		to_month: plan.toMonth,
-	};
+	const { plan, lessonAgreementId, customerId, attemptId, productId } = input;
+	const metadata = openingInvoiceMetadata(lessonAgreementId, plan);
 
 	const created = await withCatchUpIdempotencyRetry(() =>
 		stripe.invoices.create(
@@ -317,12 +323,13 @@ async function createAndFinalizeCatchUpInvoice(
 				collection_method: 'charge_automatically',
 				auto_advance: false,
 				pending_invoice_items_behavior: 'exclude',
-				description: catchUpInvoiceDescription(plan.fromMonth, plan.toMonth),
+				description: openingInvoiceDescription(plan),
 				metadata,
 				...(input.defaultPaymentMethod ? { default_payment_method: input.defaultPaymentMethod } : {}),
 			},
 			{
-				idempotencyKey: buildCatchUpInvoiceIdempotencyKey(
+				idempotencyKey: buildOpeningInvoiceIdempotencyKey(
+					plan.kind,
 					lessonAgreementId,
 					plan.fromMonth,
 					plan.toMonth,
@@ -332,14 +339,13 @@ async function createAndFinalizeCatchUpInvoice(
 		),
 	);
 
-	// Create idempotency returns the cached draft body; retrieve for live status/lines on retries/races.
 	const invoice = await stripe.invoices.retrieve(created.id, { expand: ['lines'] });
 	if (invoice.status !== 'draft') {
 		return invoice.id;
 	}
 
 	if (catchUpDraftNeedsLineItems(invoice)) {
-		await addCatchUpLineItems(stripe, {
+		await addOpeningLineItems(stripe, {
 			customerId,
 			invoiceId: invoice.id,
 			productId,
@@ -350,37 +356,57 @@ async function createAndFinalizeCatchUpInvoice(
 		});
 	}
 
-	return finalizeCatchUpDraft(stripe, invoice.id, lessonAgreementId, plan, attemptId);
+	return finalizeOpeningDraft(stripe, invoice.id, lessonAgreementId, plan, attemptId);
+}
+
+async function resolveOpeningInvoiceProductId(
+	stripe: Stripe,
+	plan: OpeningInvoicePlan,
+	tuitionProductId: string | undefined,
+): Promise<string> {
+	if (plan.kind === 'first_month') {
+		if (!tuitionProductId) throw new Error('Tuition product ontbreekt voor eerste-maandfactuur.');
+		return tuitionProductId;
+	}
+	return ensureCatchUpProduct(stripe);
 }
 
 /**
- * Create or reuse the one catch-up invoice for an agreement.
- * Rematch after cancel must not open a second charge: draft/open/paid catch-ups are settled in place.
+ * Create or reuse the opening invoice (catch-up or first_month).
+ * Rematch must not open a second charge: draft/open/paid invoices are settled in place.
+ * No-op when the plan has no positive line amounts (e.g. €0 pro-rata first month).
  */
-export async function issueCatchUpInvoice(
+export async function issueOpeningInvoice(
 	stripe: Stripe,
 	input: {
 		lessonAgreementId: string;
 		customerId: string;
 		defaultPaymentMethod?: string;
-		plan: CatchUpInvoicePlan;
+		plan: OpeningInvoicePlan;
 		attemptId: string;
+		/** Required for kind=first_month (shared tuition product). */
+		tuitionProductId?: string;
 	},
-): Promise<string> {
-	const existing = pickReusableCatchUpInvoice(
+): Promise<string | null> {
+	if (input.plan.amountCents <= 0 || input.plan.lines.length === 0) return null;
+
+	const productId = await resolveOpeningInvoiceProductId(stripe, input.plan, input.tuitionProductId);
+	const existing = pickReusableOpeningInvoice(
 		await listCustomerInvoices(stripe, input.customerId),
 		input.lessonAgreementId,
+		input.plan.kind,
 	);
 	if (existing) {
-		return settleExistingCatchUpInvoice(stripe, {
+		return settleExistingOpeningInvoice(stripe, {
 			invoiceId: existing.id,
 			customerId: input.customerId,
 			lessonAgreementId: input.lessonAgreementId,
 			attemptId: input.attemptId,
 			plan: input.plan,
+			productId,
 			defaultPaymentMethod: input.defaultPaymentMethod,
 		});
 	}
 
-	return createAndFinalizeCatchUpInvoice(stripe, input);
+	return createAndFinalizeOpeningInvoice(stripe, { ...input, productId });
 }

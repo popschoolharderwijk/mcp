@@ -5,13 +5,14 @@
 
 import { getDayNameFromDbIndex } from '../../../src/lib/date/day-index.ts';
 import { type FrequencyKey, getFrequencyLabel } from '../../../src/lib/frequenciesHelpers.ts';
+import type { PaymentLinkPreviewAmounts } from '../../../src/lib/stripe/paymentLinkPreviewHelpers.ts';
 import {
 	buildBillingComputationFromLoadedData,
 	buildPhasesForBilling,
 	type LessonFrequency,
 	resolveBillingSettingsFromAppRows,
 } from './billingHelpers.ts';
-import { buildCatchUpInvoicePlan } from './catchUpInvoiceHelpers.ts';
+import { buildOpeningInvoicePlan } from './catchUpInvoiceHelpers.ts';
 import { billingMonthsPerSchoolYear } from './schoolYearBoundsHelpers.ts';
 import { generateUrlToken, hashUrlToken, isPlausibleUrlToken, urlTokenMatches } from './tokenCryptoHelpers.ts';
 
@@ -276,22 +277,6 @@ type PaymentLinkOverviewCalc = {
 	ageTariff: PaymentLinkAgeTariff;
 };
 
-interface PaymentLinkPreviewAmounts {
-	monthlyCents: number;
-	yearlyCents: number;
-	/** Billable lessons in the school year (from lesson weeks × frequency). */
-	lessonsCount: number;
-	pricePerLessonCents: number;
-	/** Months the yearly amount is spread over (school-year gap months excluded). */
-	billingMonths: number;
-	catchUp: boolean;
-	catchUpCents: number | null;
-	catchUpFromMonth: string | null;
-	catchUpToMonth: string | null;
-	/** Number of missed billing months in the catch-up invoice. */
-	catchUpMonths: number | null;
-}
-
 export function resolveLessonTypeName(lessonTypes: { name?: string } | null | undefined): string {
 	return lessonTypes?.name ?? 'Les';
 }
@@ -323,11 +308,15 @@ export function buildPaymentLinkPreview(
 		yearlyCents: number;
 		lessonsCount: number;
 	} | null,
-	catchUpPlan: {
+	openingPlan: {
+		kind: 'first_month' | 'catch_up';
 		amountCents: number;
 		fromMonth: string;
 		toMonth: string;
 		lines: readonly unknown[];
+		proRata: boolean;
+		proRataCents: number | null;
+		missedLessons: number | null;
 	} | null,
 	calc: {
 		pricePerLessonCents: number;
@@ -335,17 +324,23 @@ export function buildPaymentLinkPreview(
 	} | null,
 ): PaymentLinkPreviewAmounts | null {
 	if (!yearly || !calc) return null;
+	const isCatchUp = openingPlan?.kind === 'catch_up' && openingPlan.amountCents > 0;
+	const isFirstMonth = openingPlan?.kind === 'first_month';
 	return {
 		monthlyCents: yearly.monthlyCents,
 		yearlyCents: yearly.yearlyCents,
 		lessonsCount: yearly.lessonsCount,
 		pricePerLessonCents: calc.pricePerLessonCents,
 		billingMonths: calc.billingMonths,
-		catchUp: catchUpPlan != null,
-		catchUpCents: catchUpPlan?.amountCents ?? null,
-		catchUpFromMonth: catchUpPlan?.fromMonth ?? null,
-		catchUpToMonth: catchUpPlan?.toMonth ?? null,
-		catchUpMonths: catchUpPlan ? catchUpPlan.lines.length : null,
+		catchUp: isCatchUp,
+		catchUpCents: isCatchUp ? openingPlan.amountCents : null,
+		catchUpFromMonth: isCatchUp ? openingPlan.fromMonth : null,
+		catchUpToMonth: isCatchUp ? openingPlan.toMonth : null,
+		catchUpMonths: isCatchUp ? openingPlan.lines.length : null,
+		proRata: openingPlan?.proRata ?? false,
+		proRataCents: openingPlan?.proRata ? (openingPlan.proRataCents ?? 0) : null,
+		missedLessons: openingPlan?.proRata ? (openingPlan.missedLessons ?? null) : null,
+		firstMonth: isFirstMonth,
 	};
 }
 
@@ -403,12 +398,16 @@ export function buildPaymentLinkComputationFromLoadedParts(input: {
 		ageThresholdYears: settings.ageThresholdYears,
 	});
 	if (billing.yearly.yearlyCents <= 0) return null;
-	const catchUpPlan = buildCatchUpInvoicePlan({
+	const openingPlan = buildOpeningInvoicePlan({
 		startDate: input.agreement.start_date,
 		today: input.today,
 		phases: buildPhasesForBilling(billing),
+		dayOfWeek: input.agreement.day_of_week,
+		frequency: input.agreement.frequency as LessonFrequency,
+		pricePerLessonCents: billing.pricePerLessonCents,
+		schoolYearBounds: billing.schoolYearBounds,
 	});
-	const preview = buildPaymentLinkPreview(billing.yearly, catchUpPlan, {
+	const preview = buildPaymentLinkPreview(billing.yearly, openingPlan, {
 		pricePerLessonCents: billing.pricePerLessonCents,
 		billingMonths: billingMonthsPerSchoolYear(billing.schoolYearBounds),
 	});

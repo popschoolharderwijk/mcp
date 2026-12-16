@@ -3,7 +3,7 @@ import type Stripe from 'npm:stripe@23.3.0';
 import {
 	buildSetupScheduleIdempotencyKey,
 	createScheduleForAgreement,
-	ensureCatchUpInvoiceForAgreement,
+	ensureOpeningInvoiceForAgreement,
 } from './billing.ts';
 import { attachDefaultPaymentMethod, getReusablePaymentMethodIdFromSetupIntent, getStripeId } from './stripe.ts';
 import { subscriptionToState } from './stripe-subscription-mapping.ts';
@@ -35,12 +35,12 @@ async function hasExistingSchedule(admin: SupabaseClient, lessonAgreementId: str
 	return Boolean(data?.stripe_schedule_id);
 }
 
-async function ensureCatchUpForReadySetup(
+async function ensureOpeningInvoiceForReadySetup(
 	admin: SupabaseClient,
 	stripe: Stripe,
 	ready: ScheduleSetupIds,
 ): Promise<void> {
-	await ensureCatchUpInvoiceForAgreement(admin, stripe, {
+	await ensureOpeningInvoiceForAgreement(admin, stripe, {
 		lessonAgreementId: ready.lessonAgreementId,
 		customerId: ready.customerId,
 		defaultPaymentMethod: ready.paymentMethodId,
@@ -48,14 +48,14 @@ async function ensureCatchUpForReadySetup(
 	});
 }
 
-/** Attach + catch-up when a schedule already exists. Failures throw (webhook → 500 / Stripe retry). */
+/** Attach + opening invoice when a schedule already exists. Failures throw (webhook → 500 / Stripe retry). */
 async function settleSetupWhenScheduleExists(
 	admin: SupabaseClient,
 	stripe: Stripe,
 	ready: ScheduleSetupIds,
 ): Promise<void> {
 	await attachDefaultPaymentMethod(stripe, ready.customerId, ready.paymentMethodId);
-	await ensureCatchUpForReadySetup(admin, stripe, ready);
+	await ensureOpeningInvoiceForReadySetup(admin, stripe, ready);
 }
 
 async function createScheduleOrRetryCatchUp(
@@ -73,8 +73,8 @@ async function createScheduleOrRetryCatchUp(
 		});
 	} catch (e) {
 		if (!(await hasExistingSchedule(admin, ready.lessonAgreementId))) throw e;
-		// Concurrent create may have persisted the schedule; catch-up must still succeed.
-		await ensureCatchUpForReadySetup(admin, stripe, ready);
+		// Concurrent create may have persisted the schedule; opening invoice must still succeed.
+		await ensureOpeningInvoiceForReadySetup(admin, stripe, ready);
 	}
 }
 
@@ -103,7 +103,7 @@ async function createScheduleFromSetupPaymentMethod(
 	await attachDefaultPaymentMethod(stripe, ready.customerId, ready.paymentMethodId);
 
 	if (await hasExistingSchedule(admin, ready.lessonAgreementId)) {
-		await ensureCatchUpForReadySetup(admin, stripe, ready);
+		await ensureOpeningInvoiceForReadySetup(admin, stripe, ready);
 		return;
 	}
 

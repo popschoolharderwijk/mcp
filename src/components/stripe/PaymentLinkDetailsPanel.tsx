@@ -4,13 +4,15 @@ import { Card, CardContent, CardHeader } from '@/components/ui/card';
 import { Separator } from '@/components/ui/separator';
 import { SubmitButton } from '@/components/ui/submit-button';
 import {
-	buildCatchUpRangeHint,
 	buildPaymentLinkAgreementView,
 	buildPaymentLinkCalculationRows,
+	buildPaymentLinkOpeningCalculationRows,
 	formatCentsNl,
 	type PaymentLinkCalculationRow,
 	type PaymentLinkInfo,
 	type PaymentLinkPreview,
+	resolveFirstMonthAmountRow,
+	resolveOpeningCalculationHeading,
 } from '@/lib/stripe/paymentLinkPageHelpers';
 import { cn } from '@/lib/utils';
 
@@ -20,6 +22,13 @@ interface Props {
 	error: string | null;
 	onStart: () => void;
 }
+
+type AmountRow = {
+	label: string;
+	amountCents: number;
+	emphasize?: boolean;
+	isSumTotal?: boolean;
+};
 
 export function PaymentLinkArrangedPanel({ justCompleted = false }: { justCompleted?: boolean }) {
 	return (
@@ -48,26 +57,71 @@ export function PaymentLinkInvalidPanel() {
 	);
 }
 
-function PaySectionHeading({ id, children }: { id: string; children: string }) {
+function PaySectionHeading(props: { id: string; children: string; emphasize?: boolean }) {
 	return (
-		<h2 id={id} className="font-medium text-foreground text-sm">
-			{children}
+		<h2
+			id={props.id}
+			className={cn('text-foreground', props.emphasize ? 'font-semibold text-base' : 'font-medium text-sm')}
+		>
+			{props.children}
 		</h2>
 	);
 }
 
-function AmountRow(props: { label: string; hint?: string | null; amountCents: number; emphasize?: boolean }) {
+function PayQuietAmountRow(props: { row: AmountRow }) {
 	return (
 		<div className="flex items-start justify-between gap-4">
-			<dt className="min-w-0 text-muted-foreground">
-				<span className="block">{props.label}</span>
-				{props.hint ? <span className="mt-0.5 block text-xs">{props.hint}</span> : null}
-			</dt>
-			<dd className={cn('shrink-0 tabular-nums text-foreground', props.emphasize && 'font-semibold')}>
-				{formatCentsNl(props.amountCents)}
+			<dt className="min-w-0 text-muted-foreground">{props.row.label}</dt>
+			<dd
+				className={
+					props.row.emphasize
+						? 'shrink-0 font-semibold tabular-nums text-foreground'
+						: 'shrink-0 tabular-nums text-foreground'
+				}
+			>
+				{formatCentsNl(props.row.amountCents)}
 			</dd>
 		</div>
 	);
+}
+
+function PayProminentAmountRow(props: { row: AmountRow }) {
+	return (
+		<div className="flex items-start justify-between gap-4">
+			<dt className="min-w-0 text-foreground">{props.row.label}</dt>
+			<dd className="shrink-0 font-semibold text-base tabular-nums text-foreground">
+				{formatCentsNl(props.row.amountCents)}
+			</dd>
+		</div>
+	);
+}
+
+function PaySumTotalAmountRow(props: { row: AmountRow }) {
+	return (
+		<div className="space-y-1">
+			<div className="flex items-center justify-end gap-1.5 pt-1" aria-hidden="true">
+				<span className="font-semibold text-foreground text-sm leading-none">+</span>
+				<span className="h-0.5 w-20 bg-foreground" />
+			</div>
+			<div className="flex items-start justify-between gap-4">
+				<dt className="min-w-0 font-semibold text-foreground">{props.row.label}</dt>
+				<dd className="shrink-0 font-semibold tabular-nums text-foreground">
+					{formatCentsNl(props.row.amountCents)}
+				</dd>
+			</div>
+		</div>
+	);
+}
+
+function renderAmountRow(row: AmountRow, prominent: boolean) {
+	if (row.isSumTotal) return <PaySumTotalAmountRow key={row.label} row={row} />;
+	if (prominent) return <PayProminentAmountRow key={row.label} row={row} />;
+	return <PayQuietAmountRow key={row.label} row={row} />;
+}
+
+function PayAmountTable(props: { rows: AmountRow[]; prominent?: boolean }) {
+	const prominent = props.prominent === true;
+	return <dl className="space-y-2 text-sm">{props.rows.map((row) => renderAmountRow(row, prominent))}</dl>;
 }
 
 function PaymentLinkAgreementSection({ info }: { info: PaymentLinkInfo }) {
@@ -87,58 +141,90 @@ function PaymentLinkAgreementSection({ info }: { info: PaymentLinkInfo }) {
 	);
 }
 
+function payableAmountRows(preview: PaymentLinkPreview): AmountRow[] {
+	const rows: AmountRow[] = [{ label: 'Maandelijks lesbedrag', amountCents: preview.monthlyCents, emphasize: true }];
+	if (preview.catchUp && preview.catchUpCents != null) {
+		rows.push({ label: 'Eenmalige inhaalfactuur', amountCents: preview.catchUpCents });
+	}
+	const firstMonthRow = resolveFirstMonthAmountRow(preview);
+	if (firstMonthRow) rows.push(firstMonthRow);
+	return rows;
+}
+
 function PaymentLinkAmountsSection({ preview }: { preview: PaymentLinkPreview }) {
-	const catchUpHint = buildCatchUpRangeHint(preview);
 	return (
-		<section className="space-y-3" aria-labelledby="pay-amounts-heading">
-			<PaySectionHeading id="pay-amounts-heading">Bedragen</PaySectionHeading>
-			<dl className="space-y-2 text-sm">
-				<AmountRow label="Maandtermijn" amountCents={preview.monthlyCents} emphasize />
-				{preview.catchUp && preview.catchUpCents != null ? (
-					<AmountRow label="Inhaalfactuur" hint={catchUpHint} amountCents={preview.catchUpCents} />
-				) : null}
-			</dl>
+		<section
+			className="space-y-3 rounded-lg border border-border bg-muted/50 p-4 shadow-sm"
+			aria-labelledby="pay-amounts-heading"
+		>
+			<PaySectionHeading id="pay-amounts-heading" emphasize>
+				Te betalen bedragen
+			</PaySectionHeading>
+			<PayAmountTable rows={payableAmountRows(preview)} prominent />
 		</section>
 	);
 }
 
-function PaymentLinkCalculationSection({ rows }: { rows: PaymentLinkCalculationRow[] }) {
-	if (rows.length === 0) return null;
-	return (
-		<section className="space-y-3" aria-labelledby="pay-calculation-heading">
-			<PaySectionHeading id="pay-calculation-heading">Berekening</PaySectionHeading>
-			<dl className="space-y-2 text-sm">
-				{rows.map((row) => (
-					<div key={row.formula} className="flex items-start justify-between gap-4">
-						<dt className="min-w-0 text-muted-foreground">{row.formula}</dt>
-						<dd className="shrink-0 tabular-nums text-foreground">{formatCentsNl(row.amountCents)}</dd>
-					</div>
-				))}
-			</dl>
-		</section>
-	);
+function calculationRowsFromFormulas(rows: PaymentLinkCalculationRow[]): AmountRow[] {
+	return rows.map((row) => ({
+		label: row.formula,
+		amountCents: row.amountCents,
+		isSumTotal: row.isSumTotal,
+	}));
 }
 
-function PaymentLinkBillingColumn(props: {
-	preview: PaymentLinkPreview;
-	calculationRows: PaymentLinkCalculationRow[];
+function PaymentLinkCalculationSection(props: {
+	headingId: string;
+	heading: string;
+	rows: PaymentLinkCalculationRow[];
 }) {
+	if (props.rows.length === 0) return null;
+	return (
+		<section className="space-y-3" aria-labelledby={props.headingId}>
+			<PaySectionHeading id={props.headingId}>{props.heading}</PaySectionHeading>
+			<PayAmountTable rows={calculationRowsFromFormulas(props.rows)} />
+		</section>
+	);
+}
+
+function PaymentLinkBillingColumn({ preview }: { preview: PaymentLinkPreview }) {
+	const monthlyRows = buildPaymentLinkCalculationRows(preview);
+	const openingRows = buildPaymentLinkOpeningCalculationRows(preview);
 	return (
 		<div className="space-y-6">
-			{props.calculationRows.length > 0 ? (
-				<>
-					<PaymentLinkCalculationSection rows={props.calculationRows} />
-					<Separator />
-				</>
-			) : null}
-			<PaymentLinkAmountsSection preview={props.preview} />
+			<PaymentLinkCalculationSection
+				headingId="pay-calculation-heading"
+				heading="Berekening"
+				rows={monthlyRows}
+			/>
+			{monthlyRows.length > 0 && openingRows.length > 0 ? <Separator /> : null}
+			<PaymentLinkCalculationSection
+				headingId="pay-opening-calculation-heading"
+				heading={resolveOpeningCalculationHeading(preview)}
+				rows={openingRows}
+			/>
+			<PaymentLinkAmountsSection preview={preview} />
+		</div>
+	);
+}
+
+function PaymentLinkDetailsBody(props: { info: PaymentLinkInfo; preview: PaymentLinkPreview | undefined }) {
+	if (!props.preview) {
+		return <PaymentLinkAgreementSection info={props.info} />;
+	}
+	return (
+		<div className="grid gap-6 md:grid-cols-[minmax(0,1.15fr)_minmax(16rem,0.85fr)] md:items-start md:gap-0">
+			<div className="min-w-0 md:pr-8">
+				<PaymentLinkAgreementSection info={props.info} />
+			</div>
+			<div className="min-w-0 border-border border-t pt-6 md:border-t-0 md:border-l md:pt-0 md:pl-8">
+				<PaymentLinkBillingColumn preview={props.preview} />
+			</div>
 		</div>
 	);
 }
 
 export function PaymentLinkDetailsPanel({ info, loading, error, onStart }: Props) {
-	const preview = info.preview;
-	const calculationRows = preview ? buildPaymentLinkCalculationRows(preview) : [];
 	return (
 		<div className="flex min-h-screen items-center justify-center p-4">
 			<Card className="w-full max-w-4xl">
@@ -146,18 +232,7 @@ export function PaymentLinkDetailsPanel({ info, loading, error, onStart }: Props
 					<h1 className="font-semibold text-2xl leading-none tracking-tight">Stripe machtiging afgeven</h1>
 				</CardHeader>
 				<CardContent className="space-y-6 text-sm">
-					{preview ? (
-						<div className="grid gap-6 md:grid-cols-[minmax(0,1.15fr)_minmax(16rem,0.85fr)] md:items-start md:gap-0">
-							<div className="min-w-0 md:pr-8">
-								<PaymentLinkAgreementSection info={info} />
-							</div>
-							<div className="min-w-0 border-border border-t pt-6 md:border-t-0 md:border-l md:pt-0 md:pl-8">
-								<PaymentLinkBillingColumn preview={preview} calculationRows={calculationRows} />
-							</div>
-						</div>
-					) : (
-						<PaymentLinkAgreementSection info={info} />
-					)}
+					<PaymentLinkDetailsBody info={info} preview={info.preview} />
 					<p className="text-muted-foreground">
 						Je geeft de machtiging met iDEAL via je eigen bank. Daarna schrijven we het lesgeld maandelijks
 						af (niet in augustus).

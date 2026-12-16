@@ -132,6 +132,58 @@ export function getOccurrenceDates(
 	return out;
 }
 
+interface StartMonthProRata {
+	/** YYYY-MM of the agreement start month. */
+	month: string;
+	isProrated: boolean;
+	missedLessons: number;
+	billableLessons: number;
+	amountCents: number;
+}
+
+function lastDayOfMonthYmd(yearMonth: string): string {
+	const [y, m] = yearMonth.split('-').map(Number);
+	const last = new Date(Date.UTC(y, m, 0)).getUTCDate();
+	return `${yearMonth}-${pad(last)}`;
+}
+
+/**
+ * Pro-rata for the agreement start month from missed lesson occurrences before start_date.
+ * Billing biweekly cycle anchors to the first dayOfWeek on/after the 1st (getOccurrenceDates).
+ * Returns null when the start month is outside the school-year billing window (e.g. August).
+ */
+export function resolveStartMonthProRata(input: {
+	startDate: string;
+	dayOfWeek: number;
+	frequency: LessonFrequency;
+	monthlyCents: number;
+	pricePerLessonCents: number;
+	schoolYearBounds?: SchoolYearBounds;
+}): StartMonthProRata | null {
+	const bounds = input.schoolYearBounds ?? DEFAULT_SCHOOL_YEAR_BOUNDS;
+	if (isNonBillingMonthString(input.startDate, bounds)) return null;
+
+	const month = input.startDate.slice(0, 7);
+	const monthStart = `${month}-01`;
+	const monthEnd = lastDayOfMonthYmd(month);
+	const occurrences = getOccurrenceDates(input.dayOfWeek, monthStart, monthEnd, input.frequency);
+	const missedLessons = occurrences.filter((d) => d < input.startDate).length;
+	const billableLessons = occurrences.filter((d) => d >= input.startDate).length;
+	const isProrated = missedLessons > 0;
+	const amountCents = isProrated
+		? Math.max(0, input.monthlyCents - missedLessons * input.pricePerLessonCents)
+		: input.monthlyCents;
+	return { month, isProrated, missedLessons, billableLessons, amountCents };
+}
+
+/** Next school-year window after `schoolYear.startYear` (open-ended July → Sep+). */
+export function nextSchoolYearWindow(
+	schoolYear: SchoolYearWindow,
+	bounds: SchoolYearBounds = DEFAULT_SCHOOL_YEAR_BOUNDS,
+): SchoolYearWindow {
+	return getSchoolYearForDateString(`${schoolYear.startYear + 1}-${pad(bounds.start_month)}-01`, bounds);
+}
+
 export interface YearlyResult {
 	lessonsCount: number;
 	yearlyCents: number;
@@ -295,6 +347,13 @@ export function assertHasBillingPhases(phaseCount: number): void {
 	if (phaseCount === 0) throw new Error('Geen betaalmaanden te plannen.');
 }
 
+/** Thrown when clampToSchoolYear yields no overlap (also used to cancel unstarted anchored schedules). */
+export const EMPTY_BILLING_WINDOW_MESSAGE = 'Geen lesperiode binnen het huidige schooljaar.';
+
+export function isEmptyBillingWindowError(error: unknown): boolean {
+	return error instanceof Error && error.message === EMPTY_BILLING_WINDOW_MESSAGE;
+}
+
 export function isTerminalScheduleStatus(status: string): boolean {
 	return status === 'canceled' || status === 'completed' || status === 'released';
 }
@@ -371,15 +430,20 @@ export function buildBillingComputationFromLoadedData(input: {
 	schoolYearBounds?: SchoolYearBounds;
 	lessonWeeks?: number;
 	ageThresholdYears?: number;
+	/** Existing schedule first-phase day — keeps rebuild/update on the schedule's school year. */
+	phaseAnchorDate?: string | null;
 }): BillingComputation {
 	if (!input.agreement.is_active) throw new Error('Overeenkomst is niet actief');
 
 	const bounds = input.schoolYearBounds ?? DEFAULT_SCHOOL_YEAR_BOUNDS;
 	const ageThresholdYears = input.ageThresholdYears ?? DEFAULT_VAT_AGE_THRESHOLD_YEARS;
-	const ref = resolveBillingReferenceDate(input.agreement.start_date, input.today);
+	const ref =
+		input.phaseAnchorDate && input.phaseAnchorDate.length >= 10
+			? input.phaseAnchorDate.slice(0, 10)
+			: resolveBillingReferenceDate(input.agreement.start_date, input.today);
 	const schoolYear = getSchoolYearForDateString(ref, bounds);
 	const window = clampToSchoolYear(schoolYear, input.agreement.start_date, input.agreement.end_date);
-	if (!window) throw new Error('Geen lesperiode binnen het huidige schooljaar.');
+	if (!window) throw new Error(EMPTY_BILLING_WINDOW_MESSAGE);
 
 	const youthMonthlyCents = monthlyCentsFromLessonPrice(
 		input.agreement.frequency,
@@ -464,6 +528,7 @@ export function assembleBillingContextFromLoadedRows(input: {
 	schoolYearBounds?: SchoolYearBounds;
 	lessonWeeks?: number;
 	ageThresholdYears?: number;
+	phaseAnchorDate?: string | null;
 }): {
 	billing: BillingComputation;
 	lessonTypeOptionId: string;
@@ -481,6 +546,7 @@ export function assembleBillingContextFromLoadedRows(input: {
 			schoolYearBounds: input.schoolYearBounds,
 			lessonWeeks: input.lessonWeeks,
 			ageThresholdYears: input.ageThresholdYears,
+			phaseAnchorDate: input.phaseAnchorDate,
 		}),
 		lessonTypeOptionId: input.option.id,
 		lessonTypeName: input.lessonType?.name?.trim() || null,
