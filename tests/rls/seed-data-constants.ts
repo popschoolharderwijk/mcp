@@ -194,6 +194,36 @@ export const SEED_TRIAL_LESSONS = {
 } as const;
 
 /**
+ * lesson_signup_requests + trial_lessons from supabase/seeds/test.sql
+ * (showcase rows + 9 teachers × 10 funnel slots).
+ */
+export const SIGNUP_REQUESTS = {
+	TOTAL: 105,
+	/** pending + trial_scheduled + trial_given + agreement_requested */
+	OPEN: 100,
+	/** Rows with a non-cancelled trial_lessons row (unique active signup index). */
+	WITH_ACTIVE_TRIAL: 50,
+} as const;
+
+export const TRIAL_LESSONS = {
+	TOTAL: 96,
+	ACTIVE: 50,
+	/** Active (non-cancelled) funnel/showcase trials per teacher email. */
+	ACTIVE_BY_TEACHER: {
+		ALICE: 6,
+		BOB: 6,
+		CHARLIE: 5,
+		DIANA: 6,
+		EVE: 7,
+		FRANK: 5,
+		GRACE: 5,
+		HENRY: 5,
+		IRIS: 5,
+		JACK: 0,
+	},
+} as const;
+
+/**
  * Teacher lesson types counts
  */
 export const TEACHER_LESSON_TYPES = {

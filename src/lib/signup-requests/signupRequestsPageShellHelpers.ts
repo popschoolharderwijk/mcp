@@ -61,14 +61,21 @@ export function buildScheduleTrialSignupRequestPayload(
 	};
 }
 
-export function filterSignupRowsForView(
-	rows: SignupRequestRowBase[],
-	view: SignupRequestsView,
-): SignupRequestRowBase[] {
-	if (view === 'all') return rows;
-	return rows.filter((row) => row.trial_id != null && row.trial_cancelled_at == null);
-}
-
 export function resolveSignupRequestDialogInitialTab(view: SignupRequestsView): 'signup' | 'trial' {
 	return view === 'trials' ? 'trial' : 'signup';
+}
+
+export function resolveSignupRequestsSearchPlaceholder(includeTrialTeacher: boolean): string {
+	if (includeTrialTeacher) return 'Zoeken op naam, e-mail, lestype of docent...';
+	return 'Zoeken op naam, e-mail of lestype...';
+}
+
+export function resolveSignupRequestsNavItem(view: SignupRequestsView): 'trialLessons' | 'signupRequests' {
+	return view === 'trials' ? 'trialLessons' : 'signupRequests';
+}
+
+export function resolveSignupRequestsEmptyMessage(view: SignupRequestsView, statusFilter: string | null): string {
+	if (view !== 'trials') return 'Geen aanmeldingen gevonden.';
+	if (statusFilter === 'open') return 'Geen open proeflessen.';
+	return 'Geen proeflessen gevonden.';
 }

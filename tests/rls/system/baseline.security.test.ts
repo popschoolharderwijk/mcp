@@ -194,6 +194,7 @@ const EXPECTED_FUNCTIONS = [
 	'get_public_table_names',
 	'get_public_views_security_mode',
 	'get_student_status',
+	'get_signup_requests_paginated',
 	'get_students_paginated',
 	'get_table_policies',
 	'get_teachers_paginated',

@@ -1710,6 +1710,18 @@ export type Database = {
 					view_owner: string;
 				}[];
 			};
+			get_signup_requests_paginated: {
+				Args: {
+					p_limit?: number;
+					p_offset?: number;
+					p_search?: string;
+					p_sort_column?: string;
+					p_sort_direction?: string;
+					p_status?: string;
+					p_view?: string;
+				};
+				Returns: Json;
+			};
 			get_student_status: { Args: { _user_id: string }; Returns: string };
 			get_students_paginated: {
 				Args: {

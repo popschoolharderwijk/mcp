@@ -1,26 +1,27 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { NavigateFunction } from 'react-router-dom';
 import { useSearchParams } from 'react-router-dom';
-import { toast } from 'sonner';
-import { supabase } from '@/integrations/supabase/client';
+import { useServerPaginatedListState } from '@/hooks/useServerPaginatedListState';
 import type { SignupRequestsView } from '@/lib/signup-requests/signupRequestStatuses';
 import {
+	beginSignupRequestsPageLoad,
 	cancelSignupTrial,
 	deleteSignupRequest,
+	loadSignupRequestForDeepLink,
 	markSignupTrialGiven,
 	processSignupRequest,
 	rejectSignupRequest,
 	resolveSelectedSignupRequestAfterRows,
+	selectedSignupRequestNeedsOffPageRefresh,
 	unmarkSignupTrialGiven,
 } from '@/lib/signup-requests/signupRequestsPageControllerHelpers';
 import {
-	enrichSignupRequestRows,
-	mapSignupRequestBaseRow,
+	loadEnrichedSignupRequestById,
+	resolveSignupRequestsStatusFilterParam,
 	type SignupRequestRowBase,
 } from '@/lib/signup-requests/signupRequestsPageHelpers';
 import {
 	canLoadSignupRequestsPage,
-	filterSignupRowsForView,
 	resolveSignupRequestDialogInitialTab,
 } from '@/lib/signup-requests/signupRequestsPageShellHelpers';
 import { buildSignupRequestColumns } from '@/lib/signup-requests/signupRequestsTableColumns';
@@ -35,43 +36,20 @@ interface UseSignupRequestsPageControllerParams {
 	setDetailTab: (tab: SignupRequestDialogTab) => void;
 }
 
-function shouldConsumeSignupDeepLink(
-	requestId: string | null,
-	trialId: string | null,
-	loading: boolean,
-	rowCount: number,
-): boolean {
+function resolveSignupRequestsStorageKey(view: SignupRequestsView): string {
+	return view === 'trials' ? 'trial-lessons' : 'signup-requests';
+}
+
+function resolveSignupRequestsInitialSortColumn(view: SignupRequestsView): 'trial_scheduled_date' | 'created_at' {
+	return view === 'trials' ? 'trial_scheduled_date' : 'created_at';
+}
+
+function shouldConsumeSignupDeepLink(requestId: string | null, trialId: string | null, loading: boolean): boolean {
 	if (requestId == null && trialId == null) return false;
-	return !loading && rowCount > 0;
-}
-
-function findSignupRowByDeepLink(
-	rows: SignupRequestRowBase[],
-	requestId: string | null,
-	trialId: string | null,
-): SignupRequestRowBase | undefined {
-	if (requestId != null) {
-		const byRequest = rows.find((row) => row.id === requestId);
-		if (byRequest) return byRequest;
-	}
-	if (trialId == null) return undefined;
-	return rows.find((row) => row.trial_id === trialId);
-}
-
-async function loadEnrichedSignupRequestRows(): Promise<SignupRequestRowBase[] | null> {
-	const { data, error } = await supabase
-		.from('lesson_signup_requests')
-		.select('*, lesson_types(id, name, is_group_lesson), lesson_groups(id, name)')
-		.order('created_at', { ascending: false });
-	if (error) {
-		toast.error('Fout bij laden aanmeldingen');
-		return null;
-	}
-	return enrichSignupRequestRows((data ?? []).map(mapSignupRequestBaseRow));
+	return !loading;
 }
 
 function useSignupRequestDeepLinkSelection(
-	viewRows: SignupRequestRowBase[],
 	loading: boolean,
 	setSelected: (row: SignupRequestRowBase | null) => void,
 	view: SignupRequestsView,
@@ -82,19 +60,24 @@ function useSignupRequestDeepLinkSelection(
 	useEffect(() => {
 		const requestId = searchParams.get('request');
 		const trialId = searchParams.get('trial');
-		if (!shouldConsumeSignupDeepLink(requestId, trialId, loading, viewRows.length)) return;
+		if (!shouldConsumeSignupDeepLink(requestId, trialId, loading)) return;
 
-		const match = findSignupRowByDeepLink(viewRows, requestId, trialId);
-		if (match) {
+		let cancelled = false;
+		void loadSignupRequestForDeepLink(requestId, trialId).then((row) => {
+			if (cancelled) return;
+			const next = new URLSearchParams(searchParams);
+			next.delete('request');
+			next.delete('trial');
+			setSearchParams(next, { replace: true });
+			if (!row) return;
 			setDetailTab(resolveSignupRequestDialogInitialTab(view));
-			setSelected(match);
-		}
+			setSelected(row);
+		});
 
-		const next = new URLSearchParams(searchParams);
-		next.delete('request');
-		next.delete('trial');
-		setSearchParams(next, { replace: true });
-	}, [loading, searchParams, setDetailTab, setSearchParams, setSelected, view, viewRows]);
+		return () => {
+			cancelled = true;
+		};
+	}, [loading, searchParams, setDetailTab, setSearchParams, setSelected, view]);
 }
 
 function useSignupRequestSelectedActions(
@@ -161,61 +144,115 @@ function useSignupRequestSelectedActions(
 
 export function useSignupRequestsPageController(params: UseSignupRequestsPageControllerParams) {
 	const [rows, setRows] = useState<SignupRequestRowBase[]>([]);
-	const [loading, setLoading] = useState(true);
 	const [selected, setSelected] = useState<SignupRequestRowBase | null>(null);
 	const [trialFor, setTrialFor] = useState<SignupRequestRowBase | null>(null);
 	const [openLooseSchedule, setOpenLooseSchedule] = useState(false);
+	const loadSeqRef = useRef(0);
+	const selectedRef = useRef(selected);
+	selectedRef.current = selected;
 
 	const returnTo = params.view === 'trials' ? '/trial-lessons' : '/signup-requests';
+	const pagination = useServerPaginatedListState({
+		storageKey: resolveSignupRequestsStorageKey(params.view),
+		initialSortColumn: resolveSignupRequestsInitialSortColumn(params.view),
+		initialSortDirection: 'desc',
+		initialFilters: { status: undefined },
+	});
 
-	const applySignupRequestRows = useCallback((nextRows: SignupRequestRowBase[]) => {
-		setRows(nextRows);
-		setSelected((prev) => resolveSelectedSignupRequestAfterRows(prev, nextRows));
-	}, []);
-
+	const statusFilter = resolveSignupRequestsStatusFilterParam(pagination.filters.status);
 	const canLoad = canLoadSignupRequestsPage(params.isPrivileged, params.isTeacher, params.view);
 
-	const loadSignupRequests = useCallback(() => {
-		if (!canLoad) return;
-		setLoading(true);
-		void loadEnrichedSignupRequestRows().then((nextRows) => {
-			if (nextRows) applySignupRequestRows(nextRows);
-			setLoading(false);
+	const syncSelectedAfterPageLoad = useCallback((nextRows: SignupRequestRowBase[]) => {
+		const resolved = resolveSelectedSignupRequestAfterRows(selectedRef.current, nextRows);
+		setSelected(resolved);
+		if (!selectedSignupRequestNeedsOffPageRefresh(resolved, nextRows)) return;
+		const selectedId = resolved?.id;
+		if (!selectedId) return;
+		void loadEnrichedSignupRequestById(selectedId).then((fresh) => {
+			setSelected((current) => {
+				if (!current || current.id !== selectedId) return current;
+				return fresh;
+			});
 		});
-	}, [applySignupRequestRows, canLoad]);
+	}, []);
 
-	/** Soft refresh after embedded agenda edits: keep dialog open, no table skeleton. */
+	const loadSignupRequests = useCallback(
+		(options?: { quiet?: boolean }) => {
+			beginSignupRequestsPageLoad({
+				canLoad,
+				quiet: Boolean(options?.quiet),
+				bumpSeq: () => ++loadSeqRef.current,
+				getSeq: () => loadSeqRef.current,
+				page: {
+					limit: pagination.rowsPerPage,
+					offset: (pagination.currentPage - 1) * pagination.rowsPerPage,
+					search: pagination.debouncedSearchQuery,
+					status: statusFilter,
+					view: params.view,
+					sortColumn: pagination.sortColumn,
+					sortDirection: pagination.sortDirection,
+				},
+				setters: {
+					setRows,
+					setTotalCount: pagination.setTotalCount,
+					setLoading: pagination.setLoading,
+					onRowsApplied: syncSelectedAfterPageLoad,
+				},
+			});
+		},
+		[
+			canLoad,
+			pagination.currentPage,
+			pagination.debouncedSearchQuery,
+			pagination.rowsPerPage,
+			pagination.setLoading,
+			pagination.setTotalCount,
+			pagination.sortColumn,
+			pagination.sortDirection,
+			params.view,
+			statusFilter,
+			syncSelectedAfterPageLoad,
+		],
+	);
+
+	const reloadSignupRequests = useCallback(() => {
+		loadSignupRequests();
+	}, [loadSignupRequests]);
+
 	const refreshSignupRequestsQuietly = useCallback(() => {
-		if (!canLoad) return;
-		void loadEnrichedSignupRequestRows().then((nextRows) => {
-			if (nextRows) applySignupRequestRows(nextRows);
-		});
-	}, [applySignupRequestRows, canLoad]);
+		loadSignupRequests({ quiet: true });
+	}, [loadSignupRequests]);
 
 	useEffect(() => {
 		loadSignupRequests();
 	}, [loadSignupRequests]);
 
-	const viewRows = useMemo(() => filterSignupRowsForView(rows, params.view), [rows, params.view]);
 	const columns = useMemo(
 		() => buildSignupRequestColumns(params.view, { showTrialTeacher: params.isPrivileged }),
 		[params.view, params.isPrivileged],
 	);
-	useSignupRequestDeepLinkSelection(viewRows, loading, setSelected, params.view, params.setDetailTab);
+	useSignupRequestDeepLinkSelection(pagination.loading, setSelected, params.view, params.setDetailTab);
 
 	const selectedActions = useSignupRequestSelectedActions(
 		selected,
 		setSelected,
-		loadSignupRequests,
+		reloadSignupRequests,
 		refreshSignupRequestsQuietly,
 		params.navigate,
 		returnTo,
 	);
 
+	const setStatusFilter = useCallback(
+		(value: string | null) => {
+			pagination.setFilters((prev) => ({ ...prev, status: value }));
+		},
+		[pagination.setFilters],
+	);
+
 	return {
 		view: params.view,
-		rows: viewRows,
-		loading,
+		rows,
+		loading: pagination.loading,
 		busyId: selectedActions.busyId,
 		selected,
 		setSelected,
@@ -229,9 +266,21 @@ export function useSignupRequestsPageController(params: UseSignupRequestsPageCon
 		setTrialFor,
 		openLooseSchedule,
 		setOpenLooseSchedule,
-		loadSignupRequests,
+		loadSignupRequests: reloadSignupRequests,
 		refreshSignupRequestsQuietly,
 		columns,
 		returnTo,
+		statusFilter,
+		setStatusFilter,
+		searchQuery: pagination.searchQuery,
+		handleSearchChange: pagination.handleSearchChange,
+		totalCount: pagination.totalCount,
+		currentPage: pagination.currentPage,
+		rowsPerPage: pagination.rowsPerPage,
+		handlePageChange: pagination.handlePageChange,
+		handleRowsPerPageChange: pagination.handleRowsPerPageChange,
+		sortColumn: pagination.sortColumn,
+		sortDirection: pagination.sortDirection,
+		handleSortChange: pagination.handleSortChange,
 	};
 }

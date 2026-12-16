@@ -1030,3 +1030,252 @@ COMMENT ON FUNCTION get_teachers_paginated IS 'Get paginated teachers with profi
 
 GRANT SELECT, INSERT, UPDATE, DELETE ON public.trial_lessons TO authenticated;
 REVOKE ALL ON TABLE public.trial_lessons FROM anon;
+
+-- =============================================================================
+-- get_signup_requests_paginated
+-- =============================================================================
+-- SECURITY DEFINER list for signup-requests / trial-lessons pages. Access matches
+-- canLoadSignupRequestsPage (privileged all views; teacher only p_view=trials
+-- for own non-cancelled trials) — stricter than lesson_signup_requests_select.
+-- Verified by tests/rls/pagination/get_signup_requests_paginated.test.ts.
+CREATE OR REPLACE FUNCTION public.get_signup_requests_paginated(
+  p_limit INT DEFAULT 20,
+  p_offset INT DEFAULT 0,
+  p_search TEXT DEFAULT NULL,
+  p_status TEXT DEFAULT NULL,
+  p_view TEXT DEFAULT 'all',
+  p_sort_column TEXT DEFAULT NULL,
+  p_sort_direction TEXT DEFAULT 'desc'
+)
+RETURNS JSON
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public
+AS $function$
+DECLARE
+  v_result JSON;
+  v_search_pattern TEXT;
+  v_sort_direction TEXT;
+  v_order_by TEXT;
+  v_query TEXT;
+  v_is_privileged BOOLEAN;
+  v_teacher_id UUID;
+  v_view TEXT;
+  v_sort_key TEXT;
+  v_trial_join TEXT;
+  v_access_sql TEXT;
+  v_status_sql TEXT;
+  v_search_sql TEXT;
+BEGIN
+  v_is_privileged := public.is_privileged();
+  v_teacher_id := private.get_teacher_user_id(public.current_user_id());
+  v_view := CASE WHEN lower(COALESCE(p_view, 'all')) = 'trials' THEN 'trials' ELSE 'all' END;
+
+  IF NOT v_is_privileged AND NOT (v_teacher_id IS NOT NULL AND v_view = 'trials') THEN
+    RETURN JSON_BUILD_OBJECT(
+      'data', '[]'::JSON,
+      'total_count', 0,
+      'limit', p_limit,
+      'offset', p_offset
+    );
+  END IF;
+
+  v_sort_direction := CASE LOWER(COALESCE(p_sort_direction, 'desc'))
+    WHEN 'asc' THEN 'ASC'
+    ELSE 'DESC'
+  END;
+
+  v_sort_key := CASE
+    WHEN p_sort_column = 'created_at' THEN 'created_at'
+    WHEN p_sort_column = 'trial_scheduled_date' THEN 'trial_scheduled_date'
+    WHEN v_view = 'trials' THEN 'trial_scheduled_date'
+    ELSE 'created_at'
+  END;
+
+  IF v_sort_key = 'trial_scheduled_date' THEN
+    v_order_by := format(
+      'sb.trial_scheduled_date %s NULLS LAST, sb.trial_scheduled_start_time ASC, sb.created_at DESC, sb.id ASC',
+      v_sort_direction
+    );
+  ELSE
+    v_order_by := format('sb.created_at %s, sb.id ASC', v_sort_direction);
+  END IF;
+
+  v_search_pattern := CASE
+    WHEN p_search IS NOT NULL AND btrim(p_search) <> ''
+    THEN '%' || lower(btrim(p_search)) || '%'
+    ELSE NULL
+  END;
+
+  IF v_view = 'trials' THEN
+    v_trial_join := 'INNER JOIN public.trial_lessons tl ON tl.signup_request_id = lsr.id AND tl.cancelled_at IS NULL';
+  ELSE
+    v_trial_join := 'LEFT JOIN public.trial_lessons tl ON tl.signup_request_id = lsr.id AND tl.cancelled_at IS NULL';
+  END IF;
+
+  IF v_is_privileged THEN
+    v_access_sql := 'TRUE';
+  ELSE
+    v_access_sql := format('tl.teacher_user_id = %L', v_teacher_id);
+  END IF;
+
+  IF p_status IS NULL OR btrim(p_status) = '' OR lower(p_status) = 'all' THEN
+    v_status_sql := 'TRUE';
+  ELSIF lower(p_status) = 'open' THEN
+    v_status_sql := $status$lsr.status::text IN ('pending', 'trial_scheduled', 'trial_given', 'agreement_requested')$status$;
+  ELSE
+    v_status_sql := format('lsr.status::text = %L', p_status);
+  END IF;
+
+  IF v_search_pattern IS NULL THEN
+    v_search_sql := 'TRUE';
+  ELSIF v_is_privileged THEN
+    v_search_sql := $search$
+      lower(lsr.first_name) LIKE $1
+      OR lower(lsr.last_name) LIKE $1
+      OR lower(lsr.first_name || ' ' || lsr.last_name) LIKE $1
+      OR lower(lsr.email) LIKE $1
+      OR lower(lt.name) LIKE $1
+      OR lower(COALESCE(tp.first_name, '')) LIKE $1
+      OR lower(COALESCE(tp.last_name, '')) LIKE $1
+      OR lower(COALESCE(tp.first_name || ' ' || tp.last_name, '')) LIKE $1
+      OR lower(COALESCE(tp.email, '')) LIKE $1
+      OR lower(COALESCE(tp.display_name, '')) LIKE $1
+    $search$;
+  ELSE
+    v_search_sql := $search$
+      lower(lsr.first_name) LIKE $1
+      OR lower(lsr.last_name) LIKE $1
+      OR lower(lsr.first_name || ' ' || lsr.last_name) LIKE $1
+      OR lower(lsr.email) LIKE $1
+      OR lower(lt.name) LIKE $1
+    $search$;
+  END IF;
+
+  v_query := format($q$
+    WITH signup_base AS (
+      SELECT
+        lsr.id,
+        lsr.lesson_type_id,
+        lsr.lesson_type_option_id,
+        lsr.lesson_group_id,
+        lsr.first_name,
+        lsr.last_name,
+        lsr.email,
+        lsr.phone_number,
+        lsr.date_of_birth,
+        lsr.parent_name,
+        lsr.parent_email,
+        lsr.parent_phone_number,
+        lsr.notes,
+        lsr.status,
+        lsr.student_decision_at,
+        lsr.created_agreement_id,
+        lsr.signup_source,
+        lsr.processed_by,
+        lsr.processed_at,
+        lsr.created_at,
+        lsr.updated_at,
+        lsr.created_by,
+        lsr.updated_by,
+        lt.id AS lesson_type_rel_id,
+        lt.name AS lesson_type_name,
+        lt.is_group_lesson,
+        lg.id AS lesson_group_rel_id,
+        lg.name AS lesson_group_name,
+        tl.scheduled_date AS trial_scheduled_date,
+        tl.scheduled_start_time AS trial_scheduled_start_time
+      FROM public.lesson_signup_requests lsr
+      INNER JOIN public.lesson_types lt ON lt.id = lsr.lesson_type_id
+      LEFT JOIN public.lesson_groups lg ON lg.id = lsr.lesson_group_id
+      %s
+      LEFT JOIN public.view_profiles_with_display_name tp ON tp.user_id = tl.teacher_user_id
+      WHERE (%s)
+        AND (%s)
+        AND (%s)
+    ),
+    filtered_total AS (
+      SELECT COUNT(*)::INT AS total_count FROM signup_base
+    ),
+    paginated AS (
+      SELECT sb.*, (SELECT total_count FROM filtered_total) AS total_count
+      FROM signup_base sb
+      ORDER BY %s
+      LIMIT $2
+      OFFSET $3
+    )
+    SELECT JSON_BUILD_OBJECT(
+      'data', COALESCE(
+        (
+          SELECT JSON_AGG(row_json ORDER BY ord)
+          FROM (
+            SELECT
+              JSON_BUILD_OBJECT(
+                'id', p.id,
+                'lesson_type_id', p.lesson_type_id,
+                'lesson_type_option_id', p.lesson_type_option_id,
+                'lesson_group_id', p.lesson_group_id,
+                'first_name', p.first_name,
+                'last_name', p.last_name,
+                'email', p.email,
+                'phone_number', p.phone_number,
+                'date_of_birth', p.date_of_birth,
+                'parent_name', p.parent_name,
+                'parent_email', p.parent_email,
+                'parent_phone_number', p.parent_phone_number,
+                'notes', p.notes,
+                'status', p.status,
+                'student_decision_at', p.student_decision_at,
+                'created_agreement_id', p.created_agreement_id,
+                'signup_source', p.signup_source,
+                'processed_by', p.processed_by,
+                'processed_at', p.processed_at,
+                'created_at', p.created_at,
+                'updated_at', p.updated_at,
+                'created_by', p.created_by,
+                'updated_by', p.updated_by,
+                'lesson_types', CASE
+                  WHEN p.lesson_type_rel_id IS NULL THEN NULL
+                  ELSE JSON_BUILD_OBJECT(
+                    'id', p.lesson_type_rel_id,
+                    'name', p.lesson_type_name,
+                    'is_group_lesson', p.is_group_lesson
+                  )
+                END,
+                'lesson_groups', CASE
+                  WHEN p.lesson_group_rel_id IS NULL THEN NULL
+                  ELSE JSON_BUILD_OBJECT(
+                    'id', p.lesson_group_rel_id,
+                    'name', p.lesson_group_name
+                  )
+                END
+              ) AS row_json,
+              p.ord
+            FROM (
+              SELECT p0.*, row_number() OVER () AS ord
+              FROM paginated p0
+            ) p
+          ) ordered_rows
+        ),
+        '[]'::JSON
+      ),
+      'total_count', COALESCE((SELECT total_count FROM filtered_total), 0),
+      'limit', $2,
+      'offset', $3
+    )
+  $q$, v_trial_join, v_access_sql, v_status_sql, v_search_sql, v_order_by);
+
+  EXECUTE v_query
+  INTO v_result
+  USING v_search_pattern, p_limit, p_offset;
+
+  RETURN v_result;
+END;
+$function$;
+
+REVOKE ALL ON FUNCTION public.get_signup_requests_paginated(integer, integer, text, text, text, text, text) FROM PUBLIC;
+REVOKE ALL ON FUNCTION public.get_signup_requests_paginated(integer, integer, text, text, text, text, text) FROM anon;
+GRANT EXECUTE ON FUNCTION public.get_signup_requests_paginated(integer, integer, text, text, text, text, text) TO authenticated;
+
+COMMENT ON FUNCTION public.get_signup_requests_paginated IS
+  'Paginated lesson signup requests for signup-requests / trial-lessons pages. SECURITY DEFINER; access matches canLoadSignupRequestsPage. Verified by tests/rls/pagination/get_signup_requests_paginated.test.ts.';

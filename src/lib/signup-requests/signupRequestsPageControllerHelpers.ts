@@ -1,8 +1,12 @@
 import type { NavigateFunction } from 'react-router-dom';
 import { toast } from 'sonner';
 import { supabase } from '@/integrations/supabase/client';
+import type { SignupRequestsView } from '@/lib/signup-requests/signupRequestStatuses';
 import {
 	buildAgreementWizardUrl,
+	loadEnrichedSignupRequestById,
+	loadEnrichedSignupRequestByTrialId,
+	loadEnrichedSignupRequestsPage,
 	type SignupRequestRowBase,
 	shouldSkipAgreementWizard,
 } from '@/lib/signup-requests/signupRequestsPageHelpers';
@@ -12,13 +16,82 @@ async function resolveCurrentUserId(): Promise<string | null> {
 	return data.user?.id ?? null;
 }
 
-/** Keep the open dialog row in sync after a quiet/full reload, or clear it when gone. */
+/** Prefer the row from the current page; otherwise keep previous (may be off-page). */
 export function resolveSelectedSignupRequestAfterRows<T extends { id: string }>(
 	prev: T | null,
 	nextRows: readonly T[],
 ): T | null {
 	if (!prev) return null;
-	return nextRows.find((row) => row.id === prev.id) ?? null;
+	return nextRows.find((row) => row.id === prev.id) ?? prev;
+}
+
+export function selectedSignupRequestNeedsOffPageRefresh<T extends { id: string }>(
+	selected: T | null,
+	pageRows: readonly T[],
+): boolean {
+	if (!selected) return false;
+	return !pageRows.some((row) => row.id === selected.id);
+}
+
+export async function loadSignupRequestForDeepLink(
+	requestId: string | null,
+	trialId: string | null,
+): Promise<SignupRequestRowBase | null> {
+	if (requestId != null) return loadEnrichedSignupRequestById(requestId);
+	if (trialId != null) return loadEnrichedSignupRequestByTrialId(trialId);
+	return null;
+}
+
+type SignupPageLoadResult = { rows: SignupRequestRowBase[]; totalCount: number };
+
+type SignupPageLoadSetters = {
+	setRows: (rows: SignupRequestRowBase[]) => void;
+	setTotalCount: (count: number) => void;
+	setLoading: (loading: boolean) => void;
+	onRowsApplied: (rows: SignupRequestRowBase[]) => void;
+};
+
+export function applySignupRequestsPageLoadResult(
+	result: SignupPageLoadResult | null,
+	seq: number,
+	currentSeq: number,
+	quiet: boolean,
+	setters: SignupPageLoadSetters,
+): void {
+	if (seq !== currentSeq) return;
+	if (!result) {
+		toast.error('Fout bij laden aanmeldingen');
+		if (!quiet) setters.setLoading(false);
+		return;
+	}
+	setters.setRows(result.rows);
+	setters.setTotalCount(result.totalCount);
+	setters.onRowsApplied(result.rows);
+	if (!quiet) setters.setLoading(false);
+}
+
+export function beginSignupRequestsPageLoad(input: {
+	canLoad: boolean;
+	quiet: boolean;
+	bumpSeq: () => number;
+	getSeq: () => number;
+	page: {
+		limit: number;
+		offset: number;
+		search: string;
+		status: string | null;
+		view: SignupRequestsView;
+		sortColumn: string | null;
+		sortDirection: 'asc' | 'desc' | null;
+	};
+	setters: SignupPageLoadSetters;
+}): void {
+	if (!input.canLoad) return;
+	const seq = input.bumpSeq();
+	if (!input.quiet) input.setters.setLoading(true);
+	void loadEnrichedSignupRequestsPage(input.page).then((result) => {
+		applySignupRequestsPageLoadResult(result, seq, input.getSeq(), input.quiet, input.setters);
+	});
 }
 
 interface ApproveSignupInvokeResult {
