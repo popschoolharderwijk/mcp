@@ -6,7 +6,7 @@ import {
 } from '@/components/ui/data-table-date-cell';
 import { NotesClampCell } from '@/components/ui/notes-clamp-cell';
 import { UserDisplayStatic } from '@/components/ui/user-display';
-import { formatDbDateLong, formatDbDateToUi } from '@/lib/date/date-format';
+import { formatDbDateToUi, formatDbDateWeekdayShort } from '@/lib/date/date-format';
 import type { SignupRequestsView } from '@/lib/signup-requests/signupRequestStatuses';
 import type { SignupRequestRowBase } from '@/lib/signup-requests/signupRequestsPageHelpers';
 import {
@@ -45,7 +45,7 @@ function buildCommonColumns(view: SignupRequestsView): DataTableColumn<SignupReq
 			render: (row) => (
 				<SignupRequestStatusCell
 					row={row}
-					formatDate={formatDbDateLong}
+					formatDate={formatDbDateWeekdayShort}
 					showTrialScheduleLine={view === 'all'}
 				/>
 			),

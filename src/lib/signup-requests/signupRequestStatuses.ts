@@ -17,7 +17,7 @@ const SIGNUP_REQUEST_STATUS_FILTER_OPEN = 'open';
 
 const SIGNUP_REQUEST_STATUS_META = {
 	awaiting_confirmation: { tone: 'muted', label: 'Wacht op e-mailbevestiging', open: false },
-	pending: { tone: 'warning', label: 'In afwachting', open: true },
+	pending: { tone: 'warning', label: 'Nieuw', open: true },
 	trial_scheduled: { tone: 'info', label: 'Proefles ingepland', open: true },
 	trial_given: { tone: 'primary', label: 'Proefles gegeven', open: true },
 	agreement_requested: { tone: 'success', label: 'Wil doorgaan', open: true },

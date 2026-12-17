@@ -36,6 +36,19 @@ export function formatDbDateLong(dateStr: string) {
 	return format(parsed, 'EEEE d MMMM', { locale: nl });
 }
 
+const NL_DATE_WEEKDAY_SHORT = new Intl.DateTimeFormat('nl-NL', {
+	weekday: 'short',
+	day: 'numeric',
+	month: 'short',
+});
+
+/** Short Dutch weekday + day + month (e.g. ma 19 dec). */
+export function formatDbDateWeekdayShort(dateStr: string) {
+	const parsed = parseISO(dateStr);
+	if (Number.isNaN(parsed.getTime())) return '-';
+	return NL_DATE_WEEKDAY_SHORT.format(parsed);
+}
+
 /** Long Dutch date with year (e.g. woensdag 21 juni 2026). */
 export function formatDbDateLongYear(dateStr: string) {
 	const parsed = parse(dateStr, DATE_FORMAT_DB, now());

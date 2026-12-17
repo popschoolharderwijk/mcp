@@ -1653,7 +1653,7 @@ SELECT
   v.created_at,
   '10000000-0001-0000-0000-000000000000'
 FROM (VALUES
-  -- pending (In afwachting)
+  -- pending (Nieuw)
   (
     '74000000-0001-0000-0000-000000000000'::uuid,
     'Gitaarles',
@@ -1894,7 +1894,7 @@ FROM (VALUES
     NULL,
     NULL,
     NULL,
-    'Proefles geannuleerd; weer in afwachting.',
+    'Proefles geannuleerd; weer nieuw.',
     'pending',
     NULL::text,
     NULL::timestamptz,

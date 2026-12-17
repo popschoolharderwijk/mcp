@@ -87,8 +87,8 @@ const sections: ManualSection[] = [
 		description:
 			'Aanmeldingen via het publieke formulier of via een losse proefles. Status en afhandeling leven hier; proefles is een optionele planningstap.',
 		details: [
-			'Publiek formulier: leerlingen kiezen lestype en optie; na e-mailbevestiging staat de aanmelding op "In afwachting".',
-			'Statusflow: in afwachting → optioneel proefles ingepland/gegeven → wil doorgaan of stopt → overeenkomst gemaakt, of afgewezen.',
+			'Publiek formulier: leerlingen kiezen lestype en optie; na e-mailbevestiging staat de aanmelding op "Nieuw".',
+			'Statusflow: nieuw → optioneel proefles ingepland/gegeven → wil doorgaan of stopt → overeenkomst gemaakt, of afgewezen.',
 			'Acties: vanuit het detaildialoog kun je een proefles inplannen, als gegeven markeren, annuleren, een overeenkomst maken of afwijzen. Afwijzen opent een keuze: alleen afwijzen (status Afgewezen) of alles verwijderen. Afgesloten aanmeldingen kun je opruimen met verwijderen.',
 			'Overeenkomst maken: opent de wizard met leerling, lestype en optie voorgevuld; na opslaan wordt de status "Overeenkomst gemaakt".',
 			'Doorklikken: vanaf het leerlingdetail zie je alle aanmeldingen (inclusief losse proeflessen) met eventuele proeflesdetails.',
