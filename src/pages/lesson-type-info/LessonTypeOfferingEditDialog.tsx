@@ -76,7 +76,13 @@ export function LessonTypeOfferingEditDialog({
 				<DialogHeader>
 					<DialogTitle>{isEditing ? 'Aanbod bewerken' : 'Aanbod toevoegen'}</DialogTitle>
 				</DialogHeader>
-				<div className="grid gap-4 py-2">
+				<form
+					className="grid gap-4 py-2"
+					onSubmit={(event) => {
+						event.preventDefault();
+						onSave();
+					}}
+				>
 					<div className="space-y-2">
 						<Label htmlFor="offering-name">
 							Naam <span className="text-destructive">*</span>
@@ -217,8 +223,14 @@ export function LessonTypeOfferingEditDialog({
 						/>
 						<span className="text-sm font-medium">Actief</span>
 					</label>
-				</div>
-				<FormDialogFooter onCancel={onClose} onSave={onSave} saving={saving} isEditing={isEditing} />
+					<FormDialogFooter
+						onCancel={onClose}
+						onSave={onSave}
+						saving={saving}
+						isEditing={isEditing}
+						submitOnForm
+					/>
+				</form>
 			</DialogContent>
 		</Dialog>
 	);

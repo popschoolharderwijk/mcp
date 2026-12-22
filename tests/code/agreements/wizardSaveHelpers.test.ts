@@ -21,8 +21,10 @@ mock.module('sonner', () => ({
 
 type TableResult = { data?: unknown; error?: { message: string } | null; count?: number };
 
-const recordedCalls: { table: string; op: 'insert' | 'update' | 'select'; payload: unknown }[] = [];
+const recordedCalls: { table: string; op: 'insert' | 'update' | 'select' | 'delete'; payload: unknown }[] = [];
 let tableResults: Record<string, TableResult> = {};
+let agreementInsertCount = 0;
+let failAgreementInsertOn = 0;
 
 const classRow = {
 	id: 'cls-new',
@@ -35,17 +37,26 @@ const classRow = {
 	start_date: '2026-09-01',
 };
 
-function resolveTableResult(table: string, op: 'insert' | 'update' | 'select'): TableResult {
-	const explicit = tableResults[`${table}:${op}`];
-	if (explicit) return explicit;
+function agreementInsertResult(): TableResult {
+	if (failAgreementInsertOn === agreementInsertCount) {
+		return { data: null, error: { message: 'duplicate key unique violation' } };
+	}
+	return { data: { id: `agr-${agreementInsertCount}` }, error: null };
+}
+
+function defaultTableResult(table: string, op: 'insert' | 'update' | 'select'): TableResult {
 	if (table === 'scheduled_classes') return { data: classRow, error: null };
-	if (table === 'lesson_agreements' && op === 'insert') return { data: { id: 'agr-new' }, error: null };
+	if (table === 'lesson_agreements' && op === 'insert') return agreementInsertResult();
 	if (table === 'lesson_agreements' && op === 'select') {
 		return { data: [{ id: 'agr-new', start_date: '2026-09-01', end_date: null }], error: null };
 	}
 	if (table === 'offerings') return { data: { max_participants: 1 }, error: null };
 	if (table === 'offering_options') return { data: { id: 'opt-1' }, error: null };
 	return { data: null, error: null };
+}
+
+function resolveTableResult(table: string, op: 'insert' | 'update' | 'select'): TableResult {
+	return tableResults[`${table}:${op}`] ?? defaultTableResult(table, op);
 }
 
 function chain(table: string, op: 'insert' | 'update' | 'select', payload: unknown = null) {
@@ -87,8 +98,23 @@ const supabaseMock = {
 			}
 			return chain(table, 'select');
 		},
-		insert: (payload: unknown) => chain(table, 'insert', payload),
+		insert: (payload: unknown) => {
+			if (table === 'lesson_agreements') {
+				agreementInsertCount += 1;
+			}
+			return chain(table, 'insert', payload);
+		},
 		update: (payload: unknown) => chain(table, 'update', payload),
+		delete: () => ({
+			eq: (_column: string, value: unknown) => {
+				recordedCalls.push({ table, op: 'delete', payload: value });
+				return Promise.resolve({ error: null });
+			},
+			in: (_column: string, values: unknown) => {
+				recordedCalls.push({ table, op: 'delete', payload: values });
+				return Promise.resolve({ error: null });
+			},
+		}),
 	}),
 	auth: {
 		getUser: async () => ({ data: { user: { id: 'staff-1' } }, error: null }),
@@ -163,6 +189,8 @@ describe('saveWizardAgreement', () => {
 		recordedCalls.length = 0;
 		tableResults = {};
 		navigateCalls.length = 0;
+		agreementInsertCount = 0;
+		failAgreementInsertOn = 0;
 	});
 
 	it('returns false when required fields are missing', async () => {
@@ -239,7 +267,7 @@ describe('saveWizardAgreement', () => {
 		expect(signupUpdate?.payload).toEqual(
 			expect.objectContaining({
 				status: 'agreement_created',
-				created_agreement_id: 'agr-new',
+				created_agreement_id: 'agr-1',
 			}),
 		);
 	});
@@ -257,7 +285,7 @@ describe('saveWizardAgreement', () => {
 	});
 
 	it('returns false when agreement insert fails', async () => {
-		tableResults['lesson_agreements:insert'] = { data: null, error: { message: 'duplicate key unique violation' } };
+		failAgreementInsertOn = 1;
 		const result = await saveWizardAgreement({
 			form: baseForm(),
 			fromRequestId: null,
@@ -266,6 +294,34 @@ describe('saveWizardAgreement', () => {
 		});
 		expect(result).toBe(false);
 		expect(toastMessages).toEqual([{ type: 'error', message: 'duplicate key unique violation' }]);
+		expect(recordedCalls.some((call) => call.table === 'scheduled_classes' && call.op === 'delete')).toBe(true);
+	});
+
+	it('rolls back the first agreement and new class when the second student insert fails', async () => {
+		failAgreementInsertOn = 2;
+		const result = await saveWizardAgreement({
+			form: baseForm({ studentUserIds: ['stu-1', 'stu-2'] }),
+			fromRequestId: null,
+			returnTo: null,
+			navigate: recordNavigate,
+		});
+		expect(result).toBe(false);
+		expect(agreementInsertCount).toBe(2);
+		expect(recordedCalls).toContainEqual({ table: 'lesson_agreements', op: 'delete', payload: ['agr-1'] });
+		expect(recordedCalls).toContainEqual({ table: 'scheduled_classes', op: 'delete', payload: 'cls-new' });
+	});
+
+	it('marks the signup request once when two students are seated', async () => {
+		const result = await saveWizardAgreement({
+			form: baseForm({ studentUserIds: ['stu-1', 'stu-2'] }),
+			fromRequestId: 'req-1',
+			returnTo: null,
+			navigate: recordNavigate,
+		});
+		expect(result).toBe(true);
+		expect(
+			recordedCalls.filter((call) => call.table === 'lesson_signup_requests' && call.op === 'update'),
+		).toHaveLength(1);
 	});
 
 	it('returns false and skips navigate when marking the signup fails after save', async () => {

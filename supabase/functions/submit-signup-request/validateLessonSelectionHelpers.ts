@@ -51,7 +51,3 @@ export function resolveSignupSelectionRules(input: {
 	}
 	return null;
 }
-
-export function isJoinableClassId(joinable: ReadonlyArray<{ id: string }>, scheduledClassId: string): boolean {
-	return joinable.some((row) => row.id === scheduledClassId);
-}

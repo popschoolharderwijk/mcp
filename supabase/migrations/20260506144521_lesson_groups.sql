@@ -1,2 +1,0 @@
--- Scheduled-class helpers that need agenda_events (created in 20260211).
--- Class tables themselves live in 20260207000002_lesson_agreements.sql.

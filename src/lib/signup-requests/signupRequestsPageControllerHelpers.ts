@@ -1,6 +1,7 @@
 import type { NavigateFunction } from 'react-router-dom';
 import { toast } from 'sonner';
 import { supabase } from '@/integrations/supabase/client';
+import { getInvokeErrorMessage } from '@/lib/auth/invokeError';
 import type { SignupRequestsView } from '@/lib/signup-requests/signupRequestStatuses';
 import {
 	buildAgreementWizardUrl,
@@ -122,12 +123,12 @@ interface ApproveSignupInvokeResult {
 	error?: string;
 }
 
-function resolveApproveSignupError(
+async function resolveApproveSignupError(
 	invokeError: { message?: string } | null,
 	data: ApproveSignupInvokeResult | null | undefined,
-): string | null {
+): Promise<string | null> {
 	if (invokeError) {
-		return invokeError.message ?? 'Fout bij verwerken';
+		return getInvokeErrorMessage(invokeError, { fallback: invokeError.message ?? 'Fout bij verwerken' });
 	}
 	if (data?.error) {
 		return data.error;
@@ -147,7 +148,7 @@ export async function processSignupRequest(params: ProcessSignupRequestParams): 
 		body: { request_id: params.row.id },
 	});
 
-	const approveError = resolveApproveSignupError(error, data as ApproveSignupInvokeResult | null);
+	const approveError = await resolveApproveSignupError(error, data as ApproveSignupInvokeResult | null);
 	if (approveError) {
 		toast.error(approveError);
 		return;

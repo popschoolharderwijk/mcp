@@ -1,24 +1,31 @@
 import { describe, expect, it } from 'bun:test';
-import { createInitialWizardForm } from '../../../src/components/agreements/wizard/wizardFormTypes';
+import { wizardSeatedStudentIds } from '../../../src/components/agreements/wizard/wizardFormTypes';
 
-describe('createInitialWizardForm', () => {
-	it('creates empty wizard form state with provided default dates', () => {
-		expect(createInitialWizardForm('2026-09-01', '2027-07-31')).toEqual({
-			studentUserId: null,
-			user: null,
-			studentUserIds: [],
-			students: [],
-			lessonTypeId: null,
-			offeringId: null,
-			offeringOptionId: null,
-			scheduledClassId: null,
-			selectedOptionSnapshot: null,
-			startDate: '2026-09-01',
-			endDate: '2027-07-31',
-			teacherUserId: null,
-			slot: null,
-			roomId: null,
-			partnerStudentUserId: null,
-		});
+describe('wizardSeatedStudentIds', () => {
+	it('uses the multi-student list when it is not empty', () => {
+		expect(
+			wizardSeatedStudentIds({
+				studentUserId: 'stu-1',
+				studentUserIds: ['stu-2', 'stu-3'],
+			}),
+		).toEqual(['stu-2', 'stu-3']);
+	});
+
+	it('falls back to the single student id when the list is empty', () => {
+		expect(
+			wizardSeatedStudentIds({
+				studentUserId: 'stu-1',
+				studentUserIds: [],
+			}),
+		).toEqual(['stu-1']);
+	});
+
+	it('returns no ids when neither the list nor the single student is set', () => {
+		expect(
+			wizardSeatedStudentIds({
+				studentUserId: null,
+				studentUserIds: [],
+			}),
+		).toEqual([]);
 	});
 });

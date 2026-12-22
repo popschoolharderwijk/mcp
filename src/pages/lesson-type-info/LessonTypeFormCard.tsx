@@ -6,15 +6,6 @@ import { IconPicker } from '@/components/ui/icon-picker';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { MUSIC_ICONS } from '@/constants/icons';
-import {
-	shouldDisableLessonTypeSubmit,
-	updateLessonTypeFormActive,
-	updateLessonTypeFormColor,
-	updateLessonTypeFormCostCenter,
-	updateLessonTypeFormDescription,
-	updateLessonTypeFormIcon,
-	updateLessonTypeFormName,
-} from '@/lib/lesson-types/lessonTypeFormCardHelpers';
 import type { LessonTypeFormState } from '@/types/lesson-agreements';
 
 interface LessonTypeFormCardProps {
@@ -25,6 +16,34 @@ interface LessonTypeFormCardProps {
 	submitting: boolean;
 	submitLabel: string;
 	savingLabel: string;
+}
+
+function updateLessonTypeFormName(form: LessonTypeFormState, name: string): LessonTypeFormState {
+	return { ...form, name };
+}
+
+function updateLessonTypeFormDescription(form: LessonTypeFormState, description: string): LessonTypeFormState {
+	return { ...form, description };
+}
+
+function updateLessonTypeFormIcon(form: LessonTypeFormState, icon: string): LessonTypeFormState {
+	return { ...form, icon };
+}
+
+function updateLessonTypeFormColor(form: LessonTypeFormState, color: string): LessonTypeFormState {
+	return { ...form, color };
+}
+
+function updateLessonTypeFormCostCenter(form: LessonTypeFormState, costCenter: string): LessonTypeFormState {
+	return { ...form, cost_center: costCenter };
+}
+
+function updateLessonTypeFormActive(form: LessonTypeFormState, isActive: boolean): LessonTypeFormState {
+	return { ...form, is_active: isActive };
+}
+
+function shouldDisableLessonTypeSubmit(canSubmit: boolean, submitting: boolean): boolean {
+	return !canSubmit || submitting;
 }
 
 export function LessonTypeFormCard({

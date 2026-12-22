@@ -12,13 +12,57 @@ interface LessonGroupMembersStepProps {
 	wizard: LessonGroupWizardState;
 }
 
+function MembersCountNote({
+	memberCount,
+	maxParticipants,
+	priceYouthCents,
+}: {
+	memberCount: number;
+	maxParticipants: number;
+	priceYouthCents: number;
+}) {
+	const memberCountLabel = formatLessonGroupMemberCount(memberCount, maxParticipants);
+	const indicativeRevenue = formatIndicativeLessonRevenue(memberCount, priceYouthCents);
+	return (
+		<p className="mt-2 text-xs text-muted-foreground">
+			{memberCountLabel}
+			{indicativeRevenue ? <> · indicatieve jeugdomzet: € {indicativeRevenue}</> : null}
+		</p>
+	);
+}
+
+function MembersEmptyHint({ requiresSeat, memberCount }: { requiresSeat: boolean; memberCount: number }) {
+	if (memberCount > 0) return null;
+	if (requiresSeat) {
+		return (
+			<p className="mt-2 flex items-center gap-1 text-xs text-amber-600">
+				<LuTriangleAlert className="h-3 w-3" />
+				Deze klas sluit als er niemand is geplaatst. Voeg minstens één leerling toe.
+			</p>
+		);
+	}
+	return (
+		<p className="mt-2 flex items-center gap-1 text-xs text-amber-600">
+			<LuTriangleAlert className="h-3 w-3" />
+			Je kunt later nog leerlingen toevoegen. De klas blijft in vorming tot het minimum is bereikt.
+		</p>
+	);
+}
+
+function membersMaxParticipants(wizard: LessonGroupWizardState): number {
+	if (!wizard.selectedOffering) return 1;
+	return wizard.selectedOffering.max_participants;
+}
+
+function membersRequireSeat(wizard: LessonGroupWizardState): boolean {
+	if (wizard.isEditMode) return false;
+	return wizard.selectedOffering?.empty_class_policy === 'close';
+}
+
 export function LessonGroupMembersStep({ wizard }: LessonGroupMembersStepProps) {
-	const { form, formUpdaters, selectedOffering } = wizard;
-	const maxParticipants = selectedOffering?.max_participants ?? 1;
-	const placeholder = getLessonGroupMembersPlaceholder(maxParticipants);
-	const memberCountLabel = formatLessonGroupMemberCount(form.memberIds.length, maxParticipants);
-	const indicativeRevenue = formatIndicativeLessonRevenue(form.memberIds.length, form.priceYouthCents);
-	const requiresSeat = selectedOffering?.empty_class_policy === 'close' && !wizard.isEditMode;
+	const { form, formUpdaters } = wizard;
+	const maxParticipants = membersMaxParticipants(wizard);
+	const requiresSeat = membersRequireSeat(wizard);
 
 	return (
 		<div className="space-y-4 py-2">
@@ -29,24 +73,14 @@ export function LessonGroupMembersStep({ wizard }: LessonGroupMembersStepProps) 
 					onChange={(users) => formUpdaters.setMemberIds(users.map((u) => u.user_id))}
 					filter="students"
 					max={maxParticipants}
-					placeholder={placeholder}
+					placeholder={getLessonGroupMembersPlaceholder(maxParticipants)}
 				/>
-				<p className="mt-2 text-xs text-muted-foreground">
-					{memberCountLabel}
-					{indicativeRevenue ? <> · indicatieve jeugdomzet: € {indicativeRevenue}</> : null}
-				</p>
-				{requiresSeat && form.memberIds.length === 0 ? (
-					<p className="mt-2 flex items-center gap-1 text-xs text-amber-600">
-						<LuTriangleAlert className="h-3 w-3" />
-						Deze klas sluit als er niemand is geplaatst. Voeg minstens één leerling toe.
-					</p>
-				) : null}
-				{!requiresSeat && form.memberIds.length === 0 ? (
-					<p className="mt-2 flex items-center gap-1 text-xs text-amber-600">
-						<LuTriangleAlert className="h-3 w-3" />
-						Je kunt later nog leerlingen toevoegen. De klas blijft in vorming tot het minimum is bereikt.
-					</p>
-				) : null}
+				<MembersCountNote
+					memberCount={form.memberIds.length}
+					maxParticipants={maxParticipants}
+					priceYouthCents={form.priceYouthCents}
+				/>
+				<MembersEmptyHint requiresSeat={requiresSeat} memberCount={form.memberIds.length} />
 			</div>
 		</div>
 	);

@@ -12,14 +12,95 @@ interface LessonGroupBasicsStepProps {
 	wizard: LessonGroupWizardState;
 }
 
+function lessonTypePlaceholder(lessonTypeCount: number): string {
+	if (lessonTypeCount === 0) return 'Geen lestypen beschikbaar';
+	return 'Selecteer lestype...';
+}
+
+function offeringPlaceholder(lessonTypeId: string | null): string {
+	if (lessonTypeId) return 'Selecteer aanbod...';
+	return 'Kies eerst een lestype';
+}
+
+function optionPlaceholder(offeringId: string | null): string {
+	if (offeringId) return 'Selecteer duur en frequentie...';
+	return 'Kies eerst een aanbod';
+}
+
+function shouldAutoSelectOfferingOption(wizard: LessonGroupWizardState): boolean {
+	if (wizard.isEditMode) return false;
+	if (wizard.form.offeringOptionId) return false;
+	return wizard.offeringOptions.length === 1;
+}
+
+function autoSelectSingleOfferingOption(wizard: LessonGroupWizardState): void {
+	if (!shouldAutoSelectOfferingOption(wizard)) return;
+	const option = wizard.offeringOptions[0];
+	if (!option) return;
+	wizard.formUpdaters.setOfferingOption(option);
+}
+
+function LessonGroupOfferingSelect({ wizard }: LessonGroupBasicsStepProps) {
+	const { form, formUpdaters, offerings, isEditMode } = wizard;
+	return (
+		<div>
+			<Label htmlFor="lg-offering">Aanbod</Label>
+			<Select
+				value={form.offeringId ?? ''}
+				onValueChange={(value) => formUpdaters.setOfferingId(value)}
+				disabled={!form.lessonTypeId || isEditMode}
+			>
+				<SelectTrigger id="lg-offering">
+					<SelectValue placeholder={offeringPlaceholder(form.lessonTypeId)} />
+				</SelectTrigger>
+				<SelectContent>
+					{offerings.map((offering) => (
+						<SelectItem key={offering.id} value={offering.id}>
+							{offering.name} · {classCapacityLabel(offering.max_participants)} (
+							{offering.min_participants}–{offering.max_participants})
+						</SelectItem>
+					))}
+				</SelectContent>
+			</Select>
+		</div>
+	);
+}
+
+function LessonGroupOptionSelect({ wizard }: LessonGroupBasicsStepProps) {
+	const { form, formUpdaters, offeringOptions, isEditMode } = wizard;
+	return (
+		<div>
+			<Label htmlFor="lg-option">Lesoptie</Label>
+			<Select
+				value={form.offeringOptionId ?? ''}
+				onValueChange={(value) => {
+					const option = offeringOptions.find((row) => row.id === value) ?? null;
+					formUpdaters.setOfferingOption(option);
+				}}
+				disabled={!form.offeringId || isEditMode}
+			>
+				<SelectTrigger id="lg-option">
+					<SelectValue placeholder={optionPlaceholder(form.offeringId)} />
+				</SelectTrigger>
+				<SelectContent>
+					{offeringOptions.map((option) => (
+						<SelectItem key={option.id} value={option.id}>
+							{option.duration_minutes} min · {frequencyLabels[option.frequency]} ·{' '}
+							{formatCentsNl(option.price_youth_cents)} / {formatCentsNl(option.price_adult_cents)}
+						</SelectItem>
+					))}
+				</SelectContent>
+			</Select>
+		</div>
+	);
+}
+
 export function LessonGroupBasicsStep({ wizard }: LessonGroupBasicsStepProps) {
-	const { form, formUpdaters, lessonTypes, offerings, offeringOptions, isEditMode } = wizard;
+	const { form, formUpdaters, lessonTypes, isEditMode } = wizard;
 
 	useEffect(() => {
-		if (isEditMode || form.offeringOptionId || offeringOptions.length !== 1) return;
-		const option = offeringOptions[0];
-		if (option) formUpdaters.setOfferingOption(option);
-	}, [form.offeringOptionId, formUpdaters, isEditMode, offeringOptions]);
+		autoSelectSingleOfferingOption(wizard);
+	}, [wizard.form.offeringOptionId, wizard.formUpdaters, wizard.isEditMode, wizard.offeringOptions, wizard]);
 
 	return (
 		<div className="space-y-4 py-2">
@@ -29,57 +110,12 @@ export function LessonGroupBasicsStep({ wizard }: LessonGroupBasicsStepProps) {
 					options={lessonTypes}
 					value={form.lessonTypeId}
 					onChange={formUpdaters.setLessonTypeId}
-					placeholder={lessonTypes.length === 0 ? 'Geen lestypen beschikbaar' : 'Selecteer lestype...'}
+					placeholder={lessonTypePlaceholder(lessonTypes.length)}
 					disabled={isEditMode}
 				/>
 			</div>
-			<div>
-				<Label>Aanbod</Label>
-				<Select
-					value={form.offeringId ?? ''}
-					onValueChange={(value) => formUpdaters.setOfferingId(value)}
-					disabled={!form.lessonTypeId || isEditMode}
-				>
-					<SelectTrigger>
-						<SelectValue
-							placeholder={form.lessonTypeId ? 'Selecteer aanbod...' : 'Kies eerst een lestype'}
-						/>
-					</SelectTrigger>
-					<SelectContent>
-						{offerings.map((offering) => (
-							<SelectItem key={offering.id} value={offering.id}>
-								{offering.name} · {classCapacityLabel(offering.max_participants)} (
-								{offering.min_participants}–{offering.max_participants})
-							</SelectItem>
-						))}
-					</SelectContent>
-				</Select>
-			</div>
-			<div>
-				<Label>Lesoptie</Label>
-				<Select
-					value={form.offeringOptionId ?? ''}
-					onValueChange={(value) => {
-						const option = offeringOptions.find((row) => row.id === value) ?? null;
-						formUpdaters.setOfferingOption(option);
-					}}
-					disabled={!form.offeringId || isEditMode}
-				>
-					<SelectTrigger>
-						<SelectValue
-							placeholder={form.offeringId ? 'Selecteer duur en frequentie...' : 'Kies eerst een aanbod'}
-						/>
-					</SelectTrigger>
-					<SelectContent>
-						{offeringOptions.map((option) => (
-							<SelectItem key={option.id} value={option.id}>
-								{option.duration_minutes} min · {frequencyLabels[option.frequency]} ·{' '}
-								{formatCentsNl(option.price_youth_cents)} / {formatCentsNl(option.price_adult_cents)}
-							</SelectItem>
-						))}
-					</SelectContent>
-				</Select>
-			</div>
+			<LessonGroupOfferingSelect wizard={wizard} />
+			<LessonGroupOptionSelect wizard={wizard} />
 			<div className="grid grid-cols-2 gap-4">
 				<div>
 					<Label htmlFor="lg-start">Startdatum</Label>

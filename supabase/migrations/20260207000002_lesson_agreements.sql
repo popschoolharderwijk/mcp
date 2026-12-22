@@ -144,19 +144,23 @@ BEGIN
       USING ERRCODE = 'check_violation';
   END IF;
 
-  NEW.duration_minutes := v_option.duration_minutes;
-  NEW.frequency := v_option.frequency;
-  NEW.price_youth_cents := v_option.price_youth_cents;
-  NEW.price_adult_cents := v_option.price_adult_cents;
-  NEW.empty_class_policy := v_offering.empty_class_policy;
-  NEW.min_participants := v_offering.min_participants;
-  NEW.max_participants := v_offering.max_participants;
-  NEW.series_lesson_count := v_offering.series_lesson_count;
-  IF NEW.min_age IS NULL THEN
-    NEW.min_age := v_offering.min_age;
+  IF TG_OP = 'INSERT' OR NEW.offering_option_id IS DISTINCT FROM OLD.offering_option_id THEN
+    NEW.duration_minutes := v_option.duration_minutes;
+    NEW.frequency := v_option.frequency;
+    NEW.price_youth_cents := v_option.price_youth_cents;
+    NEW.price_adult_cents := v_option.price_adult_cents;
   END IF;
-  IF NEW.max_age IS NULL THEN
-    NEW.max_age := v_offering.max_age;
+  IF TG_OP = 'INSERT' OR NEW.offering_id IS DISTINCT FROM OLD.offering_id THEN
+    NEW.empty_class_policy := v_offering.empty_class_policy;
+    NEW.min_participants := v_offering.min_participants;
+    NEW.max_participants := v_offering.max_participants;
+    NEW.series_lesson_count := v_offering.series_lesson_count;
+    IF NEW.min_age IS NULL THEN
+      NEW.min_age := v_offering.min_age;
+    END IF;
+    IF NEW.max_age IS NULL THEN
+      NEW.max_age := v_offering.max_age;
+    END IF;
   END IF;
 
   RETURN NEW;
@@ -231,27 +235,20 @@ AS $$
     WHERE la.scheduled_class_id = p_class_id
       AND COALESCE(la.end_date, DATE '9999-12-31') >= CURRENT_DATE
   ),
-  bounds AS (
-    SELECT MIN(start_date) AS range_start, MAX(end_date) AS range_end
+  boundaries AS (
+    SELECT CURRENT_DATE AS occurrence_date
+    UNION
+    SELECT ranges.start_date
     FROM ranges
-  ),
-  days AS (
-    SELECT gs::date AS occurrence_date
-    FROM bounds
-    CROSS JOIN LATERAL generate_series(
-      bounds.range_start,
-      LEAST(bounds.range_end, bounds.range_start + 800),
-      INTERVAL '1 day'
-    ) AS gs
-    WHERE bounds.range_start IS NOT NULL
+    WHERE ranges.start_date >= CURRENT_DATE
   )
   SELECT COALESCE(MAX(day_count.cnt), 0)::integer
   FROM (
     SELECT COUNT(*)::integer AS cnt
-    FROM days
-    JOIN ranges ON ranges.start_date <= days.occurrence_date
-      AND ranges.end_date >= days.occurrence_date
-    GROUP BY days.occurrence_date
+    FROM boundaries
+    JOIN ranges ON ranges.start_date <= boundaries.occurrence_date
+      AND ranges.end_date >= boundaries.occurrence_date
+    GROUP BY boundaries.occurrence_date
   ) AS day_count;
 $$;
 
@@ -303,7 +300,6 @@ DECLARE
   v_class public.scheduled_classes%ROWTYPE;
   v_dob date;
   v_age numeric;
-  v_day date;
   v_overlap integer;
   v_range_start date;
   v_range_end date;
@@ -359,22 +355,30 @@ BEGIN
   END IF;
 
   -- Capacity is the peak number of agreements whose dates overlap on a calendar day.
-  FOR v_day IN
-    SELECT gs::date
-    FROM generate_series(v_range_start, LEAST(v_range_end, v_range_start + 3660), INTERVAL '1 day') AS gs
-  LOOP
-    SELECT COUNT(*) INTO v_overlap
-    FROM public.lesson_agreements la
-    WHERE la.scheduled_class_id = NEW.scheduled_class_id
-      AND la.id IS DISTINCT FROM NEW.id
-      AND la.start_date <= v_day
-      AND COALESCE(la.end_date, DATE '9999-12-31') >= v_day;
+  SELECT COALESCE(MAX(day_count.cnt), 0) INTO v_overlap
+  FROM (
+    SELECT COUNT(*)::integer AS cnt
+    FROM (
+      SELECT v_range_start AS occurrence_date
+      UNION
+      SELECT la.start_date
+      FROM public.lesson_agreements la
+      WHERE la.scheduled_class_id = NEW.scheduled_class_id
+        AND la.id IS DISTINCT FROM NEW.id
+        AND la.start_date BETWEEN v_range_start AND v_range_end
+    ) AS boundaries
+    JOIN public.lesson_agreements la
+      ON la.scheduled_class_id = NEW.scheduled_class_id
+     AND la.id IS DISTINCT FROM NEW.id
+     AND la.start_date <= boundaries.occurrence_date
+     AND COALESCE(la.end_date, DATE '9999-12-31') >= boundaries.occurrence_date
+    GROUP BY boundaries.occurrence_date
+  ) AS day_count;
 
-    IF v_overlap + 1 > v_class.max_participants THEN
-      RAISE EXCEPTION 'Class is full on %', v_day
-        USING ERRCODE = 'check_violation';
-    END IF;
-  END LOOP;
+  IF v_overlap + 1 > v_class.max_participants THEN
+    RAISE EXCEPTION 'Class is full on %', v_range_start
+      USING ERRCODE = 'check_violation';
+  END IF;
 
   RETURN NEW;
 END;
@@ -414,8 +418,8 @@ BEGIN
     UPDATE public.scheduled_classes SET class_status = 'closed' WHERE id = v_class_id;
   ELSIF v_class.class_status = 'active' AND v_seats < v_class.min_participants THEN
     UPDATE public.scheduled_classes SET class_status = 'underfilled' WHERE id = v_class_id;
-  ELSIF v_class.class_status = 'forming' AND v_seats < v_class.min_participants THEN
-    UPDATE public.scheduled_classes SET class_status = 'forming' WHERE id = v_class_id;
+  ELSIF v_class.class_status = 'underfilled' AND v_seats >= v_class.min_participants THEN
+    UPDATE public.scheduled_classes SET class_status = 'active' WHERE id = v_class_id;
   END IF;
 
   RETURN COALESCE(NEW, OLD);

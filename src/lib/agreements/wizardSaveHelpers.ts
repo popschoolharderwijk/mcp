@@ -116,20 +116,6 @@ async function resolveOfferingOptionId(form: ValidatedWizardSaveForm): Promise<s
 	return data?.id ?? null;
 }
 
-async function handleNewAgreementSideEffects(params: {
-	agreementId: string;
-	fromRequestId: string | null;
-	classActive: boolean;
-}): Promise<void> {
-	const { agreementId, fromRequestId, classActive } = params;
-	if (fromRequestId) {
-		await markSignupAgreementCreated(fromRequestId, agreementId);
-	}
-	if (classActive) {
-		await sendAgreementCreatedMails(agreementId);
-	}
-}
-
 async function sendMailsForClassAgreements(agreementIds: string[]): Promise<void> {
 	for (const agreementId of agreementIds) {
 		await sendAgreementCreatedMails(agreementId);
@@ -206,7 +192,7 @@ async function insertWizardAgreements(params: {
 	startDate: string;
 	endDate: string | null;
 	signupSource: 'public_form' | 'staff';
-}): Promise<string[] | null> {
+}): Promise<{ agreementIds: string[]; error: string | null }> {
 	const agreementIds: string[] = [];
 	for (const studentUserId of params.studentIds) {
 		const inserted = await insertAgreementOnClass({
@@ -219,12 +205,24 @@ async function insertWizardAgreements(params: {
 			signupSource: params.signupSource,
 		});
 		if ('error' in inserted) {
-			toast.error(inserted.error);
-			return null;
+			return { agreementIds, error: inserted.error };
 		}
 		agreementIds.push(inserted.id);
 	}
-	return agreementIds;
+	return { agreementIds, error: null };
+}
+
+async function rollbackWizardSave(params: {
+	agreementIds: string[];
+	classId: string;
+	createdNewClass: boolean;
+}): Promise<void> {
+	if (params.agreementIds.length > 0) {
+		await supabase.from('lesson_agreements').delete().in('id', params.agreementIds);
+	}
+	if (params.createdNewClass) {
+		await supabase.from('scheduled_classes').delete().eq('id', params.classId);
+	}
 }
 
 async function finishWizardAgreementSave(params: {
@@ -237,12 +235,8 @@ async function finishWizardAgreementSave(params: {
 }): Promise<boolean> {
 	const classActive = await activateClassIfReady(params.classId);
 	try {
-		for (const agreementId of params.agreementIds) {
-			await handleNewAgreementSideEffects({
-				agreementId,
-				fromRequestId: params.fromRequestId,
-				classActive: false,
-			});
+		if (params.fromRequestId && params.agreementIds[0]) {
+			await markSignupAgreementCreated(params.fromRequestId, params.agreementIds[0]);
 		}
 		if (classActive) {
 			const mailIds = params.wasActive
@@ -271,6 +265,7 @@ export async function saveWizardAgreement(params: WizardAgreementSaveParams): Pr
 		return false;
 	}
 
+	const createdNewClass = !form.scheduledClassId;
 	const classId = await createWizardClassIfNeeded(form);
 	if (!classId) return false;
 
@@ -280,11 +275,12 @@ export async function saveWizardAgreement(params: WizardAgreementSaveParams): Pr
 		.eq('id', classId)
 		.single();
 	if (!cls) {
+		await rollbackWizardSave({ agreementIds: [], classId, createdNewClass });
 		toast.error('Klas niet gevonden');
 		return false;
 	}
 
-	const agreementIds = await insertWizardAgreements({
+	const inserted = await insertWizardAgreements({
 		studentIds,
 		classId,
 		lessonTypeId: cls.lesson_type_id,
@@ -293,10 +289,18 @@ export async function saveWizardAgreement(params: WizardAgreementSaveParams): Pr
 		endDate: form.endDate || null,
 		signupSource: await resolveAgreementSignupSource(fromRequestId),
 	});
-	if (!agreementIds) return false;
+	if (inserted.error) {
+		await rollbackWizardSave({
+			agreementIds: inserted.agreementIds,
+			classId,
+			createdNewClass,
+		});
+		toast.error(inserted.error);
+		return false;
+	}
 
 	return finishWizardAgreementSave({
-		agreementIds,
+		agreementIds: inserted.agreementIds,
 		classId,
 		wasActive: cls.class_status === 'active',
 		fromRequestId,

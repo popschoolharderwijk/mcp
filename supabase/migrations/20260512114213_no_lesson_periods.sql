@@ -105,10 +105,13 @@ BEGIN
     END LOOP;
 
     UPDATE public.scheduled_classes SET end_date = v_end WHERE id = v_class.id;
-    UPDATE public.agenda_events
-    SET end_date = v_end, recurring_end_date = v_end
-    WHERE source_type = 'scheduled_class'::public.agenda_event_source_type
-      AND source_id = v_class.id;
+    -- Paused or closed classes keep the history cap written by the agenda sync trigger.
+    IF v_class.class_status = 'active' THEN
+      UPDATE public.agenda_events
+      SET end_date = v_end, recurring_end_date = v_end
+      WHERE source_type = 'scheduled_class'::public.agenda_event_source_type
+        AND source_id = v_class.id;
+    END IF;
   END LOOP;
 END;
 $$;

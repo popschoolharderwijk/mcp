@@ -93,6 +93,23 @@ function TeacherSlotList({
 	);
 }
 
+function roomPickerReady(params: {
+	selectedSlot: SlotWithStatus | null;
+	rooms?: readonly ClassRoomOption[];
+	maxParticipants?: number;
+	onRoomIdChange?: (roomId: string | null) => void;
+}): params is {
+	selectedSlot: SlotWithStatus;
+	rooms: readonly ClassRoomOption[];
+	maxParticipants: number;
+	onRoomIdChange: (roomId: string | null) => void;
+} {
+	if (!params.selectedSlot) return false;
+	if (!params.rooms) return false;
+	if (!params.onRoomIdChange) return false;
+	return params.maxParticipants != null;
+}
+
 function TeacherSlotRoomPicker({
 	selectedSlot,
 	rooms,
@@ -106,7 +123,7 @@ function TeacherSlotRoomPicker({
 	roomId: string | null;
 	onRoomIdChange?: (roomId: string | null) => void;
 }) {
-	if (!selectedSlot || !rooms || !onRoomIdChange || maxParticipants == null) return null;
+	if (!roomPickerReady({ selectedSlot, rooms, maxParticipants, onRoomIdChange })) return null;
 	return (
 		<div className="space-y-2">
 			<Label htmlFor="class-room">Lokaal</Label>

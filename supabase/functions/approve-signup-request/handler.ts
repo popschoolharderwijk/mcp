@@ -135,24 +135,29 @@ async function issuePaymentInvites(authHeader: string, agreementIds: string[]): 
 	}
 }
 
-async function seatSignupOnClass(
+function blockedClassSeat(): { createdAgreementId: null; seatBlocked: true } {
+	return { createdAgreementId: null, seatBlocked: true };
+}
+
+async function seatSignupOnOpenClass(
 	admin: SupabaseClient,
 	args: {
 		reqRow: SignupRequestRow;
 		studentUserId: string;
 		processedBy: string;
 		authHeader: string;
+		scheduledClassId: string;
 	},
-): Promise<{ createdAgreementId: string | null }> {
-	const openClass = await loadOpenClassForSeat(admin, args.reqRow.scheduled_class_id);
-	if (!openClass) return { createdAgreementId: null };
+): Promise<{ createdAgreementId: string | null; seatBlocked: boolean }> {
+	const openClass = await loadOpenClassForSeat(admin, args.scheduledClassId);
+	if (!openClass) return blockedClassSeat();
 
 	const today = new Date().toISOString().slice(0, 10);
 	const wasActive = openClass.scheduledClass.class_status === 'active';
 	const openSeats = await loadOpenSeatRanges(admin, openClass.scheduledClassId, today);
 	const seatsTaken = peakOverlappingClassSeats(openSeats);
 	if (!classHasFreeSeat(seatsTaken, openClass.scheduledClass.max_participants)) {
-		return { createdAgreementId: null };
+		return blockedClassSeat();
 	}
 
 	const agreement = await insertClassSeatAgreement(
@@ -162,7 +167,7 @@ async function seatSignupOnClass(
 		openClass.scheduledClass,
 		today,
 	);
-	if (!agreement) return { createdAgreementId: null };
+	if (!agreement) return blockedClassSeat();
 
 	await admin
 		.from('lesson_signup_requests')
@@ -185,7 +190,23 @@ async function seatSignupOnClass(
 		authHeader: args.authHeader,
 	});
 
-	return { createdAgreementId: agreement.id };
+	return { createdAgreementId: agreement.id, seatBlocked: false };
+}
+
+async function seatSignupOnClass(
+	admin: SupabaseClient,
+	args: {
+		reqRow: SignupRequestRow;
+		studentUserId: string;
+		processedBy: string;
+		authHeader: string;
+	},
+): Promise<{ createdAgreementId: string | null; seatBlocked: boolean }> {
+	const scheduledClassId = args.reqRow.scheduled_class_id;
+	if (!scheduledClassId) {
+		return { createdAgreementId: null, seatBlocked: false };
+	}
+	return seatSignupOnOpenClass(admin, { ...args, scheduledClassId });
 }
 
 async function inviteSeatedAgreementsIfClassActive(params: {
@@ -245,6 +266,9 @@ async function processApproveSignupRequest(
 		processedBy,
 		authHeader,
 	});
+	if (enrollment.seatBlocked) {
+		return jsonResponse(409, { error: 'Klas is vol of gesloten' });
+	}
 
 	return jsonResponse(
 		200,

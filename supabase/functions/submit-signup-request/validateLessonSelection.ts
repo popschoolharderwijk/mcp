@@ -1,7 +1,6 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 import type { OfferingSignupRow, SignupRequest } from './types.ts';
 import {
-	isJoinableClassId,
 	resolveSignupSelectionRules,
 	validateActiveLessonType,
 	validateActiveOffering,
@@ -71,7 +70,7 @@ export async function validateLessonSelection(
 
 	if (scheduledClassId) {
 		const joinable = await loadJoinableClasses(supabase, body.offering_id, body.date_of_birth);
-		if (!isJoinableClassId(joinable, scheduledClassId)) {
+		if (!joinable.some((row) => row.id === scheduledClassId)) {
 			return { ok: false, response: bad('Klas niet beschikbaar', 404) };
 		}
 		const { data: scheduledClass } = await supabase

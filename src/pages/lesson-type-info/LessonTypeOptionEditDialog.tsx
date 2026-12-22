@@ -39,16 +39,22 @@ export function LessonTypeOptionEditDialog({
 				<DialogHeader>
 					<DialogTitle>{editingOption.id ? 'Optie bewerken' : 'Optie toevoegen'}</DialogTitle>
 				</DialogHeader>
-				<div className="grid gap-4 py-4">
+				<form
+					className="grid gap-4 py-4"
+					onSubmit={(event) => {
+						event.preventDefault();
+						onSave();
+					}}
+				>
 					<div className="space-y-2">
-						<Label>Duur (min)</Label>
+						<Label htmlFor="option-duration">Duur (min)</Label>
 						<Select
 							value={optionModalForm.duration_minutes}
 							onValueChange={(value) =>
 								setOptionModalForm((prev) => updateOptionModalDuration(prev, value))
 							}
 						>
-							<SelectTrigger>
+							<SelectTrigger id="option-duration" type="button">
 								<SelectValue />
 							</SelectTrigger>
 							<SelectContent>
@@ -61,14 +67,14 @@ export function LessonTypeOptionEditDialog({
 						</Select>
 					</div>
 					<div className="space-y-2">
-						<Label>Frequentie</Label>
+						<Label htmlFor="option-frequency">Frequentie</Label>
 						<Select
 							value={optionModalForm.frequency}
 							onValueChange={(value) =>
 								setOptionModalForm((prev) => updateOptionModalFrequency(prev, value as LessonFrequency))
 							}
 						>
-							<SelectTrigger>
+							<SelectTrigger id="option-frequency" type="button">
 								<SelectValue />
 							</SelectTrigger>
 							<SelectContent>
@@ -82,8 +88,9 @@ export function LessonTypeOptionEditDialog({
 					</div>
 					<div className="grid grid-cols-2 gap-4">
 						<div className="space-y-2">
-							<Label>Prijs per les jongeren (€)</Label>
+							<Label htmlFor="option-price-youth">Prijs per les jongeren (€)</Label>
 							<PriceInput
+								id="option-price-youth"
 								value={optionModalForm.price_youth}
 								onChange={(e) =>
 									setOptionModalForm((prev) => updateOptionModalPriceYouth(prev, e.target.value))
@@ -92,8 +99,9 @@ export function LessonTypeOptionEditDialog({
 							/>
 						</div>
 						<div className="space-y-2">
-							<Label>Prijs per les volwassenen (€)</Label>
+							<Label htmlFor="option-price-adult">Prijs per les volwassenen (€)</Label>
 							<PriceInput
+								id="option-price-adult"
 								value={optionModalForm.price_adult}
 								onChange={(e) =>
 									setOptionModalForm((prev) => updateOptionModalPriceAdult(prev, e.target.value))
@@ -102,22 +110,22 @@ export function LessonTypeOptionEditDialog({
 							/>
 						</div>
 					</div>
-				</div>
-				<DialogFooter>
-					<Button variant="outline" onClick={onClose}>
-						Annuleren
-					</Button>
-					<Button onClick={onSave} disabled={saving}>
-						{saving ? (
-							<>
-								<LuLoaderCircle className="mr-2 h-4 w-4 animate-spin" />
-								Opslaan...
-							</>
-						) : (
-							'Opslaan'
-						)}
-					</Button>
-				</DialogFooter>
+					<DialogFooter>
+						<Button type="button" variant="outline" onClick={onClose}>
+							Annuleren
+						</Button>
+						<Button type="submit" disabled={saving}>
+							{saving ? (
+								<>
+									<LuLoaderCircle className="mr-2 h-4 w-4 animate-spin" />
+									Opslaan...
+								</>
+							) : (
+								'Opslaan'
+							)}
+						</Button>
+					</DialogFooter>
+				</form>
 			</DialogContent>
 		</Dialog>
 	);

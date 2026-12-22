@@ -8,15 +8,28 @@ interface FormDialogFooterProps {
 	saving: boolean;
 	disabled?: boolean;
 	isEditing: boolean;
+	submitOnForm?: boolean;
 }
 
-export function FormDialogFooter({ onCancel, onSave, saving, disabled, isEditing }: FormDialogFooterProps) {
+export function FormDialogFooter({
+	onCancel,
+	onSave,
+	saving,
+	disabled,
+	isEditing,
+	submitOnForm = false,
+}: FormDialogFooterProps) {
 	return (
 		<DialogFooter>
-			<Button variant="outline" onClick={onCancel}>
+			<Button type="button" variant="outline" onClick={onCancel}>
 				Annuleren
 			</Button>
-			<SubmitButton onClick={onSave} loading={saving} disabled={disabled}>
+			<SubmitButton
+				type={submitOnForm ? 'submit' : 'button'}
+				onClick={submitOnForm ? undefined : onSave}
+				loading={saving}
+				disabled={disabled}
+			>
 				{isEditing ? 'Opslaan' : 'Aanmaken'}
 			</SubmitButton>
 		</DialogFooter>

@@ -40,8 +40,29 @@ function LessonGroupTeacherSummary({ wizard }: { wizard: LessonGroupWizardState 
 	return <UserDisplay kind="teacher" profile={teacherProfile} showEmail />;
 }
 
+function LessonGroupLessonTypeValue({ wizard }: { wizard: LessonGroupWizardState }) {
+	if (!wizard.selectedLessonType) return '-';
+	return <LessonTypeBadge lessonType={wizard.selectedLessonType} />;
+}
+
+function LessonGroupOfferingNameValue({ wizard }: { wizard: LessonGroupWizardState }) {
+	if (!wizard.selectedOffering) return '-';
+	return wizard.selectedOffering.name;
+}
+
+function LessonGroupOfferingCapacityValue({ wizard }: { wizard: LessonGroupWizardState }) {
+	if (!wizard.selectedOffering) return '-';
+	return classCapacityLabel(wizard.selectedOffering.max_participants);
+}
+
+function LessonGroupRoomValue({ wizard }: { wizard: LessonGroupWizardState }) {
+	const room = wizard.rooms.find((row) => row.id === wizard.form.roomId);
+	if (!room) return 'Geen lokaal';
+	return room.name;
+}
+
 export function LessonGroupConfirmStep({ wizard }: LessonGroupConfirmStepProps) {
-	const { form, selectedLessonType, selectedOffering } = wizard;
+	const { form } = wizard;
 	const scheduleText = formatLessonGroupScheduleText(form.slot, form.durationMinutes, form.frequency);
 	const periodText = formatLessonGroupPeriodText(form.startDate, form.endDate || null, formatDbDateToUi);
 	const priceText = formatLessonGroupPriceText(form.priceYouthCents, form.priceAdultCents);
@@ -50,22 +71,13 @@ export function LessonGroupConfirmStep({ wizard }: LessonGroupConfirmStepProps) 
 		<div className="space-y-4">
 			<Card>
 				<CardContent className="space-y-3 p-4 text-sm">
-					<ConfirmRow
-						label="Lestype"
-						value={selectedLessonType ? <LessonTypeBadge lessonType={selectedLessonType} /> : '-'}
-					/>
-					<ConfirmRow label="Aanbod" value={selectedOffering?.name ?? '-'} />
-					<ConfirmRow
-						label="Vorm"
-						value={selectedOffering ? classCapacityLabel(selectedOffering.max_participants) : '-'}
-					/>
+					<ConfirmRow label="Lestype" value={<LessonGroupLessonTypeValue wizard={wizard} />} />
+					<ConfirmRow label="Aanbod" value={<LessonGroupOfferingNameValue wizard={wizard} />} />
+					<ConfirmRow label="Vorm" value={<LessonGroupOfferingCapacityValue wizard={wizard} />} />
 					<ConfirmRow label="Schema" value={<span>{scheduleText}</span>} />
 					<ConfirmRow label="Periode" value={periodText} />
 					<ConfirmRow label="Docent" value={<LessonGroupTeacherSummary wizard={wizard} />} />
-					<ConfirmRow
-						label="Lokaal"
-						value={wizard.rooms.find((room) => room.id === form.roomId)?.name ?? 'Geen lokaal'}
-					/>
+					<ConfirmRow label="Lokaal" value={<LessonGroupRoomValue wizard={wizard} />} />
 					<ConfirmRow label="Tarief" value={priceText} />
 					<ConfirmRow
 						label={`Leerlingen (${form.memberIds.length})`}

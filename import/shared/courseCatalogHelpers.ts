@@ -37,7 +37,7 @@ export const TARGET_LESSON_TYPES: readonly LessonTypeCatalogRow[] = [
 	{ name: 'Zang', description: 'Learn to sing', icon: 'LuMic', color: '#EC4899' },
 	{ name: 'Bas', description: null, icon: 'GiGuitarBassHead', color: '#9333EA' },
 	{ name: 'Saxofoon', description: null, icon: 'GiSaxophone', color: '#FFB8A6' },
-	{ name: 'Trompet', description: null, icon: 'GiTrumpet', color: '#EAB308' },
+	{ name: 'Trompet', description: null, icon: 'LuMusic', color: '#F97316' },
 	{ name: 'DJ', description: null, icon: 'LuHeadphones', color: '#F59E0B' },
 	{ name: 'Band', description: null, icon: 'HiUserGroup', color: '#6366F1' },
 	{ name: 'Klankenpaleis', description: null, icon: 'LuBaby', color: '#F472B6' },

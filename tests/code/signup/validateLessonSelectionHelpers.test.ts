@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'bun:test';
 import {
-	isJoinableClassId,
 	resolveSignupSelectionRules,
 	validateActiveLessonType,
 	validateActiveOffering,
@@ -112,12 +111,5 @@ describe('resolveSignupSelectionRules', () => {
 				scheduledClassId: null,
 			}),
 		).toBeNull();
-	});
-});
-
-describe('isJoinableClassId', () => {
-	it('returns true only when the class id is in the joinable list', () => {
-		expect(isJoinableClassId([{ id: 'class-1' }], 'class-1')).toBe(true);
-		expect(isJoinableClassId([{ id: 'class-1' }], 'class-2')).toBe(false);
 	});
 });

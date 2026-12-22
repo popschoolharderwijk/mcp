@@ -8,6 +8,7 @@
 -- 4. Triggers on scheduled_classes INSERT/UPDATE: create or sync agenda_event + participants
 -- 5. DELETE of scheduled_class: CASCADE on agenda_events.source_id removes event + participants + deviations
 -- 6. RLS, triggers, and RPCs for deviations (generic, owner via agenda_events.owner_user_id)
+-- 7. get_class_roster_display_names: classmate display names for a seated student, the class teacher, or staff
 --
 -- Replaces lesson_appointment_deviations: no separate table; all events live in agenda_events.
 -- =============================================================================
@@ -209,7 +210,7 @@ COMMENT ON TABLE public.agenda_event_deviations IS 'Deviations for any recurring
 -- =============================================================================
 -- SECTION 4: TRIGGERS ON SCHEDULED CLASSES AND AGREEMENTS
 -- =============================================================================
--- One agenda event per class, and only while class_status = active.
+-- One agenda event per class. Active classes follow the class schedule; paused or closed classes keep historical occurrences.
 
 CREATE OR REPLACE FUNCTION public.sync_scheduled_class_event_participants(_event_id uuid)
 RETURNS void
@@ -236,7 +237,6 @@ BEGIN
       SELECT 1 FROM public.lesson_agreements la
       WHERE la.scheduled_class_id = v_class_id
         AND la.student_user_id = ap.user_id
-        AND COALESCE(la.end_date, DATE '9999-12-31') >= CURRENT_DATE
     );
 
   INSERT INTO public.agenda_participants (event_id, user_id)
@@ -244,10 +244,9 @@ BEGIN
   ON CONFLICT (event_id, user_id) DO NOTHING;
 
   INSERT INTO public.agenda_participants (event_id, user_id)
-  SELECT _event_id, la.student_user_id
+  SELECT DISTINCT _event_id, la.student_user_id
   FROM public.lesson_agreements la
   WHERE la.scheduled_class_id = v_class_id
-    AND COALESCE(la.end_date, DATE '9999-12-31') >= CURRENT_DATE
   ON CONFLICT (event_id, user_id) DO NOTHING;
 END;
 $$;
@@ -268,11 +267,32 @@ DECLARE
   v_title TEXT;
   v_end_time TIME;
   v_agenda_event_id UUID;
+  v_history_end DATE;
 BEGIN
   IF NEW.class_status IS DISTINCT FROM 'active' THEN
-    DELETE FROM public.agenda_events
+    SELECT id INTO v_agenda_event_id
+    FROM public.agenda_events
     WHERE source_type = 'scheduled_class'::public.agenda_event_source_type
       AND source_id = NEW.id;
+    IF v_agenda_event_id IS NULL THEN
+      RETURN NEW;
+    END IF;
+
+    v_history_end := LEAST(COALESCE(NEW.end_date, CURRENT_DATE - 1), CURRENT_DATE - 1);
+    IF NEW.start_date > CURRENT_DATE THEN
+      DELETE FROM public.agenda_events WHERE id = v_agenda_event_id;
+      RETURN NEW;
+    END IF;
+    IF NEW.start_date > v_history_end THEN
+      v_history_end := NEW.start_date;
+    END IF;
+
+    UPDATE public.agenda_events
+    SET
+      end_date = v_history_end,
+      recurring_end_date = v_history_end
+    WHERE id = v_agenda_event_id;
+    PERFORM public.sync_scheduled_class_event_participants(v_agenda_event_id);
     RETURN NEW;
   END IF;
 
@@ -964,6 +984,56 @@ ALTER FUNCTION public.ensure_week_shows_original_slot(UUID, DATE, TEXT) OWNER TO
 REVOKE ALL ON FUNCTION public.ensure_week_shows_original_slot(UUID, DATE, TEXT) FROM PUBLIC;
 REVOKE ALL ON FUNCTION public.ensure_week_shows_original_slot(UUID, DATE, TEXT) FROM anon;
 GRANT EXECUTE ON FUNCTION public.ensure_week_shows_original_slot(UUID, DATE, TEXT) TO authenticated;
+
+CREATE OR REPLACE FUNCTION public.get_class_roster_display_names(
+  _scheduled_class_id uuid,
+  _on_date date
+)
+RETURNS TABLE (student_user_id uuid, display_name text)
+LANGUAGE plpgsql
+STABLE
+SECURITY DEFINER
+SET search_path = public
+SET row_security = off
+AS $$
+BEGIN
+  IF public.current_user_id() IS NULL THEN
+    RAISE EXCEPTION 'Not authenticated' USING ERRCODE = '42501';
+  END IF;
+
+  IF NOT (
+    public.is_privileged()
+    OR EXISTS (
+      SELECT 1 FROM public.scheduled_classes sc
+      WHERE sc.id = _scheduled_class_id
+        AND sc.teacher_user_id = private.get_teacher_user_id(public.current_user_id())
+    )
+    OR EXISTS (
+      SELECT 1 FROM public.lesson_agreements la
+      WHERE la.scheduled_class_id = _scheduled_class_id
+        AND la.student_user_id = public.current_user_id()
+        AND la.start_date <= _on_date
+        AND COALESCE(la.end_date, DATE '9999-12-31') >= _on_date
+    )
+  ) THEN
+    RAISE EXCEPTION 'Permission denied' USING ERRCODE = '42501';
+  END IF;
+
+  RETURN QUERY
+  SELECT vp.user_id, vp.display_name
+  FROM public.lesson_agreements la
+  JOIN public.view_profiles_with_display_name vp ON vp.user_id = la.student_user_id
+  WHERE la.scheduled_class_id = _scheduled_class_id
+    AND la.start_date <= _on_date
+    AND COALESCE(la.end_date, DATE '9999-12-31') >= _on_date
+    AND la.student_user_id IS DISTINCT FROM public.current_user_id();
+END;
+$$;
+
+ALTER FUNCTION public.get_class_roster_display_names(uuid, date) OWNER TO postgres;
+REVOKE ALL ON FUNCTION public.get_class_roster_display_names(uuid, date) FROM PUBLIC;
+REVOKE ALL ON FUNCTION public.get_class_roster_display_names(uuid, date) FROM anon;
+GRANT EXECUTE ON FUNCTION public.get_class_roster_display_names(uuid, date) TO authenticated;
 
 -- =============================================================================
 -- SECTION 10: PERMISSIONS

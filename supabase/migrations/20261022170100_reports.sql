@@ -1,4 +1,4 @@
--- Hours report from scheduled classes, plus classmate display names.
+-- Hours report from scheduled classes and project agenda events.
 -- Teacher hours: one class occurrence with at least one attending student = one teaching unit.
 -- VAT: split that unit equally across attending students.
 
@@ -324,53 +324,3 @@ $$;
 REVOKE ALL ON FUNCTION public.get_hours_report(date, date, uuid) FROM PUBLIC;
 REVOKE ALL ON FUNCTION public.get_hours_report(date, date, uuid) FROM anon;
 GRANT EXECUTE ON FUNCTION public.get_hours_report(date, date, uuid) TO authenticated;
-
-CREATE OR REPLACE FUNCTION public.get_class_roster_display_names(
-  _scheduled_class_id uuid,
-  _on_date date
-)
-RETURNS TABLE (student_user_id uuid, display_name text)
-LANGUAGE plpgsql
-STABLE
-SECURITY DEFINER
-SET search_path = public
-SET row_security = off
-AS $$
-BEGIN
-  IF public.current_user_id() IS NULL THEN
-    RAISE EXCEPTION 'Not authenticated' USING ERRCODE = '42501';
-  END IF;
-
-  IF NOT (
-    public.is_privileged()
-    OR EXISTS (
-      SELECT 1 FROM public.scheduled_classes sc
-      WHERE sc.id = _scheduled_class_id
-        AND sc.teacher_user_id = private.get_teacher_user_id(public.current_user_id())
-    )
-    OR EXISTS (
-      SELECT 1 FROM public.lesson_agreements la
-      WHERE la.scheduled_class_id = _scheduled_class_id
-        AND la.student_user_id = public.current_user_id()
-        AND la.start_date <= _on_date
-        AND COALESCE(la.end_date, DATE '9999-12-31') >= _on_date
-    )
-  ) THEN
-    RAISE EXCEPTION 'Permission denied' USING ERRCODE = '42501';
-  END IF;
-
-  RETURN QUERY
-  SELECT vp.user_id, vp.display_name
-  FROM public.lesson_agreements la
-  JOIN public.view_profiles_with_display_name vp ON vp.user_id = la.student_user_id
-  WHERE la.scheduled_class_id = _scheduled_class_id
-    AND la.start_date <= _on_date
-    AND COALESCE(la.end_date, DATE '9999-12-31') >= _on_date
-    AND la.student_user_id IS DISTINCT FROM public.current_user_id();
-END;
-$$;
-
-ALTER FUNCTION public.get_class_roster_display_names(uuid, date) OWNER TO postgres;
-REVOKE ALL ON FUNCTION public.get_class_roster_display_names(uuid, date) FROM PUBLIC;
-REVOKE ALL ON FUNCTION public.get_class_roster_display_names(uuid, date) FROM anon;
-GRANT EXECUTE ON FUNCTION public.get_class_roster_display_names(uuid, date) TO authenticated;

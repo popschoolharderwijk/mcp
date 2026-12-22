@@ -2,11 +2,7 @@ import { Navigate } from 'react-router-dom';
 import { PartialSlotConfirmDialog } from '@/components/agreements/PartialSlotConfirmDialog';
 import { WizardStepIndicator } from '@/components/agreements/WizardStepIndicator';
 import { LessonGroupWizardNavigation } from '@/components/lesson-groups/wizard/LessonGroupWizardNavigation';
-import {
-	LessonGroupStepBody,
-	resolveLessonGroupWizardSubtitle,
-	resolveLessonGroupWizardTitle,
-} from '@/components/lesson-groups/wizard/LessonGroupWizardPageParts';
+import { LessonGroupStepBody } from '@/components/lesson-groups/wizard/LessonGroupWizardPageParts';
 import { LG_STEPS, type LGStep } from '@/components/lesson-groups/wizard/lessonGroupWizardTypes';
 import { PageHeader } from '@/components/ui/page-header';
 import { PageSkeleton } from '@/components/ui/page-skeleton';
@@ -19,6 +15,20 @@ import {
 function lessonGroupWizardOfferingName(offering: { name: string } | undefined): string {
 	if (!offering) return '';
 	return offering.name;
+}
+
+function resolveLessonGroupWizardTitle(isEditMode: boolean, offeringName: string): string {
+	if (isEditMode) {
+		return offeringName || 'Klas bewerken';
+	}
+	return 'Nieuwe klas';
+}
+
+function resolveLessonGroupWizardSubtitle(isEditMode: boolean): string {
+	if (isEditMode) {
+		return 'Wijzig de klas en de deelnemers';
+	}
+	return 'Stap voor stap een klas inplannen';
 }
 
 export default function LessonGroupWizard() {

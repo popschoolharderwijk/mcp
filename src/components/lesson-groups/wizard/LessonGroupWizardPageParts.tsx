@@ -11,17 +11,3 @@ export function LessonGroupStepBody({ wizard }: { wizard: ReturnType<typeof useL
 	if (wizard.step === LGStep.Members) return <LessonGroupMembersStep wizard={wizard} />;
 	return <LessonGroupConfirmStep wizard={wizard} />;
 }
-
-export function resolveLessonGroupWizardTitle(isEditMode: boolean, offeringName: string): string {
-	if (isEditMode) {
-		return offeringName || 'Klas bewerken';
-	}
-	return 'Nieuwe klas';
-}
-
-export function resolveLessonGroupWizardSubtitle(isEditMode: boolean): string {
-	if (isEditMode) {
-		return 'Wijzig de klas en de deelnemers';
-	}
-	return 'Stap voor stap een klas inplannen';
-}
