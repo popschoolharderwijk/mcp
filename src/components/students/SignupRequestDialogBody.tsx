@@ -7,7 +7,7 @@ import { Separator } from '@/components/ui/separator';
 import { StatusIndicator } from '@/components/ui/status-indicator';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { UserDisplay } from '@/components/ui/user-display';
-import { formatDbDateLong, formatDbDateYear } from '@/lib/date/date-format';
+import { formatDbDateLong, formatDbDateWeekdayShort, formatDbDateYear } from '@/lib/date/date-format';
 import {
 	type SignupApplicantProfile,
 	signupApplicantDisplayProfile,
@@ -173,7 +173,7 @@ function SignupRequestTrialSection({
 	const scheduleLabel = formatSignupTrialDateTimeLabel(
 		request.trial_scheduled_date,
 		request.trial_scheduled_time,
-		formatDbDateLong,
+		formatDbDateWeekdayShort,
 		formatTime,
 	);
 
