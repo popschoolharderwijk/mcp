@@ -1,14 +1,9 @@
 import type { OptionSnapshot } from '@/components/lesson-type-options/LessonTypeOptionSelect';
 import type { SlotWithStatus } from '@/lib/agreementSlots';
 import { computeCommitmentEnd } from '@/lib/agreements/commitmentHelpers';
+import { pickAgeTariff, pickPriceCents } from '@/lib/billing/ageTariff';
 import { normalizeTime } from '@/lib/time/time-format';
-import type { AgreementTableRow, LessonFrequency } from '@/types/lesson-agreements';
-
-type AgreementLessonOptionUpdatePayload = {
-	duration_minutes: number;
-	frequency: LessonFrequency;
-	price_per_lesson: number;
-};
+import type { AgreementTableRow } from '@/types/lesson-agreements';
 
 type AgreementTeacherSlotUpdatePayload = {
 	teacher_user_id: string;
@@ -16,23 +11,11 @@ type AgreementTeacherSlotUpdatePayload = {
 	start_time: string;
 };
 
-export function buildAgreementLessonOptionUpdatePayload(snapshot: OptionSnapshot): AgreementLessonOptionUpdatePayload {
-	return {
-		duration_minutes: snapshot.duration_minutes,
-		frequency: snapshot.frequency,
-		price_per_lesson: snapshot.price_per_lesson,
-	};
-}
-
 export function hasAgreementLessonOptionChanged(
-	agreement: Pick<AgreementTableRow, 'duration_minutes' | 'frequency' | 'price_per_lesson'>,
+	agreement: Pick<AgreementTableRow, 'duration_minutes' | 'frequency'>,
 	snapshot: OptionSnapshot,
 ): boolean {
-	return (
-		agreement.duration_minutes !== snapshot.duration_minutes ||
-		agreement.frequency !== snapshot.frequency ||
-		agreement.price_per_lesson !== snapshot.price_per_lesson
-	);
+	return agreement.duration_minutes !== snapshot.duration_minutes || agreement.frequency !== snapshot.frequency;
 }
 
 export function buildAgreementTeacherSlotUpdatePayload(input: {
@@ -76,20 +59,19 @@ export function canSaveAgreementTeacherSlot(input: {
 	return true;
 }
 
-/** Inline detail edits are staff-only and blocked for duo/group agreements. */
+/** Inline detail edits are staff-only and blocked when the class has more than one seat. */
 export function canInlineEditAgreementFields(
-	agreement: Pick<AgreementTableRow, 'duo_pair_id' | 'lesson_group_id'>,
+	agreement: Pick<AgreementTableRow, 'max_participants'>,
 	isPrivileged: boolean,
 ): boolean {
 	if (!isPrivileged) return false;
-	if (agreement.duo_pair_id) return false;
-	if (agreement.lesson_group_id) return false;
+	if ((agreement.max_participants ?? 1) > 1) return false;
 	return true;
 }
 
 /** Period edits are blocked after privileged cancellation (keeps Opgezegd per … in sync). */
 export function canInlineEditAgreementPeriod(
-	agreement: Pick<AgreementTableRow, 'duo_pair_id' | 'lesson_group_id' | 'cancellation_requested_at'>,
+	agreement: Pick<AgreementTableRow, 'max_participants' | 'cancellation_requested_at'>,
 	isPrivileged: boolean,
 ): boolean {
 	if (!canInlineEditAgreementFields(agreement, isPrivileged)) return false;
@@ -99,13 +81,10 @@ export function canInlineEditAgreementPeriod(
 
 /** Dutch UI reason when staff cannot change the lesson option; null when editable. */
 export function agreementLessonOptionEditBlockedReason(
-	agreement: Pick<AgreementTableRow, 'duo_pair_id' | 'lesson_group_id' | 'stripe_schedule_id'>,
+	agreement: Pick<AgreementTableRow, 'max_participants' | 'stripe_schedule_id'>,
 ): string | null {
-	if (agreement.duo_pair_id) {
-		return 'Lestype kan niet worden gewijzigd bij een duo-overeenkomst.';
-	}
-	if (agreement.lesson_group_id) {
-		return 'Lestype kan niet worden gewijzigd bij een groepsles.';
+	if ((agreement.max_participants ?? 1) > 1) {
+		return 'Lestype kan niet worden gewijzigd bij een klas met meerdere plaatsen.';
 	}
 	if (hasAgreementStripeSchedule(agreement)) {
 		return 'Lestype kan niet worden gewijzigd door de gekoppelde Stripe-facturering.';
@@ -114,7 +93,7 @@ export function agreementLessonOptionEditBlockedReason(
 }
 
 export function canInlineEditAgreementLessonOption(
-	agreement: Pick<AgreementTableRow, 'duo_pair_id' | 'lesson_group_id' | 'stripe_schedule_id'>,
+	agreement: Pick<AgreementTableRow, 'max_participants' | 'stripe_schedule_id'>,
 	isPrivileged: boolean,
 ): boolean {
 	if (!isPrivileged) return false;
@@ -159,12 +138,24 @@ export function syncAgreementSlotWithLoadedSlots(
 }
 
 export function agreementOptionSnapshotFromRow(
-	agreement: Pick<AgreementTableRow, 'duration_minutes' | 'frequency' | 'price_per_lesson'>,
+	agreement: Pick<
+		AgreementTableRow,
+		'duration_minutes' | 'frequency' | 'price_youth_cents' | 'price_adult_cents' | 'start_date'
+	> & {
+		student?: { date_of_birth?: string | null };
+		offering_option_id?: string;
+	},
+	dateOfBirth?: string | null,
+	ageThresholdYears?: number,
 ): OptionSnapshot {
+	const resolvedDob = dateOfBirth !== undefined ? dateOfBirth : (agreement.student?.date_of_birth ?? null);
+	const tariff = pickAgeTariff(resolvedDob, agreement.start_date, ageThresholdYears);
+	const cents = pickPriceCents(agreement, tariff) ?? agreement.price_adult_cents;
 	return {
+		id: agreement.offering_option_id,
 		duration_minutes: agreement.duration_minutes,
 		frequency: agreement.frequency,
-		price_per_lesson: agreement.price_per_lesson,
+		price_euros: cents / 100,
 	};
 }
 

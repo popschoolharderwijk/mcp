@@ -329,14 +329,24 @@ export function resolveBillingReferenceDate(agreementStart: string, today: strin
 	return agreementStart > today ? agreementStart : today;
 }
 
+export function resolveOneOffAmountCents(input: {
+	priceYouthCents: number;
+	priceAdultCents: number;
+	dateOfBirth: string | null | undefined;
+	today: string;
+}): number {
+	const tariff = pickAgeTariffForBillingMonth(input.dateOfBirth, `${input.today.slice(0, 7)}-01`);
+	return tariff === 'youth' ? input.priceYouthCents : input.priceAdultCents;
+}
+
 export function pickPriceCentsForTariff(
 	option: {
-		price_per_lesson_youth_cents: number | null;
-		price_per_lesson_adult_cents: number | null;
+		price_youth_cents: number | null;
+		price_adult_cents: number | null;
 	},
 	tariff: AgeTariff,
 ): number | null {
-	return tariff === 'youth' ? option.price_per_lesson_youth_cents : option.price_per_lesson_adult_cents;
+	return tariff === 'youth' ? option.price_youth_cents : option.price_adult_cents;
 }
 
 export function assertPositiveYearlyCents(yearlyCents: number): void {
@@ -422,8 +432,8 @@ export function buildPhasesForBilling(billing: BillingComputation): BillingPhase
 export function buildBillingComputationFromLoadedData(input: {
 	agreement: BillingComputationAgreement & { is_active: boolean };
 	option: {
-		price_per_lesson_youth_cents: number | null;
-		price_per_lesson_adult_cents: number | null;
+		price_youth_cents: number | null;
+		price_adult_cents: number | null;
 	};
 	dateOfBirth: string | null;
 	today: string;
@@ -447,13 +457,13 @@ export function buildBillingComputationFromLoadedData(input: {
 
 	const youthMonthlyCents = monthlyCentsFromLessonPrice(
 		input.agreement.frequency,
-		input.option.price_per_lesson_youth_cents,
+		input.option.price_youth_cents,
 		input.lessonWeeks,
 		bounds,
 	);
 	const adultMonthlyCents = monthlyCentsFromLessonPrice(
 		input.agreement.frequency,
-		input.option.price_per_lesson_adult_cents,
+		input.option.price_adult_cents,
 		input.lessonWeeks,
 		bounds,
 	);
@@ -519,8 +529,8 @@ export function assembleBillingContextFromLoadedRows(input: {
 	agreement: BillingComputationAgreement & { is_active: boolean };
 	option: {
 		id: string;
-		price_per_lesson_youth_cents: number | null;
-		price_per_lesson_adult_cents: number | null;
+		price_youth_cents: number | null;
+		price_adult_cents: number | null;
 	};
 	student: { date_of_birth: string | null } | null | undefined;
 	lessonType: { name: string } | null | undefined;
@@ -531,15 +541,15 @@ export function assembleBillingContextFromLoadedRows(input: {
 	phaseAnchorDate?: string | null;
 }): {
 	billing: BillingComputation;
-	lessonTypeOptionId: string;
+	offeringOptionId: string;
 	lessonTypeName: string | null;
 } {
 	return {
 		billing: buildBillingComputationFromLoadedData({
 			agreement: input.agreement,
 			option: {
-				price_per_lesson_youth_cents: input.option.price_per_lesson_youth_cents,
-				price_per_lesson_adult_cents: input.option.price_per_lesson_adult_cents,
+				price_youth_cents: input.option.price_youth_cents,
+				price_adult_cents: input.option.price_adult_cents,
 			},
 			dateOfBirth: input.student?.date_of_birth ?? null,
 			today: input.today,
@@ -548,7 +558,7 @@ export function assembleBillingContextFromLoadedRows(input: {
 			ageThresholdYears: input.ageThresholdYears,
 			phaseAnchorDate: input.phaseAnchorDate,
 		}),
-		lessonTypeOptionId: input.option.id,
+		offeringOptionId: input.option.id,
 		lessonTypeName: input.lessonType?.name?.trim() || null,
 	};
 }
@@ -562,28 +572,28 @@ export function buildSetupScheduleIdempotencyKey(lessonAgreementId: string, atte
 	return `mcp_setup_schedule_${lessonAgreementId}_${attemptId}`;
 }
 
-/** Shared tuition Product keyed by lesson_type_option (concurrent webhooks share one create). */
-export function buildLessonProductIdempotencyKey(lessonTypeOptionId: string): string {
-	return `mcp_lesson_product_${lessonTypeOptionId}`;
+/** Shared tuition Product keyed by offering_option (concurrent webhooks share one create). */
+export function buildLessonProductIdempotencyKey(offeringOptionId: string): string {
+	return `mcp_lesson_product_${offeringOptionId}`;
 }
 
 /** Fresh key when the stable product key replayed a deleted Product after a catalog wipe. */
-export function buildLessonProductRecoveryIdempotencyKey(lessonTypeOptionId: string, nonce: string): string {
-	return `mcp_lesson_product_${lessonTypeOptionId}_recreate_${nonce}`;
+export function buildLessonProductRecoveryIdempotencyKey(offeringOptionId: string, nonce: string): string {
+	return `mcp_lesson_product_${offeringOptionId}_recreate_${nonce}`;
 }
 
 /** Shared recurring Price under that Product, keyed by unit amount (youth/adult). */
-export function buildLessonPhasePriceIdempotencyKey(lessonTypeOptionId: string, amountCents: number): string {
-	return `mcp_lesson_price_${lessonTypeOptionId}_${amountCents}`;
+export function buildLessonPhasePriceIdempotencyKey(offeringOptionId: string, amountCents: number): string {
+	return `mcp_lesson_price_${offeringOptionId}_${amountCents}`;
 }
 
 /** Fresh key when the stable price key replayed a deleted Price after a catalog wipe. */
 export function buildLessonPhasePriceRecoveryIdempotencyKey(
-	lessonTypeOptionId: string,
+	offeringOptionId: string,
 	amountCents: number,
 	nonce: string,
 ): string {
-	return `mcp_lesson_price_${lessonTypeOptionId}_${amountCents}_recreate_${nonce}`;
+	return `mcp_lesson_price_${offeringOptionId}_${amountCents}_recreate_${nonce}`;
 }
 
 export function formatBillingSchoolYearLabel(startYear: number): string {
@@ -605,7 +615,7 @@ export function buildAgreementStripeMetadata(
 	};
 }
 
-/** Shared Product title for a lesson_type_option (no student / school year). */
+/** Shared Product title for an offering_option (no student / school year). */
 export function buildStripeTuitionProductName(input: {
 	lessonTypeName?: string | null;
 	durationMinutes?: number | null;
@@ -629,8 +639,8 @@ export function buildStripeTuitionPriceNickname(tariff: AgeTariff): string {
 	return `Maandtermijn ${STRIPE_TUITION_TARIFF_LABELS[tariff]}`;
 }
 
-export function buildLessonTypeOptionProductSearchQuery(lessonTypeOptionId: string): string {
-	return `metadata['lesson_type_option_id']:'${lessonTypeOptionId}'`;
+export function buildOfferingOptionProductSearchQuery(offeringOptionId: string): string {
+	return `metadata['offering_option_id']:'${offeringOptionId}'`;
 }
 
 type RecurringPriceCandidate = {

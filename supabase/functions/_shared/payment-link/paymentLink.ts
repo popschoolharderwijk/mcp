@@ -2,12 +2,13 @@
 
 import type { SupabaseClient } from 'https://esm.sh/@supabase/supabase-js@2';
 import { UNKNOWN_ROOM_LABEL } from '../../../../src/lib/email/sendAgreementCreatedMailsHelpers.ts';
-import { loadTeacherAvailabilityRoomLabel } from '../email/mailRoomLabel.ts';
+import { pickAgeTariffForBillingMonth } from '../billing/billingHelpers.ts';
+import { loadAgreementClassContext } from '../classes/loadAgreementClassContext.ts';
+import { loadScheduledClassRoomLabel } from '../email/mailRoomLabel.ts';
 import {
 	buildAgreementCreatedPaymentMailVars,
 	buildBillingRecipientBundle,
 	buildPaymentLinkUrl,
-	extractAgreementPaymentMailLessonTypeName,
 	generatePaymentLinkToken,
 	hashPaymentLinkToken,
 	paymentLinkTokenMatches,
@@ -62,21 +63,21 @@ export async function loadBillingRecipientForStudent(
 	return buildBillingRecipientBundle(student?.parent_email, profile?.email);
 }
 
+function pickAgreementMailPriceCents(
+	agreement: { price_youth_cents: number; price_adult_cents: number; start_date: string },
+	dateOfBirth: string | null | undefined,
+): number {
+	const tariff = pickAgeTariffForBillingMonth(dateOfBirth, `${agreement.start_date.slice(0, 7)}-01`);
+	return tariff === 'youth' ? agreement.price_youth_cents : agreement.price_adult_cents;
+}
+
 /** Loads agreement + names for `agreement_created` payment-link mails. */
 export async function loadAgreementCreatedPaymentMailVars(
 	admin: SupabaseClient,
 	lessonAgreementId: string,
 	paymentCtaMarkdown: string,
 ): Promise<Record<string, string>> {
-	const { data: agreement } = await admin
-		.from('lesson_agreements')
-		.select(
-			`day_of_week, start_time, start_date, frequency, price_per_lesson,
-			 student_user_id, teacher_user_id,
-			 lesson_types ( name )`,
-		)
-		.eq('id', lessonAgreementId)
-		.maybeSingle();
+	const agreement = await loadAgreementClassContext(admin, lessonAgreementId);
 
 	if (!agreement) {
 		return buildAgreementCreatedPaymentMailVars({
@@ -85,7 +86,7 @@ export async function loadAgreementCreatedPaymentMailVars(
 				start_time: '',
 				start_date: '',
 				frequency: null,
-				price_per_lesson: null,
+				price_cents: null,
 			},
 			student: null,
 			teacher: null,
@@ -95,10 +96,11 @@ export async function loadAgreementCreatedPaymentMailVars(
 		});
 	}
 
-	const [{ data: student }, { data: teacher }, roomLabel] = await Promise.all([
+	const [{ data: student }, { data: teacher }, { data: studentDob }, roomLabel] = await Promise.all([
 		admin.from('profiles').select('first_name, last_name').eq('user_id', agreement.student_user_id).maybeSingle(),
 		admin.from('profiles').select('first_name, last_name').eq('user_id', agreement.teacher_user_id).maybeSingle(),
-		loadTeacherAvailabilityRoomLabel(admin, agreement.teacher_user_id, agreement.day_of_week, agreement.start_time),
+		admin.from('profiles').select('date_of_birth').eq('user_id', agreement.student_user_id).maybeSingle(),
+		loadScheduledClassRoomLabel(admin, agreement.room_id),
 	]);
 
 	return buildAgreementCreatedPaymentMailVars({
@@ -106,12 +108,12 @@ export async function loadAgreementCreatedPaymentMailVars(
 			day_of_week: agreement.day_of_week,
 			start_time: agreement.start_time,
 			start_date: agreement.start_date,
-			frequency: agreement.frequency,
-			price_per_lesson: agreement.price_per_lesson,
+			frequency: agreement.frequency as 'daily' | 'weekly' | 'biweekly' | 'monthly',
+			price_cents: pickAgreementMailPriceCents(agreement, studentDob?.date_of_birth),
 		},
 		student,
 		teacher,
-		lessonTypeName: extractAgreementPaymentMailLessonTypeName(agreement.lesson_types),
+		lessonTypeName: agreement.lessonTypeName,
 		paymentCtaMarkdown,
 		roomLabel,
 	});
@@ -132,4 +134,14 @@ export async function countRecentPaymentLinkRequests(
 
 export function paymentLinkRequestWindowStart(now = new Date()): string {
 	return new Date(now.getTime() - 60 * 60 * 1000).toISOString();
+}
+
+export async function hasPaidOneOffPayment(admin: SupabaseClient, agreementId: string): Promise<boolean> {
+	const { data } = await admin
+		.from('agreement_one_off_payments')
+		.select('id')
+		.eq('agreement_id', agreementId)
+		.eq('status', 'paid')
+		.maybeSingle();
+	return data != null;
 }

@@ -8,17 +8,18 @@ Stripe is the only payment source of truth. One `SubscriptionSchedule` per activ
 2. **Public pay path:** `/pay?agreement=&t=` → `payment-link-info` → `start-payment-checkout` (Checkout setup only). After Stripe return, poll `payment-link-info`.
 3. **Payer mail gate:** betaallink `agreement_created` only via `issue-payment-link` or `request-payment-link` (both write `stripe_checkout_invitations`). Never send that mail through `send-template-email` alone — Machtigingen **In afwachting** would miss it.
 4. **Identity:** always `lesson_agreement_id` on Stripe objects. Never rematch by type + frequency + duration.
-5. **Catalog:** one tuition Product per `lesson_type_option_id`; one global catch-up Product (`kind=catch_up`, `scope=global`, name **Inhalen lesgeld**). Youth/adult = Prices under the same Product. Lazy create; no sync job. Stable idempotency keys + verify + recovery key after sandbox wipe (search can replay deleted ids).
-6. **Dual webhooks:** both setup events may race the same idempotency key → Stripe `409 idempotency_key_in_use` is expected; catch-up/catalog writers retry briefly.
-7. **Opening invoice vs catch-up:** mid-month start → pro-rata on the **start month only** (missed lesson occurrences before `start_date` × price, deducted from monthly; billing biweekly anchors to the 1st). Mandate on/before start month → `kind=first_month` (skip Stripe invoice when €0; still exclude start month from the schedule). Mandate after start month → `kind=catch_up` (start line may be pro-rata; later months full; €0 start line omitted and `fromMonth` shifts). Schedule never covers months the opening invoice already covers; create validates phases **before** charging. Rematch reuses draft/open/paid opening invoices — never double-charge. Closed-end with no remaining phases after exclude → hard fail (no invoice-only arranged). Open-ended July → next school year phases; rebuild/update anchors on the schedule’s first phase.
-8. **Age tariff mid-year:** schedule phases and catch-up lines switch to adult on the **1st of the month after** the Nth birthday (`app_settings.vat.age_threshold_years`, default 21). Agreement UI snapshots still use age on a reference date only.
+5. **Catalog:** one tuition Product per `offering_option_id`; one global catch-up Product (`kind=catch_up`, `scope=global`, name **Inhalen lesgeld**). Youth/adult = Prices under the same Product. Lazy create; no sync job. Stable idempotency keys + verify + recovery key after sandbox wipe (search can replay deleted ids).
+6. **Payment mode:** `offerings.payment_mode = subscription` uses a SubscriptionSchedule. `one_off` charges the series total once via Checkout (`resolveOneOffAmountCents` picks youth or adult tariff) and does not open a recurring schedule.
+7. **Dual webhooks:** both setup events may race the same idempotency key → Stripe `409 idempotency_key_in_use` is expected; catch-up/catalog writers retry briefly.
+8. **Opening invoice vs catch-up:** mid-month start → pro-rata on the **start month only** (missed lesson occurrences before `start_date` × price, deducted from monthly; billing biweekly anchors to the 1st). Mandate on/before start month → `kind=first_month` (skip Stripe invoice when €0; still exclude start month from the schedule). Mandate after start month → `kind=catch_up` (start line may be pro-rata; later months full; €0 start line omitted and `fromMonth` shifts). Schedule never covers months the opening invoice already covers; create validates phases **before** charging. Rematch reuses draft/open/paid opening invoices — never double-charge. Closed-end with no remaining phases after exclude → hard fail (no invoice-only arranged). Open-ended July → next school year phases; rebuild/update anchors on the schedule’s first phase.
+9. **Age tariff mid-year:** schedule phases and catch-up lines switch to adult on the **1st of the month after** the Nth birthday (`app_settings.vat.age_threshold_years`, default 21). Agreement UI snapshots still use age on a reference date only.
 
 ## Seed fixtures (local / test)
 
-| Student                       | Start                                  | Expected opening when mandate is “today” (2026-12) |
-| ----------------------------- | -------------------------------------- | -------------------------------------------------- |
-| `student-063@test.nl` (Niels) | `2026-10-15` (Alice Fri 11:00 Zangles) | `catch_up` with pro-rata start month               |
-| `student-064@test.nl` (Fleur) | `2027-01-15` (Alice Fri 11:30 Zangles) | `first_month` pro-rata                             |
+| Student                       | Start                               | Expected opening when mandate is “today” (2026-12) |
+| ----------------------------- | ----------------------------------- | -------------------------------------------------- |
+| `student-063@test.nl` (Niels) | `2026-10-15` (Alice Fri 11:00 Zang) | `catch_up` with pro-rata start month               |
+| `student-064@test.nl` (Fleur) | `2027-01-15` (Alice Fri 11:30 Zang) | `first_month` pro-rata                             |
 
 Constants: `MID_MONTH_PRORATA_STUDENTS` in `tests/rls/seed-data-constants.ts`. Both are on the Dev Login student list.
 
@@ -42,6 +43,7 @@ Ops UI: **Machtigingen** (`/mandates`); **Open betaalscherm** = issue link + ope
 | `stripe_checkout_invitations`             | audit of payment-link mails               |
 | `agreement_payment_links`                 | SHA-256 of current token                  |
 | `payment_link_requests`                   | rate limit for public “nieuwe link” (3/h) |
+| `agreement_one_off_payments`              | one-off payment row per agreement         |
 
 `lesson_agreements.commitment_end` is set on insert (and when `start_date` changes) from `app_settings.agreements.min_commitment_months`. Privileged cancel uses `cancel-agreement` (RPC + schedule period sync); the Customer Portal configuration disables subscription cancel/update.
 
@@ -49,7 +51,7 @@ Ops UI: **Machtigingen** (`/mandates`); **Open betaalscherm** = issue link + ope
 
 `buildAgreementStripeMetadata`: `lesson_agreement_id`, `lesson_type_id`, `frequency`, `duration_minutes`.
 
-Also: schedule `school_year` (+ `last_rebuild_at` on rebuild); phase `phase_label`; tuition Product/Price `lesson_type_option_id` (+ `amount_cents` on Price); catch-up Product `kind=catch_up`; Checkout/SetupIntent `flow=schedule_setup`; catch-up invoice `kind=catch_up` (+ `line_month`).
+Also: schedule `school_year` (+ `last_rebuild_at` on rebuild); phase `phase_label`; tuition Product/Price `offering_option_id` (+ `amount_cents` on Price); catch-up Product `kind=catch_up`; Checkout/SetupIntent `flow=schedule_setup`; catch-up invoice `kind=catch_up` (+ `line_month`). One-off Checkout uses the same `lesson_agreement_id` identity and the offering option’s youth/adult cents.
 
 ## Edge functions
 

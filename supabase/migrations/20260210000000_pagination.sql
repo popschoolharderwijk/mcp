@@ -176,8 +176,9 @@ BEGIN
             AND EXISTS (
               SELECT 1
               FROM lesson_agreements la_access
+              INNER JOIN scheduled_classes cls_access ON cls_access.id = la_access.scheduled_class_id
               WHERE la_access.student_user_id = s.user_id
-                AND la_access.teacher_user_id = $9
+                AND cls_access.teacher_user_id = $9
             )
           )
         )
@@ -200,7 +201,10 @@ BEGIN
         WHERE (
           $7 IS TRUE
           OR la.student_user_id = $8
-          OR ($9 IS NOT NULL AND la.teacher_user_id = $9)
+          OR ($9 IS NOT NULL AND EXISTS (
+                SELECT 1 FROM scheduled_classes cls_f
+                WHERE cls_f.id = la.scheduled_class_id AND cls_f.teacher_user_id = $9
+              ))
         )
         GROUP BY la.student_user_id
       ),
@@ -225,7 +229,10 @@ BEGIN
               AND (
                 $7 IS TRUE
                 OR la.student_user_id = $8
-                OR ($9 IS NOT NULL AND la.teacher_user_id = $9)
+                OR ($9 IS NOT NULL AND EXISTS (
+                SELECT 1 FROM scheduled_classes cls_f
+                WHERE cls_f.id = la.scheduled_class_id AND cls_f.teacher_user_id = $9
+              ))
               )
           )
         )
@@ -241,23 +248,28 @@ BEGIN
       ),
       page_agreements AS (
         SELECT
-          la.student_user_id, la.id AS agreement_id, la.day_of_week, la.start_time,
-          la.start_date, la.end_date, la.is_active, la.notes, la.duration_minutes,
-          la.frequency, la.price_per_lesson,
+          la.student_user_id, la.id AS agreement_id, cls.day_of_week, cls.start_time,
+          la.start_date, la.end_date, la.is_active, la.notes, cls.duration_minutes,
+          cls.frequency, la.price_youth_cents, la.price_adult_cents,
           lt.id AS lesson_type_id, lt.name AS lesson_type_name,
           lt.icon AS lesson_type_icon, lt.color AS lesson_type_color,
+          cls.teacher_user_id,
           tp.first_name AS teacher_first_name, tp.last_name AS teacher_last_name,
           tp.avatar_url AS teacher_avatar_url
         FROM lesson_agreements la
         INNER JOIN paginated_students ps ON la.student_user_id = ps.user_id
-        INNER JOIN teachers t ON la.teacher_user_id = t.user_id
+        INNER JOIN scheduled_classes cls ON cls.id = la.scheduled_class_id
+        INNER JOIN teachers t ON cls.teacher_user_id = t.user_id
         INNER JOIN view_profiles_with_display_name tp ON t.user_id = tp.user_id
         INNER JOIN lesson_types lt ON la.lesson_type_id = lt.id
         WHERE $6 IS TRUE
           AND (
             $7 IS TRUE
             OR la.student_user_id = $8
-            OR ($9 IS NOT NULL AND la.teacher_user_id = $9)
+            OR ($9 IS NOT NULL AND EXISTS (
+                SELECT 1 FROM scheduled_classes cls_f
+                WHERE cls_f.id = la.scheduled_class_id AND cls_f.teacher_user_id = $9
+              ))
           )
       )
       SELECT private.pagination_envelope(
@@ -281,6 +293,7 @@ BEGIN
                       'id', pa.agreement_id, 'day_of_week', pa.day_of_week,
                       'start_time', pa.start_time, 'start_date', pa.start_date,
                       'end_date', pa.end_date, 'is_active', pa.is_active, 'notes', pa.notes,
+                      'teacher_user_id', pa.teacher_user_id,
                       'teacher', JSON_BUILD_OBJECT(
                         'first_name', pa.teacher_first_name, 'last_name', pa.teacher_last_name,
                         'avatar_url', pa.teacher_avatar_url
@@ -289,7 +302,8 @@ BEGIN
                         'id', pa.lesson_type_id, 'name', pa.lesson_type_name,
                         'icon', pa.lesson_type_icon, 'color', pa.lesson_type_color,
                         'duration_minutes', pa.duration_minutes, 'frequency', pa.frequency,
-                        'price_per_lesson', pa.price_per_lesson
+                        'price_youth_cents', pa.price_youth_cents,
+                        'price_adult_cents', pa.price_adult_cents
                       )
                     )
                     ORDER BY pa.day_of_week, pa.start_time
@@ -325,8 +339,9 @@ BEGIN
             AND EXISTS (
               SELECT 1
               FROM lesson_agreements la_access
+              INNER JOIN scheduled_classes cls_access ON cls_access.id = la_access.scheduled_class_id
               WHERE la_access.student_user_id = s.user_id
-                AND la_access.teacher_user_id = $9
+                AND cls_access.teacher_user_id = $9
             )
           )
         )
@@ -347,7 +362,10 @@ BEGIN
               AND (
                 $7 IS TRUE
                 OR la.student_user_id = $8
-                OR ($9 IS NOT NULL AND la.teacher_user_id = $9)
+                OR ($9 IS NOT NULL AND EXISTS (
+                SELECT 1 FROM scheduled_classes cls_f
+                WHERE cls_f.id = la.scheduled_class_id AND cls_f.teacher_user_id = $9
+              ))
               )
           )
         )
@@ -371,29 +389,37 @@ BEGIN
         WHERE (
           $7 IS TRUE
           OR la.student_user_id = $8
-          OR ($9 IS NOT NULL AND la.teacher_user_id = $9)
+          OR ($9 IS NOT NULL AND EXISTS (
+                SELECT 1 FROM scheduled_classes cls_f
+                WHERE cls_f.id = la.scheduled_class_id AND cls_f.teacher_user_id = $9
+              ))
         )
         GROUP BY la.student_user_id
       ),
       page_agreements AS (
         SELECT
-          la.student_user_id, la.id AS agreement_id, la.day_of_week, la.start_time,
-          la.start_date, la.end_date, la.is_active, la.notes, la.duration_minutes,
-          la.frequency, la.price_per_lesson,
+          la.student_user_id, la.id AS agreement_id, cls.day_of_week, cls.start_time,
+          la.start_date, la.end_date, la.is_active, la.notes, cls.duration_minutes,
+          cls.frequency, la.price_youth_cents, la.price_adult_cents,
           lt.id AS lesson_type_id, lt.name AS lesson_type_name,
           lt.icon AS lesson_type_icon, lt.color AS lesson_type_color,
+          cls.teacher_user_id,
           tp.first_name AS teacher_first_name, tp.last_name AS teacher_last_name,
           tp.avatar_url AS teacher_avatar_url
         FROM lesson_agreements la
         INNER JOIN paginated_students ps ON la.student_user_id = ps.user_id
-        INNER JOIN teachers t ON la.teacher_user_id = t.user_id
+        INNER JOIN scheduled_classes cls ON cls.id = la.scheduled_class_id
+        INNER JOIN teachers t ON cls.teacher_user_id = t.user_id
         INNER JOIN view_profiles_with_display_name tp ON t.user_id = tp.user_id
         INNER JOIN lesson_types lt ON la.lesson_type_id = lt.id
         WHERE $6 IS TRUE
           AND (
             $7 IS TRUE
             OR la.student_user_id = $8
-            OR ($9 IS NOT NULL AND la.teacher_user_id = $9)
+            OR ($9 IS NOT NULL AND EXISTS (
+                SELECT 1 FROM scheduled_classes cls_f
+                WHERE cls_f.id = la.scheduled_class_id AND cls_f.teacher_user_id = $9
+              ))
           )
       )
       SELECT private.pagination_envelope(
@@ -417,6 +443,7 @@ BEGIN
                       'id', pa.agreement_id, 'day_of_week', pa.day_of_week,
                       'start_time', pa.start_time, 'start_date', pa.start_date,
                       'end_date', pa.end_date, 'is_active', pa.is_active, 'notes', pa.notes,
+                      'teacher_user_id', pa.teacher_user_id,
                       'teacher', JSON_BUILD_OBJECT(
                         'first_name', pa.teacher_first_name, 'last_name', pa.teacher_last_name,
                         'avatar_url', pa.teacher_avatar_url
@@ -425,7 +452,8 @@ BEGIN
                         'id', pa.lesson_type_id, 'name', pa.lesson_type_name,
                         'icon', pa.lesson_type_icon, 'color', pa.lesson_type_color,
                         'duration_minutes', pa.duration_minutes, 'frequency', pa.frequency,
-                        'price_per_lesson', pa.price_per_lesson
+                        'price_youth_cents', pa.price_youth_cents,
+                        'price_adult_cents', pa.price_adult_cents
                       )
                     )
                     ORDER BY pa.day_of_week, pa.start_time
@@ -537,7 +565,8 @@ BEGIN
         OR EXISTS (
           SELECT 1
           FROM lesson_agreements la_access
-          WHERE la_access.teacher_user_id = t.user_id
+          INNER JOIN scheduled_classes cls_access ON cls_access.id = la_access.scheduled_class_id
+          WHERE cls_access.teacher_user_id = t.user_id
             AND la_access.student_user_id = $7
         )
       )
@@ -648,8 +677,8 @@ COMMENT ON FUNCTION get_teachers_paginated IS 'Get paginated teachers with profi
 -- get_lesson_agreements_paginated
 -- =============================================================================
 -- SECURITY DEFINER: same rationale as get_students_paginated. Access matches
--- lesson_agreements_select. Replaced again in duo_lessons with thin paginate-first
--- + duo_pair_id. Tests: tests/rls/pagination/get_lesson_agreements_paginated.test.ts
+-- lesson_agreements_select. Teacher filter joins scheduled_classes.
+-- Tests: tests/rls/pagination/get_lesson_agreements_paginated.test.ts
 
 CREATE OR REPLACE FUNCTION get_lesson_agreements_paginated(
   p_limit INT DEFAULT 20,
@@ -700,13 +729,16 @@ BEGIN
       SELECT
         la.id,
         la.student_user_id,
-        la.teacher_user_id,
+        cls.teacher_user_id,
         la.lesson_type_id,
-        la.duration_minutes,
-        la.frequency,
-        la.price_per_lesson,
-        la.day_of_week,
-        la.start_time,
+        la.scheduled_class_id,
+        la.offering_option_id,
+        cls.duration_minutes,
+        cls.frequency,
+        la.price_youth_cents,
+        la.price_adult_cents,
+        cls.day_of_week,
+        cls.start_time,
         la.start_date,
         la.end_date,
         la.is_active,
@@ -729,14 +761,15 @@ BEGIN
         lt.icon AS lesson_type_icon,
         lt.color AS lesson_type_color
       FROM lesson_agreements la
+      INNER JOIN scheduled_classes cls ON cls.id = la.scheduled_class_id
       INNER JOIN view_profiles_with_display_name sp ON la.student_user_id = sp.user_id
-      INNER JOIN teachers t ON la.teacher_user_id = t.user_id
+      INNER JOIN teachers t ON cls.teacher_user_id = t.user_id
       INNER JOIN view_profiles_with_display_name tp ON t.user_id = tp.user_id
       INNER JOIN lesson_types lt ON la.lesson_type_id = lt.id
       WHERE (
         $8 IS TRUE
         OR la.student_user_id = $9
-        OR ($10 IS NOT NULL AND la.teacher_user_id = $10)
+        OR ($10 IS NOT NULL AND cls.teacher_user_id = $10)
       )
       AND (
         $1 IS NULL
@@ -752,7 +785,7 @@ BEGIN
       )
       AND (
         $3 IS NULL
-        OR la.teacher_user_id = $3
+        OR cls.teacher_user_id = $3
       )
       AND (
         $4 IS NULL
@@ -780,9 +813,12 @@ BEGIN
             'student_user_id', pa.student_user_id,
             'teacher_user_id', pa.teacher_user_id,
             'lesson_type_id', pa.lesson_type_id,
+            'scheduled_class_id', pa.scheduled_class_id,
+            'offering_option_id', pa.offering_option_id,
             'duration_minutes', pa.duration_minutes,
             'frequency', pa.frequency,
-            'price_per_lesson', pa.price_per_lesson,
+            'price_youth_cents', pa.price_youth_cents,
+            'price_adult_cents', pa.price_adult_cents,
             'day_of_week', pa.day_of_week,
             'start_time', pa.start_time,
             'start_date', pa.start_date,

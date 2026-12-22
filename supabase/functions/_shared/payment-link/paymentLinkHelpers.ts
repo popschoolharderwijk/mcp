@@ -10,6 +10,7 @@ import {
 	buildBillingComputationFromLoadedData,
 	buildPhasesForBilling,
 	type LessonFrequency,
+	pickAgeTariffForBillingMonth,
 	resolveBillingSettingsFromAppRows,
 } from '../billing/billingHelpers.ts';
 import { buildOpeningInvoicePlan } from '../billing/catchUpInvoiceHelpers.ts';
@@ -146,7 +147,7 @@ type AgreementPaymentMailAgreement = {
 	start_time: string;
 	start_date: string;
 	frequency: FrequencyKey | null;
-	price_per_lesson: number | null;
+	price_cents: number | null;
 };
 
 type AgreementPaymentMailProfile = {
@@ -154,13 +155,13 @@ type AgreementPaymentMailProfile = {
 	last_name?: string | null;
 };
 
-function formatAgreementPaymentMailPrice(value: number | null | undefined): string {
-	if (value === null || value === undefined) return '';
+function formatAgreementPaymentMailPrice(priceCents: number | null | undefined): string {
+	if (priceCents === null || priceCents === undefined) return '';
 	return new Intl.NumberFormat('nl-NL', {
 		style: 'currency',
 		currency: 'EUR',
 		minimumFractionDigits: 2,
-	}).format(value);
+	}).format(priceCents / 100);
 }
 
 function formatAgreementPaymentMailTime(time: string | null | undefined): string {
@@ -206,7 +207,7 @@ export function buildAgreementCreatedPaymentMailVars(input: {
 		),
 		les_type: input.lessonTypeName,
 		frequentie: agreement.frequency ? getFrequencyLabel(agreement.frequency) : '',
-		prijs_per_les: formatAgreementPaymentMailPrice(agreement.price_per_lesson),
+		prijs_per_les: formatAgreementPaymentMailPrice(agreement.price_cents),
 		dag: getDayNameFromDbIndex(agreement.day_of_week).toLowerCase(),
 		tijd: formatAgreementPaymentMailTime(agreement.start_time),
 		lokaal: input.roomLabel,
@@ -229,6 +230,11 @@ export interface PaymentLinkInfoAgreement {
 	lesson_type_id: string;
 	is_active: boolean;
 	stripe_schedule_id: string | null;
+	offering_option_id: string;
+	price_youth_cents: number;
+	price_adult_cents: number;
+	payment_mode: 'subscription' | 'one_off';
+	class_status: string;
 	lesson_types: { name?: string } | null;
 }
 
@@ -375,8 +381,8 @@ export function buildPaymentLinkComputationFromLoadedParts(input: {
 	today: string;
 	dateOfBirth: string | null;
 	option: {
-		price_per_lesson_youth_cents: number | null;
-		price_per_lesson_adult_cents: number | null;
+		price_youth_cents: number | null;
+		price_adult_cents: number | null;
 	} | null;
 	settingsRows: Array<{ key: string; value: unknown }> | null | undefined;
 }): {
@@ -384,6 +390,33 @@ export function buildPaymentLinkComputationFromLoadedParts(input: {
 	overview: PaymentLinkOverviewCalc;
 } | null {
 	if (!input.option) return null;
+	if (input.agreement.payment_mode === 'one_off') {
+		const tariff = input.dateOfBirth
+			? pickAgeTariffForBillingMonth(input.dateOfBirth, `${input.today.slice(0, 7)}-01`)
+			: 'adult';
+		const pricePerLessonCents =
+			tariff === 'youth' ? input.option.price_youth_cents : input.option.price_adult_cents;
+		if (!pricePerLessonCents || pricePerLessonCents <= 0) return null;
+		return {
+			preview: {
+				monthlyCents: pricePerLessonCents,
+				yearlyCents: pricePerLessonCents,
+				lessonsCount: 1,
+				pricePerLessonCents,
+				billingMonths: 1,
+				catchUp: false,
+				catchUpCents: null,
+				catchUpFromMonth: null,
+				catchUpToMonth: null,
+				catchUpMonths: null,
+				proRata: false,
+				proRataCents: null,
+				missedLessons: null,
+				firstMonth: false,
+			},
+			overview: { pricePerLessonCents, ageTariff: tariff },
+		};
+	}
 	const settings = resolveBillingSettingsFromAppRows(input.settingsRows);
 	const billing = buildBillingComputationFromLoadedData({
 		agreement: {

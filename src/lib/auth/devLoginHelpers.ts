@@ -6,10 +6,10 @@ interface DevUser {
 
 export const DEV_TEACHERS: DevUser[] = [
 	{ email: 'teacher-alice@test.nl', firstName: 'Alice', description: 'Gitaar, drums, zang' },
-	{ email: 'teacher-bob@test.nl', firstName: 'Bob', description: 'Bas, keyboard' },
+	{ email: 'teacher-bob@test.nl', firstName: 'Bob', description: 'Bas, toetsen' },
 	{ email: 'teacher-charlie@test.nl', firstName: 'Charlotte', description: 'Saxofoon' },
-	{ email: 'teacher-diana@test.nl', firstName: 'Diana', description: 'DJ / Beats' },
-	{ email: 'teacher-eve@test.nl', firstName: 'Eva', description: 'Bandcoaching' },
+	{ email: 'teacher-diana@test.nl', firstName: 'Diana', description: 'DJ' },
+	{ email: 'teacher-eve@test.nl', firstName: 'Eva', description: 'Band' },
 	{ email: 'teacher-frank@test.nl', firstName: 'Frank', description: 'Gitaar' },
 	{ email: 'teacher-grace@test.nl', firstName: 'Grace', description: 'Drums' },
 	{ email: 'teacher-henry@test.nl', firstName: 'Hendrik', description: 'Zang' },
@@ -18,16 +18,16 @@ export const DEV_TEACHERS: DevUser[] = [
 ];
 
 export const DEV_STUDENTS: DevUser[] = [
-	{ email: 'student-001@test.nl', firstName: 'Lucas', description: 'Bandcoaching' },
-	{ email: 'student-009@test.nl', firstName: 'Luuk', description: 'Gitaarles' },
-	{ email: 'student-015@test.nl', firstName: 'Mees', description: 'Drumles' },
-	{ email: 'student-013@test.nl', firstName: 'Sam', description: 'Gitaarles, Drumles' },
-	{ email: 'student-021@test.nl', firstName: 'Gijs', description: 'Basles, Drumles' },
-	{ email: 'student-027@test.nl', firstName: 'Boaz', description: 'Keyboardles, Drumles' },
-	{ email: 'student-033@test.nl', firstName: 'Emma', description: 'Saxofoonles, Zangles' },
-	{ email: 'student-045@test.nl', firstName: 'Ivy', description: 'DJ / Beats, Basles' },
-	{ email: 'student-061@test.nl', firstName: 'Otto', description: 'Proefles Gitaarles' },
-	{ email: 'student-062@test.nl', firstName: 'Pip', description: 'Proefles Bandcoaching' },
+	{ email: 'student-001@test.nl', firstName: 'Lucas', description: 'Band' },
+	{ email: 'student-009@test.nl', firstName: 'Luuk', description: 'Gitaar' },
+	{ email: 'student-015@test.nl', firstName: 'Mees', description: 'Drums' },
+	{ email: 'student-013@test.nl', firstName: 'Sam', description: 'Gitaar, Drums' },
+	{ email: 'student-021@test.nl', firstName: 'Gijs', description: 'Bas, Drums' },
+	{ email: 'student-027@test.nl', firstName: 'Boaz', description: 'Toetsen, Drums' },
+	{ email: 'student-033@test.nl', firstName: 'Emma', description: 'Saxofoon, Zang' },
+	{ email: 'student-045@test.nl', firstName: 'Ivy', description: 'DJ, Bas' },
+	{ email: 'student-061@test.nl', firstName: 'Otto', description: 'Proefles Gitaar' },
+	{ email: 'student-062@test.nl', firstName: 'Pip', description: 'Proefles Band' },
 	{ email: 'student-063@test.nl', firstName: 'Niels', description: 'Stripe catch-up (midden maand, verleden)' },
 	{ email: 'student-064@test.nl', firstName: 'Fleur', description: 'Stripe first_month (midden maand, toekomst)' },
 ];

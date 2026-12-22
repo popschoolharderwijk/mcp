@@ -1,13 +1,16 @@
 import type { CalendarEvent } from '@/components/agenda/types';
+import { findAgreementsForClass } from '@/lib/agenda/agendaEventLookup';
 import {
-	buildLessonAgreementStudentInfo,
 	buildLessonAgreementTeacherName,
 	buildLessonAgreementTitlePartyName,
 	type LessonAgreementStudentInfo,
 } from '@/lib/agenda/enrichLessonAgreementHelpers';
+import { buildParticipantInfo } from '@/lib/agenda/eventUtils';
+import { formatDateToDb } from '@/lib/date/date-format';
 import { getDisplayName } from '@/lib/display-name';
+import type { AgendaLessonAgreement } from '@/types/lesson-agreements';
 import type { User } from '@/types/users';
-import type { EnrichAgendaEventContext } from './enrichAgendaEventContext';
+import type { EnrichAgendaEventContext, ScheduledClassInfo } from './enrichAgendaEventContext';
 
 function withParticipants(ev: CalendarEvent, ctx: EnrichAgendaEventContext): CalendarEvent {
 	const deviationId = ev.resource.deviationId;
@@ -53,114 +56,249 @@ function enrichProjectAgendaEvent(ev: CalendarEvent, ctx: EnrichAgendaEventConte
 	};
 }
 
-function resolveLessonGroupOccurrenceTitle(name: string, count: number): string {
+function resolveScheduledClassOccurrenceTitle(name: string, count: number): string {
 	return count > 0 ? `${name} (${count})` : name;
 }
 
-function findLessonGroupOccurrenceDeviation(
+function findScheduledClassOccurrenceDeviation(
 	ev: CalendarEvent,
 	ctx: EnrichAgendaEventContext,
-): { cancelled_participant_ids?: string[] | null } | undefined {
+): { cancelled_participant_ids?: string[] | null; participant_ids?: string[] | null } | undefined {
 	if (!ev.resource.eventId || !ev.resource.originalDate) return undefined;
 	return ctx.deviationsByEventId.get(ev.resource.eventId)?.get(ev.resource.originalDate);
 }
 
-function resolveLessonGroupMemberUsers(
-	memberUserIds: string[],
-	profileMap: EnrichAgendaEventContext['profileMap'],
-): User[] {
-	return memberUserIds.map((uid) => profileMap.get(uid)).filter((p): p is User => !!p);
-}
-
-function resolveLessonGroupCount(users: User[], participantCount: number | undefined): number {
-	return users.length || (participantCount ?? 0);
-}
-
-function resolveLessonGroupStudentName(users: User[], fallback: string): string {
-	return users.map((u) => getDisplayName(u)).join(', ') || fallback;
-}
-
-function enrichLessonGroupAgendaEvent(ev: CalendarEvent, ctx: EnrichAgendaEventContext): CalendarEvent | null {
-	if (ev.resource.sourceType !== 'lesson_group' || !ev.resource.agreementId) return null;
-	const group = ctx.lessonGroupsMap.get(ev.resource.agreementId);
-	if (!group) return null;
-	const users = resolveLessonGroupMemberUsers(group.memberUserIds, ctx.profileMap);
-	const count = resolveLessonGroupCount(users, ev.resource.participantCount);
-	const deviation = findLessonGroupOccurrenceDeviation(ev, ctx);
-
-	return {
-		...ev,
-		title: resolveLessonGroupOccurrenceTitle(group.name, count),
-		resource: {
-			...ev.resource,
-			lessonGroupId: group.id,
-			lessonGroupName: group.name,
-			lessonTypeId: group.lessonTypeId,
-			lessonTypeName: group.lessonTypeName ?? group.name,
-			lessonTypeColor: ev.resource.color ?? group.lessonTypeColor,
-			lessonTypeIcon: group.lessonTypeIcon,
-			studentName: resolveLessonGroupStudentName(users, group.name),
-			isGroupLesson: true,
-			studentCount: count,
-			users,
-			isLesson: true,
-			cancelledParticipantIds: deviation?.cancelled_participant_ids ?? undefined,
-			notes: group.notes,
-		},
-	};
-}
-
-function resolveLessonAgreementStudentCount(
-	studentInfo: LessonAgreementStudentInfo,
-	isGroupLesson: boolean | null | undefined,
-): number | undefined {
-	if (studentInfo.isDuo) return studentInfo.studentUsers.length;
-	if (isGroupLesson) return 1;
+function resolveOccurrenceDate(ev: CalendarEvent): string | undefined {
+	if (ev.resource.originalDate) return ev.resource.originalDate;
+	if (ev.start) return formatDateToDb(ev.start);
 	return undefined;
 }
 
-function resolveLessonAgreementUsers(studentInfo: LessonAgreementStudentInfo) {
-	if (studentInfo.isDuo) return studentInfo.studentUsers;
-	return studentInfo.user ? [studentInfo.user] : undefined;
+function agreementCoversDate(agreement: AgendaLessonAgreement, dateStr: string | undefined): boolean {
+	if (!dateStr) return true;
+	if (dateStr < agreement.start_date) return false;
+	if (agreement.end_date && dateStr > agreement.end_date) return false;
+	return true;
 }
 
-function enrichLessonAgreementAgendaEvent(ev: CalendarEvent, ctx: EnrichAgendaEventContext): CalendarEvent | null {
-	if (ev.resource.sourceType !== 'lesson_agreement' || !ev.resource.agreementId) return null;
-	const agreement = ctx.agreementsMap.get(ev.resource.agreementId);
-	if (!agreement) return null;
+function classAgreementsForOccurrence(
+	classId: string,
+	ctx: EnrichAgendaEventContext,
+	dateStr: string | undefined,
+): AgendaLessonAgreement[] {
+	return findAgreementsForClass(ctx.agreementsMap.values(), classId).filter((agreement) =>
+		agreementCoversDate(agreement, dateStr),
+	);
+}
 
-	const studentInfo = buildLessonAgreementStudentInfo(agreement, ev.resource.eventId, agreement.teacherUserId, ctx);
-	const teacherName = buildLessonAgreementTeacherName(agreement.teacherProfile);
-	const isGroupLesson = agreement.lesson_types.is_group_lesson ?? false;
-	const title = buildLessonAgreementTitlePartyName({
-		studentInfo,
-		teacherName,
-		teacherUserId: agreement.teacherUserId,
-		viewerUserId: ctx.viewerUserId,
-	});
+function resolveOccurrenceStudentIds(
+	cls: ScheduledClassInfo,
+	agreements: AgendaLessonAgreement[],
+	teacherUserId: string,
+	deviation: { participant_ids?: string[] | null } | undefined,
+	viewerUserId: string | undefined,
+): string[] {
+	if (deviation?.participant_ids?.length) {
+		return deviation.participant_ids.filter((userId) => userId !== teacherUserId);
+	}
+	const seatedIds = [...new Set(agreements.map((agreement) => agreement.student_user_id))];
+	if (seatedIds.length === 0) return cls.memberUserIds;
+	const viewerIsSeatedStudent =
+		Boolean(viewerUserId) && seatedIds.includes(viewerUserId ?? '') && cls.teacherUserId !== viewerUserId;
+	if (viewerIsSeatedStudent) {
+		return [...new Set([...seatedIds, ...cls.memberUserIds])];
+	}
+	return seatedIds;
+}
+
+function resolveClassMemberUsers(studentUserIds: string[], profileMap: EnrichAgendaEventContext['profileMap']): User[] {
+	return studentUserIds.map((uid) => profileMap.get(uid)).filter((user): user is User => !!user);
+}
+
+function buildClassStudentInfo(
+	studentUserIds: string[],
+	users: User[],
+	ctx: EnrichAgendaEventContext,
+): LessonAgreementStudentInfo {
+	const studentUsers = studentUserIds
+		.map((uid) => buildParticipantInfo(ctx.profileMap.get(uid) ?? null, uid))
+		.filter((user): user is NonNullable<typeof user> => !!user);
+	const studentName =
+		studentUserIds.length > 1
+			? studentUserIds
+					.map((uid) => getDisplayName(ctx.profileMap.get(uid) ?? null))
+					.sort()
+					.join(' & ')
+			: getDisplayName(ctx.profileMap.get(studentUserIds[0] ?? '') ?? null);
+	const onlyStudentId = studentUserIds[0];
+	const user =
+		studentUserIds.length === 1 && onlyStudentId
+			? buildParticipantInfo(ctx.profileMap.get(onlyStudentId) ?? null, onlyStudentId)
+			: undefined;
+	return {
+		hasMultipleStudents: studentUserIds.length > 1,
+		studentName,
+		studentUsers: studentUsers.length > 0 ? studentUsers : users,
+		user,
+	};
+}
+
+function resolveScheduledClassTeacher(
+	cls: ScheduledClassInfo,
+	agreements: AgendaLessonAgreement[],
+	ctx: EnrichAgendaEventContext,
+): { teacherUserId: string | undefined; teacherName: string } {
+	const teacherUserId = cls.teacherUserId || agreements[0]?.teacher_user_id || agreements[0]?.teacherUserId;
+	const teacherProfile =
+		(teacherUserId ? ctx.profileMap.get(teacherUserId) : undefined) ?? agreements[0]?.teacherProfile ?? null;
+	return { teacherUserId, teacherName: buildLessonAgreementTeacherName(teacherProfile) };
+}
+
+function scheduledClassDisplayCount(
+	users: User[],
+	studentUserIds: string[],
+	participantCount: number | undefined,
+): number {
+	return users.length || studentUserIds.length || (participantCount ?? 0);
+}
+
+function enrichScheduledClassAgendaEvent(ev: CalendarEvent, ctx: EnrichAgendaEventContext): CalendarEvent | null {
+	if (ev.resource.sourceType !== 'scheduled_class' || !ev.resource.agreementId) return null;
+	const cls = ctx.scheduledClassesMap.get(ev.resource.agreementId);
+	if (!cls) return null;
+
+	const agreements = classAgreementsForOccurrence(cls.id, ctx, resolveOccurrenceDate(ev));
+	const { teacherUserId, teacherName } = resolveScheduledClassTeacher(cls, agreements, ctx);
+	const deviation = findScheduledClassOccurrenceDeviation(ev, ctx);
+	const studentUserIds = resolveOccurrenceStudentIds(
+		cls,
+		agreements,
+		teacherUserId ?? '',
+		deviation,
+		ctx.viewerUserId,
+	);
+	const users = resolveClassMemberUsers(studentUserIds, ctx.profileMap);
+	const isGroupLesson = cls.maxParticipants > 2;
+	const isMultiSeat = cls.maxParticipants >= 2;
+	const studentInfo = buildClassStudentInfo(studentUserIds, users, ctx);
+	const count = scheduledClassDisplayCount(users, studentUserIds, ev.resource.participantCount);
+	const title = isGroupLesson
+		? resolveScheduledClassOccurrenceTitle(cls.name, count)
+		: buildLessonAgreementTitlePartyName({
+				studentInfo,
+				teacherName,
+				teacherUserId,
+				viewerUserId: ctx.viewerUserId,
+			});
+	const studentName = isGroupLesson
+		? users.map((user) => getDisplayName(user)).join(', ') || cls.name
+		: studentInfo.studentName;
 
 	return {
 		...ev,
 		title,
-		resource: {
-			...ev.resource,
-			studentName: studentInfo.studentName,
+		resource: buildScheduledClassAgendaResource({
+			ev,
+			cls,
+			studentName,
 			teacherName,
-			teacherUserId: agreement.teacherUserId,
-			viewerIsTeacher: ctx.viewerUserId === agreement.teacherUserId,
-			lessonTypeId: agreement.lesson_type_id,
-			lessonTypeName: agreement.lesson_types.name,
-			lessonTypeColor: agreement.lesson_types.color,
-			lessonTypeIcon: agreement.lesson_types.icon,
+			teacherUserId,
+			viewerUserId: ctx.viewerUserId,
 			isGroupLesson,
-			isDuoLesson: studentInfo.isDuo,
-			studentCount: resolveLessonAgreementStudentCount(studentInfo, isGroupLesson),
-			user: studentInfo.user ?? undefined,
-			users: resolveLessonAgreementUsers(studentInfo),
-			isLesson: true,
-			notes: agreement.notes,
-		},
+			isMultiSeat,
+			count,
+			studentInfo,
+			users,
+			studentUserIds,
+			deviation,
+		}),
 	};
+}
+
+function buildScheduledClassAgendaResource(params: {
+	ev: CalendarEvent;
+	cls: ScheduledClassInfo;
+	studentName: string;
+	teacherName: string;
+	teacherUserId: string | undefined;
+	viewerUserId: string | undefined;
+	isGroupLesson: boolean;
+	isMultiSeat: boolean;
+	count: number;
+	studentInfo: LessonAgreementStudentInfo;
+	users: User[];
+	studentUserIds: string[];
+	deviation: { cancelled_participant_ids?: string[] | null } | undefined;
+}): CalendarEvent['resource'] {
+	const { ev, cls, isMultiSeat, teacherUserId, studentUserIds } = params;
+	return {
+		...ev.resource,
+		scheduledClassId: cls.id,
+		scheduledClassName: cls.name,
+		studentName: params.studentName,
+		teacherName: params.teacherName,
+		teacherUserId,
+		viewerIsTeacher: params.viewerUserId === teacherUserId,
+		lessonTypeId: cls.lessonTypeId,
+		offeringId: cls.offeringId,
+		lessonTypeName: classLessonTypeName(cls),
+		lessonTypeColor: classLessonTypeColor(ev.resource.color, cls.lessonTypeColor),
+		lessonTypeIcon: cls.lessonTypeIcon,
+		isGroupLesson: params.isGroupLesson,
+		isDuoLesson: cls.maxParticipants === 2,
+		maxParticipants: cls.maxParticipants,
+		studentCount: multiSeatCount(isMultiSeat, params.count),
+		user: multiSeatUser(isMultiSeat, params.studentInfo.user),
+		users: multiSeatUsers(isMultiSeat, params.users),
+		participants: multiSeatParticipants(isMultiSeat, teacherUserId, studentUserIds),
+		isLesson: true,
+		cancelledParticipantIds: cancelledParticipantIds(params.deviation),
+		notes: cls.notes,
+	};
+}
+
+function classLessonTypeName(cls: ScheduledClassInfo): string {
+	if (cls.lessonTypeName) return cls.lessonTypeName;
+	return cls.name;
+}
+
+function classLessonTypeColor(eventColor: string | null | undefined, classColor: string | null): string | null {
+	if (eventColor) return eventColor;
+	return classColor;
+}
+
+function multiSeatCount(isMultiSeat: boolean, count: number): number | undefined {
+	if (!isMultiSeat) return undefined;
+	return count;
+}
+
+function multiSeatUser(isMultiSeat: boolean, user: LessonAgreementStudentInfo['user']): User | undefined {
+	if (isMultiSeat) return undefined;
+	if (!user) return undefined;
+	return user;
+}
+
+function multiSeatUsers(isMultiSeat: boolean, users: User[]): User[] | undefined {
+	if (!isMultiSeat) return undefined;
+	return users;
+}
+
+function multiSeatParticipants(
+	isMultiSeat: boolean,
+	teacherUserId: string | undefined,
+	studentUserIds: string[],
+): string[] | undefined {
+	if (!isMultiSeat) return undefined;
+	if (!teacherUserId) return [...studentUserIds];
+	return [teacherUserId, ...studentUserIds];
+}
+
+function cancelledParticipantIds(
+	deviation: { cancelled_participant_ids?: string[] | null } | undefined,
+): string[] | undefined {
+	if (!deviation) return undefined;
+	if (!deviation.cancelled_participant_ids) return undefined;
+	return deviation.cancelled_participant_ids;
 }
 
 function enrichTrialLessonAgendaEvent(ev: CalendarEvent, ctx: EnrichAgendaEventContext): CalendarEvent | null {
@@ -196,11 +334,10 @@ export function enrichAgendaEvent(ev: CalendarEvent, ctx: EnrichAgendaEventConte
 	const enriched = withParticipants(ev, ctx);
 	return (
 		enrichProjectAgendaEvent(enriched, ctx) ??
-		enrichLessonGroupAgendaEvent(enriched, ctx) ??
-		enrichLessonAgreementAgendaEvent(enriched, ctx) ??
+		enrichScheduledClassAgendaEvent(enriched, ctx) ??
 		enrichTrialLessonAgendaEvent(enriched, ctx) ??
 		enriched
 	);
 }
 
-export type { LessonGroupInfo, TrialLessonInfo } from './enrichAgendaEventContext';
+export type { ScheduledClassInfo, TrialLessonInfo } from './enrichAgendaEventContext';

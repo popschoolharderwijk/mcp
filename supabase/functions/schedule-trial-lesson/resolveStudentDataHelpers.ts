@@ -17,7 +17,9 @@ type PartialResolvedStudentData = {
 	parentEmail: string | null;
 	parentPhone: string | null;
 	lessonTypeId: string | null;
-	lessonTypeOptionId: string | null;
+	offeringId: string | null;
+	offeringOptionId: string | null;
+	scheduledClassId: string | null;
 	notes: string | null;
 	signupReq: null;
 };
@@ -33,8 +35,11 @@ export function fromSignupRequest(req: SignupRequestRow, body: Body): ResolvedSt
 		parentEmail: req.parent_email ?? null,
 		parentPhone: req.parent_phone_number ?? null,
 		lessonTypeId: body.lesson_type_id ?? req.lesson_type_id,
-		lessonTypeOptionId:
-			body.lesson_type_option_id !== undefined ? body.lesson_type_option_id : (req.lesson_type_option_id ?? null),
+		offeringId: body.offering_id !== undefined ? body.offering_id : req.offering_id,
+		offeringOptionId:
+			body.offering_option_id !== undefined ? body.offering_option_id : (req.offering_option_id ?? null),
+		scheduledClassId:
+			body.scheduled_class_id !== undefined ? body.scheduled_class_id : (req.scheduled_class_id ?? null),
 		notes: normalizeTrialLessonNotes(body.notes),
 		signupReq: { id: req.id, status: req.status },
 	};
@@ -51,7 +56,9 @@ export function fromRequestBody(body: Body): PartialResolvedStudentData {
 		parentEmail: body.parent_email?.trim().toLowerCase() || null,
 		parentPhone: body.parent_phone_number?.trim() || null,
 		lessonTypeId: body.lesson_type_id ?? null,
-		lessonTypeOptionId: body.lesson_type_option_id ?? null,
+		offeringId: body.offering_id ?? null,
+		offeringOptionId: body.offering_option_id ?? null,
+		scheduledClassId: body.scheduled_class_id ?? null,
 		notes: normalizeTrialLessonNotes(body.notes),
 		signupReq: null,
 	};

@@ -28,7 +28,13 @@ type SignupBasicsResult = { ok: false; response: Response } | { ok: true; body: 
 
 type SignupValidationResult =
 	| { ok: false; response: Response }
-	| { ok: true; body: SignupRequest; optionId: string | null; captchaToken: string };
+	| {
+			ok: true;
+			body: SignupRequest;
+			offeringOptionId: string | null;
+			scheduledClassId: string | null;
+			captchaToken: string;
+	  };
 
 type PreparedSubmit =
 	| { ok: false; response: Response }
@@ -57,7 +63,8 @@ type SubmitAccessGate =
 			ok: true;
 			clientIp: string | null;
 			recipientEmail: string;
-			optionId: string | null;
+			offeringOptionId: string | null;
+			scheduledClassId: string | null;
 	  };
 
 function validateSubmitSignupBasics(rawBody: unknown): SignupBasicsResult {
@@ -122,7 +129,13 @@ async function resolveSubmitAccessGate(
 		return { ok: false, response: buildSignupRateLimitedResponse() };
 	}
 
-	return { ok: true, clientIp, recipientEmail, optionId: lessonResult.optionId };
+	return {
+		ok: true,
+		clientIp,
+		recipientEmail,
+		offeringOptionId: lessonResult.offeringOptionId,
+		scheduledClassId: lessonResult.scheduledClassId,
+	};
 }
 
 async function prepareSubmitSignupRequest(req: Request): Promise<PreparedSubmit> {
@@ -138,7 +151,8 @@ async function prepareSubmitSignupRequest(req: Request): Promise<PreparedSubmit>
 		validated: {
 			ok: true,
 			body: bootstrap.basics.body,
-			optionId: gate.optionId,
+			offeringOptionId: gate.offeringOptionId,
+			scheduledClassId: gate.scheduledClassId,
 			captchaToken: bootstrap.basics.captchaToken,
 		},
 		siteUrl: bootstrap.siteUrl,
@@ -156,10 +170,17 @@ async function insertAwaitingSignupRequest(
 	const { data, error } = await supabase
 		.from('lesson_signup_requests')
 		.insert(
-			buildInsertPayload(validated.body, validated.optionId, {
-				tokenHash,
-				expiresAt: signupConfirmationExpiresAt(),
-			}),
+			buildInsertPayload(
+				validated.body,
+				{
+					offeringOptionId: validated.offeringOptionId,
+					scheduledClassId: validated.scheduledClassId,
+				},
+				{
+					tokenHash,
+					expiresAt: signupConfirmationExpiresAt(),
+				},
+			),
 		)
 		.select('id')
 		.single();
@@ -193,7 +214,7 @@ async function finalizeSubmitSignupRequest(
 		supabase,
 		req,
 		validated.body,
-		validated.optionId,
+		validated.offeringOptionId,
 		siteUrl,
 		inserted.rawToken,
 	);

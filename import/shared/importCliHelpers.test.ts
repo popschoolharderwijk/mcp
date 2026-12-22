@@ -23,6 +23,7 @@ function baseDeps(overrides: Partial<ImportCliDeps> = {}): ImportCliDeps {
 				removeOutdatedStudents: false,
 				useLessonTypeAliases: false,
 				lessonTypeAliases: {},
+				courseCatalog: {},
 			},
 			settingsPath: '/abs/import/settings.json',
 			cutoffRemovals: { agreements: [], students: [] },

@@ -21,11 +21,11 @@ Tests usually run against a **remote** Supabase project; you can also point env 
 
 On remote `db reset --remote=<ref>`, these seed files are applied (see `supabase/config.toml`):
 
-| File                                                                    | Purpose                                                               |
-| ----------------------------------------------------------------------- | --------------------------------------------------------------------- |
-| [`supabase/seeds/bootstrap.sql`](../supabase/seeds/bootstrap.sql)       | Production-safe reference data: email templates, accounting singleton |
-| [`supabase/seeds/lesson-types.sql`](../supabase/seeds/lesson-types.sql) | Default lesson types + options (dev/test only; not on production)     |
-| [`supabase/seeds/test.sql`](../supabase/seeds/test.sql)                 | RLS test data: test users, roles, agreements, agenda, projects        |
+| File                                                                    | Purpose                                                                                  |
+| ----------------------------------------------------------------------- | ---------------------------------------------------------------------------------------- |
+| [`supabase/seeds/bootstrap.sql`](../supabase/seeds/bootstrap.sql)       | Production-safe reference data: email templates, accounting singleton                    |
+| [`supabase/seeds/lesson-types.sql`](../supabase/seeds/lesson-types.sql) | Default lesson types, offerings, and offering options (dev/test only; not on production) |
+| [`supabase/seeds/test.sql`](../supabase/seeds/test.sql)                 | RLS test data: test users, roles, agreements, agenda, projects                           |
 
 `seeds/test.sql` includes:
 
@@ -40,10 +40,10 @@ On remote `db reset --remote=<ref>`, these seed files are applied (see `supabase
 
 `seeds/test.sql` also contains (lesson-types.sql supplies lesson types):
 
-- **Lesson types**: Reference data in `seeds/lesson-types.sql` (not in test.sql)
+- **Lesson types / offerings / offering options**: Reference data in `seeds/lesson-types.sql` (not in test.sql)
 - **Students**: Link student users to student records
 - **Teachers**: Link teacher users to teacher records
-- **Lesson agreements**: Agreements between students and teachers
+- **Scheduled classes + lesson agreements**: Classes hold teacher and slot; agreements enroll students on those classes
 - **Project domains / labels / projects**: Reference data for the projects module
 
 ---

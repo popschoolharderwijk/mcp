@@ -1,36 +1,71 @@
 import type { Dispatch, SetStateAction } from 'react';
 import type { LessonGroupFormState } from '@/components/lesson-groups/wizard/lessonGroupWizardTypes';
-import type { LessonFrequency } from '@/types/lesson-agreements';
 
 type LessonGroupFormUpdaters = {
-	setName: (name: string) => void;
 	setLessonTypeId: (lessonTypeId: string | null) => void;
-	setDurationMinutes: (durationMinutes: number) => void;
-	setFrequency: (frequency: LessonFrequency) => void;
-	setPricePerLesson: (pricePerLesson: number) => void;
+	setOfferingId: (offeringId: string | null) => void;
+	setOfferingOption: (
+		option: {
+			id: string;
+			duration_minutes: number;
+			frequency: LessonGroupFormState['frequency'];
+			price_youth_cents: number;
+			price_adult_cents: number;
+		} | null,
+	) => void;
 	setStartDate: (startDate: string | null) => void;
 	setEndDate: (endDate: string | null) => void;
 	setTeacherUserId: (teacherUserId: string | null) => void;
+	setRoomId: (roomId: string | null) => void;
 	setMemberIds: (memberIds: string[]) => void;
-	setSelectedRequestIds: (selectedRequestIds: string[]) => void;
-	setScheduleInAgenda: (scheduleInAgenda: boolean) => void;
 };
+
+function applyLessonGroupOfferingOption(
+	form: LessonGroupFormState,
+	option: Parameters<LessonGroupFormUpdaters['setOfferingOption']>[0],
+): LessonGroupFormState {
+	if (!option) {
+		return { ...form, offeringOptionId: null, priceYouthCents: 0, priceAdultCents: 0, slot: null };
+	}
+	return {
+		...form,
+		offeringOptionId: option.id,
+		durationMinutes: option.duration_minutes,
+		frequency: option.frequency,
+		priceYouthCents: option.price_youth_cents,
+		priceAdultCents: option.price_adult_cents,
+		slot: null,
+	};
+}
 
 export function createLessonGroupFormUpdaters(
 	setForm: Dispatch<SetStateAction<LessonGroupFormState>>,
 ): LessonGroupFormUpdaters {
 	return {
-		setName: (name) => setForm((f) => ({ ...f, name })),
 		setLessonTypeId: (lessonTypeId) =>
-			setForm((f) => ({ ...f, lessonTypeId, teacherUserId: null, slot: null, selectedRequestIds: [] })),
-		setDurationMinutes: (durationMinutes) => setForm((f) => ({ ...f, durationMinutes, slot: null })),
-		setFrequency: (frequency) => setForm((f) => ({ ...f, frequency, slot: null })),
-		setPricePerLesson: (pricePerLesson) => setForm((f) => ({ ...f, pricePerLesson })),
+			setForm((f) => ({
+				...f,
+				lessonTypeId,
+				offeringId: null,
+				offeringOptionId: null,
+				teacherUserId: null,
+				slot: null,
+				roomId: null,
+				memberIds: [],
+			})),
+		setOfferingId: (offeringId) =>
+			setForm((f) => ({
+				...f,
+				offeringId,
+				offeringOptionId: null,
+				slot: null,
+				memberIds: [],
+			})),
+		setOfferingOption: (option) => setForm((f) => applyLessonGroupOfferingOption(f, option)),
 		setStartDate: (startDate) => setForm((f) => ({ ...f, startDate: startDate ?? '', slot: null })),
 		setEndDate: (endDate) => setForm((f) => ({ ...f, endDate: endDate ?? '', slot: null })),
-		setTeacherUserId: (teacherUserId) => setForm((f) => ({ ...f, teacherUserId, slot: null })),
+		setTeacherUserId: (teacherUserId) => setForm((f) => ({ ...f, teacherUserId, slot: null, roomId: null })),
+		setRoomId: (roomId) => setForm((f) => ({ ...f, roomId })),
 		setMemberIds: (memberIds) => setForm((f) => ({ ...f, memberIds })),
-		setSelectedRequestIds: (selectedRequestIds) => setForm((f) => ({ ...f, selectedRequestIds })),
-		setScheduleInAgenda: (scheduleInAgenda) => setForm((f) => ({ ...f, scheduleInAgenda })),
 	};
 }

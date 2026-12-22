@@ -1,7 +1,5 @@
 import { describe, expect, it } from 'bun:test';
 import {
-	applyDuoLessonToggle,
-	applyGroupLessonToggle,
 	shouldDisableLessonTypeSubmit,
 	updateLessonTypeFormActive,
 	updateLessonTypeFormName,
@@ -13,30 +11,8 @@ const baseForm = {
 	icon: 'guitar',
 	color: '#000000',
 	cost_center: '',
-	is_group_lesson: false,
-	is_duo_lesson: false,
 	is_active: true,
 };
-
-describe('applyGroupLessonToggle', () => {
-	it('enables group lesson and disables duo lesson', () => {
-		expect(applyGroupLessonToggle({ ...baseForm, is_duo_lesson: true }, true)).toEqual({
-			...baseForm,
-			is_group_lesson: true,
-			is_duo_lesson: false,
-		});
-	});
-});
-
-describe('applyDuoLessonToggle', () => {
-	it('enables duo lesson and disables group lesson', () => {
-		expect(applyDuoLessonToggle({ ...baseForm, is_group_lesson: true }, true)).toEqual({
-			...baseForm,
-			is_duo_lesson: true,
-			is_group_lesson: false,
-		});
-	});
-});
 
 describe('updateLessonTypeFormName', () => {
 	it('updates the lesson type name', () => {

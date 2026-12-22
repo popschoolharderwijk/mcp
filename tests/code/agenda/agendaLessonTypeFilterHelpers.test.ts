@@ -5,7 +5,7 @@ import {
 	filterAgendaEventsByLessonTypeSelection,
 	resolveAgendaLessonTypeFilterSelection,
 } from '../../../src/lib/agenda/agendaLessonTypeFilterHelpers';
-import type { LessonGroupInfo } from '../../../src/lib/agenda/enrichAgendaEventContext';
+import type { ScheduledClassInfo } from '../../../src/lib/agenda/enrichAgendaEventContext';
 import type { AgendaLessonAgreement } from '../../../src/types/lesson-agreements';
 
 function mockAgreement(overrides: {
@@ -26,7 +26,11 @@ function mockAgreement(overrides: {
 		lesson_type_id: overrides.lesson_type_id,
 		duration_minutes: 30,
 		frequency: 'weekly',
-		price_per_lesson: 30,
+		scheduled_class_id: 'cls-1',
+		offering_option_id: 'opt-1',
+		teacher_user_id: 'tea-1',
+		price_youth_cents: 2500,
+		price_adult_cents: 3000,
 		notes: null,
 		profiles: { first_name: 'Jan', last_name: 'Jansen', email: 'jan@example.com' },
 		lesson_types: {
@@ -34,26 +38,27 @@ function mockAgreement(overrides: {
 			name: overrides.name,
 			icon: overrides.icon ?? '',
 			color: overrides.color ?? '',
-			is_group_lesson: false,
 		},
 	};
 }
 
-function mockGroup(overrides: {
+function mockScheduledClass(overrides: {
 	id: string;
 	lessonTypeId: string | null;
 	lessonTypeName: string | null;
 	name?: string;
-}): LessonGroupInfo {
+}): ScheduledClassInfo {
 	return {
 		id: overrides.id,
-		name: overrides.name ?? 'Groep',
+		name: overrides.name ?? 'Klas',
 		lessonTypeId: overrides.lessonTypeId,
 		lessonTypeName: overrides.lessonTypeName,
 		lessonTypeIcon: null,
 		lessonTypeColor: null,
+		teacherUserId: 'tea-1',
 		memberUserIds: [],
 		notes: null,
+		maxParticipants: 8,
 	};
 }
 
@@ -71,7 +76,7 @@ function mockEvent(
 		end: new Date('2026-02-17T15:00:00'),
 		resource: {
 			type: 'agenda',
-			agreementId: 'agr-1',
+			agreementId: 'cls-1',
 			eventId: 'event-1',
 			studentName: 'Anna',
 			lessonTypeName: overrides.title ?? 'Afspraak',
@@ -88,7 +93,7 @@ function mockEvent(
 }
 
 describe('collectAgendaLessonTypeFilterOptions', () => {
-	it('returns unique lesson types from agreements and groups sorted by name', () => {
+	it('returns unique lesson types from agreements and scheduled classes sorted by name', () => {
 		const options = collectAgendaLessonTypeFilterOptions(
 			[
 				mockAgreement({ lesson_type_id: 'lt-drums', name: 'Drumles', icon: 'drums', color: '#111' }),
@@ -102,25 +107,55 @@ describe('collectAgendaLessonTypeFilterOptions', () => {
 				mockAgreement({ lesson_type_id: 'lt-guitar', name: 'Gitaarles' }),
 			],
 			[
-				mockGroup({ id: 'grp-1', lessonTypeId: 'lt-band', lessonTypeName: 'Bandcoaching' }),
-				mockGroup({ id: 'grp-2', lessonTypeId: 'lt-drums', lessonTypeName: 'Drumles' }),
+				mockScheduledClass({ id: 'cls-band', lessonTypeId: 'lt-band', lessonTypeName: 'Bandcoaching' }),
+				mockScheduledClass({ id: 'cls-drums', lessonTypeId: 'lt-drums', lessonTypeName: 'Drumles' }),
 			],
 		);
 
 		expect(options).toEqual([
-			{ id: 'lt-band', name: 'Bandcoaching', icon: null, color: null },
-			{ id: 'lt-drums', name: 'Drumles', icon: 'drums', color: '#111' },
-			{ id: 'lt-guitar', name: 'Gitaarles', icon: '', color: '' },
+			{ id: 'lt-band', name: 'Bandcoaching', icon: null, color: null, offerings: [] },
+			{ id: 'lt-drums', name: 'Drumles', icon: 'drums', color: '#111', offerings: [] },
+			{ id: 'lt-guitar', name: 'Gitaarles', icon: '', color: '', offerings: [] },
 		]);
 	});
 
-	it('skips groups without a lesson type id and uses group name as fallback label', () => {
+	it('adds unique offerings from scheduled classes under the matching lesson type', () => {
 		const options = collectAgendaLessonTypeFilterOptions(
 			[],
 			[
-				mockGroup({ id: 'grp-1', lessonTypeId: null, lessonTypeName: 'Negeer' }),
-				mockGroup({
-					id: 'grp-2',
+				{
+					...mockScheduledClass({ id: 'cls-duo', lessonTypeId: 'lt-guitar', lessonTypeName: 'Gitaar' }),
+					offeringId: 'off-duo',
+					offeringName: 'Duo',
+				},
+				{
+					...mockScheduledClass({ id: 'cls-solo', lessonTypeId: 'lt-guitar', lessonTypeName: 'Gitaar' }),
+					offeringId: 'off-solo',
+					offeringName: '1-op-1',
+				},
+			],
+		);
+		expect(options).toEqual([
+			{
+				id: 'lt-guitar',
+				name: 'Gitaar',
+				icon: null,
+				color: null,
+				offerings: [
+					{ id: 'off-solo', name: '1-op-1' },
+					{ id: 'off-duo', name: 'Duo' },
+				],
+			},
+		]);
+	});
+
+	it('skips scheduled classes without a lesson type id and uses class name as fallback label', () => {
+		const options = collectAgendaLessonTypeFilterOptions(
+			[],
+			[
+				mockScheduledClass({ id: 'cls-skip', lessonTypeId: null, lessonTypeName: 'Negeer' }),
+				mockScheduledClass({
+					id: 'cls-choir',
 					lessonTypeId: 'lt-choir',
 					lessonTypeName: null,
 					name: 'Koor A',
@@ -128,7 +163,7 @@ describe('collectAgendaLessonTypeFilterOptions', () => {
 			],
 		);
 
-		expect(options).toEqual([{ id: 'lt-choir', name: 'Koor A', icon: null, color: null }]);
+		expect(options).toEqual([{ id: 'lt-choir', name: 'Koor A', icon: null, color: null, offerings: [] }]);
 	});
 });
 
@@ -151,7 +186,7 @@ describe('filterAgendaEventsByLessonTypeSelection', () => {
 			sourceType: 'trial_lesson',
 			lessonTypeId: 'lt-guitar',
 		});
-		const lesson = mockEvent({ lessonTypeId: 'lt-guitar', isLesson: true, sourceType: 'lesson_agreement' });
+		const lesson = mockEvent({ lessonTypeId: 'lt-guitar', isLesson: true, sourceType: 'scheduled_class' });
 		const meeting = mockEvent({ title: 'Meeting', sourceType: 'manual' });
 		const result = filterAgendaEventsByLessonTypeSelection([trial, lesson, meeting], { kind: 'trials' });
 		expect(result).toEqual([trial]);
@@ -167,17 +202,58 @@ describe('filterAgendaEventsByLessonTypeSelection', () => {
 		});
 		expect(result).toEqual([drums]);
 	});
+
+	it('keeps guitar events of every offering when the lesson type is selected', () => {
+		const duo = mockEvent({ lessonTypeId: 'lt-guitar', isLesson: true, title: 'Duo' });
+		duo.resource.offeringId = 'off-duo';
+		const solo = mockEvent({ lessonTypeId: 'lt-guitar', isLesson: true, title: 'Solo' });
+		solo.resource.offeringId = 'off-solo';
+		const drums = mockEvent({ lessonTypeId: 'lt-drums', isLesson: true, title: 'Drum' });
+		const result = filterAgendaEventsByLessonTypeSelection([duo, solo, drums], {
+			kind: 'lesson-type',
+			lessonTypeId: 'lt-guitar',
+		});
+		expect(result).toEqual([duo, solo]);
+	});
 });
 
 describe('resolveAgendaLessonTypeFilterSelection', () => {
 	it('falls back to all when the selected lesson type is gone', () => {
 		const selection = resolveAgendaLessonTypeFilterSelection({ kind: 'lesson-type', lessonTypeId: 'lt-gone' }, [
-			{ id: 'lt-drums', name: 'Drumles', icon: null, color: null },
+			{ id: 'lt-drums', name: 'Drumles', icon: null, color: null, offerings: [] },
 		]);
 		expect(selection).toEqual({ kind: 'all' });
 	});
 
 	it('falls back to all when trials are selected but none remain', () => {
 		expect(resolveAgendaLessonTypeFilterSelection({ kind: 'trials' }, [], false)).toEqual({ kind: 'all' });
+	});
+
+	it('falls back to all when the selected offering is gone', () => {
+		expect(
+			resolveAgendaLessonTypeFilterSelection({ kind: 'offering', offeringId: 'off-gone' }, [
+				{
+					id: 'lt-guitar',
+					name: 'Gitaar',
+					icon: null,
+					color: null,
+					offerings: [{ id: 'off-duo', name: 'Duo' }],
+				},
+			]),
+		).toEqual({ kind: 'all' });
+	});
+});
+
+describe('filterAgendaEventsByLessonTypeSelection offering', () => {
+	it('keeps only events of the selected offering', () => {
+		const duo = mockEvent({ lessonTypeId: 'lt-guitar', isLesson: true, title: 'Duo' });
+		duo.resource.offeringId = 'off-duo';
+		const solo = mockEvent({ lessonTypeId: 'lt-guitar', isLesson: true, title: 'Solo' });
+		solo.resource.offeringId = 'off-solo';
+		const result = filterAgendaEventsByLessonTypeSelection([duo, solo], {
+			kind: 'offering',
+			offeringId: 'off-duo',
+		});
+		expect(result).toEqual([duo]);
 	});
 });

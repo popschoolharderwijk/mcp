@@ -1,6 +1,5 @@
-import { resolveDuoPerspectiveTitle, shouldRenderReportLessonCategory } from '@/lib/reports/reportCategoryCellHelpers';
+import { shouldRenderReportLessonCategory } from '@/lib/reports/reportCategoryCellHelpers';
 import type { ReportRow } from '@/types/reports';
-import { DUO_PERSPECTIVE_LABELS } from '@/types/reports';
 
 type ReportProjectCategoryDisplay = {
 	kind: 'project';
@@ -12,9 +11,6 @@ type ReportLessonCategoryDisplay = {
 	lessonTypeName: string;
 	lessonTypeIcon: string;
 	lessonTypeColor: string;
-	duoPerspective: ReportRow['duo_perspective'];
-	duoPerspectiveLabel: string | null;
-	duoPerspectiveTitle: string | null;
 };
 
 export type ReportCategoryDisplay = ReportProjectCategoryDisplay | ReportLessonCategoryDisplay | { kind: 'none' };
@@ -26,14 +22,10 @@ export function resolveReportCategoryDisplay(row: ReportRow): ReportCategoryDisp
 	if (!shouldRenderReportLessonCategory(row)) {
 		return { kind: 'none' };
 	}
-	const duoPerspective = row.duo_perspective ?? null;
 	return {
 		kind: 'lesson',
 		lessonTypeName: row.lesson_type_name ?? '',
 		lessonTypeIcon: row.lesson_type_icon ?? '',
 		lessonTypeColor: row.lesson_type_color ?? '',
-		duoPerspective,
-		duoPerspectiveLabel: duoPerspective ? DUO_PERSPECTIVE_LABELS[duoPerspective] : null,
-		duoPerspectiveTitle: duoPerspective ? resolveDuoPerspectiveTitle(duoPerspective) : null,
 	};
 }

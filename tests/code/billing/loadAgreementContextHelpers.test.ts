@@ -10,6 +10,12 @@ const agreement = {
 	id: 'agr-1',
 	student_user_id: 'student-1',
 	is_active: true,
+	payment_mode: 'subscription' as const,
+	class_status: 'active',
+	price_youth_cents: 2000,
+	price_adult_cents: 2500,
+	start_date: '2026-09-01',
+	lesson_type_id: 'lt-1',
 };
 
 describe('resolveAgreementLoadFailure', () => {

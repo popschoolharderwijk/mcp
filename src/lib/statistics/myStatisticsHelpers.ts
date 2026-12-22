@@ -1,6 +1,6 @@
 export interface TeacherStatisticsAgreement {
 	student_user_id: string;
-	lesson_types: { is_group_lesson?: boolean } | { is_group_lesson?: boolean }[] | null;
+	scheduled_classes: { max_participants?: number } | { max_participants?: number }[] | null;
 }
 
 export interface TeacherStatistics {
@@ -10,16 +10,18 @@ export interface TeacherStatistics {
 	upcomingLessons: number;
 }
 
-function isAgreementGroupLesson(lessonTypes: TeacherStatisticsAgreement['lesson_types']): boolean {
-	if (Array.isArray(lessonTypes)) {
-		return lessonTypes[0]?.is_group_lesson ?? false;
+function classMaxParticipants(classes: TeacherStatisticsAgreement['scheduled_classes']): number {
+	if (Array.isArray(classes)) {
+		return classes[0]?.max_participants ?? 1;
 	}
-	return lessonTypes?.is_group_lesson ?? false;
+	return classes?.max_participants ?? 1;
 }
 
 export function computeTeacherStatistics(agreements: TeacherStatisticsAgreement[]): TeacherStatistics {
 	const uniqueStudents = new Set(agreements.map((agreement) => agreement.student_user_id));
-	const groupLessonCount = agreements.filter((agreement) => isAgreementGroupLesson(agreement.lesson_types)).length;
+	const groupLessonCount = agreements.filter(
+		(agreement) => classMaxParticipants(agreement.scheduled_classes) > 2,
+	).length;
 
 	return {
 		studentCount: uniqueStudents.size,

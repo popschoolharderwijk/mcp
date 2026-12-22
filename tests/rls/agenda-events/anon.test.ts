@@ -28,7 +28,7 @@ describe('RLS: anonymous user – agenda_events', () => {
 			start_date: '2026-01-01',
 			start_time: '10:00:00',
 			owner_user_id: '00000000-0000-0000-0000-000000000001',
-			source_type: 'lesson_agreement',
+			source_type: 'scheduled_class',
 			source_id: '00000000-0000-0000-0000-000000000001',
 		};
 		expectInsufficientPrivilege(unwrapError(await db.from('agenda_events').insert(row).select()));

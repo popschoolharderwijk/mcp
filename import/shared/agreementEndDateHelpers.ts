@@ -1,5 +1,5 @@
 import { deriveEndDateFromLessonCount } from '../agreements_courses/deriveAgreementEndDateHelpers';
-import { computeGroupAgendaStartDate } from '../agreements_courses/groupLessonImportHelpers';
+import { computeClassStartDate } from '../agreements_courses/scheduledClassImportHelpers';
 import type { LessonFrequency, ScheduleFrequencyEntry } from '../courses/types';
 import { normalizeIsoDate } from './dateHelpers';
 import { asFiniteNumber } from './numberHelpers';
@@ -34,7 +34,7 @@ export function resolveAgreementEndDate(
 	if (record.autorenewal !== false) return null;
 	const numberOfLessons = readPositiveLessonCount(record.numberoflessons);
 	if (numberOfLessons == null) return null;
-	const firstOccurrence = computeGroupAgendaStartDate(startDate, dayOfWeek);
+	const firstOccurrence = computeClassStartDate(startDate, dayOfWeek);
 	return deriveEndDateFromLessonCount(firstOccurrence, frequency, numberOfLessons);
 }
 

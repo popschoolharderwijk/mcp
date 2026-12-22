@@ -24,7 +24,8 @@ function buildLessonParticipantLines(resource: CalendarEventResource): string[] 
 	if (teacherName) {
 		lines.push(`Docent: ${teacherName}`);
 	}
-	const studentLabel = isDuoLesson || studentName.includes(' & ') ? 'Leerlingen' : 'Leerling';
+	const studentLabel =
+		isDuoLesson || studentName.includes(' & ') || studentName.includes(', ') ? 'Leerlingen' : 'Leerling';
 	lines.push(`${studentLabel}: ${formatStudentNamesForTooltip(studentName)}`);
 	return lines;
 }
@@ -69,7 +70,7 @@ export function buildTooltipStatusLines(resource: CalendarEventResource): string
 
 	if (isCancelled) {
 		const lines = [''];
-		const cancelledLabel = sourceType === 'lesson_agreement' ? '❌ Les vervallen' : '❌ Afspraak vervallen';
+		const cancelledLabel = sourceType === 'scheduled_class' ? '❌ Les vervallen' : '❌ Afspraak vervallen';
 		lines.push(cancelledLabel);
 		if (reason) {
 			lines.push(`Reden: ${reason}`);

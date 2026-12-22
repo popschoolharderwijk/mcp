@@ -1,13 +1,13 @@
 import { describe, expect, it } from 'bun:test';
 import {
-	buildLessonTypeOptionRowPayload,
+	buildOfferingOptionRowPayload,
 	collectRemovedLessonTypeOptionIds,
 	resolveLessonTypeCanSubmit,
 	resolveLessonTypeSaveMode,
 	resolveLessonTypeSubmitLabels,
 } from '../../../src/pages/lesson-type-info/lessonTypeSubmitHelpers';
 import type { OptionRowWithKey } from '../../../src/pages/lesson-type-info/types';
-import type { LessonTypeFormState, LessonTypeOptionRow, LessonTypeRow } from '../../../src/types/lesson-agreements';
+import type { LessonTypeFormState, LessonTypeRow, OfferingOptionRow } from '../../../src/types/lesson-agreements';
 
 const lessonType = { id: 'lt-1' } as LessonTypeRow;
 
@@ -17,8 +17,6 @@ const form: LessonTypeFormState = {
 	icon: 'piano',
 	color: '#FF5733',
 	cost_center: '',
-	is_group_lesson: false,
-	is_duo_lesson: false,
 	is_active: true,
 };
 
@@ -26,9 +24,8 @@ const optionRow: OptionRowWithKey = {
 	_newId: 'new-1',
 	duration_minutes: '45',
 	frequency: 'weekly',
-	price_per_lesson: '25.00',
-	price_per_lesson_youth: '20.00',
-	price_per_lesson_adult: '25.00',
+	price_youth: '20.00',
+	price_adult: '25.00',
 };
 
 describe('resolveLessonTypeSaveMode', () => {
@@ -45,21 +42,20 @@ describe('resolveLessonTypeSaveMode', () => {
 	});
 });
 
-describe('buildLessonTypeOptionRowPayload', () => {
+describe('buildOfferingOptionRowPayload', () => {
 	it('builds database payload from option form row', () => {
-		expect(buildLessonTypeOptionRowPayload(optionRow)).toEqual({
+		expect(buildOfferingOptionRowPayload(optionRow)).toEqual({
 			duration_minutes: 45,
 			frequency: 'weekly',
-			price_per_lesson: 25,
-			price_per_lesson_youth_cents: 2000,
-			price_per_lesson_adult_cents: 2500,
+			price_youth_cents: 2000,
+			price_adult_cents: 2500,
 		});
 	});
 });
 
 describe('collectRemovedLessonTypeOptionIds', () => {
 	it('returns ids for options removed from the form', () => {
-		const options = [{ id: 'opt-1' }, { id: 'opt-2' }] as LessonTypeOptionRow[];
+		const options = [{ id: 'opt-1' }, { id: 'opt-2' }] as OfferingOptionRow[];
 		const optionsForm = [{ id: 'opt-1' }] as OptionRowWithKey[];
 		expect(collectRemovedLessonTypeOptionIds(options, optionsForm)).toEqual(['opt-2']);
 	});

@@ -7,6 +7,8 @@ import {
 } from '@/components/agenda/agendaOccurrenceParticipantHelpers';
 import type { CalendarEvent } from '@/components/agenda/types';
 import type { useAgendaUI } from '@/hooks/useAgendaUI';
+import { findAgreementsForClass } from '@/lib/agenda/agendaEventLookup';
+import type { ScheduledClassInfo } from '@/lib/agenda/enrichAgendaEventContext';
 import { formatTimeFromDate } from '@/lib/time/time-format';
 import type { AgendaEventDeviationRow } from '@/types/agenda-events';
 import type { AgendaLessonAgreement } from '@/types/lesson-agreements';
@@ -19,6 +21,7 @@ interface DerivedStateInput {
 	ui: AgendaUI;
 	deviationsByEventId: DeviationsByEventId;
 	agreementsMap: Map<string, AgendaLessonAgreement>;
+	scheduledClassesMap: Map<string, ScheduledClassInfo>;
 	effectiveUserId: string | undefined;
 	isPrivileged: boolean;
 }
@@ -48,40 +51,64 @@ function getEditingAgreement(
 	ui: AgendaUI,
 	agreementsMap: DerivedStateInput['agreementsMap'],
 ): AgendaLessonAgreement | undefined {
-	if (ui.editingEvent?.source_type !== 'lesson_agreement' || !ui.editingEvent.source_id) return undefined;
-	return agreementsMap.get(ui.editingEvent.source_id) as AgendaLessonAgreement | undefined;
+	if (ui.editingEvent?.source_type !== 'scheduled_class' || !ui.editingEvent.source_id) return undefined;
+	return findAgreementsForClass(agreementsMap.values(), ui.editingEvent.source_id)[0];
+}
+
+function idsWithTeacher(ids: string[], teacherUserId: string | undefined): string[] {
+	if (!teacherUserId) return ids;
+	if (ids.includes(teacherUserId)) return ids;
+	return [...ids, teacherUserId];
+}
+
+function firstDefinedTeacherId(
+	scheduledClass: ScheduledClassInfo | undefined,
+	selectedEvent: CalendarEvent | null,
+	editingAgreement: AgendaLessonAgreement | undefined,
+): string | undefined {
+	if (scheduledClass?.teacherUserId) return scheduledClass.teacherUserId;
+	if (selectedEvent?.resource.teacherUserId) return selectedEvent.resource.teacherUserId;
+	return editingAgreement?.teacherUserId;
+}
+
+function agreementParticipantIds(editingAgreement: AgendaLessonAgreement | undefined): string[] {
+	if (!editingAgreement) return [];
+	return idsWithTeacher([editingAgreement.student_user_id], editingAgreement.teacherUserId);
 }
 
 function buildReadonlyParticipantIds(
 	editingAgreement: AgendaLessonAgreement | undefined,
 	selectedEvent: CalendarEvent | null,
+	scheduledClass: ScheduledClassInfo | undefined,
 ): string[] {
 	const mergedParticipants = selectedEvent?.resource.participants;
 	if (mergedParticipants?.length) {
-		const ids = [...mergedParticipants];
-		if (editingAgreement?.teacherUserId && !ids.includes(editingAgreement.teacherUserId)) {
-			ids.push(editingAgreement.teacherUserId);
-		}
-		return ids;
+		return idsWithTeacher(
+			[...mergedParticipants],
+			firstDefinedTeacherId(undefined, selectedEvent, editingAgreement),
+		);
 	}
-	if (!editingAgreement) return [];
-	if (editingAgreement.teacherUserId) {
-		return [editingAgreement.student_user_id, editingAgreement.teacherUserId];
+	const memberIds = scheduledClass?.memberUserIds;
+	if (memberIds && memberIds.length > 0) {
+		return idsWithTeacher([...memberIds], firstDefinedTeacherId(scheduledClass, selectedEvent, editingAgreement));
 	}
-	return [editingAgreement.student_user_id];
+	return agreementParticipantIds(editingAgreement);
 }
 
 function buildCanAddParticipants(
 	isPrivileged: boolean,
 	ui: AgendaUI,
 	editingAgreement: AgendaLessonAgreement | undefined,
+	scheduledClass: ScheduledClassInfo | undefined,
 	effectiveUserId: string | undefined,
 ): boolean {
 	if (!isPrivileged) return false;
-	if (ui.editingEvent?.source_type !== 'lesson_agreement' || !ui.editingEvent.source_id || !editingAgreement) {
+	if (ui.editingEvent?.source_type !== 'scheduled_class' || !ui.editingEvent.source_id) {
 		return true;
 	}
-	return effectiveUserId === editingAgreement.teacherUserId;
+	const teacherUserId = scheduledClass?.teacherUserId ?? editingAgreement?.teacherUserId;
+	if (!teacherUserId) return true;
+	return effectiveUserId === teacherUserId;
 }
 
 function buildDeviationInfo(ui: AgendaUI): DeviationInfo | null {
@@ -108,9 +135,11 @@ function buildLessonType(selectedEvent: CalendarEvent | null) {
 }
 
 export function buildAgendaViewDerivedState(input: DerivedStateInput): AgendaViewDerivedState {
-	const { ui, deviationsByEventId, agreementsMap, effectiveUserId, isPrivileged } = input;
+	const { ui, deviationsByEventId, agreementsMap, scheduledClassesMap, effectiveUserId, isPrivileged } = input;
 	const selectedOccurrenceDeviation = getSelectedOccurrenceDeviation(ui, deviationsByEventId);
 	const editingAgreement = getEditingAgreement(ui, agreementsMap);
+	const classId = ui.editingEvent?.source_type === 'scheduled_class' ? ui.editingEvent.source_id : null;
+	const scheduledClass = classId ? scheduledClassesMap.get(classId) : undefined;
 
 	const occurrenceParticipantIds = resolveOccurrenceParticipantIds(
 		selectedOccurrenceDeviation?.participant_ids,
@@ -143,8 +172,14 @@ export function buildAgendaViewDerivedState(input: DerivedStateInput): AgendaVie
 		occurrenceOverrides,
 		occurrenceTimes,
 		editingAgreement,
-		readonlyParticipantIds: buildReadonlyParticipantIds(editingAgreement, ui.selectedEvent),
-		canAddParticipants: buildCanAddParticipants(isPrivileged, ui, editingAgreement, effectiveUserId),
+		readonlyParticipantIds: buildReadonlyParticipantIds(editingAgreement, ui.selectedEvent, scheduledClass),
+		canAddParticipants: buildCanAddParticipants(
+			isPrivileged,
+			ui,
+			editingAgreement,
+			scheduledClass,
+			effectiveUserId,
+		),
 		deviationInfo: buildDeviationInfo(ui),
 		lessonType: buildLessonType(ui.selectedEvent),
 	};

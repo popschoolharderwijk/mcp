@@ -82,5 +82,89 @@
 		"Muziektheorie & Solfege 1 en 2": ["20 Muziektheorie & Solfege 1 en 2"],
 		"Summer school / City Beats": ["Summer school / City Beats"],
 		"Faders up individueel": ["Faders up individueel"]
+	},
+	"courseCatalog": {
+		"Gitaarles": { "lessonType": "Gitaar", "offering": "1-op-1" },
+		"Gitaar": { "lessonType": "Gitaar", "offering": "1-op-1" },
+		"Gitaar DUO": { "lessonType": "Gitaar", "offering": "Duo" },
+		"Kampvuurgitaar": { "lessonType": "Gitaar", "offering": "Kampvuurgitaar" },
+		"Laatbloeiers Gitaar 21+": { "lessonType": "Gitaar", "offering": "Laatbloeiers 21+" },
+		"Drumles": { "lessonType": "Drums", "offering": "1-op-1" },
+		"Drums": { "lessonType": "Drums", "offering": "1-op-1" },
+		"Drums DUO": { "lessonType": "Drums", "offering": "Duo" },
+		"Laatbloeiers Drum 21+": { "lessonType": "Drums", "offering": "Laatbloeiers 21+" },
+		"Keyboardles": { "lessonType": "Toetsen", "offering": "1-op-1" },
+		"Toetsen": { "lessonType": "Toetsen", "offering": "1-op-1" },
+		"Toetsen DUO": { "lessonType": "Toetsen", "offering": "Duo" },
+		"Laatbloeiers Toetsen 21+": { "lessonType": "Toetsen", "offering": "Laatbloeiers 21+" },
+		"Zangles": { "lessonType": "Zang", "offering": "1-op-1" },
+		"Zang": { "lessonType": "Zang", "offering": "1-op-1" },
+		"Zang DUO": { "lessonType": "Zang", "offering": "Duo" },
+		"Zangkoor 8-12 jaar": { "lessonType": "Zang", "offering": "Zangkoor kids 8–12" },
+		"Zangkoor 13-17 jaar": {
+			"lessonType": "Zang",
+			"offering": "Zangkoor 13+",
+			"classMinAge": 13,
+			"classMaxAge": 17
+		},
+		"Zangkoor 18+": { "lessonType": "Zang", "offering": "Zangkoor 13+", "classMinAge": 18 },
+		"Singer / Songwriter": { "lessonType": "Zang", "offering": "Singer/Songwriter" },
+		"Basles": { "lessonType": "Bas", "offering": "1-op-1" },
+		"Basgitaar": { "lessonType": "Bas", "offering": "1-op-1" },
+		"Saxofoonles": { "lessonType": "Saxofoon", "offering": "1-op-1" },
+		"Saxofoon": { "lessonType": "Saxofoon", "offering": "1-op-1" },
+		"Trompet": { "lessonType": "Trompet", "offering": "1-op-1" },
+		"DJ / Beats": { "lessonType": "DJ", "offering": "1-op-1" },
+		"DJ School 8-12 jaar": { "lessonType": "DJ", "offering": "DJ School 8–12" },
+		"DJ School 12-16 jaar": { "lessonType": "DJ", "offering": "DJ School 12–16" },
+		"DJ School 18+": { "lessonType": "DJ", "offering": "DJ School 18+" },
+		"Young Beats": { "lessonType": "DJ", "offering": "Young Beats" },
+		"Summer school / City Beats": { "lessonType": "DJ", "offering": "Summer school / City Beats" },
+		"Bandcoaching": { "lessonType": "Band", "offering": "Spelen in een band" },
+		"Bandcoaching | Spelen in een band": { "lessonType": "Band", "offering": "Spelen in een band" },
+		"Spelen in een Band 8-11 jaar": {
+			"lessonType": "Band",
+			"offering": "Spelen in een band",
+			"classMinAge": 8,
+			"classMaxAge": 11
+		},
+		"Spelen in een Band 12-14 jaar": {
+			"lessonType": "Band",
+			"offering": "Spelen in een band",
+			"classMinAge": 12,
+			"classMaxAge": 14
+		},
+		"Spelen in een Band 15-18": {
+			"lessonType": "Band",
+			"offering": "Spelen in een band",
+			"classMinAge": 15,
+			"classMaxAge": 18
+		},
+		"Spelen in een Band 18+": {
+			"lessonType": "Band",
+			"offering": "Spelen in een band",
+			"classMinAge": 18
+		},
+		"Laatbloeiers Band 21+": { "lessonType": "Band", "offering": "Laatbloeiers Band 21+" },
+		"Klankenpaleis 0,5-1,5 jaar": {
+			"lessonType": "Klankenpaleis",
+			"offering": "tot 4 jaar",
+			"classMinAge": 0.5,
+			"classMaxAge": 1.5
+		},
+		"Klankenpaleis 2-4 jaar": {
+			"lessonType": "Klankenpaleis",
+			"offering": "tot 4 jaar",
+			"classMinAge": 2,
+			"classMaxAge": 4
+		},
+		"Klankenpaleis 4-6 jaar": { "lessonType": "Klankenpaleis", "offering": "4–6 jaar" },
+		"Muziekclub": { "lessonType": "Muziekclub", "offering": "Groep" },
+		"Muziekproductie": { "lessonType": "Muziekproductie", "offering": "Groep" },
+		"Muziektheorie & Solfege 1 en 2": { "lessonType": "Muziektheorie", "offering": "Groep" },
+		"Podiumpresentatie": { "lessonType": "Podiumpresentatie", "offering": "Groep" },
+		"Faders up individueel": { "lessonType": "Faders up", "offering": "1-op-1" },
+		"Anders (in overleg of huur)": { "lessonType": "Anders", "offering": "Maatwerk" },
+		"Meerdere instrumenten": { "lessonType": "Meerdere instrumenten", "offering": "Intake" }
 	}
 }

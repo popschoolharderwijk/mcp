@@ -68,7 +68,6 @@ function AgendaEventFormHeaderTitle({
 
 interface AgendaEventFormHeaderProps {
 	isLessonEvent: boolean;
-	isLessonGroupEvent: boolean;
 	isTrialEvent: boolean;
 	lessonType?: { name: string; icon?: string | null; color?: string | null } | null;
 	color: string | null;
@@ -79,8 +78,8 @@ interface AgendaEventFormHeaderProps {
 	isNewEvent: boolean;
 }
 
-function isAgendaLessonFormHeader(isLessonEvent: boolean, isLessonGroupEvent: boolean, isTrialEvent: boolean): boolean {
-	return isLessonEvent || isLessonGroupEvent || isTrialEvent;
+function isAgendaLessonFormHeader(isLessonEvent: boolean, isTrialEvent: boolean): boolean {
+	return isLessonEvent || isTrialEvent;
 }
 
 function resolveAgendaEventFormHeaderTitle(
@@ -94,7 +93,6 @@ function resolveAgendaEventFormHeaderTitle(
 
 export function AgendaEventFormHeader({
 	isLessonEvent,
-	isLessonGroupEvent,
 	isTrialEvent,
 	lessonType,
 	color,
@@ -104,7 +102,7 @@ export function AgendaEventFormHeader({
 	isCancelledEvent,
 	isNewEvent,
 }: AgendaEventFormHeaderProps) {
-	const isLesson = isAgendaLessonFormHeader(isLessonEvent, isLessonGroupEvent, isTrialEvent);
+	const isLesson = isAgendaLessonFormHeader(isLessonEvent, isTrialEvent);
 	const headerTitle = resolveAgendaEventFormHeaderTitle(isTrialEvent, lessonType, title);
 
 	return (

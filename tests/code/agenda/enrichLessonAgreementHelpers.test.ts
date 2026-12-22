@@ -1,11 +1,9 @@
 import { describe, expect, it } from 'bun:test';
-import type { EnrichAgendaEventContext } from '../../../src/lib/agenda/enrichAgendaEventContext';
 import {
-	buildLessonAgreementStudentInfo,
 	buildLessonAgreementTeacherName,
 	buildLessonAgreementTitlePartyName,
+	type LessonAgreementStudentInfo,
 } from '../../../src/lib/agenda/enrichLessonAgreementHelpers';
-import type { AgendaLessonAgreement } from '../../../src/types/lesson-agreements';
 
 const studentA = {
 	user_id: 'stu-a',
@@ -34,56 +32,19 @@ const teacher = {
 	phone_number: null,
 };
 
-function emptyContext(overrides: Partial<EnrichAgendaEventContext> = {}): EnrichAgendaEventContext {
-	return {
-		participantCountByEventId: new Map(),
-		participantNamesByEventId: new Map(),
-		participantUserIdsByEventId: new Map(),
-		participantCountByDeviationId: new Map(),
-		participantNamesByDeviationId: new Map(),
-		projectsMap: new Map(),
-		lessonGroupsMap: new Map(),
-		trialsMap: new Map(),
-		agreementsMap: new Map(),
-		deviationsByEventId: new Map(),
-		profileMap: new Map(),
-		viewerUserId: undefined,
-		...overrides,
-	};
-}
+const soloInfo: LessonAgreementStudentInfo = {
+	hasMultipleStudents: false,
+	studentName: 'Anna Bakker',
+	studentUsers: [],
+	user: studentA,
+};
 
-const soloAgreement = {
-	id: 'agr-1',
-	student_user_id: 'stu-a',
-	teacher_user_id: 'tea-1',
-	profiles: studentA,
-} as unknown as AgendaLessonAgreement;
-
-describe('buildLessonAgreementStudentInfo', () => {
-	it('builds solo student info from the agreement profile', () => {
-		const result = buildLessonAgreementStudentInfo(soloAgreement, 'event-1', 'tea-1', emptyContext());
-		expect(result.isDuo).toBe(false);
-		expect(result.studentName).toBe('Anna Bakker');
-		expect(result.studentUsers).toEqual([]);
-		expect(result.user?.user_id).toBe('stu-a');
-	});
-
-	it('builds duo student info from event participants', () => {
-		const ctx = emptyContext({
-			participantUserIdsByEventId: new Map([['event-1', ['stu-a', 'stu-b', 'tea-1']]]),
-			profileMap: new Map([
-				['stu-a', studentA],
-				['stu-b', studentB],
-				['tea-1', teacher],
-			]),
-		});
-		const result = buildLessonAgreementStudentInfo(soloAgreement, 'event-1', 'tea-1', ctx);
-		expect(result.isDuo).toBe(true);
-		expect(result.studentName).toBe('Anna Bakker & Bram Jansen');
-		expect(result.studentUsers).toHaveLength(2);
-		expect(result.user).toBeUndefined();
-	});
-});
+const duoInfo: LessonAgreementStudentInfo = {
+	hasMultipleStudents: true,
+	studentName: 'Anna Bakker & Bram Jansen',
+	studentUsers: [studentA, studentB],
+	user: undefined,
+};
 
 describe('buildLessonAgreementTeacherName', () => {
 	it('returns the teacher display name when profile exists', () => {
@@ -96,8 +57,6 @@ describe('buildLessonAgreementTeacherName', () => {
 });
 
 describe('buildLessonAgreementTitlePartyName', () => {
-	const soloInfo = buildLessonAgreementStudentInfo(soloAgreement, 'event-1', 'tea-1', emptyContext());
-
 	it('shows the student when the viewer is the teacher', () => {
 		expect(
 			buildLessonAgreementTitlePartyName({
@@ -120,16 +79,7 @@ describe('buildLessonAgreementTitlePartyName', () => {
 		).toBe('Piet Docent');
 	});
 
-	it('shows first names only when the teacher views a duo lesson', () => {
-		const ctx = emptyContext({
-			participantUserIdsByEventId: new Map([['event-1', ['stu-a', 'stu-b', 'tea-1']]]),
-			profileMap: new Map([
-				['stu-a', studentA],
-				['stu-b', studentB],
-				['tea-1', teacher],
-			]),
-		});
-		const duoInfo = buildLessonAgreementStudentInfo(soloAgreement, 'event-1', 'tea-1', ctx);
+	it('shows first names only when the teacher views a multi-student class', () => {
 		expect(
 			buildLessonAgreementTitlePartyName({
 				studentInfo: duoInfo,
@@ -140,16 +90,7 @@ describe('buildLessonAgreementTitlePartyName', () => {
 		).toBe('Anna & Bram');
 	});
 
-	it('shows teacher and other student first names when a duo student is viewing', () => {
-		const ctx = emptyContext({
-			participantUserIdsByEventId: new Map([['event-1', ['stu-a', 'stu-b', 'tea-1']]]),
-			profileMap: new Map([
-				['stu-a', studentA],
-				['stu-b', studentB],
-				['tea-1', teacher],
-			]),
-		});
-		const duoInfo = buildLessonAgreementStudentInfo(soloAgreement, 'event-1', 'tea-1', ctx);
+	it('shows teacher and other student first names when a class student is viewing', () => {
 		expect(
 			buildLessonAgreementTitlePartyName({
 				studentInfo: duoInfo,

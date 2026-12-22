@@ -16,7 +16,8 @@ let initialState: DatabaseState;
 const { setupState, verifyState } = setupDatabaseStateVerification();
 
 const dbNoRLS = createClientBypassRLS();
-const lessonTypeId = fixtures.requireLessonTypeId('Gitaarles');
+const lessonTypeId = fixtures.requireLessonTypeId('Gitaar');
+const offeringId = fixtures.requireDefaultOfferingId('Gitaar');
 
 const studentUserId = fixtures.requireUserId(TestUsers.STUDENT_009);
 const teacherUserId = fixtures.requireUserId(TestUsers.TEACHER_ALICE);
@@ -33,6 +34,7 @@ async function seedSignupRequest(status: 'pending' | 'trial_scheduled' = 'trial_
 		email: `trial-rls-${signupCounter}@popschoolharderwijk.nl`,
 		date_of_birth: '2010-05-01',
 		lesson_type_id: lessonTypeId,
+		offering_id: offeringId,
 		status,
 	};
 	const [row] = unwrap(await dbNoRLS.from('lesson_signup_requests').insert(payload).select('id'));
@@ -46,6 +48,7 @@ function makeInsert(signupRequestId: string): TrialLessonInsert {
 		student_user_id: studentUserId,
 		teacher_user_id: teacherUserId,
 		lesson_type_id: lessonTypeId,
+		offering_id: offeringId,
 		scheduled_date: '2030-02-15',
 		scheduled_start_time: '15:00:00',
 		duration_minutes: 30,

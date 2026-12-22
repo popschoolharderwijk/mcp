@@ -5,15 +5,17 @@
  * - anon SELECT privilege denied (lint 0026 / GraphQL exposure)
  * - anon EXECUTE grant denial with 42501 + "permission denied for function"
  * - FORCE RLS + authenticated EXECUTE catalog (migration checklist)
- * - get_duo_partner_display_name allow + deny (behavior + authz)
+ * - get_class_roster_display_names allow + deny (behavior + authz)
  * - public bucket listing: sentinel object visible to service_role, hidden from clients
  *
  */
 import { afterAll, beforeAll, describe, expect, it } from 'bun:test';
+import { formatDateToDb, now } from '../../../src/lib/date/date-format';
 import { createClientAnon, createClientAs, createClientBypassRLS } from '../../db';
 import { expectInsufficientPrivilege, unwrap, unwrapError } from '../../utils';
 import { type DatabaseState, setupDatabaseStateVerification } from '../db-state';
 import { fixtures } from '../fixtures';
+import { SCHEDULED_CLASSES } from '../seed-data-constants';
 import { TestUsers } from '../test-users';
 
 let initialState: DatabaseState;
@@ -35,8 +37,9 @@ const TABLES_REQUIRING_FORCE_RLS = [
 	'app_settings',
 	'email_templates',
 	'stripe_checkout_invitations',
-	'lesson_group_members',
-	'lesson_groups',
+	'offerings',
+	'offering_options',
+	'scheduled_classes',
 	'lesson_signup_requests',
 	'no_lesson_periods',
 	'signup_submit_attempts',
@@ -46,14 +49,13 @@ const TABLES_REQUIRING_FORCE_RLS = [
 /**
  * Sensitive tables: anon must not have SELECT privilege (empty RLS is not enough —
  * pg_graphql still exposes the object when GRANT SELECT exists).
- * Intentional public reference data (lesson_types, lesson_type_options, announcements) excluded.
+ * Intentional public reference data (lesson_types, offerings, offering_options, announcements) excluded.
  */
 const TABLES_ANON_MUST_NOT_SELECT = [
 	'app_settings',
 	'email_templates',
 	'stripe_checkout_invitations',
-	'lesson_group_members',
-	'lesson_groups',
+	'scheduled_classes',
 	'lesson_signup_requests',
 	'no_lesson_periods',
 	'rooms',
@@ -76,33 +78,35 @@ const AUTHENTICATED_MUST_NOT_EXECUTE: string[] = [
 	'public.check_teacher_lesson_type_has_no_agreements()',
 	'public.check_teacher_not_own_student()',
 	'public.cleanup_student_if_no_agreements(uuid)',
-	'public.delete_agenda_events_for_cancelled_trial()',
 	'public.enforce_agenda_deviation_immutable_fields()',
 	'public.enforce_agenda_deviation_validity()',
 	'public.enforce_teachers_admin_fields()',
 	'public.enforce_trial_lesson_nonprivileged_update()',
 	'public.ensure_student_exists(uuid)',
-	'public.get_lesson_group_teacher(uuid)',
 	'public.handle_auth_user_email_update()',
 	'public.handle_new_user()',
+	'public.lesson_agreements_enforce_class_seat()',
 	'public.lesson_agreements_enforce_commitment()',
 	'public.prevent_last_site_admin_removal()',
 	'public.prevent_owner_participant_removal()',
 	'public.prevent_profile_dob_tampering()',
 	'public.prevent_profile_email_change()',
 	'public.prevent_user_id_change()',
+	'public.recompute_fixed_series_end_dates()',
+	'public.scheduled_classes_enforce_catalog()',
+	'public.scheduled_classes_enforce_room_capacity()',
+	'public.scheduled_classes_refresh_status()',
+	'public.scheduled_classes_sync_forming_start()',
 	'public.set_audit_fields()',
-	'public.sync_group_member_to_agreement()',
-	'public.sync_group_to_agreements()',
-	'public.sync_lesson_group_event_participants(uuid)',
-	'public.trg_sync_participants_on_event_insert()',
-	'public.trg_sync_participants_on_member_change()',
+	'public.sync_scheduled_class_agenda_event()',
+	'public.sync_scheduled_class_event_participants(uuid)',
+	'public.sync_scheduled_class_participants_on_agreement()',
+	'public.sync_signup_and_agenda_on_trial_cancelled()',
+	'public.sync_signup_status_on_trial_given()',
+	'public.trg_recompute_fixed_series_end_dates()',
 	'public.trigger_cleanup_student_on_agreement_delete()',
 	'public.trigger_ensure_student_on_agreement_insert()',
-	'public.trigger_lesson_agreement_create_agenda_event()',
 	'public.validate_agenda_event_source()',
-	'public.validate_duo_agreement()',
-	'public.validate_lesson_group_type()',
 	'private._has_role(uuid, app_role)',
 ];
 
@@ -123,14 +127,6 @@ const PRIVATE_HELPERS_NOT_POSTGREST_RPC: {
 	},
 	{ name: 'can_manage_agenda_event', args: { ev_id: '00000000-0000-0000-0000-000000000001' } },
 	{ name: 'is_agenda_event_owner', args: { ev_id: '00000000-0000-0000-0000-000000000001' } },
-	{
-		name: 'is_lesson_group_member',
-		args: { _group_id: '00000000-0000-0000-0000-000000000001', _user_id: '00000000-0000-0000-0000-000000000001' },
-	},
-	{
-		name: 'is_current_lesson_group_teacher',
-		args: { _group_id: '00000000-0000-0000-0000-000000000001' },
-	},
 ];
 
 /**
@@ -142,8 +138,11 @@ const ANON_MUST_NOT_EXECUTE_RPCS: {
 	args: Record<string, unknown>;
 }[] = [
 	{
-		name: 'get_duo_partner_display_name',
-		args: { _agreement_id: '00000000-0000-0000-0000-000000000001' },
+		name: 'get_class_roster_display_names',
+		args: {
+			_scheduled_class_id: '00000000-0000-0000-0000-000000000001',
+			_on_date: '2026-01-01',
+		},
 	},
 	{
 		name: 'get_signup_requests_paginated',
@@ -182,7 +181,7 @@ const ANON_MUST_NOT_EXECUTE_RPCS: {
 		args: { _user_id: '00000000-0000-0000-0000-000000000001' },
 	},
 	{
-		name: 'sync_lesson_group_event_participants',
+		name: 'sync_scheduled_class_event_participants',
 		args: { _event_id: '00000000-0000-0000-0000-000000000001' },
 	},
 ];
@@ -198,99 +197,15 @@ function expectPrivilegeDeniedForFunction(error: { message: string; code: string
 	expect(error.message.toLowerCase()).toContain('permission denied for function');
 }
 
-function requireRow<T>(row: T | undefined, label: string): T {
-	if (row === undefined) {
-		throw new Error(`expected ${label}`);
-	}
-	return row;
-}
-
-type DuoFixture = {
-	duoPairId: string;
-	lessonTypeId: string;
-	agreementAId: string;
-	studentBUserId: string;
-	partnerBDisplayName: string;
-};
-
-async function createDuoFixture(): Promise<DuoFixture> {
-	const teacherUserId = fixtures.requireTeacherId(TestUsers.TEACHER_ALICE);
-	const studentAUserId = fixtures.requireUserId(TestUsers.STUDENT_001);
-	const studentBUserId = fixtures.requireUserId(TestUsers.STUDENT_002);
-	const profileB = fixtures.requireProfile(TestUsers.STUDENT_002);
-	const partnerBDisplayName = `${profileB.first_name ?? ''} ${profileB.last_name ?? ''}`.trim() || profileB.email;
-	const duoPairId = crypto.randomUUID();
-
-	const lessonType = requireRow(
-		unwrap(
-			await dbNoRLS
-				.from('lesson_types')
-				.insert({
-					name: `Duo Harden ${duoPairId.slice(0, 8)}`,
-					icon: 'Users',
-					color: '#112233',
-					is_duo_lesson: true,
-					is_group_lesson: false,
-					is_active: true,
-				})
-				.select('id'),
-		)[0],
-		'lesson type',
-	);
-
-	const agreementA = requireRow(
-		unwrap(
-			await dbNoRLS
-				.from('lesson_agreements')
-				.insert({
-					student_user_id: studentAUserId,
-					teacher_user_id: teacherUserId,
-					lesson_type_id: lessonType.id,
-					day_of_week: 1,
-					start_time: '10:00',
-					start_date: '2030-01-06',
-					duration_minutes: 30,
-					frequency: 'weekly',
-					price_per_lesson: 25,
-					is_active: true,
-					duo_pair_id: duoPairId,
-				})
-				.select('id'),
-		)[0],
-		'agreement A',
-	);
-
-	unwrap(
-		await dbNoRLS
-			.from('lesson_agreements')
-			.insert({
-				student_user_id: studentBUserId,
-				teacher_user_id: teacherUserId,
-				lesson_type_id: lessonType.id,
-				day_of_week: 1,
-				start_time: '10:00',
-				start_date: '2030-01-06',
-				duration_minutes: 30,
-				frequency: 'weekly',
-				price_per_lesson: 25,
-				is_active: true,
-				duo_pair_id: duoPairId,
-			})
-			.select('id'),
-	);
-
-	return {
-		duoPairId,
-		lessonTypeId: lessonType.id,
-		agreementAId: agreementA.id,
-		studentBUserId,
-		partnerBDisplayName,
-	};
-}
-
-async function cleanupDuoFixture(fixture: DuoFixture): Promise<void> {
-	await dbNoRLS.from('lesson_agreements').delete().eq('duo_pair_id', fixture.duoPairId);
-	await dbNoRLS.from('lesson_types').delete().eq('id', fixture.lessonTypeId);
+/** Seed Band agreements current on `CURRENT_DATE` (001/002 ended; 004/007 not started). */
+function currentBandRosterIds(excludeUserId: string | null): string[] {
+	const ids = [
+		fixtures.requireUserId(TestUsers.STUDENT_003),
+		fixtures.requireUserId(TestUsers.STUDENT_005),
+		fixtures.requireUserId(TestUsers.STUDENT_006),
+		fixtures.requireUserId(TestUsers.STUDENT_008),
+	].sort();
+	return ids.filter((studentUserId) => studentUserId !== excludeUserId);
 }
 
 /**
@@ -366,7 +281,7 @@ describe('Security hardening: anon must not EXECUTE SECURITY DEFINER RPCs', () =
 	for (const rpc of ANON_MUST_NOT_EXECUTE_RPCS) {
 		it(`anon cannot call ${rpc.name}`, async () => {
 			const db = createClientAnon();
-			const result = await db.rpc(rpc.name as 'get_duo_partner_display_name', rpc.args as never);
+			const result = await db.rpc(rpc.name as 'get_class_roster_display_names', rpc.args as never);
 
 			expect(result.data).toBeNull();
 			expect(result.error).not.toBeNull();
@@ -391,36 +306,61 @@ describe('Security hardening: anon must not have SELECT privilege on sensitive t
 	}
 });
 
-describe('Security hardening: get_duo_partner_display_name authorization', () => {
-	it('duo participant can read their partner display name', async () => {
-		const fixture = await createDuoFixture();
-
-		const studentDb = await createClientAs(TestUsers.STUDENT_001);
+describe('Security hardening: get_class_roster_display_names authorization', () => {
+	it('class teacher can read current Band roster display names', async () => {
+		const onDate = formatDateToDb(now());
+		const expectedIds = currentBandRosterIds(null);
+		const teacherDb = await createClientAs(TestUsers.TEACHER_EVE);
 		const rows = unwrap(
-			await studentDb.rpc('get_duo_partner_display_name', {
-				_agreement_id: fixture.agreementAId,
+			await teacherDb.rpc('get_class_roster_display_names', {
+				_scheduled_class_id: SCHEDULED_CLASSES.BAND_ID,
+				_on_date: onDate,
 			}),
 		);
 
-		await cleanupDuoFixture(fixture);
-
-		expect(rows).toHaveLength(1);
-		expect(rows[0]?.partner_user_id).toBe(fixture.studentBUserId);
-		expect(rows[0]?.display_name).toBe(fixture.partnerBDisplayName);
+		expect(rows.map((row) => row.student_user_id).sort()).toEqual(expectedIds);
 	});
 
-	it('unrelated authenticated user cannot read duo partner for another agreement', async () => {
-		const fixture = await createDuoFixture();
+	it('seated Band student can read classmates display names', async () => {
+		const onDate = formatDateToDb(now());
+		const studentUserId = fixtures.requireUserId(TestUsers.STUDENT_005);
+		const expectedIds = currentBandRosterIds(studentUserId);
+		const studentDb = await createClientAs(TestUsers.STUDENT_005);
+		const rows = unwrap(
+			await studentDb.rpc('get_class_roster_display_names', {
+				_scheduled_class_id: SCHEDULED_CLASSES.BAND_ID,
+				_on_date: onDate,
+			}),
+		);
 
-		const outsiderDb = await createClientAs(TestUsers.STUDENT_003);
-		const result = await outsiderDb.rpc('get_duo_partner_display_name', {
-			_agreement_id: fixture.agreementAId,
+		expect(rows.map((row) => row.student_user_id).sort()).toEqual(expectedIds);
+		expect(rows.some((row) => row.student_user_id === studentUserId)).toBe(false);
+	});
+
+	it('unrelated authenticated user cannot read Band class roster', async () => {
+		const onDate = formatDateToDb(now());
+		const outsiderDb = await createClientAs(TestUsers.STUDENT_009);
+		const result = await outsiderDb.rpc('get_class_roster_display_names', {
+			_scheduled_class_id: SCHEDULED_CLASSES.BAND_ID,
+			_on_date: onDate,
 		});
-
-		await cleanupDuoFixture(fixture);
 
 		// In-function authz (EXECUTE stays): must be SQLSTATE 42501, not a vague message match.
 		expectInsufficientPrivilege(unwrapError(result));
+	});
+});
+
+describe('Security hardening: get_public_signup_joinable_classes public execute', () => {
+	it('anon can call get_public_signup_joinable_classes and sees the seeded Band class', async () => {
+		const db = createClientAnon();
+		const rows = unwrap(
+			await db.rpc('get_public_signup_joinable_classes', {
+				p_offering_id: fixtures.requireOfferingId('Band', 'Spelen in een band'),
+				p_date_of_birth: '2016-05-01',
+			}),
+		);
+
+		expect(rows.map((row) => row.id)).toContain(SCHEDULED_CLASSES.BAND_ID);
 	});
 });
 

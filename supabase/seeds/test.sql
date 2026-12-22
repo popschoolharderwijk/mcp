@@ -25,7 +25,7 @@
 --   70000000 = project_domain
 --   71000000 = project_label
 --   72000000 = project
---   73000000 = lesson_group
+--   73000000 = scheduled_class
 --   74000000 = lesson_signup_request
 --   75000000 = trial_lesson
 --   78000000 = trial_lesson agenda_event (linked via trial_lessons.agenda_event_id)
@@ -63,7 +63,7 @@
 --   40000000-0002-0000-0000-000000000000 (Teacher Bob - has students, VOG)
 --   40000000-0003-0000-0000-000000000000 (Teacher Charlie - has students, VOG)
 --   40000000-0004-0000-0000-000000000000 (Teacher Diana - has students, VOG)
---   40000000-0005-0000-0000-000000000000 (Teacher Eve - has students, Bandcoaching, VOG)
+--   40000000-0005-0000-0000-000000000000 (Teacher Eve - has students, Band, VOG)
 --   40000000-0006-0000-0000-000000000000 (Teacher Frank - has students, VOG)
 --   40000000-0007-0000-0000-000000000000 (Teacher Grace - has students, VOG)
 --   40000000-0008-0000-0000-000000000000 (Teacher Henry - has students, no VOG)
@@ -203,7 +203,7 @@ BEGIN
     (UUID '60000000-0005-0000-0000-000000000000', 'user-005@test.nl', 'Rick', 'Smit', NULL),
     (UUID '60000000-0006-0000-0000-000000000000', 'user-006@test.nl', 'Tom', 'Meijer', '0667890126'),
     (UUID '60000000-0007-0000-0000-000000000000', 'user-007@test.nl', 'Nick', 'de Boer', '0667890127'),
-    (UUID '60000000-0008-0000-0000-000000000000', 'user-008@test.nl', 'Basles', 'Mulder', NULL),
+    (UUID '60000000-0008-0000-0000-000000000000', 'user-008@test.nl', 'Bas', 'Mulder', NULL),
     (UUID '60000000-0009-0000-0000-000000000000', 'user-009@test.nl', 'Stijn', 'de Vries', '0667890128'),
     (UUID '60000000-0010-0000-0000-000000000000', 'user-010@test.nl', 'Willem-Jan', 'van der Berg', '0667890129');
 
@@ -529,10 +529,10 @@ ON CONFLICT (user_id) DO NOTHING;
 --
 -- Distribution:
 --   Teacher 1 (Alice): Gitaar, Drums, Zang (3 types)
---   Teacher 2 (Bob): Bas, Keyboard (2 types)
+--   Teacher 2 (Bob): Bas, Toetsen (2 types)
 --   Teacher 3 (Charlie): Saxofoon (1 type)
---   Teacher 4 (Diana): DJ / Beats (1 type)
---   Teacher 5 (Eve): Bandcoaching (1 type) - group lesson
+--   Teacher 4 (Diana): DJ (1 type)
+--   Teacher 5 (Eve): Band (1 type) - group lesson
 --   Teacher 6 (Frank): Gitaar (1 type)
 --   Teacher 7 (Grace): Drums (1 type)
 --   Teacher 8 (Henry): Zang (1 type)
@@ -547,34 +547,35 @@ SELECT
   lt.id AS lesson_type_id
 FROM (VALUES
   -- Teacher 1 (Alice): 3 types
-  ('teacher-alice@test.nl', 'Gitaarles'),
-  ('teacher-alice@test.nl', 'Drumles'),
-  ('teacher-alice@test.nl', 'Zangles'),
+  ('teacher-alice@test.nl', 'Gitaar'),
+  ('teacher-alice@test.nl', 'Drums'),
+  ('teacher-alice@test.nl', 'Zang'),
+  ('teacher-alice@test.nl', 'Klankenpaleis'),
 
   -- Teacher 2 (Bob): 2 types
-  ('teacher-bob@test.nl', 'Basles'),
-  ('teacher-bob@test.nl', 'Keyboardles'),
+  ('teacher-bob@test.nl', 'Bas'),
+  ('teacher-bob@test.nl', 'Toetsen'),
 
   -- Teacher 3 (Charlie): 1 type
-  ('teacher-charlie@test.nl', 'Saxofoonles'),
+  ('teacher-charlie@test.nl', 'Saxofoon'),
 
   -- Teacher 4 (Diana): 1 type
-  ('teacher-diana@test.nl', 'DJ / Beats'),
+  ('teacher-diana@test.nl', 'DJ'),
 
   -- Teacher 5 (Eve): 1 type (group lesson)
-  ('teacher-eve@test.nl', 'Bandcoaching'),
+  ('teacher-eve@test.nl', 'Band'),
 
   -- Teacher 6 (Frank): 1 type
-  ('teacher-frank@test.nl', 'Gitaarles'),
+  ('teacher-frank@test.nl', 'Gitaar'),
 
   -- Teacher 7 (Grace): 1 type
-  ('teacher-grace@test.nl', 'Drumles'),
+  ('teacher-grace@test.nl', 'Drums'),
 
   -- Teacher 8 (Henry): 1 type
-  ('teacher-henry@test.nl', 'Zangles'),
+  ('teacher-henry@test.nl', 'Zang'),
 
   -- Teacher 9 (Iris): 1 type
-  ('teacher-iris@test.nl', 'Basles')
+  ('teacher-iris@test.nl', 'Bas')
 
   -- Teacher 10 (Jack): No lesson types (no students)
 ) AS teacher_lesson_data(teacher_email, lesson_type_name)
@@ -635,7 +636,7 @@ FROM (VALUES
   ('teacher-diana@test.nl', 4, '09:00', '14:00', 'c51a6a77-d513-44ca-8404-074b365ea50a'),  -- Thursday Productieruimte
   ('teacher-diana@test.nl', 6, '09:00', '12:00', NULL),  -- Saturday morning (extra)
 
-  -- Teacher 5 (Eve) - Extended beyond just Bandcoaching
+  -- Teacher 5 (Eve) - Extended beyond just Band
   ('teacher-eve@test.nl', 1, '09:00', '17:00', '7fb2f1c0-3588-4722-bc4b-b0ccd259bd01'),    -- Monday Studio
   ('teacher-eve@test.nl', 4, '14:00', '18:00', NULL),    -- Thursday afternoon (extra)
 
@@ -674,305 +675,359 @@ WHERE NOT EXISTS (
 );
 
 -- -----------------------------------------------------------------------------
--- LESSON AGREEMENTS (for RLS + Stripe billing product/price testing)
+-- SCHEDULED CLASSES + LESSON AGREEMENTS
 -- -----------------------------------------------------------------------------
--- Each row carries duration/frequency plus a temporary price_per_lesson
--- placeholder (duration-as-euro). After student DOBs are set below, prices are
--- rewritten from lesson_type_options youth/adult cents for that student's tariff.
--- Mix of 30/60 min and weekly/biweekly so mandate checkout
--- creates distinct Stripe products. Slots are non-overlapping per teacher day.
+-- 1-op-1 offerings: one class per agreement. Band shares one class (7300…).
+-- Catalog trigger overwrites dummy duration/price/capacity columns.
+-- Classes start active so seed fixtures get agenda events.
+-- Mix of 30/60 min and weekly/biweekly so mandate checkout creates distinct Stripe products.
 -- -----------------------------------------------------------------------------
-INSERT INTO public.lesson_agreements (student_user_id, teacher_user_id, lesson_type_id, duration_minutes, frequency, price_per_lesson, day_of_week, start_time, start_date, end_date, is_active)
-SELECT
-  student_profile.user_id AS student_user_id,
-  t.user_id AS teacher_user_id,
-  lt.id AS lesson_type_id,
-  agreement_data.duration_minutes,
-  agreement_data.frequency,
-  agreement_data.price_per_lesson,
-  agreement_data.day_of_week,
-  agreement_data.start_time::TIME,
-  agreement_data.start_date,
-  agreement_data.end_date,
-  agreement_data.is_active
-FROM (VALUES
+CREATE TEMP TABLE seed_agreement_rows AS
+SELECT * FROM (VALUES
+
   -- ========================================================================
   -- BANDCOACHING GROUP LESSON (8 students, same time) — 60 min biweekly
   -- ========================================================================
   -- ~⅔ open-ended (end_date NULL); ~⅓ finite. Finite mix: ended, near-end,
   -- exactly on commitment_end (post-insert UPDATE below), and +8 months
   -- (all finite ends ≥ commitment_end / min 6 months).
-  ('student-001@test.nl', 'teacher-eve@test.nl', 'Bandcoaching', 60, 'biweekly'::public.lesson_frequency, 60.00, 1, '14:00', CURRENT_DATE - INTERVAL '8 months', CURRENT_DATE - INTERVAL '7 days', true),
-  ('student-002@test.nl', 'teacher-eve@test.nl', 'Bandcoaching', 60, 'biweekly'::public.lesson_frequency, 60.00, 1, '14:00', CURRENT_DATE - INTERVAL '8 months', CURRENT_DATE - INTERVAL '7 days', true),
-  ('student-003@test.nl', 'teacher-eve@test.nl', 'Bandcoaching', 60, 'biweekly'::public.lesson_frequency, 60.00, 1, '14:00', CURRENT_DATE - INTERVAL '7 months', CURRENT_DATE + INTERVAL '3 days', true),
-  ('student-004@test.nl', 'teacher-eve@test.nl', 'Bandcoaching', 60, 'biweekly'::public.lesson_frequency, 60.00, 1, '14:00', CURRENT_DATE + INTERVAL '3 days', NULL, true),
-  ('student-005@test.nl', 'teacher-eve@test.nl', 'Bandcoaching', 60, 'biweekly'::public.lesson_frequency, 60.00, 1, '14:00', CURRENT_DATE - INTERVAL '45 days', NULL, true),
-  ('student-006@test.nl', 'teacher-eve@test.nl', 'Bandcoaching', 60, 'biweekly'::public.lesson_frequency, 60.00, 1, '14:00', CURRENT_DATE - INTERVAL '45 days', NULL, true),
-  ('student-007@test.nl', 'teacher-eve@test.nl', 'Bandcoaching', 60, 'biweekly'::public.lesson_frequency, 60.00, 1, '14:00', CURRENT_DATE + INTERVAL '1 month', NULL, true),
-  ('student-008@test.nl', 'teacher-eve@test.nl', 'Bandcoaching', 60, 'biweekly'::public.lesson_frequency, 60.00, 1, '14:00', CURRENT_DATE - INTERVAL '45 days', NULL, true),
+  ('student-001@test.nl', 'teacher-eve@test.nl', 'Band', 60, 'biweekly'::public.lesson_frequency, 60.00, 1, '14:00', CURRENT_DATE - INTERVAL '8 months', CURRENT_DATE - INTERVAL '7 days', true),
+  ('student-002@test.nl', 'teacher-eve@test.nl', 'Band', 60, 'biweekly'::public.lesson_frequency, 60.00, 1, '14:00', CURRENT_DATE - INTERVAL '8 months', CURRENT_DATE - INTERVAL '7 days', true),
+  ('student-003@test.nl', 'teacher-eve@test.nl', 'Band', 60, 'biweekly'::public.lesson_frequency, 60.00, 1, '14:00', CURRENT_DATE - INTERVAL '7 months', CURRENT_DATE + INTERVAL '3 days', true),
+  ('student-004@test.nl', 'teacher-eve@test.nl', 'Band', 60, 'biweekly'::public.lesson_frequency, 60.00, 1, '14:00', CURRENT_DATE + INTERVAL '3 days', NULL, true),
+  ('student-005@test.nl', 'teacher-eve@test.nl', 'Band', 60, 'biweekly'::public.lesson_frequency, 60.00, 1, '14:00', CURRENT_DATE - INTERVAL '45 days', NULL, true),
+  ('student-006@test.nl', 'teacher-eve@test.nl', 'Band', 60, 'biweekly'::public.lesson_frequency, 60.00, 1, '14:00', CURRENT_DATE - INTERVAL '45 days', NULL, true),
+  ('student-007@test.nl', 'teacher-eve@test.nl', 'Band', 60, 'biweekly'::public.lesson_frequency, 60.00, 1, '14:00', CURRENT_DATE + INTERVAL '1 month', NULL, true),
+  ('student-008@test.nl', 'teacher-eve@test.nl', 'Band', 60, 'biweekly'::public.lesson_frequency, 60.00, 1, '14:00', CURRENT_DATE - INTERVAL '45 days', NULL, true),
 
   -- ========================================================================
-  -- TEACHER 1 (Alice) - Gitaarles + Drumles — duration/frequency mix
+  -- TEACHER 1 (Alice) - Gitaar + Drums — duration/frequency mix
   -- ========================================================================
-  -- Monday morning (Gitaarles)
-  ('student-009@test.nl', 'teacher-alice@test.nl', 'Gitaarles', 30, 'weekly'::public.lesson_frequency, 30.00, 1, '08:00', CURRENT_DATE - INTERVAL '8 months', CURRENT_DATE - INTERVAL '7 days', true),
-  ('student-010@test.nl', 'teacher-alice@test.nl', 'Gitaarles', 30, 'weekly'::public.lesson_frequency, 30.00, 1, '08:30', CURRENT_DATE - INTERVAL '8 months', CURRENT_DATE - INTERVAL '7 days', true),
-  ('student-011@test.nl', 'teacher-alice@test.nl', 'Gitaarles', 60, 'weekly'::public.lesson_frequency, 60.00, 1, '09:15', CURRENT_DATE - INTERVAL '45 days', NULL, true),
-  ('student-012@test.nl', 'teacher-alice@test.nl', 'Gitaarles', 30, 'biweekly'::public.lesson_frequency, 30.00, 1, '10:15', CURRENT_DATE - INTERVAL '45 days', NULL, true),
-  ('student-013@test.nl', 'teacher-alice@test.nl', 'Gitaarles', 30, 'biweekly'::public.lesson_frequency, 30.00, 1, '10:45', CURRENT_DATE - INTERVAL '45 days', NULL, true),
-  ('student-014@test.nl', 'teacher-alice@test.nl', 'Gitaarles', 30, 'weekly'::public.lesson_frequency, 30.00, 1, '11:30', CURRENT_DATE - INTERVAL '45 days', NULL, true),
-  -- Monday afternoon (Drumles)
-  ('student-015@test.nl', 'teacher-alice@test.nl', 'Drumles', 30, 'weekly'::public.lesson_frequency, 30.00, 1, '14:00', CURRENT_DATE - INTERVAL '45 days', NULL, true),
-  ('student-016@test.nl', 'teacher-alice@test.nl', 'Drumles', 30, 'weekly'::public.lesson_frequency, 30.00, 1, '14:30', CURRENT_DATE - INTERVAL '45 days', NULL, true),
-  ('student-017@test.nl', 'teacher-alice@test.nl', 'Drumles', 30, 'weekly'::public.lesson_frequency, 30.00, 1, '15:15', CURRENT_DATE - INTERVAL '45 days', NULL, true),
-  ('student-018@test.nl', 'teacher-alice@test.nl', 'Drumles', 30, 'biweekly'::public.lesson_frequency, 30.00, 1, '16:15', CURRENT_DATE - INTERVAL '45 days', NULL, true),
+  -- Monday morning (Gitaar)
+  ('student-009@test.nl', 'teacher-alice@test.nl', 'Gitaar', 30, 'weekly'::public.lesson_frequency, 30.00, 1, '08:00', CURRENT_DATE - INTERVAL '8 months', CURRENT_DATE - INTERVAL '7 days', true),
+  ('student-010@test.nl', 'teacher-alice@test.nl', 'Gitaar', 30, 'weekly'::public.lesson_frequency, 30.00, 1, '08:30', CURRENT_DATE - INTERVAL '8 months', CURRENT_DATE - INTERVAL '7 days', true),
+  ('student-011@test.nl', 'teacher-alice@test.nl', 'Gitaar', 60, 'weekly'::public.lesson_frequency, 60.00, 1, '09:15', CURRENT_DATE - INTERVAL '45 days', NULL, true),
+  ('student-012@test.nl', 'teacher-alice@test.nl', 'Gitaar', 30, 'biweekly'::public.lesson_frequency, 30.00, 1, '10:15', CURRENT_DATE - INTERVAL '45 days', NULL, true),
+  ('student-013@test.nl', 'teacher-alice@test.nl', 'Gitaar', 30, 'biweekly'::public.lesson_frequency, 30.00, 1, '10:45', CURRENT_DATE - INTERVAL '45 days', NULL, true),
+  ('student-014@test.nl', 'teacher-alice@test.nl', 'Gitaar', 30, 'weekly'::public.lesson_frequency, 30.00, 1, '11:30', CURRENT_DATE - INTERVAL '45 days', NULL, true),
+  -- Monday afternoon (Drums)
+  ('student-015@test.nl', 'teacher-alice@test.nl', 'Drums', 30, 'weekly'::public.lesson_frequency, 30.00, 1, '14:00', CURRENT_DATE - INTERVAL '45 days', NULL, true),
+  ('student-016@test.nl', 'teacher-alice@test.nl', 'Drums', 30, 'weekly'::public.lesson_frequency, 30.00, 1, '14:30', CURRENT_DATE - INTERVAL '45 days', NULL, true),
+  ('student-017@test.nl', 'teacher-alice@test.nl', 'Drums', 30, 'weekly'::public.lesson_frequency, 30.00, 1, '15:15', CURRENT_DATE - INTERVAL '45 days', NULL, true),
+  ('student-018@test.nl', 'teacher-alice@test.nl', 'Drums', 30, 'biweekly'::public.lesson_frequency, 30.00, 1, '16:15', CURRENT_DATE - INTERVAL '45 days', NULL, true),
   -- Mid-year 21+ Stripe fixture (DOB 2006-02-14 → adult from 2027-03-01); start early so schedule spans Sep–Jul.
-  ('student-019@test.nl', 'teacher-alice@test.nl', 'Drumles', 30, 'biweekly'::public.lesson_frequency, 30.00, 1, '16:45', CURRENT_DATE - INTERVAL '8 months', NULL, true),
-  -- student-020: weekly Drumles with Alice (get_hours_report RLS fixtures)
-  ('student-020@test.nl', 'teacher-alice@test.nl', 'Drumles', 30, 'weekly'::public.lesson_frequency, 30.00, 1, '17:30', CURRENT_DATE - INTERVAL '45 days', NULL, true),
+  ('student-019@test.nl', 'teacher-alice@test.nl', 'Drums', 30, 'biweekly'::public.lesson_frequency, 30.00, 1, '16:45', CURRENT_DATE - INTERVAL '8 months', NULL, true),
+  -- student-020: weekly Drums with Alice (get_hours_report RLS fixtures)
+  ('student-020@test.nl', 'teacher-alice@test.nl', 'Drums', 30, 'weekly'::public.lesson_frequency, 30.00, 1, '17:30', CURRENT_DATE - INTERVAL '45 days', NULL, true),
   -- Stripe pro-rata fixtures on Alice Friday afternoon (keeps Fri 09:00 free for dev_teacher_funnel).
   -- Pinned calendar dates stay in billing months (not August / not prev-SY July relative drift).
   -- 063: mid-month past → catch_up + pro-rata start month when mandate is today.
-  ('student-063@test.nl', 'teacher-alice@test.nl', 'Zangles', 30, 'weekly'::public.lesson_frequency, 30.00, 5, '11:00',
+  ('student-063@test.nl', 'teacher-alice@test.nl', 'Zang', 30, 'weekly'::public.lesson_frequency, 30.00, 5, '11:00',
     DATE '2026-10-15', NULL, true),
   -- 064: mid-month future → first_month pro-rata when mandate is on/before that month.
-  ('student-064@test.nl', 'teacher-alice@test.nl', 'Zangles', 30, 'weekly'::public.lesson_frequency, 30.00, 5, '11:30',
+  ('student-064@test.nl', 'teacher-alice@test.nl', 'Zang', 30, 'weekly'::public.lesson_frequency, 30.00, 5, '11:30',
     DATE '2027-01-15', NULL, true),
 
   -- ========================================================================
-  -- TEACHER 2 (Bob) - Basles, Keyboardles
+  -- TEACHER 2 (Bob) - Bas, Toetsen
   -- ========================================================================
-  -- Tuesday morning (Basles)
-  ('student-021@test.nl', 'teacher-bob@test.nl', 'Basles', 30, 'weekly'::public.lesson_frequency, 30.00, 2, '09:00', CURRENT_DATE - INTERVAL '8 months', CURRENT_DATE - INTERVAL '7 days', true),
-  ('student-022@test.nl', 'teacher-bob@test.nl', 'Basles', 30, 'weekly'::public.lesson_frequency, 30.00, 2, '09:30', CURRENT_DATE - INTERVAL '7 months', CURRENT_DATE + INTERVAL '3 days', true),
-  ('student-023@test.nl', 'teacher-bob@test.nl', 'Basles', 60, 'weekly'::public.lesson_frequency, 60.00, 2, '10:15', CURRENT_DATE - INTERVAL '45 days', NULL, true),
-  ('student-024@test.nl', 'teacher-bob@test.nl', 'Basles', 30, 'biweekly'::public.lesson_frequency, 30.00, 2, '11:15', CURRENT_DATE - INTERVAL '45 days', NULL, true),
-  ('student-025@test.nl', 'teacher-bob@test.nl', 'Basles', 30, 'biweekly'::public.lesson_frequency, 30.00, 2, '11:45', CURRENT_DATE - INTERVAL '45 days', NULL, true),
-  ('student-026@test.nl', 'teacher-bob@test.nl', 'Basles', 30, 'weekly'::public.lesson_frequency, 30.00, 2, '12:30', CURRENT_DATE - INTERVAL '45 days', NULL, true),
-  -- Tuesday afternoon (Keyboardles) — within Bob Tue 09:00–18:00
-  ('student-027@test.nl', 'teacher-bob@test.nl', 'Keyboardles', 30, 'weekly'::public.lesson_frequency, 30.00, 2, '14:00', CURRENT_DATE - INTERVAL '45 days', NULL, true),
-  ('student-028@test.nl', 'teacher-bob@test.nl', 'Keyboardles', 30, 'weekly'::public.lesson_frequency, 30.00, 2, '14:30', CURRENT_DATE - INTERVAL '45 days', NULL, true),
-  ('student-029@test.nl', 'teacher-bob@test.nl', 'Keyboardles', 30, 'biweekly'::public.lesson_frequency, 30.00, 2, '15:15', CURRENT_DATE - INTERVAL '45 days', NULL, true),
-  ('student-030@test.nl', 'teacher-bob@test.nl', 'Keyboardles', 30, 'biweekly'::public.lesson_frequency, 30.00, 2, '16:15', CURRENT_DATE - INTERVAL '45 days', NULL, true),
-  ('student-031@test.nl', 'teacher-bob@test.nl', 'Keyboardles', 30, 'biweekly'::public.lesson_frequency, 30.00, 2, '16:45', CURRENT_DATE - INTERVAL '45 days', NULL, true),
-  ('student-032@test.nl', 'teacher-bob@test.nl', 'Keyboardles', 30, 'weekly'::public.lesson_frequency, 30.00, 2, '17:00', CURRENT_DATE - INTERVAL '45 days', NULL, true),
+  -- Tuesday morning (Bas)
+  ('student-021@test.nl', 'teacher-bob@test.nl', 'Bas', 30, 'weekly'::public.lesson_frequency, 30.00, 2, '09:00', CURRENT_DATE - INTERVAL '8 months', CURRENT_DATE - INTERVAL '7 days', true),
+  ('student-022@test.nl', 'teacher-bob@test.nl', 'Bas', 30, 'weekly'::public.lesson_frequency, 30.00, 2, '09:30', CURRENT_DATE - INTERVAL '7 months', CURRENT_DATE + INTERVAL '3 days', true),
+  ('student-023@test.nl', 'teacher-bob@test.nl', 'Bas', 60, 'weekly'::public.lesson_frequency, 60.00, 2, '10:15', CURRENT_DATE - INTERVAL '45 days', NULL, true),
+  ('student-024@test.nl', 'teacher-bob@test.nl', 'Bas', 30, 'biweekly'::public.lesson_frequency, 30.00, 2, '11:15', CURRENT_DATE - INTERVAL '45 days', NULL, true),
+  ('student-025@test.nl', 'teacher-bob@test.nl', 'Bas', 30, 'biweekly'::public.lesson_frequency, 30.00, 2, '11:45', CURRENT_DATE - INTERVAL '45 days', NULL, true),
+  ('student-026@test.nl', 'teacher-bob@test.nl', 'Bas', 30, 'weekly'::public.lesson_frequency, 30.00, 2, '12:30', CURRENT_DATE - INTERVAL '45 days', NULL, true),
+  -- Tuesday afternoon (Toetsen) — within Bob Tue 09:00–18:00
+  ('student-027@test.nl', 'teacher-bob@test.nl', 'Toetsen', 30, 'weekly'::public.lesson_frequency, 30.00, 2, '14:00', CURRENT_DATE - INTERVAL '45 days', NULL, true),
+  ('student-028@test.nl', 'teacher-bob@test.nl', 'Toetsen', 30, 'weekly'::public.lesson_frequency, 30.00, 2, '14:30', CURRENT_DATE - INTERVAL '45 days', NULL, true),
+  ('student-029@test.nl', 'teacher-bob@test.nl', 'Toetsen', 30, 'biweekly'::public.lesson_frequency, 30.00, 2, '15:15', CURRENT_DATE - INTERVAL '45 days', NULL, true),
+  ('student-030@test.nl', 'teacher-bob@test.nl', 'Toetsen', 30, 'biweekly'::public.lesson_frequency, 30.00, 2, '16:15', CURRENT_DATE - INTERVAL '45 days', NULL, true),
+  ('student-031@test.nl', 'teacher-bob@test.nl', 'Toetsen', 30, 'biweekly'::public.lesson_frequency, 30.00, 2, '16:45', CURRENT_DATE - INTERVAL '45 days', NULL, true),
+  ('student-032@test.nl', 'teacher-bob@test.nl', 'Toetsen', 30, 'weekly'::public.lesson_frequency, 30.00, 2, '17:00', CURRENT_DATE - INTERVAL '45 days', NULL, true),
 
   -- ========================================================================
-  -- TEACHER 3 (Charlie) - Saxofoonles
+  -- TEACHER 3 (Charlie) - Saxofoon
   -- ========================================================================
   -- Monday afternoon
-  ('student-033@test.nl', 'teacher-charlie@test.nl', 'Saxofoonles', 30, 'weekly'::public.lesson_frequency, 30.00, 1, '14:00', CURRENT_DATE - INTERVAL '7 months', CURRENT_DATE + INTERVAL '3 days', true),
-  ('student-034@test.nl', 'teacher-charlie@test.nl', 'Saxofoonles', 30, 'weekly'::public.lesson_frequency, 30.00, 1, '14:30', CURRENT_DATE - INTERVAL '45 days', NULL, true),
-  ('student-035@test.nl', 'teacher-charlie@test.nl', 'Saxofoonles', 30, 'biweekly'::public.lesson_frequency, 30.00, 1, '15:15', CURRENT_DATE - INTERVAL '45 days', NULL, true),
-  ('student-036@test.nl', 'teacher-charlie@test.nl', 'Saxofoonles', 30, 'biweekly'::public.lesson_frequency, 30.00, 1, '15:45', CURRENT_DATE - INTERVAL '45 days', NULL, true),
-  ('student-037@test.nl', 'teacher-charlie@test.nl', 'Saxofoonles', 30, 'biweekly'::public.lesson_frequency, 30.00, 1, '16:30', CURRENT_DATE - INTERVAL '45 days', NULL, true),
-  ('student-038@test.nl', 'teacher-charlie@test.nl', 'Saxofoonles', 30, 'biweekly'::public.lesson_frequency, 30.00, 1, '17:00', CURRENT_DATE - INTERVAL '45 days', NULL, true),
+  ('student-033@test.nl', 'teacher-charlie@test.nl', 'Saxofoon', 30, 'weekly'::public.lesson_frequency, 30.00, 1, '14:00', CURRENT_DATE - INTERVAL '7 months', CURRENT_DATE + INTERVAL '3 days', true),
+  ('student-034@test.nl', 'teacher-charlie@test.nl', 'Saxofoon', 30, 'weekly'::public.lesson_frequency, 30.00, 1, '14:30', CURRENT_DATE - INTERVAL '45 days', NULL, true),
+  ('student-035@test.nl', 'teacher-charlie@test.nl', 'Saxofoon', 30, 'biweekly'::public.lesson_frequency, 30.00, 1, '15:15', CURRENT_DATE - INTERVAL '45 days', NULL, true),
+  ('student-036@test.nl', 'teacher-charlie@test.nl', 'Saxofoon', 30, 'biweekly'::public.lesson_frequency, 30.00, 1, '15:45', CURRENT_DATE - INTERVAL '45 days', NULL, true),
+  ('student-037@test.nl', 'teacher-charlie@test.nl', 'Saxofoon', 30, 'biweekly'::public.lesson_frequency, 30.00, 1, '16:30', CURRENT_DATE - INTERVAL '45 days', NULL, true),
+  ('student-038@test.nl', 'teacher-charlie@test.nl', 'Saxofoon', 30, 'biweekly'::public.lesson_frequency, 30.00, 1, '17:00', CURRENT_DATE - INTERVAL '45 days', NULL, true),
   -- Friday morning
-  ('student-039@test.nl', 'teacher-charlie@test.nl', 'Saxofoonles', 30, 'weekly'::public.lesson_frequency, 30.00, 5, '08:00', CURRENT_DATE - INTERVAL '45 days', NULL, true),
-  ('student-040@test.nl', 'teacher-charlie@test.nl', 'Saxofoonles', 30, 'weekly'::public.lesson_frequency, 30.00, 5, '08:30', CURRENT_DATE - INTERVAL '45 days', NULL, true),
-  ('student-041@test.nl', 'teacher-charlie@test.nl', 'Saxofoonles', 30, 'biweekly'::public.lesson_frequency, 30.00, 5, '09:15', CURRENT_DATE - INTERVAL '45 days', NULL, true),
-  ('student-042@test.nl', 'teacher-charlie@test.nl', 'Saxofoonles', 30, 'biweekly'::public.lesson_frequency, 30.00, 5, '09:45', CURRENT_DATE - INTERVAL '45 days', CURRENT_DATE + INTERVAL '8 months', true),
-  ('student-043@test.nl', 'teacher-charlie@test.nl', 'Saxofoonles', 30, 'biweekly'::public.lesson_frequency, 30.00, 5, '10:30', CURRENT_DATE - INTERVAL '45 days', CURRENT_DATE + INTERVAL '8 months', true),
-  ('student-044@test.nl', 'teacher-charlie@test.nl', 'Saxofoonles', 30, 'biweekly'::public.lesson_frequency, 30.00, 5, '11:00', CURRENT_DATE - INTERVAL '45 days', CURRENT_DATE + INTERVAL '8 months', true),
+  ('student-039@test.nl', 'teacher-charlie@test.nl', 'Saxofoon', 30, 'weekly'::public.lesson_frequency, 30.00, 5, '08:00', CURRENT_DATE - INTERVAL '45 days', NULL, true),
+  ('student-040@test.nl', 'teacher-charlie@test.nl', 'Saxofoon', 30, 'weekly'::public.lesson_frequency, 30.00, 5, '08:30', CURRENT_DATE - INTERVAL '45 days', NULL, true),
+  ('student-041@test.nl', 'teacher-charlie@test.nl', 'Saxofoon', 30, 'biweekly'::public.lesson_frequency, 30.00, 5, '09:15', CURRENT_DATE - INTERVAL '45 days', NULL, true),
+  ('student-042@test.nl', 'teacher-charlie@test.nl', 'Saxofoon', 30, 'biweekly'::public.lesson_frequency, 30.00, 5, '09:45', CURRENT_DATE - INTERVAL '45 days', CURRENT_DATE + INTERVAL '8 months', true),
+  ('student-043@test.nl', 'teacher-charlie@test.nl', 'Saxofoon', 30, 'biweekly'::public.lesson_frequency, 30.00, 5, '10:30', CURRENT_DATE - INTERVAL '45 days', CURRENT_DATE + INTERVAL '8 months', true),
+  ('student-044@test.nl', 'teacher-charlie@test.nl', 'Saxofoon', 30, 'biweekly'::public.lesson_frequency, 30.00, 5, '11:00', CURRENT_DATE - INTERVAL '45 days', CURRENT_DATE + INTERVAL '8 months', true),
 
   -- ========================================================================
-  -- TEACHER 4 (Diana) - DJ / Beats
+  -- TEACHER 4 (Diana) - DJ
   -- ========================================================================
-  ('student-045@test.nl', 'teacher-diana@test.nl', 'DJ / Beats', 30, 'weekly'::public.lesson_frequency, 30.00, 2, '14:00', CURRENT_DATE - INTERVAL '7 months', CURRENT_DATE + INTERVAL '3 days', true),
-  ('student-046@test.nl', 'teacher-diana@test.nl', 'DJ / Beats', 30, 'weekly'::public.lesson_frequency, 30.00, 2, '14:45', CURRENT_DATE - INTERVAL '45 days', CURRENT_DATE + INTERVAL '8 months', true),
-  ('student-047@test.nl', 'teacher-diana@test.nl', 'DJ / Beats', 30, 'biweekly'::public.lesson_frequency, 30.00, 2, '15:30', CURRENT_DATE - INTERVAL '45 days', CURRENT_DATE + INTERVAL '8 months', true),
-  ('student-048@test.nl', 'teacher-diana@test.nl', 'DJ / Beats', 30, 'biweekly'::public.lesson_frequency, 30.00, 2, '16:15', CURRENT_DATE - INTERVAL '45 days', CURRENT_DATE + INTERVAL '8 months', true),
-  ('student-049@test.nl', 'teacher-diana@test.nl', 'DJ / Beats', 30, 'weekly'::public.lesson_frequency, 30.00, 4, '09:00', CURRENT_DATE - INTERVAL '45 days', CURRENT_DATE + INTERVAL '8 months', true),
-  ('student-050@test.nl', 'teacher-diana@test.nl', 'DJ / Beats', 30, 'biweekly'::public.lesson_frequency, 30.00, 4, '09:45', CURRENT_DATE - INTERVAL '45 days', CURRENT_DATE + INTERVAL '8 months', true),
-  ('student-051@test.nl', 'teacher-diana@test.nl', 'DJ / Beats', 30, 'biweekly'::public.lesson_frequency, 30.00, 4, '10:30', CURRENT_DATE - INTERVAL '45 days', CURRENT_DATE + INTERVAL '8 months', true),
-  ('student-052@test.nl', 'teacher-diana@test.nl', 'DJ / Beats', 30, 'biweekly'::public.lesson_frequency, 30.00, 4, '11:15', CURRENT_DATE - INTERVAL '45 days', CURRENT_DATE + INTERVAL '8 months', true),
+  ('student-045@test.nl', 'teacher-diana@test.nl', 'DJ', 30, 'weekly'::public.lesson_frequency, 30.00, 2, '14:00', CURRENT_DATE - INTERVAL '7 months', CURRENT_DATE + INTERVAL '3 days', true),
+  ('student-046@test.nl', 'teacher-diana@test.nl', 'DJ', 30, 'weekly'::public.lesson_frequency, 30.00, 2, '14:45', CURRENT_DATE - INTERVAL '45 days', CURRENT_DATE + INTERVAL '8 months', true),
+  ('student-047@test.nl', 'teacher-diana@test.nl', 'DJ', 30, 'biweekly'::public.lesson_frequency, 30.00, 2, '15:30', CURRENT_DATE - INTERVAL '45 days', CURRENT_DATE + INTERVAL '8 months', true),
+  ('student-048@test.nl', 'teacher-diana@test.nl', 'DJ', 30, 'biweekly'::public.lesson_frequency, 30.00, 2, '16:15', CURRENT_DATE - INTERVAL '45 days', CURRENT_DATE + INTERVAL '8 months', true),
+  ('student-049@test.nl', 'teacher-diana@test.nl', 'DJ', 30, 'weekly'::public.lesson_frequency, 30.00, 4, '09:00', CURRENT_DATE - INTERVAL '45 days', CURRENT_DATE + INTERVAL '8 months', true),
+  ('student-050@test.nl', 'teacher-diana@test.nl', 'DJ', 30, 'biweekly'::public.lesson_frequency, 30.00, 4, '09:45', CURRENT_DATE - INTERVAL '45 days', CURRENT_DATE + INTERVAL '8 months', true),
+  ('student-051@test.nl', 'teacher-diana@test.nl', 'DJ', 30, 'biweekly'::public.lesson_frequency, 30.00, 4, '10:30', CURRENT_DATE - INTERVAL '45 days', CURRENT_DATE + INTERVAL '8 months', true),
+  ('student-052@test.nl', 'teacher-diana@test.nl', 'DJ', 30, 'biweekly'::public.lesson_frequency, 30.00, 4, '11:15', CURRENT_DATE - INTERVAL '45 days', CURRENT_DATE + INTERVAL '8 months', true),
 
   -- ========================================================================
-  -- TEACHER 6 (Frank) - Gitaarles
+  -- TEACHER 6 (Frank) - Gitaar
   -- ========================================================================
   -- Wednesday (Frank Wed 09:00–14:00)
-  ('student-053@test.nl', 'teacher-frank@test.nl', 'Gitaarles', 60, 'weekly'::public.lesson_frequency, 60.00, 3, '09:00', CURRENT_DATE - INTERVAL '45 days', CURRENT_DATE + INTERVAL '8 months', true),
-  ('student-054@test.nl', 'teacher-frank@test.nl', 'Gitaarles', 30, 'weekly'::public.lesson_frequency, 30.00, 3, '10:00', CURRENT_DATE - INTERVAL '45 days', CURRENT_DATE + INTERVAL '8 months', true),
-  ('student-055@test.nl', 'teacher-frank@test.nl', 'Gitaarles', 30, 'biweekly'::public.lesson_frequency, 30.00, 3, '11:30', CURRENT_DATE - INTERVAL '45 days', CURRENT_DATE + INTERVAL '8 months', true),
-  ('student-056@test.nl', 'teacher-frank@test.nl', 'Gitaarles', 30, 'biweekly'::public.lesson_frequency, 30.00, 3, '12:30', CURRENT_DATE - INTERVAL '45 days', CURRENT_DATE + INTERVAL '8 months', true),
-  ('student-057@test.nl', 'teacher-frank@test.nl', 'Gitaarles', 30, 'biweekly'::public.lesson_frequency, 30.00, 3, '13:15', CURRENT_DATE - INTERVAL '45 days', CURRENT_DATE + INTERVAL '8 months', true),
-  ('student-058@test.nl', 'teacher-frank@test.nl', 'Gitaarles', 30, 'weekly'::public.lesson_frequency, 30.00, 3, '13:45', CURRENT_DATE - INTERVAL '45 days', CURRENT_DATE + INTERVAL '8 months', true),
+  ('student-053@test.nl', 'teacher-frank@test.nl', 'Gitaar', 60, 'weekly'::public.lesson_frequency, 60.00, 3, '09:00', CURRENT_DATE - INTERVAL '45 days', CURRENT_DATE + INTERVAL '8 months', true),
+  ('student-054@test.nl', 'teacher-frank@test.nl', 'Gitaar', 30, 'weekly'::public.lesson_frequency, 30.00, 3, '10:00', CURRENT_DATE - INTERVAL '45 days', CURRENT_DATE + INTERVAL '8 months', true),
+  ('student-055@test.nl', 'teacher-frank@test.nl', 'Gitaar', 30, 'biweekly'::public.lesson_frequency, 30.00, 3, '11:30', CURRENT_DATE - INTERVAL '45 days', CURRENT_DATE + INTERVAL '8 months', true),
+  ('student-056@test.nl', 'teacher-frank@test.nl', 'Gitaar', 30, 'biweekly'::public.lesson_frequency, 30.00, 3, '12:30', CURRENT_DATE - INTERVAL '45 days', CURRENT_DATE + INTERVAL '8 months', true),
+  ('student-057@test.nl', 'teacher-frank@test.nl', 'Gitaar', 30, 'biweekly'::public.lesson_frequency, 30.00, 3, '13:15', CURRENT_DATE - INTERVAL '45 days', CURRENT_DATE + INTERVAL '8 months', true),
+  ('student-058@test.nl', 'teacher-frank@test.nl', 'Gitaar', 30, 'weekly'::public.lesson_frequency, 30.00, 3, '13:45', CURRENT_DATE - INTERVAL '45 days', CURRENT_DATE + INTERVAL '8 months', true),
   -- Friday (Frank Fri 12:00–19:00)
-  ('student-059@test.nl', 'teacher-frank@test.nl', 'Gitaarles', 30, 'weekly'::public.lesson_frequency, 30.00, 5, '12:00', CURRENT_DATE - INTERVAL '45 days', CURRENT_DATE + INTERVAL '8 months', true),
-  ('student-060@test.nl', 'teacher-frank@test.nl', 'Gitaarles', 30, 'biweekly'::public.lesson_frequency, 30.00, 5, '13:00', CURRENT_DATE - INTERVAL '45 days', CURRENT_DATE + INTERVAL '8 months', true),
-  ('student-009@test.nl', 'teacher-frank@test.nl', 'Gitaarles', 30, 'weekly'::public.lesson_frequency, 30.00, 5, '14:30', CURRENT_DATE - INTERVAL '45 days', CURRENT_DATE + INTERVAL '8 months', true),
-  ('student-010@test.nl', 'teacher-frank@test.nl', 'Gitaarles', 30, 'weekly'::public.lesson_frequency, 30.00, 5, '15:15', CURRENT_DATE - INTERVAL '45 days', CURRENT_DATE + INTERVAL '8 months', true),
-  ('student-011@test.nl', 'teacher-frank@test.nl', 'Gitaarles', 30, 'biweekly'::public.lesson_frequency, 30.00, 5, '15:45', CURRENT_DATE - INTERVAL '45 days', CURRENT_DATE + INTERVAL '8 months', true),
-  ('student-012@test.nl', 'teacher-frank@test.nl', 'Gitaarles', 30, 'biweekly'::public.lesson_frequency, 30.00, 5, '17:45', CURRENT_DATE - INTERVAL '45 days', CURRENT_DATE + INTERVAL '8 months', true),
+  ('student-059@test.nl', 'teacher-frank@test.nl', 'Gitaar', 30, 'weekly'::public.lesson_frequency, 30.00, 5, '12:00', CURRENT_DATE - INTERVAL '45 days', CURRENT_DATE + INTERVAL '8 months', true),
+  ('student-060@test.nl', 'teacher-frank@test.nl', 'Gitaar', 30, 'biweekly'::public.lesson_frequency, 30.00, 5, '13:00', CURRENT_DATE - INTERVAL '45 days', CURRENT_DATE + INTERVAL '8 months', true),
+  ('student-009@test.nl', 'teacher-frank@test.nl', 'Gitaar', 30, 'weekly'::public.lesson_frequency, 30.00, 5, '14:30', CURRENT_DATE - INTERVAL '45 days', CURRENT_DATE + INTERVAL '8 months', true),
+  ('student-010@test.nl', 'teacher-frank@test.nl', 'Gitaar', 30, 'weekly'::public.lesson_frequency, 30.00, 5, '15:15', CURRENT_DATE - INTERVAL '45 days', CURRENT_DATE + INTERVAL '8 months', true),
+  ('student-011@test.nl', 'teacher-frank@test.nl', 'Gitaar', 30, 'biweekly'::public.lesson_frequency, 30.00, 5, '15:45', CURRENT_DATE - INTERVAL '45 days', CURRENT_DATE + INTERVAL '8 months', true),
+  ('student-012@test.nl', 'teacher-frank@test.nl', 'Gitaar', 30, 'biweekly'::public.lesson_frequency, 30.00, 5, '17:45', CURRENT_DATE - INTERVAL '45 days', CURRENT_DATE + INTERVAL '8 months', true),
 
   -- ========================================================================
-  -- TEACHER 7 (Grace) - Drumles
+  -- TEACHER 7 (Grace) - Drums
   -- ========================================================================
   -- Monday (Grace Mon 09:00–15:00)
-  ('student-013@test.nl', 'teacher-grace@test.nl', 'Drumles', 30, 'weekly'::public.lesson_frequency, 30.00, 1, '09:00', CURRENT_DATE - INTERVAL '45 days', CURRENT_DATE + INTERVAL '8 months', true),
-  ('student-014@test.nl', 'teacher-grace@test.nl', 'Drumles', 30, 'weekly'::public.lesson_frequency, 30.00, 1, '09:30', CURRENT_DATE - INTERVAL '45 days', CURRENT_DATE + INTERVAL '8 months', true),
-  ('student-021@test.nl', 'teacher-grace@test.nl', 'Drumles', 60, 'weekly'::public.lesson_frequency, 60.00, 1, '10:15', CURRENT_DATE - INTERVAL '45 days', NULL, true),
-  ('student-022@test.nl', 'teacher-grace@test.nl', 'Drumles', 30, 'biweekly'::public.lesson_frequency, 30.00, 1, '11:15', CURRENT_DATE - INTERVAL '45 days', NULL, true),
-  ('student-023@test.nl', 'teacher-grace@test.nl', 'Drumles', 30, 'biweekly'::public.lesson_frequency, 30.00, 1, '11:45', CURRENT_DATE - INTERVAL '45 days', NULL, true),
-  ('student-024@test.nl', 'teacher-grace@test.nl', 'Drumles', 30, 'weekly'::public.lesson_frequency, 30.00, 1, '12:30', CURRENT_DATE - INTERVAL '45 days', NULL, true),
+  ('student-013@test.nl', 'teacher-grace@test.nl', 'Drums', 30, 'weekly'::public.lesson_frequency, 30.00, 1, '09:00', CURRENT_DATE - INTERVAL '45 days', CURRENT_DATE + INTERVAL '8 months', true),
+  ('student-014@test.nl', 'teacher-grace@test.nl', 'Drums', 30, 'weekly'::public.lesson_frequency, 30.00, 1, '09:30', CURRENT_DATE - INTERVAL '45 days', CURRENT_DATE + INTERVAL '8 months', true),
+  ('student-021@test.nl', 'teacher-grace@test.nl', 'Drums', 60, 'weekly'::public.lesson_frequency, 60.00, 1, '10:15', CURRENT_DATE - INTERVAL '45 days', NULL, true),
+  ('student-022@test.nl', 'teacher-grace@test.nl', 'Drums', 30, 'biweekly'::public.lesson_frequency, 30.00, 1, '11:15', CURRENT_DATE - INTERVAL '45 days', NULL, true),
+  ('student-023@test.nl', 'teacher-grace@test.nl', 'Drums', 30, 'biweekly'::public.lesson_frequency, 30.00, 1, '11:45', CURRENT_DATE - INTERVAL '45 days', NULL, true),
+  ('student-024@test.nl', 'teacher-grace@test.nl', 'Drums', 30, 'weekly'::public.lesson_frequency, 30.00, 1, '12:30', CURRENT_DATE - INTERVAL '45 days', NULL, true),
   -- Thursday (Grace Thu 09:00–15:00)
-  ('student-025@test.nl', 'teacher-grace@test.nl', 'Drumles', 30, 'weekly'::public.lesson_frequency, 30.00, 4, '09:00', CURRENT_DATE - INTERVAL '45 days', NULL, true),
-  ('student-026@test.nl', 'teacher-grace@test.nl', 'Drumles', 30, 'biweekly'::public.lesson_frequency, 30.00, 4, '09:30', CURRENT_DATE - INTERVAL '45 days', NULL, true),
-  ('student-027@test.nl', 'teacher-grace@test.nl', 'Drumles', 30, 'biweekly'::public.lesson_frequency, 30.00, 4, '10:15', CURRENT_DATE - INTERVAL '45 days', NULL, true),
-  ('student-028@test.nl', 'teacher-grace@test.nl', 'Drumles', 30, 'biweekly'::public.lesson_frequency, 30.00, 4, '11:15', CURRENT_DATE - INTERVAL '45 days', NULL, true),
-  ('student-029@test.nl', 'teacher-grace@test.nl', 'Drumles', 30, 'weekly'::public.lesson_frequency, 30.00, 4, '11:45', CURRENT_DATE - INTERVAL '45 days', NULL, true),
-  ('student-030@test.nl', 'teacher-grace@test.nl', 'Drumles', 30, 'weekly'::public.lesson_frequency, 30.00, 4, '13:45', CURRENT_DATE - INTERVAL '45 days', NULL, true),
+  ('student-025@test.nl', 'teacher-grace@test.nl', 'Drums', 30, 'weekly'::public.lesson_frequency, 30.00, 4, '09:00', CURRENT_DATE - INTERVAL '45 days', NULL, true),
+  ('student-026@test.nl', 'teacher-grace@test.nl', 'Drums', 30, 'biweekly'::public.lesson_frequency, 30.00, 4, '09:30', CURRENT_DATE - INTERVAL '45 days', NULL, true),
+  ('student-027@test.nl', 'teacher-grace@test.nl', 'Drums', 30, 'biweekly'::public.lesson_frequency, 30.00, 4, '10:15', CURRENT_DATE - INTERVAL '45 days', NULL, true),
+  ('student-028@test.nl', 'teacher-grace@test.nl', 'Drums', 30, 'biweekly'::public.lesson_frequency, 30.00, 4, '11:15', CURRENT_DATE - INTERVAL '45 days', NULL, true),
+  ('student-029@test.nl', 'teacher-grace@test.nl', 'Drums', 30, 'weekly'::public.lesson_frequency, 30.00, 4, '11:45', CURRENT_DATE - INTERVAL '45 days', NULL, true),
+  ('student-030@test.nl', 'teacher-grace@test.nl', 'Drums', 30, 'weekly'::public.lesson_frequency, 30.00, 4, '13:45', CURRENT_DATE - INTERVAL '45 days', NULL, true),
 
   -- ========================================================================
-  -- TEACHER 8 (Henry) - Zangles
+  -- TEACHER 8 (Henry) - Zang
   -- ========================================================================
   -- Tuesday (Henry Tue 09:00–14:00)
-  ('student-031@test.nl', 'teacher-henry@test.nl', 'Zangles', 30, 'weekly'::public.lesson_frequency, 30.00, 2, '09:00', CURRENT_DATE - INTERVAL '45 days', NULL, true),
-  ('student-032@test.nl', 'teacher-henry@test.nl', 'Zangles', 30, 'weekly'::public.lesson_frequency, 30.00, 2, '09:30', CURRENT_DATE - INTERVAL '45 days', NULL, true),
-  ('student-033@test.nl', 'teacher-henry@test.nl', 'Zangles', 60, 'weekly'::public.lesson_frequency, 60.00, 2, '10:15', CURRENT_DATE - INTERVAL '45 days', NULL, true),
-  ('student-034@test.nl', 'teacher-henry@test.nl', 'Zangles', 30, 'biweekly'::public.lesson_frequency, 30.00, 2, '11:15', CURRENT_DATE - INTERVAL '45 days', NULL, true),
-  ('student-035@test.nl', 'teacher-henry@test.nl', 'Zangles', 30, 'biweekly'::public.lesson_frequency, 30.00, 2, '11:45', CURRENT_DATE - INTERVAL '45 days', NULL, true),
-  ('student-036@test.nl', 'teacher-henry@test.nl', 'Zangles', 30, 'biweekly'::public.lesson_frequency, 30.00, 2, '12:30', CURRENT_DATE - INTERVAL '45 days', NULL, true),
+  ('student-031@test.nl', 'teacher-henry@test.nl', 'Zang', 30, 'weekly'::public.lesson_frequency, 30.00, 2, '09:00', CURRENT_DATE - INTERVAL '45 days', NULL, true),
+  ('student-032@test.nl', 'teacher-henry@test.nl', 'Zang', 30, 'weekly'::public.lesson_frequency, 30.00, 2, '09:30', CURRENT_DATE - INTERVAL '45 days', NULL, true),
+  ('student-033@test.nl', 'teacher-henry@test.nl', 'Zang', 60, 'weekly'::public.lesson_frequency, 60.00, 2, '10:15', CURRENT_DATE - INTERVAL '45 days', NULL, true),
+  ('student-034@test.nl', 'teacher-henry@test.nl', 'Zang', 30, 'biweekly'::public.lesson_frequency, 30.00, 2, '11:15', CURRENT_DATE - INTERVAL '45 days', NULL, true),
+  ('student-035@test.nl', 'teacher-henry@test.nl', 'Zang', 30, 'biweekly'::public.lesson_frequency, 30.00, 2, '11:45', CURRENT_DATE - INTERVAL '45 days', NULL, true),
+  ('student-036@test.nl', 'teacher-henry@test.nl', 'Zang', 30, 'biweekly'::public.lesson_frequency, 30.00, 2, '12:30', CURRENT_DATE - INTERVAL '45 days', NULL, true),
   -- Friday (Henry Fri 09:00–15:00)
-  ('student-037@test.nl', 'teacher-henry@test.nl', 'Zangles', 30, 'weekly'::public.lesson_frequency, 30.00, 5, '09:00', CURRENT_DATE - INTERVAL '45 days', NULL, true),
-  ('student-038@test.nl', 'teacher-henry@test.nl', 'Zangles', 30, 'weekly'::public.lesson_frequency, 30.00, 5, '09:30', CURRENT_DATE - INTERVAL '45 days', NULL, true),
-  ('student-039@test.nl', 'teacher-henry@test.nl', 'Zangles', 30, 'biweekly'::public.lesson_frequency, 30.00, 5, '10:15', CURRENT_DATE - INTERVAL '45 days', NULL, true),
-  ('student-040@test.nl', 'teacher-henry@test.nl', 'Zangles', 30, 'weekly'::public.lesson_frequency, 30.00, 5, '11:15', CURRENT_DATE - INTERVAL '45 days', NULL, true),
-  ('student-041@test.nl', 'teacher-henry@test.nl', 'Zangles', 30, 'biweekly'::public.lesson_frequency, 30.00, 5, '13:15', CURRENT_DATE - INTERVAL '45 days', NULL, true),
-  ('student-042@test.nl', 'teacher-henry@test.nl', 'Zangles', 30, 'biweekly'::public.lesson_frequency, 30.00, 5, '13:45', CURRENT_DATE - INTERVAL '45 days', NULL, true),
+  ('student-037@test.nl', 'teacher-henry@test.nl', 'Zang', 30, 'weekly'::public.lesson_frequency, 30.00, 5, '09:00', CURRENT_DATE - INTERVAL '45 days', NULL, true),
+  ('student-038@test.nl', 'teacher-henry@test.nl', 'Zang', 30, 'weekly'::public.lesson_frequency, 30.00, 5, '09:30', CURRENT_DATE - INTERVAL '45 days', NULL, true),
+  ('student-039@test.nl', 'teacher-henry@test.nl', 'Zang', 30, 'biweekly'::public.lesson_frequency, 30.00, 5, '10:15', CURRENT_DATE - INTERVAL '45 days', NULL, true),
+  ('student-040@test.nl', 'teacher-henry@test.nl', 'Zang', 30, 'weekly'::public.lesson_frequency, 30.00, 5, '11:15', CURRENT_DATE - INTERVAL '45 days', NULL, true),
+  ('student-041@test.nl', 'teacher-henry@test.nl', 'Zang', 30, 'biweekly'::public.lesson_frequency, 30.00, 5, '13:15', CURRENT_DATE - INTERVAL '45 days', NULL, true),
+  ('student-042@test.nl', 'teacher-henry@test.nl', 'Zang', 30, 'biweekly'::public.lesson_frequency, 30.00, 5, '13:45', CURRENT_DATE - INTERVAL '45 days', NULL, true),
 
   -- ========================================================================
-  -- TEACHER 9 (Iris) - Basles
+  -- TEACHER 9 (Iris) - Bas
   -- ========================================================================
   -- Wednesday (Iris Wed 09:00–15:00)
-  ('student-043@test.nl', 'teacher-iris@test.nl', 'Basles', 30, 'weekly'::public.lesson_frequency, 30.00, 3, '10:00', CURRENT_DATE - INTERVAL '45 days', NULL, true),
-  ('student-044@test.nl', 'teacher-iris@test.nl', 'Basles', 30, 'weekly'::public.lesson_frequency, 30.00, 3, '10:30', CURRENT_DATE - INTERVAL '45 days', NULL, true),
-  ('student-045@test.nl', 'teacher-iris@test.nl', 'Basles', 60, 'weekly'::public.lesson_frequency, 60.00, 3, '11:15', CURRENT_DATE - INTERVAL '45 days', NULL, true),
-  ('student-046@test.nl', 'teacher-iris@test.nl', 'Basles', 30, 'biweekly'::public.lesson_frequency, 30.00, 3, '12:15', CURRENT_DATE - INTERVAL '45 days', NULL, true),
-  ('student-047@test.nl', 'teacher-iris@test.nl', 'Basles', 30, 'biweekly'::public.lesson_frequency, 30.00, 3, '12:45', CURRENT_DATE - INTERVAL '45 days', NULL, true),
-  ('student-048@test.nl', 'teacher-iris@test.nl', 'Basles', 30, 'biweekly'::public.lesson_frequency, 30.00, 3, '13:30', CURRENT_DATE - INTERVAL '45 days', NULL, true),
+  ('student-043@test.nl', 'teacher-iris@test.nl', 'Bas', 30, 'weekly'::public.lesson_frequency, 30.00, 3, '10:00', CURRENT_DATE - INTERVAL '45 days', NULL, true),
+  ('student-044@test.nl', 'teacher-iris@test.nl', 'Bas', 30, 'weekly'::public.lesson_frequency, 30.00, 3, '10:30', CURRENT_DATE - INTERVAL '45 days', NULL, true),
+  ('student-045@test.nl', 'teacher-iris@test.nl', 'Bas', 60, 'weekly'::public.lesson_frequency, 60.00, 3, '11:15', CURRENT_DATE - INTERVAL '45 days', NULL, true),
+  ('student-046@test.nl', 'teacher-iris@test.nl', 'Bas', 30, 'biweekly'::public.lesson_frequency, 30.00, 3, '12:15', CURRENT_DATE - INTERVAL '45 days', NULL, true),
+  ('student-047@test.nl', 'teacher-iris@test.nl', 'Bas', 30, 'biweekly'::public.lesson_frequency, 30.00, 3, '12:45', CURRENT_DATE - INTERVAL '45 days', NULL, true),
+  ('student-048@test.nl', 'teacher-iris@test.nl', 'Bas', 30, 'biweekly'::public.lesson_frequency, 30.00, 3, '13:30', CURRENT_DATE - INTERVAL '45 days', NULL, true),
   -- Thursday (Iris Thu 12:00–19:00)
-  ('student-049@test.nl', 'teacher-iris@test.nl', 'Basles', 30, 'weekly'::public.lesson_frequency, 30.00, 4, '12:00', CURRENT_DATE - INTERVAL '45 days', NULL, true),
-  ('student-050@test.nl', 'teacher-iris@test.nl', 'Basles', 30, 'weekly'::public.lesson_frequency, 30.00, 4, '12:30', CURRENT_DATE - INTERVAL '45 days', NULL, true),
-  ('student-051@test.nl', 'teacher-iris@test.nl', 'Basles', 30, 'biweekly'::public.lesson_frequency, 30.00, 4, '13:15', CURRENT_DATE - INTERVAL '45 days', NULL, true),
-  ('student-052@test.nl', 'teacher-iris@test.nl', 'Basles', 30, 'weekly'::public.lesson_frequency, 30.00, 4, '14:15', CURRENT_DATE - INTERVAL '45 days', NULL, true),
-  ('student-053@test.nl', 'teacher-iris@test.nl', 'Basles', 30, 'biweekly'::public.lesson_frequency, 30.00, 4, '16:15', CURRENT_DATE - INTERVAL '45 days', NULL, true),
-  ('student-054@test.nl', 'teacher-iris@test.nl', 'Basles', 30, 'biweekly'::public.lesson_frequency, 30.00, 4, '16:45', CURRENT_DATE - INTERVAL '45 days', NULL, true)
+  ('student-049@test.nl', 'teacher-iris@test.nl', 'Bas', 30, 'weekly'::public.lesson_frequency, 30.00, 4, '12:00', CURRENT_DATE - INTERVAL '45 days', NULL, true),
+  ('student-050@test.nl', 'teacher-iris@test.nl', 'Bas', 30, 'weekly'::public.lesson_frequency, 30.00, 4, '12:30', CURRENT_DATE - INTERVAL '45 days', NULL, true),
+  ('student-051@test.nl', 'teacher-iris@test.nl', 'Bas', 30, 'biweekly'::public.lesson_frequency, 30.00, 4, '13:15', CURRENT_DATE - INTERVAL '45 days', NULL, true),
+  ('student-052@test.nl', 'teacher-iris@test.nl', 'Bas', 30, 'weekly'::public.lesson_frequency, 30.00, 4, '14:15', CURRENT_DATE - INTERVAL '45 days', NULL, true),
+  ('student-053@test.nl', 'teacher-iris@test.nl', 'Bas', 30, 'biweekly'::public.lesson_frequency, 30.00, 4, '16:15', CURRENT_DATE - INTERVAL '45 days', NULL, true),
+  ('student-054@test.nl', 'teacher-iris@test.nl', 'Bas', 30, 'biweekly'::public.lesson_frequency, 30.00, 4, '16:45', CURRENT_DATE - INTERVAL '45 days', NULL, true)
 
   -- ========================================================================
   -- NOTE: Teacher 10 (Jack) has NO lesson agreements (no students)
   -- ========================================================================
-) AS agreement_data(student_email, teacher_email, lesson_type_name, duration_minutes, frequency, price_per_lesson, day_of_week, start_time, start_date, end_date, is_active)
-INNER JOIN public.profiles student_profile ON student_profile.email = agreement_data.student_email
-INNER JOIN public.profiles teacher_profile ON teacher_profile.email = agreement_data.teacher_email
+) AS agreement_data(student_email, teacher_email, lesson_type_name, duration_minutes, frequency, price_per_lesson, day_of_week, start_time, start_date, end_date, is_active);
+
+INSERT INTO public.scheduled_classes (
+  id, lesson_type_id, offering_id, offering_option_id, teacher_user_id,
+  day_of_week, start_time, duration_minutes, frequency,
+  price_youth_cents, price_adult_cents, start_date, end_date, class_status,
+  empty_class_policy, min_participants, max_participants
+)
+SELECT
+  '73000000-0001-0000-0000-000000000000'::uuid,
+  lt.id,
+  o.id,
+  oo.id,
+  t.user_id,
+  1,
+  '14:00'::time,
+  60,
+  'biweekly'::public.lesson_frequency,
+  0,
+  0,
+  MIN(r.start_date::date),
+  NULL,
+  'active'::public.class_status,
+  'keep'::public.empty_class_policy,
+  1,
+  10
+FROM seed_agreement_rows r
+INNER JOIN public.profiles teacher_profile ON teacher_profile.email = r.teacher_email
 INNER JOIN public.teachers t ON t.user_id = teacher_profile.user_id
-INNER JOIN public.lesson_types lt ON lt.name = agreement_data.lesson_type_name
+INNER JOIN public.lesson_types lt ON lt.name = r.lesson_type_name
+INNER JOIN public.offerings o ON o.lesson_type_id = lt.id AND o.name = 'Spelen in een band'
+INNER JOIN public.offering_options oo
+  ON oo.offering_id = o.id
+ AND oo.duration_minutes = r.duration_minutes
+ AND oo.frequency = r.frequency
+WHERE r.lesson_type_name = 'Band'
+GROUP BY lt.id, o.id, oo.id, t.user_id;
+
+INSERT INTO public.scheduled_classes (
+  lesson_type_id, offering_id, offering_option_id, teacher_user_id,
+  day_of_week, start_time, duration_minutes, frequency,
+  price_youth_cents, price_adult_cents, start_date, end_date, class_status,
+  empty_class_policy, min_participants, max_participants
+)
+SELECT
+  lt.id,
+  o.id,
+  oo.id,
+  t.user_id,
+  r.day_of_week,
+  r.start_time::time,
+  r.duration_minutes,
+  r.frequency,
+  0,
+  0,
+  r.start_date::date,
+  r.end_date::date,
+  'active'::public.class_status,
+  'close'::public.empty_class_policy,
+  1,
+  1
+FROM seed_agreement_rows r
+INNER JOIN public.profiles teacher_profile ON teacher_profile.email = r.teacher_email
+INNER JOIN public.teachers t ON t.user_id = teacher_profile.user_id
+INNER JOIN public.lesson_types lt ON lt.name = r.lesson_type_name
+INNER JOIN public.offerings o ON o.lesson_type_id = lt.id AND o.name = '1-op-1'
+INNER JOIN public.offering_options oo
+  ON oo.offering_id = o.id
+ AND oo.duration_minutes = r.duration_minutes
+ AND oo.frequency = r.frequency
+WHERE r.lesson_type_name <> 'Band';
+
+-- Runtime fixtures: duo, Band age cohorts, Klankenpaleis age classes. Forming classes stay off the agenda.
+INSERT INTO public.scheduled_classes (
+  id, lesson_type_id, offering_id, offering_option_id, teacher_user_id,
+  day_of_week, start_time, duration_minutes, frequency,
+  price_youth_cents, price_adult_cents, start_date, end_date, class_status,
+  empty_class_policy, min_participants, max_participants, min_age, max_age, room_id
+)
+SELECT
+  v.id::uuid,
+  lt.id,
+  o.id,
+  oo.id,
+  t.user_id,
+  v.day_of_week,
+  v.start_time::time,
+  v.duration_minutes,
+  v.frequency::public.lesson_frequency,
+  oo.price_youth_cents,
+  oo.price_adult_cents,
+  CURRENT_DATE,
+  NULL,
+  'forming'::public.class_status,
+  o.empty_class_policy,
+  o.min_participants,
+  o.max_participants,
+  v.min_age,
+  v.max_age,
+  v.room_id::uuid
+FROM (VALUES
+  ('73000000-0002-0000-0000-000000000000', 'teacher-alice@test.nl', 'Gitaar', 'Duo', 5, '12:00', 30, 'weekly', NULL::numeric, NULL::numeric, 'a11b22c3-d44e-4f55-9667-788899001111'),
+  ('73000000-0008-0000-0000-000000000000', 'teacher-eve@test.nl', 'Band', 'Spelen in een band', 4, '17:00', 60, 'weekly', 8, 11, 'a11b22c3-d44e-4f55-9667-788899001114'),
+  ('73000000-0003-0000-0000-000000000000', 'teacher-eve@test.nl', 'Band', 'Spelen in een band', 4, '14:00', 60, 'weekly', 12, 14, 'a11b22c3-d44e-4f55-9667-788899001114'),
+  ('73000000-0004-0000-0000-000000000000', 'teacher-eve@test.nl', 'Band', 'Spelen in een band', 4, '15:00', 60, 'weekly', 15, 18, 'a11b22c3-d44e-4f55-9667-788899001114'),
+  ('73000000-0005-0000-0000-000000000000', 'teacher-eve@test.nl', 'Band', 'Spelen in een band', 4, '16:00', 60, 'weekly', 18, NULL, 'a11b22c3-d44e-4f55-9667-788899001114'),
+  ('73000000-0006-0000-0000-000000000000', 'teacher-alice@test.nl', 'Klankenpaleis', 'tot 4 jaar', 3, '18:00', 60, 'weekly', 0.5, 1.5, '7fb2f1c0-3588-4722-bc4b-b0ccd259bd01'),
+  ('73000000-0007-0000-0000-000000000000', 'teacher-alice@test.nl', 'Klankenpaleis', 'tot 4 jaar', 3, '19:00', 60, 'weekly', 2, 4, '7fb2f1c0-3588-4722-bc4b-b0ccd259bd01')
+) AS v(id, teacher_email, lesson_type_name, offering_name, day_of_week, start_time, duration_minutes, frequency, min_age, max_age, room_id)
+INNER JOIN public.profiles teacher_profile ON teacher_profile.email = v.teacher_email
+INNER JOIN public.teachers t ON t.user_id = teacher_profile.user_id
+INNER JOIN public.lesson_types lt ON lt.name = v.lesson_type_name
+INNER JOIN public.offerings o ON o.lesson_type_id = lt.id AND o.name = v.offering_name
+INNER JOIN public.offering_options oo
+  ON oo.offering_id = o.id
+ AND oo.duration_minutes = v.duration_minutes
+ AND oo.frequency = v.frequency::public.lesson_frequency;
+
+UPDATE public.scheduled_classes
+SET room_id = '7fb2f1c0-3588-4722-bc4b-b0ccd259bd01'
+WHERE id = '73000000-0001-0000-0000-000000000000';
+
+UPDATE public.scheduled_classes sc
+SET room_id = ta.room_id
+FROM public.teacher_availability ta
+JOIN public.rooms r ON r.id = ta.room_id
+WHERE sc.room_id IS NULL
+  AND ta.teacher_user_id = sc.teacher_user_id
+  AND ta.day_of_week = sc.day_of_week
+  AND sc.start_time >= ta.start_time
+  AND sc.start_time < ta.end_time
+  AND r.max_capacity >= sc.max_participants;
+
+INSERT INTO public.lesson_agreements (
+  student_user_id, scheduled_class_id, lesson_type_id, offering_option_id,
+  price_youth_cents, price_adult_cents, start_date, end_date, is_active
+)
+SELECT
+  student_profile.user_id,
+  sc.id,
+  lt.id,
+  sc.offering_option_id,
+  sc.price_youth_cents,
+  sc.price_adult_cents,
+  r.start_date::date,
+  r.end_date::date,
+  r.is_active
+FROM seed_agreement_rows r
+INNER JOIN public.profiles student_profile ON student_profile.email = r.student_email
+INNER JOIN public.profiles teacher_profile ON teacher_profile.email = r.teacher_email
+INNER JOIN public.teachers t ON t.user_id = teacher_profile.user_id
+INNER JOIN public.lesson_types lt ON lt.name = r.lesson_type_name
+INNER JOIN public.scheduled_classes sc ON sc.teacher_user_id = t.user_id
+  AND sc.lesson_type_id = lt.id
+  AND sc.day_of_week = r.day_of_week
+  AND sc.start_time = r.start_time::time
+  AND (
+    r.lesson_type_name = 'Band'
+    OR sc.start_date = r.start_date::date
+  )
 WHERE NOT EXISTS (
   SELECT 1 FROM public.lesson_agreements la
   WHERE la.student_user_id = student_profile.user_id
-    AND la.teacher_user_id = t.user_id
-    AND la.lesson_type_id = lt.id
-    AND la.day_of_week = agreement_data.day_of_week
-    AND la.start_time = agreement_data.start_time::TIME
-    AND la.start_date = agreement_data.start_date
+    AND la.scheduled_class_id = sc.id
 );
 
 -- Snap 12 of the +8-month ends onto commitment_end (exact minimum-term floor).
 UPDATE public.lesson_agreements AS la
 SET end_date = la.commitment_end
 WHERE la.id IN (
-  SELECT id
-  FROM public.lesson_agreements
-  WHERE end_date = (CURRENT_DATE + INTERVAL '8 months')::date
-  ORDER BY day_of_week, start_time, student_user_id
+  SELECT la2.id
+  FROM public.lesson_agreements la2
+  INNER JOIN public.scheduled_classes sc ON sc.id = la2.scheduled_class_id
+  WHERE la2.end_date = (CURRENT_DATE + INTERVAL '8 months')::date
+  ORDER BY sc.day_of_week, sc.start_time, la2.student_user_id
   LIMIT 12
 );
-
--- -----------------------------------------------------------------------------
--- CONSOLIDATE BANDCOACHING AGENDA EVENTS
--- -----------------------------------------------------------------------------
--- The trigger creates 1 agenda_event per lesson_agreement. For group lessons
--- (Bandcoaching), we want 1 event with multiple participants instead of 8
--- separate events. This block:
--- 1. Creates 1 consolidated Bandcoaching event for teacher Eve
--- 2. Adds all Bandcoaching students as participants to this single event
--- 3. Deletes the 8 individual events that the trigger created
--- -----------------------------------------------------------------------------
-DO $$
-DECLARE
-  v_eve_teacher_user_id UUID;
-  v_bandcoaching_lt_id UUID;
-  v_consolidated_event_id UUID;
-  v_first_start_date DATE;
-  v_last_end_date DATE;
-BEGIN
-  -- Get Eve's teacher user_id (teachers table uses user_id as PK)
-  SELECT t.user_id INTO v_eve_teacher_user_id
-  FROM public.teachers t
-  JOIN public.profiles p ON p.user_id = t.user_id
-  WHERE p.email = 'teacher-eve@test.nl';
-
-  -- Get Bandcoaching lesson type ID
-  SELECT id INTO v_bandcoaching_lt_id
-  FROM public.lesson_types WHERE name = 'Bandcoaching';
-
-  -- Date range for Bandcoaching. Open-ended members → open-ended consolidated series.
-  SELECT
-    MIN(start_date),
-    CASE WHEN bool_or(end_date IS NULL) THEN NULL ELSE MAX(end_date) END
-  INTO v_first_start_date, v_last_end_date
-  FROM public.lesson_agreements
-  WHERE teacher_user_id = v_eve_teacher_user_id AND lesson_type_id = v_bandcoaching_lt_id;
-
-  -- Adjust start_date to be a Monday (day_of_week = 1)
-  -- If v_first_start_date is not a Monday, find the next Monday after it
-  -- EXTRACT(DOW FROM date) returns 0=Sunday, 1=Monday, ..., 6=Saturday
-  IF EXTRACT(DOW FROM v_first_start_date) != 1 THEN
-    -- Move to next Monday: add (8 - current_dow) % 7 days, but if current_dow is 0 (Sunday), add 1
-    v_first_start_date := v_first_start_date + ((8 - EXTRACT(DOW FROM v_first_start_date)::int) % 7)::int;
-    -- If the result is still not Monday (edge case for Sunday), adjust
-    IF EXTRACT(DOW FROM v_first_start_date) != 1 THEN
-      v_first_start_date := v_first_start_date + (1 - EXTRACT(DOW FROM v_first_start_date)::int + 7) % 7;
-    END IF;
-  END IF;
-
-  -- Delete the individual agenda_events that were auto-created by the trigger
-  -- (This also cascades to delete their agenda_participants via ON DELETE CASCADE)
-  DELETE FROM public.agenda_events
-  WHERE source_type = 'lesson_agreement'
-    AND source_id IN (
-      SELECT id FROM public.lesson_agreements
-      WHERE teacher_user_id = v_eve_teacher_user_id AND lesson_type_id = v_bandcoaching_lt_id
-    );
-
-  -- Create 1 consolidated Bandcoaching event
-  -- Note: source_type = 'manual' because we're not linking to a single lesson_agreement
-  -- The start_date is guaranteed to be a Monday (matching day_of_week = 1 from agreements)
-  INSERT INTO public.agenda_events (
-    source_type, source_id, owner_user_id, title, description,
-    start_date, start_time, end_date, end_time,
-    is_all_day, recurring, recurring_frequency, recurring_end_date,
-    color, created_by, updated_by
-  ) VALUES (
-    'manual', NULL, v_eve_teacher_user_id, 'Bandcoaching', 'Groepsles met meerdere deelnemers',
-    v_first_start_date, '14:00'::TIME,
-    v_last_end_date, '15:00'::TIME,
-    false, true, 'biweekly'::public.lesson_frequency, v_last_end_date,
-    '#6366F1', v_eve_teacher_user_id, v_eve_teacher_user_id
-  )
-  RETURNING id INTO v_consolidated_event_id;
-
-  -- Add Eve (teacher) as participant
-  INSERT INTO public.agenda_participants (event_id, user_id)
-  VALUES (v_consolidated_event_id, v_eve_teacher_user_id);
-
-  -- Add all Bandcoaching students as participants
-  INSERT INTO public.agenda_participants (event_id, user_id)
-  SELECT DISTINCT v_consolidated_event_id, la.student_user_id
-  FROM public.lesson_agreements la
-  WHERE la.teacher_user_id = v_eve_teacher_user_id
-    AND la.lesson_type_id = v_bandcoaching_lt_id;
-END $$;
 
 -- -----------------------------------------------------------------------------
 -- PROFILE DATE_OF_BIRTH
@@ -998,7 +1053,7 @@ FROM (
     ('40000000-0003-0000-0000-000000000000'::uuid, '1989-07-14'::date), -- Charlotte ~37
     ('40000000-0004-0000-0000-000000000000'::uuid, '1993-02-28'::date), -- Diana ~33
     ('40000000-0005-0000-0000-000000000000'::uuid, '1986-12-01'::date), -- Eva ~40
-    -- 001–008 Bandcoaching (60 biweekly): kids, teens, youth 18–20, adults
+    -- 001–008 Band (60 biweekly): kids, teens, youth 18–20, adults
     ('50000000-0001-0000-0000-000000000000'::uuid, '2016-03-12'::date), -- ~10
     ('50000000-0002-0000-0000-000000000000'::uuid, '2014-07-22'::date), -- ~12
     ('50000000-0003-0000-0000-000000000000'::uuid, '2012-11-05'::date), -- ~14
@@ -1020,10 +1075,10 @@ FROM (
     ('50000000-0017-0000-0000-000000000000'::uuid, '2007-12-28'::date), -- ~18
     ('50000000-0018-0000-0000-000000000000'::uuid, '1992-05-16'::date), -- ~34
     -- Benjamin Hendriks (student-019): turns 21 on 2027-02-14 → adult tariff from 2027-03-01
-    -- (Sep–Feb youth, Mar–Jul adult in school year 2026/27). Active Alice Drumles agreement for Stripe check.
+    -- (Sep–Feb youth, Mar–Jul adult in school year 2026/27). Active Alice Drums agreement for Stripe check.
     ('50000000-0019-0000-0000-000000000000'::uuid, '2006-02-14'::date),
     ('50000000-0020-0000-0000-000000000000'::uuid, '2005-01-10'::date), -- ~21 adult
-    -- 021–032 Bob Bas/Keyboard
+    -- 021–032 Bob Bas/Toetsen
     ('50000000-0021-0000-0000-000000000000'::uuid, '2011-04-03'::date), -- ~15
     ('50000000-0022-0000-0000-000000000000'::uuid, '1999-11-19'::date), -- ~27
     ('50000000-0023-0000-0000-000000000000'::uuid, '2006-06-25'::date), -- ~20
@@ -1077,35 +1132,7 @@ FROM (
 ) dob
 WHERE p.user_id = dob.user_id;
 
--- Rewrite agreement price snapshots from lesson_type_options age tariffs.
--- Threshold matches app_settings.vat.age_threshold_years (bootstrap: 21).
-UPDATE public.lesson_agreements la
-SET price_per_lesson = priced.euros
-FROM (
-	SELECT
-		la2.id AS agreement_id,
-		ROUND(
-			(
-				CASE
-					WHEN p.date_of_birth IS NULL THEN lto.price_per_lesson_adult_cents
-					WHEN (p.date_of_birth + make_interval(years => COALESCE(
-						(SELECT (value->>'age_threshold_years')::integer FROM public.app_settings WHERE key = 'vat'),
-						21
-					)))::date <= la2.start_date THEN lto.price_per_lesson_adult_cents
-					ELSE lto.price_per_lesson_youth_cents
-				END
-			)::numeric / 100,
-			2
-		) AS euros
-	FROM public.lesson_agreements la2
-	INNER JOIN public.profiles p ON p.user_id = la2.student_user_id
-	INNER JOIN public.lesson_type_options lto
-		ON lto.lesson_type_id = la2.lesson_type_id
-		AND lto.duration_minutes = la2.duration_minutes
-		AND lto.frequency = la2.frequency
-) priced
-WHERE la.id = priced.agreement_id
-	AND priced.euros IS NOT NULL;
+-- Tariff pair is snapshotted from the frozen class option at insert.
 
 -- Trial-only students have no lesson_agreement trigger; create student rows explicitly.
 SELECT public.ensure_student_exists('50000000-0061-0000-0000-000000000000');
@@ -1123,13 +1150,13 @@ SELECT public.ensure_student_exists('50000000-0062-0000-0000-000000000000');
 --
 -- IMPORTANT: Events are scheduled to NOT overlap with teacher lessons:
 -- - Teacher Alice: Monday mixed-duration Gitaar (from 08:00) + Drum (from 14:00)
--- - Teacher Eve: Monday 14:00-15:00 (Bandcoaching) — one consolidated multi-participant event
+-- - Teacher Eve: Monday 14:00-15:00 (Band) — one consolidated multi-participant event
 -- - Teacher Jack: NO lessons (no students)
 -- - Non-teachers can have events on any day
 --
 -- Schedule per teacher:
 -- - Alice: Tuesday + Thursday (avoids her Monday lessons)
--- - Eve: Tuesday + Wednesday (avoids her Monday Bandcoaching)
+-- - Eve: Tuesday + Wednesday (avoids her Monday Band)
 -- - Jack: Tuesday + Wednesday (no lessons, so any day works)
 -- -----------------------------------------------------------------------------
 
@@ -1211,7 +1238,7 @@ WITH
 INSERT INTO public.agenda_participants (event_id, user_id)
 SELECT id, owner_user_id FROM inserted;
 
--- Teacher Eve: Tuesday and Wednesday events (avoids Monday Bandcoaching)
+-- Teacher Eve: Tuesday and Wednesday events (avoids Monday Band)
 WITH
   eve AS (SELECT user_id FROM public.profiles WHERE email = 'teacher-eve@test.nl'),
   week_start AS (SELECT date_trunc('week', CURRENT_DATE)::date AS ws),
@@ -1226,7 +1253,7 @@ WITH
       e.user_id,
       CASE n WHEN 0 THEN 'Persoonlijke afspraak' WHEN 1 THEN 'Terugkerende planning' END,
       CASE WHEN n = 1 THEN 'Terugkerende afspraak' END,
-      -- n=0: Tuesday (+1), n=1: Wednesday (+2) - avoids Monday Bandcoaching
+      -- n=0: Tuesday (+1), n=1: Wednesday (+2) - avoids Monday Band
       (SELECT ws FROM week_start) + (CASE n WHEN 0 THEN 1 WHEN 1 THEN 2 END)::integer,
       (CASE n WHEN 0 THEN '10:00' WHEN 1 THEN '15:00' END)::time,
       (SELECT ws FROM week_start) + (CASE n WHEN 0 THEN 1 WHEN 1 THEN 2 END)::integer,
@@ -1334,8 +1361,8 @@ INSERT INTO public.agenda_participants (event_id, user_id)
 SELECT e.id, p.user_id FROM new_event e
 CROSS JOIN public.profiles p WHERE p.email IN ('site-admin@test.nl', 'admin-one@test.nl', 'staff-one@test.nl');
 
--- Multi-participant event 2: Lesoverleg (teacher-eve + student-001 who have Bandcoaching agreement)
--- Scheduled on Tuesday at 16:00 to avoid any conflict with Bandcoaching (Monday 14:00)
+-- Multi-participant event 2: Lesoverleg (teacher-eve + student-001 who have Band agreement)
+-- Scheduled on Tuesday at 16:00 to avoid any conflict with Band (Monday 14:00)
 WITH new_event AS (
   INSERT INTO public.agenda_events (
     source_type, source_id, owner_user_id, title, description, start_date, start_time, end_date, end_time,
@@ -1510,7 +1537,7 @@ INSERT INTO public.project_domains (id, name, created_by) VALUES
   ('70000000-0003-0000-0000-000000000000', 'Theater', '10000000-0001-0000-0000-000000000000');
 
 INSERT INTO public.project_labels (id, domain_id, name, created_by) VALUES
-  ('71000000-0001-0000-0000-000000000000', '70000000-0001-0000-0000-000000000000', 'Gitaarles', '10000000-0001-0000-0000-000000000000'),
+  ('71000000-0001-0000-0000-000000000000', '70000000-0001-0000-0000-000000000000', 'Gitaar', '10000000-0001-0000-0000-000000000000'),
   ('71000000-0002-0000-0000-000000000000', '70000000-0001-0000-0000-000000000000', 'Pianoles', '10000000-0001-0000-0000-000000000000'),
   ('71000000-0003-0000-0000-000000000000', '70000000-0002-0000-0000-000000000000', 'Ballet', '10000000-0001-0000-0000-000000000000'),
   ('71000000-0004-0000-0000-000000000000', '70000000-0002-0000-0000-000000000000', 'Streetdance', '10000000-0001-0000-0000-000000000000'),
@@ -1560,65 +1587,6 @@ INSERT INTO public.agenda_participants (event_id, user_id)
 SELECT id, owner_user_id FROM project_events;
 
 -- -----------------------------------------------------------------------------
--- LESSON GROUP (Bandcoaching)
--- -----------------------------------------------------------------------------
--- One group for Eve's existing Monday 14:00 Bandcoaching slot.
--- Link the 8 agreements before inserting members. The member trigger inserts
--- a new agreement when none exists yet for that group and student.
--- -----------------------------------------------------------------------------
-DO $$
-DECLARE
-  v_group_id uuid := '73000000-0001-0000-0000-000000000000';
-  v_eve uuid := '40000000-0005-0000-0000-000000000000';
-  v_site_admin uuid := '10000000-0001-0000-0000-000000000000';
-  v_lt uuid;
-  v_linked integer;
-BEGIN
-  SELECT id INTO v_lt FROM public.lesson_types WHERE name = 'Bandcoaching';
-  IF v_lt IS NULL THEN
-    RAISE EXCEPTION 'Bandcoaching lesson type missing from bootstrap seed';
-  END IF;
-
-  INSERT INTO public.lesson_groups (
-    id, name, lesson_type_id, teacher_user_id,
-    duration_minutes, frequency, price_per_lesson,
-    day_of_week, start_time, start_date, is_active, created_by
-  ) VALUES (
-    v_group_id, 'Bandcoaching maandag', v_lt, v_eve,
-    60, 'biweekly'::public.lesson_frequency, 60,
-    1, '14:00'::time, CURRENT_DATE - 45, true, v_site_admin
-  );
-
-  UPDATE public.lesson_agreements
-  SET lesson_group_id = v_group_id
-  WHERE teacher_user_id = v_eve AND lesson_type_id = v_lt;
-
-  GET DIAGNOSTICS v_linked = ROW_COUNT;
-  IF v_linked <> 8 THEN
-    RAISE EXCEPTION 'expected 8 Bandcoaching agreements, linked %', v_linked;
-  END IF;
-
-  INSERT INTO public.lesson_group_members (lesson_group_id, student_user_id, joined_date)
-  SELECT v_group_id, la.student_user_id, la.start_date
-  FROM public.lesson_agreements la
-  WHERE la.lesson_group_id = v_group_id;
-
-  GET DIAGNOSTICS v_linked = ROW_COUNT;
-  IF v_linked <> 8 THEN
-    RAISE EXCEPTION 'expected 8 lesson group members, inserted %', v_linked;
-  END IF;
-
-  -- Point the earlier consolidated Bandcoaching calendar series at this group.
-  UPDATE public.agenda_events
-  SET source_type = 'lesson_group', source_id = v_group_id
-  WHERE owner_user_id = v_eve
-    AND source_type = 'manual'
-    AND title = 'Bandcoaching'
-    AND recurring = true
-    AND start_time = '14:00'::time;
-END $$;
-
--- -----------------------------------------------------------------------------
 -- SIGNUP REQUESTS
 -- -----------------------------------------------------------------------------
 -- Every signup_request_status appears at least once. Trial-linked rows (0002,
@@ -1627,7 +1595,7 @@ END $$;
 -- email (reject before user create). RLS email-match tests seed their own rows.
 -- -----------------------------------------------------------------------------
 INSERT INTO public.lesson_signup_requests (
-  id, lesson_type_id, first_name, last_name, email, phone_number,
+  id, lesson_type_id, offering_id, first_name, last_name, email, phone_number,
   date_of_birth, parent_name, parent_email, parent_phone_number,
   notes, status, confirmation_token_hash, confirmation_expires_at,
   student_decision_at, processed_by, processed_at, created_at, created_by
@@ -1635,6 +1603,7 @@ INSERT INTO public.lesson_signup_requests (
 SELECT
   v.id,
   lt.id,
+  o.id,
   v.first_name,
   v.last_name,
   v.email,
@@ -1656,7 +1625,7 @@ FROM (VALUES
   -- pending (Nieuw)
   (
     '74000000-0001-0000-0000-000000000000'::uuid,
-    'Gitaarles',
+    'Gitaar',
     'Lucas',
     'van der Berg',
     'student-001@test.nl',
@@ -1677,7 +1646,7 @@ FROM (VALUES
   -- trial_scheduled (linked to trial 75000000-0001)
   (
     '74000000-0002-0000-0000-000000000000'::uuid,
-    'Bandcoaching',
+    'Band',
     'Lucas',
     'van der Berg',
     'student-001@test.nl',
@@ -1686,7 +1655,7 @@ FROM (VALUES
     'Karin van der Berg',
     'karin.vandenberg@example.nl',
     '0612340001',
-    'Proefles Bandcoaching.',
+    'Proefles Band.',
     'trial_scheduled',
     NULL::text,
     NULL::timestamptz,
@@ -1698,7 +1667,7 @@ FROM (VALUES
   -- agreement_created (no active trial)
   (
     '74000000-0003-0000-0000-000000000000'::uuid,
-    'Zangles',
+    'Zang',
     'Milan',
     'Mulder',
     'student-008@test.nl',
@@ -1719,7 +1688,7 @@ FROM (VALUES
   -- rejected (no profile for this email)
   (
     '74000000-0004-0000-0000-000000000000'::uuid,
-    'Drumles',
+    'Drums',
     'Eva',
     'Smit',
     'eva.smit@example.nl',
@@ -1740,7 +1709,7 @@ FROM (VALUES
   -- awaiting_confirmation
   (
     '74000000-0005-0000-0000-000000000000'::uuid,
-    'Basles',
+    'Bas',
     'Bram',
     'van Dijk',
     'student-010@test.nl',
@@ -1761,7 +1730,7 @@ FROM (VALUES
   -- pending fill
   (
     '74000000-0006-0000-0000-000000000000'::uuid,
-    'Keyboardles',
+    'Toetsen',
     'Noah',
     'de Jong',
     'student-002@test.nl',
@@ -1781,7 +1750,7 @@ FROM (VALUES
   ),
   (
     '74000000-0007-0000-0000-000000000000'::uuid,
-    'Saxofoonles',
+    'Saxofoon',
     'Sem',
     'Bakker',
     'student-003@test.nl',
@@ -1801,7 +1770,7 @@ FROM (VALUES
   ),
   (
     '74000000-0008-0000-0000-000000000000'::uuid,
-    'DJ / Beats',
+    'DJ',
     'Daan',
     'Visser',
     'student-004@test.nl',
@@ -1822,7 +1791,7 @@ FROM (VALUES
   -- agreement_requested (no trial row — decision after trial path cleared)
   (
     '74000000-0009-0000-0000-000000000000'::uuid,
-    'Gitaarles',
+    'Gitaar',
     'Finn',
     'Smit',
     'student-005@test.nl',
@@ -1843,7 +1812,7 @@ FROM (VALUES
   -- agreement_declined
   (
     '74000000-0010-0000-0000-000000000000'::uuid,
-    'Zangles',
+    'Zang',
     'Liam',
     'Meijer',
     'student-006@test.nl',
@@ -1864,7 +1833,7 @@ FROM (VALUES
   -- trial_given (linked to trial 75000000-0002)
   (
     '74000000-0011-0000-0000-000000000000'::uuid,
-    'Basles',
+    'Bas',
     'Gijs',
     'van der Ven',
     'student-021@test.nl',
@@ -1885,7 +1854,7 @@ FROM (VALUES
   -- pending again after cancelled trial (linked to cancelled trial 75000000-0003)
   (
     '74000000-0012-0000-0000-000000000000'::uuid,
-    'Saxofoonles',
+    'Saxofoon',
     'Emma',
     'van der Weide',
     'student-033@test.nl',
@@ -1906,7 +1875,7 @@ FROM (VALUES
   -- agreement_created via trial path (linked to trial 75000000-0004)
   (
     '74000000-0013-0000-0000-000000000000'::uuid,
-    'DJ / Beats',
+    'DJ',
     'Ivy',
     'van der Zwartewijk',
     'student-045@test.nl',
@@ -1927,7 +1896,7 @@ FROM (VALUES
   -- trial_scheduled trial-only student-061 (linked to trial 75000000-0005)
   (
     '74000000-0014-0000-0000-000000000000'::uuid,
-    'Gitaarles',
+    'Gitaar',
     'Otto',
     'Peters',
     'student-061@test.nl',
@@ -1948,7 +1917,7 @@ FROM (VALUES
   -- trial_given trial-only student-062 (linked to trial 75000000-0006)
   (
     '74000000-0015-0000-0000-000000000000'::uuid,
-    'Bandcoaching',
+    'Band',
     'Pip',
     'Vos',
     'student-062@test.nl',
@@ -1957,7 +1926,7 @@ FROM (VALUES
     'Helen Vos',
     'helen.vos@example.nl',
     '0612340062',
-    'Proefles Bandcoaching gegeven — alleen proefles, geen overeenkomst.',
+    'Proefles Band gegeven — alleen proefles, geen overeenkomst.',
     'trial_given',
     NULL::text,
     NULL::timestamptz,
@@ -1972,7 +1941,9 @@ FROM (VALUES
   notes, status, confirmation_token_hash, confirmation_expires_at,
   student_decision_at, processed_by, processed_at, created_at
 )
-JOIN public.lesson_types lt ON lt.name = v.lesson_type_name;
+JOIN public.lesson_types lt ON lt.name = v.lesson_type_name
+JOIN public.offerings o ON o.lesson_type_id = lt.id
+  AND o.name = CASE WHEN lt.name = 'Band' THEN 'Spelen in een band' ELSE '1-op-1' END;
 
 -- -----------------------------------------------------------------------------
 -- TRIAL LESSONS
@@ -1987,7 +1958,7 @@ JOIN public.lesson_types lt ON lt.name = v.lesson_type_name;
 --   Diana Tue Productieruimte, Alice Mon Drumlokaal.
 -- -----------------------------------------------------------------------------
 INSERT INTO public.trial_lessons (
-  id, signup_request_id, student_user_id, teacher_user_id, lesson_type_id,
+  id, signup_request_id, student_user_id, teacher_user_id, lesson_type_id, offering_id,
   scheduled_date, scheduled_start_time, duration_minutes, given_at, cancelled_at,
   notes, created_by
 )
@@ -1997,6 +1968,7 @@ SELECT
   v.student_user_id,
   v.teacher_user_id,
   lt.id,
+  o.id,
   v.scheduled_date,
   v.scheduled_start_time,
   v.duration_minutes,
@@ -2011,7 +1983,7 @@ FROM (VALUES
     '74000000-0002-0000-0000-000000000000'::uuid,
     '50000000-0001-0000-0000-000000000000'::uuid,
     '40000000-0005-0000-0000-000000000000'::uuid,
-    'Bandcoaching',
+    'Band',
     (date_trunc('week', CURRENT_DATE)::date + 7),
     '16:00'::time,
     60,
@@ -2025,7 +1997,7 @@ FROM (VALUES
     '74000000-0011-0000-0000-000000000000'::uuid,
     '50000000-0021-0000-0000-000000000000'::uuid,
     '40000000-0002-0000-0000-000000000000'::uuid,
-    'Basles',
+    'Bas',
     (date_trunc('week', CURRENT_DATE)::date - 13),
     '11:00'::time,
     30,
@@ -2039,7 +2011,7 @@ FROM (VALUES
     '74000000-0012-0000-0000-000000000000'::uuid,
     '50000000-0033-0000-0000-000000000000'::uuid,
     '40000000-0003-0000-0000-000000000000'::uuid,
-    'Saxofoonles',
+    'Saxofoon',
     (date_trunc('week', CURRENT_DATE)::date - 7),
     '15:00'::time,
     30,
@@ -2053,7 +2025,7 @@ FROM (VALUES
     '74000000-0013-0000-0000-000000000000'::uuid,
     '50000000-0045-0000-0000-000000000000'::uuid,
     '40000000-0004-0000-0000-000000000000'::uuid,
-    'DJ / Beats',
+    'DJ',
     (date_trunc('week', CURRENT_DATE)::date - 27),
     '18:00'::time,
     45,
@@ -2067,7 +2039,7 @@ FROM (VALUES
     '74000000-0014-0000-0000-000000000000'::uuid,
     '50000000-0061-0000-0000-000000000000'::uuid,
     '40000000-0001-0000-0000-000000000000'::uuid,
-    'Gitaarles',
+    'Gitaar',
     (date_trunc('week', CURRENT_DATE)::date + 7),
     '10:00'::time,
     30,
@@ -2081,7 +2053,7 @@ FROM (VALUES
     '74000000-0015-0000-0000-000000000000'::uuid,
     '50000000-0062-0000-0000-000000000000'::uuid,
     '40000000-0005-0000-0000-000000000000'::uuid,
-    'Bandcoaching',
+    'Band',
     (date_trunc('week', CURRENT_DATE)::date - 7),
     '16:00'::time,
     60,
@@ -2093,7 +2065,9 @@ FROM (VALUES
   id, signup_request_id, student_user_id, teacher_user_id, lesson_type_name,
   scheduled_date, scheduled_start_time, duration_minutes, given_at, cancelled_at, notes
 )
-JOIN public.lesson_types lt ON lt.name = v.lesson_type_name;
+JOIN public.lesson_types lt ON lt.name = v.lesson_type_name
+JOIN public.offerings o ON o.lesson_type_id = lt.id
+  AND o.name = CASE WHEN lt.name = 'Band' THEN 'Spelen in een band' ELSE '1-op-1' END;
 
 -- -----------------------------------------------------------------------------
 -- TRIAL LESSON AGENDA EVENTS
@@ -2212,15 +2186,15 @@ WITH teacher_specs AS (
   -- (avoids STUDENT_001 / STUDENT_012 whose agenda participation counts are asserted)
   SELECT *
   FROM (VALUES
-    (1, 'teacher-alice@test.nl', 'Gitaarles', 5, '09:00'::time, 30, 15),   -- Fri extra; 015–019
-    (2, 'teacher-bob@test.nl', 'Basles', 6, '10:00'::time, 30, 27),         -- Sat extra; 027–031
-    (3, 'teacher-charlie@test.nl', 'Saxofoonles', 3, '14:00'::time, 30, 39), -- Wed extra; 039–043
-    (4, 'teacher-diana@test.nl', 'DJ / Beats', 6, '09:00'::time, 30, 48),    -- Sat extra; 048–052
-    (5, 'teacher-eve@test.nl', 'Bandcoaching', 4, '14:00'::time, 60, 3),     -- Thu extra; 003–007
-    (6, 'teacher-frank@test.nl', 'Gitaarles', 1, '14:00'::time, 30, 55),     -- Mon extra; 055–059
-    (7, 'teacher-grace@test.nl', 'Drumles', 5, '10:00'::time, 30, 25),       -- Fri extra; 025–029
-    (8, 'teacher-henry@test.nl', 'Zangles', 3, '15:00'::time, 30, 35),       -- Wed extra; 035–039
-    (9, 'teacher-iris@test.nl', 'Basles', 2, '14:00'::time, 30, 48)          -- Tue extra; 048–052
+    (1, 'teacher-alice@test.nl', 'Gitaar', 5, '09:00'::time, 30, 15),   -- Fri extra; 015–019
+    (2, 'teacher-bob@test.nl', 'Bas', 6, '10:00'::time, 30, 27),         -- Sat extra; 027–031
+    (3, 'teacher-charlie@test.nl', 'Saxofoon', 3, '14:00'::time, 30, 39), -- Wed extra; 039–043
+    (4, 'teacher-diana@test.nl', 'DJ', 6, '09:00'::time, 30, 48),    -- Sat extra; 048–052
+    (5, 'teacher-eve@test.nl', 'Band', 4, '14:00'::time, 60, 3),     -- Thu extra; 003–007
+    (6, 'teacher-frank@test.nl', 'Gitaar', 1, '14:00'::time, 30, 55),     -- Mon extra; 055–059
+    (7, 'teacher-grace@test.nl', 'Drums', 5, '10:00'::time, 30, 25),       -- Fri extra; 025–029
+    (8, 'teacher-henry@test.nl', 'Zang', 3, '15:00'::time, 30, 35),       -- Wed extra; 035–039
+    (9, 'teacher-iris@test.nl', 'Bas', 2, '14:00'::time, 30, 48)          -- Tue extra; 048–052
   ) AS t(teacher_idx, teacher_email, lesson_type_name, free_dow, free_start, duration_minutes, link_student_base)
 ),
 person_names AS (
@@ -2358,13 +2332,14 @@ FROM teacher_specs ts
 CROSS JOIN person_names pn;
 
 INSERT INTO public.lesson_signup_requests (
-  id, lesson_type_id, first_name, last_name, email, phone_number,
+  id, lesson_type_id, offering_id, first_name, last_name, email, phone_number,
   date_of_birth, parent_name, parent_email, parent_phone_number,
   notes, status, created_at, created_by
 )
 SELECT
   g.signup_id,
   lt.id,
+  o.id,
   g.first_name,
   g.last_name,
   g.email,
@@ -2378,10 +2353,12 @@ SELECT
   now() - make_interval(days => g.teacher_idx + g.slot_idx),
   '10000000-0001-0000-0000-000000000000'
 FROM dev_teacher_funnel g
-JOIN public.lesson_types lt ON lt.name = g.lesson_type_name;
+JOIN public.lesson_types lt ON lt.name = g.lesson_type_name
+JOIN public.offerings o ON o.lesson_type_id = lt.id
+  AND o.name = CASE WHEN lt.name = 'Band' THEN 'Spelen in een band' ELSE '1-op-1' END;
 
 INSERT INTO public.trial_lessons (
-  id, signup_request_id, student_user_id, teacher_user_id, lesson_type_id,
+  id, signup_request_id, student_user_id, teacher_user_id, lesson_type_id, offering_id,
   scheduled_date, scheduled_start_time, duration_minutes, given_at, cancelled_at,
   notes, created_by
 )
@@ -2391,6 +2368,7 @@ SELECT
   g.student_user_id,
   p.user_id,
   lt.id,
+  o.id,
   g.scheduled_date,
   g.scheduled_start_time,
   g.duration_minutes,
@@ -2400,6 +2378,8 @@ SELECT
   '10000000-0001-0000-0000-000000000000'
 FROM dev_teacher_funnel g
 JOIN public.lesson_types lt ON lt.name = g.lesson_type_name
+JOIN public.offerings o ON o.lesson_type_id = lt.id
+  AND o.name = CASE WHEN lt.name = 'Band' THEN 'Spelen in een band' ELSE '1-op-1' END
 JOIN public.profiles p ON p.email = g.teacher_email;
 
 INSERT INTO public.agenda_events (

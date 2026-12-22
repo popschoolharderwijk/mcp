@@ -84,7 +84,7 @@ export function LessonTypeOptionEditDialog({
 						<div className="space-y-2">
 							<Label>Prijs per les jongeren (€)</Label>
 							<PriceInput
-								value={optionModalForm.price_per_lesson_youth}
+								value={optionModalForm.price_youth}
 								onChange={(e) =>
 									setOptionModalForm((prev) => updateOptionModalPriceYouth(prev, e.target.value))
 								}
@@ -94,7 +94,7 @@ export function LessonTypeOptionEditDialog({
 						<div className="space-y-2">
 							<Label>Prijs per les volwassenen (€)</Label>
 							<PriceInput
-								value={optionModalForm.price_per_lesson_adult}
+								value={optionModalForm.price_adult}
 								onChange={(e) =>
 									setOptionModalForm((prev) => updateOptionModalPriceAdult(prev, e.target.value))
 								}

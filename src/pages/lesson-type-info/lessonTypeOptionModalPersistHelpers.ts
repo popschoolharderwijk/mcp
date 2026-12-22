@@ -6,7 +6,7 @@ import {
 	persistNewOptionInsert,
 } from '@/pages/lesson-type-info/lessonTypeOptionPersistence';
 import type { OptionModalFormState, OptionRowWithKey } from '@/pages/lesson-type-info/types';
-import type { LessonTypeOptionRow, LessonTypeRow } from '@/types/lesson-agreements';
+import type { LessonTypeRow, OfferingOptionRow } from '@/types/lesson-agreements';
 
 interface RunPersistExistingOptionFlowParams {
 	editing: OptionRowWithKey;
@@ -14,7 +14,7 @@ interface RunPersistExistingOptionFlowParams {
 	priceAdult: number;
 	isEditMode: boolean;
 	lessonType: LessonTypeRow | null;
-	setOptions: Dispatch<SetStateAction<LessonTypeOptionRow[]>>;
+	setOptions: Dispatch<SetStateAction<OfferingOptionRow[]>>;
 	setSaving: (saving: boolean) => void;
 }
 
@@ -23,13 +23,14 @@ export async function runPersistExistingOptionFlow(params: RunPersistExistingOpt
 
 	params.setSaving(true);
 	try {
-		const ok = await persistExistingOptionUpdate(params.editing, params.modalForm, params.priceAdult);
+		const ok = await persistExistingOptionUpdate(params.editing, params.modalForm);
 		if (!ok) return false;
 
 		const dbPayload = {
 			duration_minutes: parseInt(params.modalForm.duration_minutes, 10),
 			frequency: params.modalForm.frequency,
-			price_per_lesson: params.priceAdult,
+			price_adult_cents: Math.round(params.priceAdult * 100),
+			price_youth_cents: Math.round((parseFloat(params.modalForm.price_youth) || 0) * 100),
 		};
 		params.setOptions((prev) =>
 			prev.map((option) => (option.id === params.editing.id ? { ...option, ...dbPayload } : option)),
@@ -51,22 +52,23 @@ interface RunPersistNewOptionFlowParams {
 	priceAdult: number;
 	isEditMode: boolean;
 	lessonType: LessonTypeRow | null;
+	offeringId: string | null;
 	setOptionsForm: Dispatch<SetStateAction<OptionRowWithKey[]>>;
-	setOptions: Dispatch<SetStateAction<LessonTypeOptionRow[]>>;
+	setOptions: Dispatch<SetStateAction<OfferingOptionRow[]>>;
 	setSaving: (saving: boolean) => void;
 }
 
 export async function runPersistNewOptionFlow(params: RunPersistNewOptionFlowParams): Promise<boolean> {
-	params.setOptionsForm((prev) => [...prev, buildOptionFormRow(params.editing, params.modalForm, params.priceAdult)]);
+	params.setOptionsForm((prev) => [...prev, buildOptionFormRow(params.editing, params.modalForm)]);
 
-	if (!params.isEditMode || !params.lessonType) {
+	if (!params.isEditMode || !params.lessonType || !params.offeringId) {
 		toast.success('Optie toegevoegd');
 		return true;
 	}
 
 	params.setSaving(true);
 	try {
-		const inserted = await persistNewOptionInsert(params.lessonType, params.modalForm, params.priceAdult);
+		const inserted = await persistNewOptionInsert(params.offeringId, params.modalForm);
 		if (!inserted) {
 			params.setOptionsForm((prev) => prev.filter((row) => row._newId !== params.editing._newId));
 			return false;

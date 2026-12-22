@@ -27,6 +27,11 @@ const agreement = {
 	lesson_type_id: 'lt1',
 	is_active: true,
 	stripe_schedule_id: null as string | null,
+	offering_option_id: 'opt-1',
+	price_youth_cents: 2000,
+	price_adult_cents: 2500,
+	payment_mode: 'subscription' as const,
+	class_status: 'active',
 	lesson_types: { name: 'Piano' },
 };
 
@@ -150,14 +155,30 @@ describe('paymentLinkInfoHelpers', () => {
 		).toBeNull();
 	});
 
+	it('builds a one-off preview from the youth tariff', () => {
+		const computed = buildPaymentLinkComputationFromLoadedParts({
+			agreement: { ...agreement, payment_mode: 'one_off' },
+			today: '2026-09-15',
+			dateOfBirth: '2010-01-01',
+			option: {
+				price_youth_cents: 4500,
+				price_adult_cents: 5000,
+			},
+			settingsRows: [],
+		});
+		expect(computed?.overview).toEqual({ pricePerLessonCents: 4500, ageTariff: 'youth' });
+		expect(computed?.preview.monthlyCents).toBe(4500);
+		expect(computed?.preview.lessonsCount).toBe(1);
+	});
+
 	it('builds preview from youth tariff and includes catch-up when mandate is late', () => {
 		const computed = buildPaymentLinkComputationFromLoadedParts({
 			agreement,
 			today: '2026-12-05',
 			dateOfBirth: '2010-01-01',
 			option: {
-				price_per_lesson_youth_cents: 2000,
-				price_per_lesson_adult_cents: 2500,
+				price_youth_cents: 2000,
+				price_adult_cents: 2500,
 			},
 			settingsRows: [
 				{ key: 'school_year', value: { start_month: 9, end_month: 7, lesson_weeks: 40 } },
@@ -177,8 +198,8 @@ describe('paymentLinkInfoHelpers', () => {
 			today: '2026-10-25',
 			dateOfBirth: '2010-01-01',
 			option: {
-				price_per_lesson_youth_cents: 2000,
-				price_per_lesson_adult_cents: 2500,
+				price_youth_cents: 2000,
+				price_adult_cents: 2500,
 			},
 			settingsRows: [
 				{ key: 'school_year', value: { start_month: 9, end_month: 7, lesson_weeks: 40 } },
@@ -200,8 +221,8 @@ describe('paymentLinkInfoHelpers', () => {
 			today: '2026-12-05',
 			dateOfBirth: '2010-01-01',
 			option: {
-				price_per_lesson_youth_cents: 2000,
-				price_per_lesson_adult_cents: 2500,
+				price_youth_cents: 2000,
+				price_adult_cents: 2500,
 			},
 			settingsRows: [
 				{ key: 'school_year', value: { start_month: 9, end_month: 7, lesson_weeks: 40 } },
@@ -226,8 +247,8 @@ describe('paymentLinkInfoHelpers', () => {
 			today: '2026-12-05',
 			dateOfBirth: '2005-10-15',
 			option: {
-				price_per_lesson_youth_cents: 2000,
-				price_per_lesson_adult_cents: 2500,
+				price_youth_cents: 2000,
+				price_adult_cents: 2500,
 			},
 			settingsRows: [
 				{ key: 'school_year', value: { start_month: 9, end_month: 7, lesson_weeks: 40 } },

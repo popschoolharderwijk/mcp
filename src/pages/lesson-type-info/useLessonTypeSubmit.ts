@@ -8,14 +8,15 @@ import {
 } from '@/pages/lesson-type-info/lessonTypeSubmitHelpers';
 import type { OptionRowWithKey } from '@/pages/lesson-type-info/types';
 import { getLessonTypeFormValidationError } from '@/pages/lesson-type-info/validateLessonTypeForm';
-import type { LessonTypeFormState, LessonTypeOptionRow, LessonTypeRow } from '@/types/lesson-agreements';
+import type { LessonTypeFormState, LessonTypeRow, OfferingOptionRow } from '@/types/lesson-agreements';
 
 interface UseLessonTypeSubmitParams {
 	isEditMode: boolean;
 	lessonType: LessonTypeRow | null;
 	form: LessonTypeFormState;
 	optionsForm: OptionRowWithKey[];
-	options: LessonTypeOptionRow[];
+	options: OfferingOptionRow[];
+	offeringId: string | null;
 	setSaving: (saving: boolean) => void;
 	saving: boolean;
 }
@@ -26,6 +27,7 @@ export function useLessonTypeSubmit({
 	form,
 	optionsForm,
 	options,
+	offeringId,
 	setSaving,
 	saving,
 }: UseLessonTypeSubmitParams) {
@@ -47,6 +49,7 @@ export function useLessonTypeSubmit({
 				form,
 				options,
 				optionsForm,
+				offeringId,
 			});
 			if (!saveResult.ok) return;
 
@@ -58,7 +61,7 @@ export function useLessonTypeSubmit({
 		} finally {
 			setSaving(false);
 		}
-	}, [form, isEditMode, labels.successMessage, lessonType, navigate, options, optionsForm, setSaving]);
+	}, [form, isEditMode, labels.successMessage, lessonType, navigate, offeringId, options, optionsForm, setSaving]);
 
 	const canSubmit = resolveLessonTypeCanSubmit(form, optionsForm, saving);
 

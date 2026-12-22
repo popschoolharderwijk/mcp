@@ -25,7 +25,9 @@ const mockAgreement: LessonAgreementWithTeacher = {
 	notes: null,
 	duration_minutes: 45,
 	frequency: 'weekly',
-	price_per_lesson: 30,
+	price_youth_cents: 2000,
+	price_adult_cents: 3000,
+	teacher_user_id: 'teacher-1',
 	teacher: {
 		first_name: 'Piet',
 		last_name: 'Docent',

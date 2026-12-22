@@ -13,9 +13,9 @@ export function updateOptionModalFrequency(
 }
 
 export function updateOptionModalPriceYouth(prev: OptionModalFormState, value: string): OptionModalFormState {
-	return { ...prev, price_per_lesson_youth: value };
+	return { ...prev, price_youth: value };
 }
 
 export function updateOptionModalPriceAdult(prev: OptionModalFormState, value: string): OptionModalFormState {
-	return { ...prev, price_per_lesson_adult: value };
+	return { ...prev, price_adult: value };
 }

@@ -38,7 +38,7 @@ function mockCalendarEvent(overrides: Partial<CalendarEvent> = {}): CalendarEven
 			isCancelled: false,
 			isGroupLesson: false,
 			isRecurring: true,
-			sourceType: 'lesson_agreement',
+			sourceType: 'scheduled_class',
 		},
 		...overrides,
 	};

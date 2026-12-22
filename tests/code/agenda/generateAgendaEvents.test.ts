@@ -85,7 +85,7 @@ describe('generateAgendaEvents', () => {
 		expect((event.end as Date).getTime() - (event.start as Date).getTime()).toBe(60 * 60 * 1000);
 	});
 
-	it('marks lesson agreement events as lessons', () => {
+	it('marks scheduled class events as lessons', () => {
 		const agreement: LessonAgreementWithStudent = {
 			id: 'agr-1',
 			day_of_week: 1,
@@ -97,7 +97,11 @@ describe('generateAgendaEvents', () => {
 			lesson_type_id: 'lt-1',
 			duration_minutes: 60,
 			frequency: 'weekly',
-			price_per_lesson: 30,
+			scheduled_class_id: 'cls-1',
+			offering_option_id: 'opt-1',
+			teacher_user_id: 'tea-1',
+			price_youth_cents: 2500,
+			price_adult_cents: 3000,
 			notes: null,
 			profiles: { first_name: 'Jan', last_name: 'Jansen', email: 'jan@example.com' },
 			lesson_types: {
@@ -105,7 +109,6 @@ describe('generateAgendaEvents', () => {
 				name: 'Piano',
 				icon: 'piano',
 				color: '#10b981',
-				is_group_lesson: false,
 			},
 		};
 		const rangeStart = new Date('2025-02-01T00:00:00');
@@ -115,8 +118,8 @@ describe('generateAgendaEvents', () => {
 				mockAgendaEvent({
 					recurring: true,
 					recurring_frequency: 'weekly',
-					source_type: 'lesson_agreement',
-					source_id: 'agr-1',
+					source_type: 'scheduled_class',
+					source_id: 'cls-1',
 					start_date: '2025-02-03',
 					start_time: '14:00:00',
 					end_time: '15:00:00',
@@ -130,7 +133,7 @@ describe('generateAgendaEvents', () => {
 		);
 		expect(events.length).toBe(4);
 		expect(events[0]?.resource.isLesson).toBe(true);
-		expect(events[0]?.resource.agreementId).toBe('agr-1');
+		expect(events[0]?.resource.agreementId).toBe('cls-1');
 	});
 
 	it('generates daily recurring events in range', () => {

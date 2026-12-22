@@ -4,10 +4,12 @@ import {
 	buildSignupOverviewRows,
 	canAdvancePublicSignupToOverview,
 	executePublicSignupSubmit,
+	formatSignupPriceLabel,
+	formatSignupTariffEuros,
+	getPublicSignupCatalogSelectionError,
 	getPublicSignupFormValidationError,
 	mapConfirmSignupPayload,
-	needsManualSignupChoiceNext,
-	resolveSelectedSignupGroup,
+	resolveSelectedJoinableClass,
 	resolveSignupChoiceStepLabel,
 	SIGNUP_CONFIRM_LINK_INVALID,
 } from '../../../src/lib/signup/publicSignupHelpers';
@@ -24,52 +26,64 @@ const baseForm = {
 	notes: 'Voorkeur maandag',
 };
 
+const staffOffering = {
+	id: 'off-1',
+	signup_policy: 'staff_assigned' as const,
+	payment_mode: 'subscription' as const,
+	min_age: null,
+	max_age: null,
+};
+
+const joinOffering = {
+	id: 'off-2',
+	signup_policy: 'join_class' as const,
+	payment_mode: 'one_off' as const,
+	min_age: null,
+	max_age: null,
+};
+
 describe('resolveSignupChoiceStepLabel', () => {
-	it('uses group wording for group lessons and frequency wording otherwise', () => {
-		expect(resolveSignupChoiceStepLabel(true)).toBe('Kies groep');
-		expect(resolveSignupChoiceStepLabel(false)).toBe('Hoe vaak?');
+	it('uses class wording for join-class offerings and frequency wording otherwise', () => {
+		expect(resolveSignupChoiceStepLabel('join_class')).toBe('Kies klas');
+		expect(resolveSignupChoiceStepLabel('staff_assigned')).toBe('Hoe vaak?');
 		expect(resolveSignupChoiceStepLabel(undefined)).toBe('Hoe vaak?');
 	});
 });
 
-describe('needsManualSignupChoiceNext', () => {
-	it('is true only for individual lessons with an empty option catalog', () => {
-		expect(needsManualSignupChoiceNext(false, 0)).toBe(true);
-		expect(needsManualSignupChoiceNext(false, 2)).toBe(false);
-		expect(needsManualSignupChoiceNext(true, 0)).toBe(false);
-	});
-});
-
-describe('resolveSelectedSignupGroup', () => {
-	const groups = [
-		{ id: 'g1', name: 'Maandag' },
-		{ id: 'g2', name: 'Dinsdag' },
+describe('resolveSelectedJoinableClass', () => {
+	const classes = [
+		{ id: 'cls-1', name: 'Maandag' },
+		{ id: 'cls-2', name: 'Dinsdag' },
 	];
 
 	it('returns null for waitlist, unset, or unknown ids', () => {
-		expect(resolveSelectedSignupGroup(groups, null)).toBeNull();
-		expect(resolveSelectedSignupGroup(groups, 'waitlist')).toBeNull();
-		expect(resolveSelectedSignupGroup(groups, 'missing')).toBeNull();
+		expect(resolveSelectedJoinableClass(classes, null)).toBeNull();
+		expect(resolveSelectedJoinableClass(classes, 'waitlist')).toBeNull();
+		expect(resolveSelectedJoinableClass(classes, 'missing')).toBeNull();
 	});
 
-	it('returns the matching group when selected', () => {
-		expect(resolveSelectedSignupGroup(groups, 'g2')).toEqual({ id: 'g2', name: 'Dinsdag' });
+	it('returns the matching class when selected', () => {
+		expect(resolveSelectedJoinableClass(classes, 'cls-2')).toEqual({ id: 'cls-2', name: 'Dinsdag' });
 	});
 });
 
 describe('buildSignupOverviewRows', () => {
-	it('includes lesson option and personal fields for individual signup', () => {
+	it('includes offering, option, and personal fields for staff-assigned signup', () => {
 		expect(
 			buildSignupOverviewRows({
 				lessonTypeName: 'Gitaar',
-				isGroupLesson: false,
+				offeringName: '1-op-1',
+				signupPolicy: 'staff_assigned',
+				paymentMode: 'subscription',
 				isWaitlist: false,
-				group: null,
-				option: { duration_minutes: 30, frequency: 'weekly', price_per_lesson: 25 },
+				scheduledClass: null,
+				option: { duration_minutes: 30, frequency: 'weekly', price_euros: 25 },
 				form: baseForm,
+				onDate: '2026-09-01',
 			}),
 		).toEqual([
 			{ label: 'Lestype', value: 'Gitaar' },
+			{ label: 'Aanbod', value: '1-op-1' },
 			{ label: 'Lesoptie', value: '30 min · Wekelijks · €25.00 per les' },
 			{ label: 'Naam', value: 'Anna Bakker' },
 			{ label: 'E-mail', value: 'anna@example.com' },
@@ -79,19 +93,23 @@ describe('buildSignupOverviewRows', () => {
 		]);
 	});
 
-	it('shows waitlist for group signup without selected group', () => {
+	it('shows waitlist for join-class signup without a selected class', () => {
 		expect(
 			buildSignupOverviewRows({
 				lessonTypeName: 'Band',
-				isGroupLesson: true,
+				offeringName: 'Spelen in een band',
+				signupPolicy: 'join_class',
+				paymentMode: 'subscription',
 				isWaitlist: true,
-				group: null,
+				scheduledClass: null,
 				option: null,
 				form: { ...baseForm, phone_number: '', notes: '' },
+				onDate: '2026-09-01',
 			}),
 		).toEqual([
 			{ label: 'Lestype', value: 'Band' },
-			{ label: 'Groep', value: 'Wachtlijst' },
+			{ label: 'Aanbod', value: 'Spelen in een band' },
+			{ label: 'Klas', value: 'Wachtlijst' },
 			{ label: 'Naam', value: 'Anna Bakker' },
 			{ label: 'E-mail', value: 'anna@example.com' },
 			{ label: 'Geboortedatum', value: '01-05-2010' },
@@ -132,16 +150,58 @@ describe('getPublicSignupFormValidationError', () => {
 	});
 });
 
+describe('getPublicSignupCatalogSelectionError', () => {
+	it('requires an option for staff-assigned offerings', () => {
+		expect(
+			getPublicSignupCatalogSelectionError({
+				offering: staffOffering,
+				selectedOption: null,
+				optionCount: 2,
+				selectedClassId: null,
+				dateOfBirth: baseForm.date_of_birth,
+				onDate: '2026-09-01',
+			}),
+		).toBe('Kies een lesoptie');
+	});
+
+	it('requires a class or waitlist for join-class offerings', () => {
+		expect(
+			getPublicSignupCatalogSelectionError({
+				offering: joinOffering,
+				selectedOption: null,
+				optionCount: 2,
+				selectedClassId: null,
+				dateOfBirth: baseForm.date_of_birth,
+				onDate: '2026-09-01',
+			}),
+		).toBe('Kies een klas of de wachtlijst');
+	});
+});
+
+describe('formatSignupTariffEuros and formatSignupPriceLabel', () => {
+	it('picks the youth tariff for a student under 21', () => {
+		expect(formatSignupTariffEuros(2018, 2442, '2010-05-01', '2026-09-01')).toBe(20.18);
+	});
+
+	it('labels one-off series prices separately from per-lesson prices', () => {
+		expect(formatSignupPriceLabel(20.18, 'subscription')).toBe('€20.18 per les');
+		expect(formatSignupPriceLabel(161.44, 'one_off')).toBe('€161.44 voor de serie');
+	});
+});
+
 describe('executePublicSignupSubmit', () => {
 	it('blocks invoke when phone validation fails', async () => {
 		let invoked = false;
 		const outcome = await executePublicSignupSubmit({
-			selectedType: { id: 'lt-1', is_group_lesson: false },
-			selectedGroupId: null,
-			selectedOption: null,
-			lessonTypeOptions: [],
+			lessonTypeId: 'lt-1',
+			offering: staffOffering,
+			selectedClassId: null,
+			selectedOption: { duration_minutes: 45, frequency: 'weekly', price_euros: 25 },
+			offeringOptions: [{ id: 'opt-1', duration_minutes: 45, frequency: 'weekly' }],
+			optionCount: 1,
 			form: { ...baseForm, phone_number: '06' },
 			captchaToken: 'token',
+			onDate: '2026-09-01',
 			invoke: async () => {
 				invoked = true;
 				return { data: { success: true }, error: null };
@@ -157,12 +217,15 @@ describe('executePublicSignupSubmit', () => {
 
 	it('returns success when invoke succeeds', async () => {
 		const outcome = await executePublicSignupSubmit({
-			selectedType: { id: 'lt-1', is_group_lesson: false },
-			selectedGroupId: null,
-			selectedOption: null,
-			lessonTypeOptions: [],
+			lessonTypeId: 'lt-1',
+			offering: staffOffering,
+			selectedClassId: null,
+			selectedOption: { duration_minutes: 45, frequency: 'weekly', price_euros: 25 },
+			offeringOptions: [{ id: 'opt-1', duration_minutes: 45, frequency: 'weekly' }],
+			optionCount: 1,
 			form: baseForm,
 			captchaToken: 'token',
+			onDate: '2026-09-01',
 			invoke: async () => ({ data: { success: true }, error: null }),
 			getInvokeErrorMessage: async () => 'invoke failed',
 		});
@@ -171,12 +234,15 @@ describe('executePublicSignupSubmit', () => {
 
 	it('returns invoke-error when invoke fails', async () => {
 		const outcome = await executePublicSignupSubmit({
-			selectedType: { id: 'lt-1', is_group_lesson: false },
-			selectedGroupId: null,
-			selectedOption: null,
-			lessonTypeOptions: [],
+			lessonTypeId: 'lt-1',
+			offering: staffOffering,
+			selectedClassId: null,
+			selectedOption: { duration_minutes: 45, frequency: 'weekly', price_euros: 25 },
+			offeringOptions: [{ id: 'opt-1', duration_minutes: 45, frequency: 'weekly' }],
+			optionCount: 1,
 			form: baseForm,
 			captchaToken: 'token',
+			onDate: '2026-09-01',
 			invoke: async () => ({ data: null, error: { message: 'network' } }),
 			getInvokeErrorMessage: async () => 'network error',
 		});
@@ -185,27 +251,33 @@ describe('executePublicSignupSubmit', () => {
 
 	it('returns response-error when response contains error', async () => {
 		const outcome = await executePublicSignupSubmit({
-			selectedType: { id: 'lt-1', is_group_lesson: false },
-			selectedGroupId: null,
-			selectedOption: null,
-			lessonTypeOptions: [],
+			lessonTypeId: 'lt-1',
+			offering: staffOffering,
+			selectedClassId: null,
+			selectedOption: { duration_minutes: 45, frequency: 'weekly', price_euros: 25 },
+			offeringOptions: [{ id: 'opt-1', duration_minutes: 45, frequency: 'weekly' }],
+			optionCount: 1,
 			form: baseForm,
 			captchaToken: 'token',
+			onDate: '2026-09-01',
 			invoke: async () => ({ data: { error: 'duplicate email' }, error: null }),
 			getInvokeErrorMessage: async () => 'invoke failed',
 		});
 		expect(outcome).toEqual({ kind: 'response-error', message: 'duplicate email' });
 	});
 
-	it('builds group lesson payload', async () => {
+	it('builds a join-class payload with scheduled_class_id', async () => {
 		const invokedBodies: unknown[] = [];
 		await executePublicSignupSubmit({
-			selectedType: { id: 'lt-1', is_group_lesson: true },
-			selectedGroupId: 'group-1',
+			lessonTypeId: 'lt-1',
+			offering: joinOffering,
+			selectedClassId: 'cls-1',
 			selectedOption: null,
-			lessonTypeOptions: [],
+			offeringOptions: [],
+			optionCount: 0,
 			form: baseForm,
 			captchaToken: 'token',
+			onDate: '2026-09-01',
 			invoke: async (body) => {
 				invokedBodies.push(body);
 				return { data: { success: true }, error: null };
@@ -215,33 +287,37 @@ describe('executePublicSignupSubmit', () => {
 		expect(invokedBodies).toEqual([
 			{
 				lesson_type_id: 'lt-1',
-				lesson_group_id: 'group-1',
-				lesson_type_option_id: null,
+				offering_id: 'off-2',
+				offering_option_id: null,
+				scheduled_class_id: 'cls-1',
 				...baseForm,
 				captchaToken: 'token',
 			},
 		]);
 	});
 
-	it('resolves lesson type option id for individual lessons', async () => {
+	it('resolves offering option id for staff-assigned offerings', async () => {
 		const invokedBodies: unknown[] = [];
 		await executePublicSignupSubmit({
-			selectedType: { id: 'lt-1', is_group_lesson: false },
-			selectedGroupId: null,
+			lessonTypeId: 'lt-1',
+			offering: staffOffering,
+			selectedClassId: null,
 			selectedOption: {
 				duration_minutes: 45,
 				frequency: 'weekly',
-				price_per_lesson: 25,
+				price_euros: 25,
 			},
-			lessonTypeOptions: [
+			offeringOptions: [
 				{
 					id: 'opt-1',
 					duration_minutes: 45,
 					frequency: 'weekly',
 				},
 			],
+			optionCount: 1,
 			form: baseForm,
 			captchaToken: 'token',
+			onDate: '2026-09-01',
 			invoke: async (body) => {
 				invokedBodies.push(body);
 				return { data: { success: true }, error: null };
@@ -251,8 +327,9 @@ describe('executePublicSignupSubmit', () => {
 		expect(invokedBodies).toEqual([
 			{
 				lesson_type_id: 'lt-1',
-				lesson_group_id: null,
-				lesson_type_option_id: 'opt-1',
+				offering_id: 'off-1',
+				offering_option_id: 'opt-1',
+				scheduled_class_id: null,
 				...baseForm,
 				captchaToken: 'token',
 			},

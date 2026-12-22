@@ -29,7 +29,14 @@ export async function handleCreateSubscriptionCheckoutRequest(req: Request): Pro
 					auth.loaded.billingUserId,
 					auth.loaded.profile,
 				);
-				return handleCheckoutMode(stripe, req, auth.loaded.agreement, customerId, auth.body);
+				return handleCheckoutMode(
+					auth.clients.admin,
+					stripe,
+					req,
+					auth.loaded.agreement,
+					customerId,
+					auth.body,
+				);
 			},
 		});
 	} catch (err) {

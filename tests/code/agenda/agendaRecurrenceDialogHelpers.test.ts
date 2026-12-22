@@ -23,8 +23,8 @@ describe('shouldHideFutureCancelOption', () => {
 		expect(shouldHideFutureCancelOption('cancel', { isLesson: true })).toBe(true);
 	});
 
-	it('returns true for cancel action on lesson agreement resources', () => {
-		expect(shouldHideFutureCancelOption('cancel', { sourceType: 'lesson_agreement' })).toBe(true);
+	it('returns true for cancel action on scheduled class resources', () => {
+		expect(shouldHideFutureCancelOption('cancel', { sourceType: 'scheduled_class' })).toBe(true);
 	});
 });
 

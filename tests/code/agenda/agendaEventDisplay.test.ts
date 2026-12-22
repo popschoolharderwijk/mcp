@@ -86,21 +86,23 @@ describe('buildAgendaEventTypeFlags and resolveAgendaEventIconType', () => {
 		expect(resolveAgendaEventIconType(flags)).toBe('project');
 	});
 
-	it('resolves lesson group icon', () => {
-		const flags = buildAgendaEventTypeFlags(baseResource({ sourceType: 'lesson_group' }));
-		expect(resolveAgendaEventIconType(flags)).toBe('lesson_group');
+	it('resolves group icon from class max participants above two', () => {
+		const flags = buildAgendaEventTypeFlags(
+			baseResource({ isLesson: true, sourceType: 'scheduled_class', maxParticipants: 8 }),
+		);
+		expect(resolveAgendaEventIconType(flags)).toBe('group');
 	});
 
-	it('resolves duo lesson icon', () => {
+	it('resolves duo icon from class max participants of two', () => {
 		const flags = buildAgendaEventTypeFlags(
-			baseResource({ isLesson: true, sourceType: 'lesson_agreement', isDuoLesson: true }),
+			baseResource({ isLesson: true, sourceType: 'scheduled_class', maxParticipants: 2 }),
 		);
 		expect(resolveAgendaEventIconType(flags)).toBe('duo');
 	});
 
-	it('resolves single lesson icon', () => {
+	it('resolves single lesson icon from class max participants of one', () => {
 		const flags = buildAgendaEventTypeFlags(
-			baseResource({ isLesson: true, sourceType: 'lesson_agreement', isDuoLesson: false }),
+			baseResource({ isLesson: true, sourceType: 'scheduled_class', maxParticipants: 1 }),
 		);
 		expect(resolveAgendaEventIconType(flags)).toBe('lesson');
 	});

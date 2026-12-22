@@ -4,7 +4,7 @@ import {
 	buildSelectedLessonType,
 	buildSelectedTeacher,
 	canProceedFromStep,
-	isDuoLessonType,
+	shouldJoinExistingClass,
 } from '../../../src/components/agreements/wizard/wizardDerivedState';
 import type { WizardFormState } from '../../../src/components/agreements/wizard/wizardFormTypes';
 import type { SlotWithStatus } from '../../../src/lib/agreementSlots';
@@ -22,18 +22,34 @@ function freeSlot(overrides: Partial<SlotWithStatus> = {}): SlotWithStatus {
 	};
 }
 
+function optionSnapshot() {
+	return {
+		id: 'opt-1',
+		offering_id: 'off-1',
+		duration_minutes: 45,
+		frequency: 'weekly' as const,
+		price_youth_cents: 2000,
+		price_adult_cents: 2500,
+	};
+}
+
 function baseForm(overrides: Partial<WizardFormState> = {}): WizardFormState {
 	return {
 		studentUserId: 'stu-1',
 		user: null,
+		studentUserIds: ['stu-1'],
+		students: [],
 		lessonTypeId: 'lt-1',
-		selectedOptionSnapshot: { duration_minutes: 45, frequency: 'weekly', price_per_lesson: 25 },
+		offeringId: 'off-1',
+		offeringOptionId: 'opt-1',
+		scheduledClassId: null,
+		selectedOptionSnapshot: optionSnapshot(),
 		startDate: '2026-09-01',
 		endDate: '2027-07-31',
 		teacherUserId: 'tea-1',
 		slot: freeSlot(),
+		roomId: null,
 		partnerStudentUserId: null,
-		partnerUser: null,
 		...overrides,
 	};
 }
@@ -49,8 +65,15 @@ const teacherFromList: WizardTeacherInfo = {
 
 describe('buildSelectedLessonType', () => {
 	it('returns lesson type from matched type and option snapshot when creating', () => {
-		const matched = { id: 'lt-2', name: 'Gitaar', icon: 'guitar', color: '#ff0000', is_duo_lesson: false };
-		const snapshot = { duration_minutes: 45, frequency: 'biweekly' as const, price_per_lesson: 28 };
+		const matched = { id: 'lt-2', name: 'Gitaar', icon: 'guitar', color: '#ff0000' };
+		const snapshot = {
+			id: 'opt-2',
+			offering_id: 'off-2',
+			duration_minutes: 45,
+			frequency: 'biweekly' as const,
+			price_youth_cents: 2200,
+			price_adult_cents: 2800,
+		};
 		expect(buildSelectedLessonType(matched, snapshot)).toEqual({
 			id: 'lt-2',
 			name: 'Gitaar',
@@ -58,12 +81,13 @@ describe('buildSelectedLessonType', () => {
 			color: '#ff0000',
 			duration_minutes: 45,
 			frequency: 'biweekly',
-			price_per_lesson: 28,
+			price_youth_cents: 2200,
+			price_adult_cents: 2800,
 		});
 	});
 
 	it('returns undefined when matched type or snapshot is missing', () => {
-		const matched = { id: 'lt-2', name: 'Gitaar', icon: 'guitar', color: '#ff0000', is_duo_lesson: false };
+		const matched = { id: 'lt-2', name: 'Gitaar', icon: 'guitar', color: '#ff0000' };
 		expect(buildSelectedLessonType(matched, null)).toBeUndefined();
 		expect(buildSelectedLessonType(undefined, null)).toBeUndefined();
 	});
@@ -80,62 +104,115 @@ describe('buildSelectedTeacher', () => {
 	});
 });
 
-describe('isDuoLessonType', () => {
-	it('returns true when the selected lesson type is a duo lesson', () => {
-		const lessonTypes = [
-			{ id: 'lt-solo', name: 'Solo', icon: 'x', color: '#000', is_duo_lesson: false },
-			{ id: 'lt-duo', name: 'Duo', icon: 'x', color: '#000', is_duo_lesson: true },
-		];
-		expect(isDuoLessonType(lessonTypes, 'lt-duo')).toBe(true);
+describe('shouldJoinExistingClass', () => {
+	it('joins when signup policy is join_class and joinable classes exist', () => {
+		expect(
+			shouldJoinExistingClass(
+				{
+					id: 'off-1',
+					lesson_type_id: 'lt-1',
+					name: 'Band',
+					payment_mode: 'one_off',
+					min_participants: 6,
+					max_participants: 10,
+					event_mode: 'fixed_series',
+					signup_policy: 'join_class',
+					min_age: null,
+					max_age: null,
+					empty_class_policy: 'keep',
+					series_lesson_count: 8,
+				},
+				2,
+				null,
+			),
+		).toBe(true);
 	});
 
-	it('returns false when the selected lesson type is not a duo lesson', () => {
-		const lessonTypes = [{ id: 'lt-solo', name: 'Solo', icon: 'x', color: '#000', is_duo_lesson: false }];
-		expect(isDuoLessonType(lessonTypes, 'lt-solo')).toBe(false);
-		expect(isDuoLessonType(lessonTypes, null)).toBe(false);
+	it('creates a class when no joinable class is available', () => {
+		expect(
+			shouldJoinExistingClass(
+				{
+					id: 'off-1',
+					lesson_type_id: 'lt-1',
+					name: '1-op-1',
+					payment_mode: 'subscription',
+					min_participants: 1,
+					max_participants: 1,
+					event_mode: 'recurring',
+					signup_policy: 'staff_assigned',
+					min_age: null,
+					max_age: null,
+					empty_class_policy: 'close',
+					series_lesson_count: null,
+				},
+				0,
+				null,
+			),
+		).toBe(false);
 	});
 });
 
 describe('canProceedFromStep', () => {
-	it('requires student, lesson type, and option snapshot on the user step', () => {
-		const form = baseForm();
-		expect(canProceedFromStep(WizardStep.User, form, false, false)).toBe(true);
-		expect(canProceedFromStep(WizardStep.User, baseForm({ studentUserId: null }), false, false)).toBe(false);
-		expect(canProceedFromStep(WizardStep.User, baseForm({ selectedOptionSnapshot: null }), false, false)).toBe(
-			false,
-		);
-	});
-
-	it('requires a distinct partner on the user step for duo lessons', () => {
-		const form = baseForm({ partnerStudentUserId: 'stu-2' });
-		expect(canProceedFromStep(WizardStep.User, form, true, false)).toBe(true);
-		expect(canProceedFromStep(WizardStep.User, baseForm({ partnerStudentUserId: 'stu-1' }), true, false)).toBe(
-			false,
-		);
-		expect(canProceedFromStep(WizardStep.User, baseForm({ partnerStudentUserId: null }), true, false)).toBe(false);
-	});
-
-	it('requires a valid date range on the period step', () => {
-		expect(canProceedFromStep(WizardStep.Period, baseForm(), false, false)).toBe(true);
-		expect(canProceedFromStep(WizardStep.Period, baseForm({ endDate: '2026-08-01' }), false, false)).toBe(false);
-		expect(canProceedFromStep(WizardStep.Period, baseForm({ startDate: '' }), false, false)).toBe(false);
-	});
-
-	it('requires a free slot and disallows teacher-own-student on the teacher step', () => {
-		expect(canProceedFromStep(WizardStep.TeacherSlot, baseForm(), false, false)).toBe(true);
+	it('requires student, lesson type, offering, and option on the user step', () => {
+		expect(canProceedFromStep(WizardStep.User, baseForm(), 1, false, false)).toBe(true);
+		expect(
+			canProceedFromStep(WizardStep.User, baseForm({ studentUserId: null, studentUserIds: [] }), 1, false, false),
+		).toBe(false);
 		expect(
 			canProceedFromStep(
-				WizardStep.TeacherSlot,
-				baseForm({ slot: freeSlot({ status: 'occupied' }) }),
+				WizardStep.User,
+				baseForm({ selectedOptionSnapshot: null, offeringOptionId: null }),
+				1,
 				false,
 				false,
 			),
 		).toBe(false);
-		expect(canProceedFromStep(WizardStep.TeacherSlot, baseForm({ slot: null }), false, false)).toBe(false);
-		expect(canProceedFromStep(WizardStep.TeacherSlot, baseForm(), false, true)).toBe(false);
+	});
+
+	it('allows up to max students when max is at least 2', () => {
+		expect(
+			canProceedFromStep(WizardStep.User, baseForm({ studentUserIds: ['stu-1', 'stu-2'] }), 2, false, false),
+		).toBe(true);
+		expect(
+			canProceedFromStep(
+				WizardStep.User,
+				baseForm({ studentUserIds: ['stu-1', 'stu-2', 'stu-3'] }),
+				2,
+				false,
+				false,
+			),
+		).toBe(false);
+	});
+
+	it('requires a selected class when joining an existing class', () => {
+		expect(canProceedFromStep(WizardStep.User, baseForm({ scheduledClassId: 'cls-1' }), 10, true, false)).toBe(
+			true,
+		);
+		expect(canProceedFromStep(WizardStep.User, baseForm(), 10, true, false)).toBe(false);
+	});
+
+	it('requires a valid date range on the period step', () => {
+		expect(canProceedFromStep(WizardStep.Period, baseForm(), 1, false, false)).toBe(true);
+		expect(canProceedFromStep(WizardStep.Period, baseForm({ endDate: '2026-08-01' }), 1, false, false)).toBe(false);
+		expect(canProceedFromStep(WizardStep.Period, baseForm({ startDate: '' }), 1, false, false)).toBe(false);
+	});
+
+	it('requires a free slot and disallows teacher-own-student on the teacher step', () => {
+		expect(canProceedFromStep(WizardStep.TeacherSlot, baseForm(), 1, false, false)).toBe(true);
+		expect(
+			canProceedFromStep(
+				WizardStep.TeacherSlot,
+				baseForm({ slot: freeSlot({ status: 'occupied' }) }),
+				1,
+				false,
+				false,
+			),
+		).toBe(false);
+		expect(canProceedFromStep(WizardStep.TeacherSlot, baseForm({ slot: null }), 1, false, false)).toBe(false);
+		expect(canProceedFromStep(WizardStep.TeacherSlot, baseForm(), 1, false, true)).toBe(false);
 	});
 
 	it('always allows proceeding from the confirm step', () => {
-		expect(canProceedFromStep(WizardStep.Confirm, baseForm(), false, false)).toBe(true);
+		expect(canProceedFromStep(WizardStep.Confirm, baseForm(), 1, false, false)).toBe(true);
 	});
 });

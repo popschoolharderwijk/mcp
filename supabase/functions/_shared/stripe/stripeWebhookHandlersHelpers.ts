@@ -56,6 +56,13 @@ export function isScheduleSetupCheckoutSession(session: {
 	return session.mode === 'setup' && session.metadata?.flow === 'schedule_setup';
 }
 
+export function isOneOffPaymentCheckoutSession(session: {
+	mode: string;
+	metadata?: { flow?: string } | null;
+}): boolean {
+	return session.mode === 'payment' && session.metadata?.flow === 'one_off_payment';
+}
+
 export function isScheduleSetupIntent(setupIntent: { metadata?: { flow?: string } | null }): boolean {
 	return setupIntent.metadata?.flow === 'schedule_setup';
 }

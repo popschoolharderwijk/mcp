@@ -11,7 +11,8 @@ const baseRow: AgreementRow = {
 	notes: 'Focus op techniek',
 	duration_minutes: 45,
 	frequency: 'weekly',
-	price_per_lesson: 25,
+	price_youth_cents: 2000,
+	price_adult_cents: 2500,
 	teacher_user_id: 'teacher-1',
 	lesson_type_id: 'lesson-type-1',
 };
@@ -44,7 +45,9 @@ describe('mapAgreementRow', () => {
 			notes: 'Focus op techniek',
 			duration_minutes: 45,
 			frequency: 'weekly',
-			price_per_lesson: 25,
+			price_youth_cents: 2000,
+			price_adult_cents: 2500,
+			teacher_user_id: 'teacher-1',
 			teacher: {
 				first_name: 'Jan',
 				last_name: 'Jansen',

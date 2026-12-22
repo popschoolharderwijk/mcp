@@ -13,7 +13,7 @@ const { insertTempTrial, cancelTempTrial, cleanupTempTrials } = createTempTrialK
 
 const student001Id = () => fixtures.requireUserId(TestUsers.STUDENT_001);
 const aliceId = () => fixtures.requireUserId(TestUsers.TEACHER_ALICE);
-const gitaarId = () => fixtures.requireLessonTypeId('Gitaarles');
+const gitaarId = () => fixtures.requireLessonTypeId('Gitaar');
 
 async function insertAliceStudent001Trial(): Promise<string> {
 	return insertTempTrial({
@@ -100,7 +100,7 @@ describe('RLS: students SELECT', () => {
 		const aliceTeacherUserId = fixtures.requireTeacherId(TestUsers.TEACHER_ALICE);
 		const allowedStudentUserIds = new Set(
 			fixtures.allLessonAgreements
-				.filter((a) => a.teacher_user_id === aliceTeacherUserId)
+				.filter((a) => fixtures.requireClassForAgreement(a).teacher_user_id === aliceTeacherUserId)
 				.map((a) => a.student_user_id),
 		);
 		allowedStudentUserIds.add(fixtures.requireUserId(TestUsers.STUDENT_061));

@@ -4,6 +4,7 @@ import {
 	buildSubscriptionInvoiceUpsertRow,
 	extractInvoiceSubscriptionId,
 	extractStripeSubscriptionId,
+	isOneOffPaymentCheckoutSession,
 	isScheduleSetupCheckoutSession,
 	isScheduleSetupIntent,
 	isStripeWebhookCheckoutAction,
@@ -110,6 +111,16 @@ describe('isScheduleSetupCheckoutSession', () => {
 		expect(isScheduleSetupCheckoutSession({ mode: 'subscription', metadata: { flow: 'schedule_setup' } })).toBe(
 			false,
 		);
+	});
+});
+
+describe('isOneOffPaymentCheckoutSession', () => {
+	it('returns true for one-off payment checkout sessions', () => {
+		expect(isOneOffPaymentCheckoutSession({ mode: 'payment', metadata: { flow: 'one_off_payment' } })).toBe(true);
+	});
+
+	it('returns false for setup checkout sessions', () => {
+		expect(isOneOffPaymentCheckoutSession({ mode: 'setup', metadata: { flow: 'schedule_setup' } })).toBe(false);
 	});
 });
 

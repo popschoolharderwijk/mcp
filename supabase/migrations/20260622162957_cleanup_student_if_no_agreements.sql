@@ -1,4 +1,4 @@
--- Keep the student row while lesson agreements, a Stripe customer, or trial lessons still exist.
+-- Keep the student row while lesson agreements, a Stripe customer, trial lessons, or one-off payments still exist.
 CREATE OR REPLACE FUNCTION public.cleanup_student_if_no_agreements(_user_id UUID)
 RETURNS VOID
 LANGUAGE plpgsql
@@ -24,6 +24,15 @@ BEGIN
   END IF;
 
   IF EXISTS (SELECT 1 FROM public.trial_lessons WHERE student_user_id = _user_id) THEN
+    RETURN;
+  END IF;
+
+  IF EXISTS (
+    SELECT 1
+    FROM public.agreement_one_off_payments p
+    JOIN public.lesson_agreements la ON la.id = p.agreement_id
+    WHERE la.student_user_id = _user_id
+  ) THEN
     RETURN;
   END IF;
 

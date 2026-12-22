@@ -18,7 +18,7 @@ import { createClientAs, createClientBypassRLS } from '../../db';
 import { unwrap } from '../../utils';
 import { type DatabaseState, setupDatabaseStateVerification } from '../db-state';
 import { fixtures } from '../fixtures';
-import { AGENDA_EVENTS, LESSON_AGREEMENTS } from '../seed-data-constants';
+import { AGENDA_EVENTS, SCHEDULED_CLASSES } from '../seed-data-constants';
 import { TestUsers } from '../test-users';
 
 let initialState: DatabaseState;
@@ -58,7 +58,7 @@ describe('agenda_events SELECT RLS', () => {
 		const studentDb = await createClientAs(TestUsers.STUDENT_012);
 		const studentUserId = fixtures.requireUserId(TestUsers.STUDENT_012);
 
-		// student-012 participates in "Wekelijks overleg" + 2 lesson_agreements per seeds/test.sql
+		// student-012 participates in "Wekelijks overleg" + 2 scheduled_class events per seeds/test.sql
 		const participantEvents = unwrap(
 			await dbNoRLS.from('agenda_participants').select('event_id').eq('user_id', studentUserId),
 		);
@@ -120,41 +120,53 @@ describe('agenda_events SELECT RLS', () => {
 		expect(siteAdminEvents).toHaveLength(allEvents.length);
 	});
 
-	it('teacher can see their own lesson_agreement-backed events', async () => {
+	it('teacher can see their own scheduled_class-backed events', async () => {
 		const teacherDb = await createClientAs(TestUsers.TEACHER_ALICE);
 		const teacherUserId = fixtures.requireUserId(TestUsers.TEACHER_ALICE);
 
-		// Verify teacher-alice has lesson_agreement events (created from agreements)
+		// Verify teacher-alice has scheduled_class events (created from classes)
 		const teacherLessonEvents = unwrap(
 			await dbNoRLS
 				.from('agenda_events')
 				.select('id')
-				.eq('source_type', 'lesson_agreement')
+				.eq('source_type', 'scheduled_class')
 				.eq('owner_user_id', teacherUserId),
 		);
 
-		expect(teacherLessonEvents).toHaveLength(LESSON_AGREEMENTS.TEACHER_ALICE);
+		expect(teacherLessonEvents).toHaveLength(SCHEDULED_CLASSES.TEACHER_ALICE_AGENDA);
 
 		// Teacher should be able to see their lesson events
 		const events = unwrap(
 			await teacherDb
 				.from('agenda_events')
 				.select('id, owner_user_id, source_type')
-				.eq('source_type', 'lesson_agreement')
+				.eq('source_type', 'scheduled_class')
 				.eq('owner_user_id', teacherUserId),
 		);
 
-		expect(events).toHaveLength(LESSON_AGREEMENTS.TEACHER_ALICE);
+		expect(events).toHaveLength(SCHEDULED_CLASSES.TEACHER_ALICE_AGENDA);
 	});
 
-	it('student can see lesson_agreement events where they are participant', async () => {
-		// Use STUDENT_009 - has agreements with Teacher Alice (Gitaar) and Teacher Frank (Gitaar)
+	it('student can see scheduled_class events where they are participant', async () => {
+		// Use STUDENT_009 - seated on Gitaar classes with Teacher Alice and Teacher Frank
 		const studentDb = await createClientAs(TestUsers.STUDENT_009);
+		const studentUserId = fixtures.requireUserId(TestUsers.STUDENT_009);
 
-		// RLS allows participants to see their events
-		const events = unwrap(await studentDb.from('agenda_events').select('id').eq('source_type', 'lesson_agreement'));
+		const classEvents = unwrap(
+			await dbNoRLS.from('agenda_events').select('id').eq('source_type', 'scheduled_class'),
+		);
+		const participations = unwrap(
+			await dbNoRLS.from('agenda_participants').select('event_id').eq('user_id', studentUserId),
+		);
+		const participatingIds = new Set(participations.map((row) => row.event_id));
+		const expectedIds = classEvents
+			.map((row) => row.id)
+			.filter((id) => participatingIds.has(id))
+			.sort();
 
-		expect(events).toHaveLength(LESSON_AGREEMENTS.STUDENT_009);
+		const events = unwrap(await studentDb.from('agenda_events').select('id').eq('source_type', 'scheduled_class'));
+
+		expect(events.map((row) => row.id).sort()).toEqual(expectedIds);
 	});
 
 	it('owner can see their own events even without being a participant', async () => {
@@ -162,7 +174,7 @@ describe('agenda_events SELECT RLS', () => {
 		const teacherDb = await createClientAs(TestUsers.TEACHER_ALICE);
 		const teacherUserId = fixtures.requireUserId(TestUsers.TEACHER_ALICE);
 
-		// Get events where teacher is owner (lesson_agreement events)
+		// Get events where teacher is owner (scheduled_class and other owned events)
 		const ownedEvents = unwrap(
 			await teacherDb.from('agenda_events').select('id, owner_user_id').eq('owner_user_id', teacherUserId),
 		);

@@ -14,7 +14,9 @@ export interface AgreementWizardUrlParams {
 	returnTo: string | null;
 	prefillStudentUserId: string | null;
 	prefillLessonTypeId: string | null;
+	prefillOfferingId: string | null;
 	prefillOptionId: string | null;
+	prefillScheduledClassId: string | null;
 }
 
 export function useAgreementWizardSetup(navigate: NavigateFunction, urlParams: AgreementWizardUrlParams) {
@@ -30,14 +32,14 @@ export function useAgreementWizardSetup(navigate: NavigateFunction, urlParams: A
 	const [saving, setSaving] = useState(false);
 	const startDatePickerRef = useAutofocus<HTMLInputElement>(step === WizardStep.Period);
 
-	const { teachers, lessonTypeOptions } = useAgreementWizardPrefill({
+	const { teachers, offerings, lessonTypeOptions } = useAgreementWizardPrefill({
 		urlParams,
 		step,
 		form,
 		setForm,
 	});
 
-	const derived = useWizardDerivedState({ step, form, lessonTypes, teachers });
+	const derived = useWizardDerivedState({ step, form, lessonTypes, offerings, teachers });
 	const stepIndex = STEP_ORDER.indexOf(step);
 
 	const { nextStep, prevStep, handleSave, handleSlotClick } = useAgreementWizardNavigation({
@@ -46,13 +48,15 @@ export function useAgreementWizardSetup(navigate: NavigateFunction, urlParams: A
 		setStep,
 		setHighestStep,
 		form,
-		isDuoLesson: derived.isDuoLesson,
+		joinExistingClass: derived.joinExistingClass,
 		fromRequestId: urlParams.fromRequestId,
 		returnTo: urlParams.returnTo,
 		navigate,
 		setSaving,
 		setForm,
 		setPartialConfirmOpen,
+		rooms: derived.rooms,
+		maxParticipants: derived.maxParticipants,
 	});
 
 	return {
@@ -63,6 +67,7 @@ export function useAgreementWizardSetup(navigate: NavigateFunction, urlParams: A
 		form,
 		setForm,
 		lessonTypes,
+		offerings,
 		lessonTypeOptions,
 		teachers,
 		derived,

@@ -19,7 +19,7 @@ const { insertTempTrial, cancelTempTrial, cleanupTempTrials } = createTempTrialK
 
 const student001Id = () => fixtures.requireUserId(TestUsers.STUDENT_001);
 const aliceId = () => fixtures.requireUserId(TestUsers.TEACHER_ALICE);
-const gitaarId = () => fixtures.requireLessonTypeId('Gitaarles');
+const gitaarId = () => fixtures.requireLessonTypeId('Gitaar');
 
 async function insertAliceStudent001Trial(): Promise<string> {
 	return insertTempTrial({

@@ -3,7 +3,6 @@ import type { CalendarEvent } from '../../../src/components/agenda/types';
 import { enrichAgendaEvent } from '../../../src/lib/agenda/enrichAgendaEvent';
 import type { EnrichAgendaEventContext } from '../../../src/lib/agenda/enrichAgendaEventContext';
 import type { AgendaEventDeviationRow } from '../../../src/types/agenda-events';
-import type { AgendaLessonAgreement } from '../../../src/types/lesson-agreements';
 import type { ProjectInfo } from '../../../src/types/projects';
 import type { User } from '../../../src/types/users';
 
@@ -37,7 +36,7 @@ function emptyContext(overrides: Partial<EnrichAgendaEventContext> = {}): Enrich
 		participantCountByDeviationId: new Map(),
 		participantNamesByDeviationId: new Map(),
 		projectsMap: new Map(),
-		lessonGroupsMap: new Map(),
+		scheduledClassesMap: new Map(),
 		trialsMap: new Map(),
 		agreementsMap: new Map(),
 		deviationsByEventId: new Map(),
@@ -125,9 +124,9 @@ describe('enrichAgendaEvent', () => {
 		expect(result.title).toBe('Eindexamen');
 	});
 
-	it('enriches lesson group events with member names and counts', () => {
+	it('enriches group scheduled class events with member names and counts', () => {
 		const ctx = emptyContext({
-			lessonGroupsMap: new Map([
+			scheduledClassesMap: new Map([
 				[
 					'group-1',
 					{
@@ -137,8 +136,10 @@ describe('enrichAgendaEvent', () => {
 						lessonTypeName: 'Zang',
 						lessonTypeIcon: 'mic',
 						lessonTypeColor: '#123456',
+						teacherUserId: 'tea-1',
 						memberUserIds: ['stu-1', 'stu-2'],
 						notes: null,
+						maxParticipants: 8,
 					},
 				],
 			]),
@@ -161,7 +162,7 @@ describe('enrichAgendaEvent', () => {
 			mockEvent({
 				resource: {
 					...mockEvent().resource,
-					sourceType: 'lesson_group',
+					sourceType: 'scheduled_class',
 					agreementId: 'group-1',
 					color: '#abcdef',
 				},
@@ -174,7 +175,7 @@ describe('enrichAgendaEvent', () => {
 		expect(result.resource.lessonTypeColor).toBe('#abcdef');
 	});
 
-	it('adds cancelled participant ids from deviations for lesson groups', () => {
+	it('adds cancelled participant ids from deviations for group scheduled classes', () => {
 		const deviation: AgendaEventDeviationRow = {
 			id: 'dev-1',
 			event_id: 'event-1',
@@ -202,7 +203,7 @@ describe('enrichAgendaEvent', () => {
 			['event-1', new Map([['2026-09-07', deviation]])],
 		]);
 		const ctx = emptyContext({
-			lessonGroupsMap: new Map([
+			scheduledClassesMap: new Map([
 				[
 					'group-1',
 					{
@@ -212,8 +213,10 @@ describe('enrichAgendaEvent', () => {
 						lessonTypeName: 'Zang',
 						lessonTypeIcon: 'mic',
 						lessonTypeColor: '#123456',
+						teacherUserId: 'tea-1',
 						memberUserIds: ['stu-1'],
 						notes: null,
+						maxParticipants: 8,
 					},
 				],
 			]),
@@ -224,7 +227,7 @@ describe('enrichAgendaEvent', () => {
 			mockEvent({
 				resource: {
 					...mockEvent().resource,
-					sourceType: 'lesson_group',
+					sourceType: 'scheduled_class',
 					agreementId: 'group-1',
 					originalDate: '2026-09-07',
 				},
@@ -234,34 +237,25 @@ describe('enrichAgendaEvent', () => {
 		expect(result.resource.cancelledParticipantIds).toEqual(['stu-2']);
 	});
 
-	it('enriches single-student lesson agreement events', () => {
-		const agreement: AgendaLessonAgreement = {
-			id: 'agr-1',
-			day_of_week: 1,
-			start_time: '14:00',
-			start_date: '2026-09-01',
-			end_date: null,
-			is_active: true,
-			student_user_id: 'stu-1',
-			lesson_type_id: 'lt-1',
-			duration_minutes: 60,
-			frequency: 'weekly',
-			price_per_lesson: 30,
-			notes: null,
-			profiles: studentProfile,
-			lesson_types: {
-				id: 'lt-1',
-				name: 'Piano',
-				icon: 'piano',
-				color: '#10b981',
-				is_group_lesson: false,
-			},
-			teacherUserId: 'tea-1',
-			teacherProfile: teacherProfile,
-		};
+	it('enriches single-student scheduled class events', () => {
 		const ctx = emptyContext({
-			agreementsMap: new Map([['agr-1', agreement]]),
-			participantUserIdsByEventId: new Map([['event-1', ['stu-1', 'tea-1']]]),
+			scheduledClassesMap: new Map([
+				[
+					'cls-1',
+					{
+						id: 'cls-1',
+						name: 'Piano',
+						lessonTypeId: 'lt-1',
+						lessonTypeName: 'Piano',
+						lessonTypeIcon: 'piano',
+						lessonTypeColor: '#10b981',
+						teacherUserId: 'tea-1',
+						memberUserIds: ['stu-1'],
+						notes: null,
+						maxParticipants: 1,
+					},
+				],
+			]),
 			profileMap: new Map([
 				['stu-1', studentProfile],
 				['tea-1', teacherProfile],
@@ -272,8 +266,8 @@ describe('enrichAgendaEvent', () => {
 			mockEvent({
 				resource: {
 					...mockEvent().resource,
-					sourceType: 'lesson_agreement',
-					agreementId: 'agr-1',
+					sourceType: 'scheduled_class',
+					agreementId: 'cls-1',
 				},
 			}),
 			ctx,
@@ -285,31 +279,7 @@ describe('enrichAgendaEvent', () => {
 		expect(result.resource.user?.user_id).toBe('stu-1');
 	});
 
-	it('enriches duo lesson agreement events with both student names', () => {
-		const agreement: AgendaLessonAgreement = {
-			id: 'agr-1',
-			day_of_week: 1,
-			start_time: '14:00',
-			start_date: '2026-09-01',
-			end_date: null,
-			is_active: true,
-			student_user_id: 'stu-1',
-			lesson_type_id: 'lt-1',
-			duration_minutes: 60,
-			frequency: 'weekly',
-			price_per_lesson: 30,
-			notes: null,
-			profiles: studentProfile,
-			lesson_types: {
-				id: 'lt-1',
-				name: 'Piano',
-				icon: 'piano',
-				color: '#10b981',
-				is_group_lesson: false,
-			},
-			teacherUserId: 'tea-1',
-			teacherProfile: teacherProfile,
-		};
+	it('enriches duo scheduled class events with both student names', () => {
 		const duoStudent: User = {
 			user_id: 'stu-2',
 			first_name: 'Anna',
@@ -319,8 +289,23 @@ describe('enrichAgendaEvent', () => {
 			phone_number: null,
 		};
 		const ctx = emptyContext({
-			agreementsMap: new Map([['agr-1', agreement]]),
-			participantUserIdsByEventId: new Map([['event-1', ['stu-1', 'stu-2', 'tea-1']]]),
+			scheduledClassesMap: new Map([
+				[
+					'cls-1',
+					{
+						id: 'cls-1',
+						name: 'Piano',
+						lessonTypeId: 'lt-1',
+						lessonTypeName: 'Piano',
+						lessonTypeIcon: 'piano',
+						lessonTypeColor: '#10b981',
+						teacherUserId: 'tea-1',
+						memberUserIds: ['stu-1', 'stu-2'],
+						notes: null,
+						maxParticipants: 2,
+					},
+				],
+			]),
 			profileMap: new Map([
 				['stu-1', studentProfile],
 				['stu-2', duoStudent],
@@ -331,8 +316,8 @@ describe('enrichAgendaEvent', () => {
 			mockEvent({
 				resource: {
 					...mockEvent().resource,
-					sourceType: 'lesson_agreement',
-					agreementId: 'agr-1',
+					sourceType: 'scheduled_class',
+					agreementId: 'cls-1',
 				},
 			}),
 			ctx,
@@ -343,33 +328,24 @@ describe('enrichAgendaEvent', () => {
 	});
 
 	it('shows the teacher name in the title when the viewer is the student', () => {
-		const agreement: AgendaLessonAgreement = {
-			id: 'agr-1',
-			day_of_week: 1,
-			start_time: '14:00',
-			start_date: '2026-09-01',
-			end_date: null,
-			is_active: true,
-			student_user_id: 'stu-1',
-			lesson_type_id: 'lt-1',
-			duration_minutes: 60,
-			frequency: 'weekly',
-			price_per_lesson: 30,
-			notes: null,
-			profiles: studentProfile,
-			lesson_types: {
-				id: 'lt-1',
-				name: 'Piano',
-				icon: 'piano',
-				color: '#10b981',
-				is_group_lesson: false,
-			},
-			teacherUserId: 'tea-1',
-			teacherProfile: teacherProfile,
-		};
 		const ctx = emptyContext({
-			agreementsMap: new Map([['agr-1', agreement]]),
-			participantUserIdsByEventId: new Map([['event-1', ['stu-1', 'tea-1']]]),
+			scheduledClassesMap: new Map([
+				[
+					'cls-1',
+					{
+						id: 'cls-1',
+						name: 'Piano',
+						lessonTypeId: 'lt-1',
+						lessonTypeName: 'Piano',
+						lessonTypeIcon: 'piano',
+						lessonTypeColor: '#10b981',
+						teacherUserId: 'tea-1',
+						memberUserIds: ['stu-1'],
+						notes: null,
+						maxParticipants: 1,
+					},
+				],
+			]),
 			profileMap: new Map([
 				['stu-1', studentProfile],
 				['tea-1', teacherProfile],
@@ -380,8 +356,8 @@ describe('enrichAgendaEvent', () => {
 			mockEvent({
 				resource: {
 					...mockEvent().resource,
-					sourceType: 'lesson_agreement',
-					agreementId: 'agr-1',
+					sourceType: 'scheduled_class',
+					agreementId: 'cls-1',
 				},
 			}),
 			ctx,
@@ -389,6 +365,80 @@ describe('enrichAgendaEvent', () => {
 		expect(result.title).toBe('Piet Docent');
 		expect(result.resource.viewerIsTeacher).toBe(false);
 		expect(result.resource.studentName).toBe('Jan Jansen');
+	});
+
+	it('shows classmate names to a seated student when only their own agreement is visible', () => {
+		const duoStudent: User = {
+			user_id: 'stu-2',
+			first_name: 'Anna',
+			last_name: 'Bakker',
+			email: '',
+			avatar_url: null,
+			phone_number: null,
+		};
+		const ctx = emptyContext({
+			scheduledClassesMap: new Map([
+				[
+					'cls-1',
+					{
+						id: 'cls-1',
+						name: 'Piano',
+						lessonTypeId: 'lt-1',
+						lessonTypeName: 'Piano',
+						lessonTypeIcon: 'piano',
+						lessonTypeColor: '#10b981',
+						teacherUserId: 'tea-1',
+						memberUserIds: ['stu-1', 'stu-2'],
+						notes: null,
+						maxParticipants: 2,
+					},
+				],
+			]),
+			agreementsMap: new Map([
+				[
+					'agr-1',
+					{
+						id: 'agr-1',
+						student_user_id: 'stu-1',
+						lesson_type_id: 'lt-1',
+						scheduled_class_id: 'cls-1',
+						offering_option_id: 'opt-1',
+						price_youth_cents: 2500,
+						price_adult_cents: 3000,
+						start_date: '2026-09-01',
+						end_date: null,
+						is_active: true,
+						notes: null,
+						day_of_week: 1,
+						start_time: '14:00',
+						duration_minutes: 60,
+						frequency: 'weekly',
+						teacher_user_id: 'tea-1',
+						profiles: studentProfile,
+						lesson_types: { id: 'lt-1', name: 'Piano', icon: 'piano', color: '#10b981' },
+					},
+				],
+			]),
+			profileMap: new Map([
+				['stu-1', studentProfile],
+				['stu-2', duoStudent],
+				['tea-1', teacherProfile],
+			]),
+			viewerUserId: 'stu-1',
+		});
+		const result = enrichAgendaEvent(
+			mockEvent({
+				resource: {
+					...mockEvent().resource,
+					sourceType: 'scheduled_class',
+					agreementId: 'cls-1',
+				},
+			}),
+			ctx,
+		);
+		expect(result.title).toBe('Piet Docent');
+		expect(result.resource.users).toHaveLength(2);
+		expect(result.resource.studentName).toBe('Anna Bakker & Jan Jansen');
 	});
 
 	function trialLessonContext(overrides: Partial<EnrichAgendaEventContext> = {}): EnrichAgendaEventContext {

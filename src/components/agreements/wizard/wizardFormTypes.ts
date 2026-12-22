@@ -3,35 +3,53 @@ import type { LessonFrequency } from '@/types/lesson-agreements';
 import type { User } from '@/types/users';
 
 export type WizardOptionSnapshot = {
+	id: string;
+	offering_id: string;
 	duration_minutes: number;
 	frequency: LessonFrequency;
-	price_per_lesson: number;
+	price_youth_cents: number;
+	price_adult_cents: number;
 };
 
 export type WizardFormState = {
 	studentUserId: string | null;
 	user: User | null;
+	studentUserIds: string[];
+	students: User[];
 	lessonTypeId: string | null;
+	offeringId: string | null;
+	offeringOptionId: string | null;
+	scheduledClassId: string | null;
 	selectedOptionSnapshot: WizardOptionSnapshot | null;
 	startDate: string;
 	endDate: string;
 	teacherUserId: string | null;
 	slot: SlotWithStatus | null;
+	roomId: string | null;
 	partnerStudentUserId: string | null;
-	partnerUser: User | null;
 };
 
 export function createInitialWizardForm(defaultStartDate: string, defaultEndDate: string): WizardFormState {
 	return {
 		studentUserId: null,
 		user: null,
+		studentUserIds: [],
+		students: [],
 		lessonTypeId: null,
+		offeringId: null,
+		offeringOptionId: null,
+		scheduledClassId: null,
 		selectedOptionSnapshot: null,
 		startDate: defaultStartDate,
 		endDate: defaultEndDate,
 		teacherUserId: null,
 		slot: null,
+		roomId: null,
 		partnerStudentUserId: null,
-		partnerUser: null,
 	};
+}
+
+export function wizardSeatedStudentIds(form: Pick<WizardFormState, 'studentUserId' | 'studentUserIds'>): string[] {
+	if (form.studentUserIds.length > 0) return form.studentUserIds;
+	return form.studentUserId ? [form.studentUserId] : [];
 }

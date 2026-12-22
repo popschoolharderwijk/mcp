@@ -13,19 +13,7 @@ function ReportProjectCategoryBadge({ projectName }: { projectName: string }) {
 
 function ReportLessonCategoryBadge({ display }: { display: Extract<ReportCategoryDisplay, { kind: 'lesson' }> }) {
 	const lessonTypeName = display.lessonTypeName?.trim();
-	return (
-		<div className="flex items-center gap-2">
-			<span className="min-w-0 truncate font-medium">{lessonTypeName || '—'}</span>
-			{display.duoPerspectiveLabel ? (
-				<span
-					className="rounded bg-primary/10 px-1.5 py-0.5 text-[10px] font-medium text-primary"
-					title={display.duoPerspectiveTitle ?? undefined}
-				>
-					{display.duoPerspectiveLabel}
-				</span>
-			) : null}
-		</div>
-	);
+	return <span className="min-w-0 truncate font-medium">{lessonTypeName || '—'}</span>;
 }
 
 export function ReportCategoryDisplayView({ display }: { display: ReportCategoryDisplay }) {

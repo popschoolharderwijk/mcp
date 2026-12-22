@@ -1,80 +1,84 @@
+import { useEffect } from 'react';
 import type { LessonGroupWizardState } from '@/components/lesson-groups/wizard/useLessonGroupWizard';
 import { DatePicker } from '@/components/ui/date-picker';
-import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { LessonTypeSelect } from '@/components/ui/lesson-type-select';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { frequencyOptions } from '@/lib/frequencies';
+import { frequencyLabels } from '@/lib/frequencies';
+import { formatCentsNl } from '@/lib/stripe/paymentLinkPageHelpers';
+import { classCapacityLabel } from '@/types/lesson-agreements';
 
 interface LessonGroupBasicsStepProps {
 	wizard: LessonGroupWizardState;
 }
 
 export function LessonGroupBasicsStep({ wizard }: LessonGroupBasicsStepProps) {
-	const { form, formUpdaters, lessonTypes } = wizard;
+	const { form, formUpdaters, lessonTypes, offerings, offeringOptions, isEditMode } = wizard;
+
+	useEffect(() => {
+		if (isEditMode || form.offeringOptionId || offeringOptions.length !== 1) return;
+		const option = offeringOptions[0];
+		if (option) formUpdaters.setOfferingOption(option);
+	}, [form.offeringOptionId, formUpdaters, isEditMode, offeringOptions]);
 
 	return (
 		<div className="space-y-4 py-2">
 			<div>
-				<Label htmlFor="lg-name">Naam van de groep</Label>
-				<Input
-					id="lg-name"
-					value={form.name}
-					onChange={(e) => formUpdaters.setName(e.target.value)}
-					placeholder="Bijv. Bandklas vrijdag"
-				/>
-			</div>
-			<div>
-				<Label>Lestype (groepsles)</Label>
+				<Label>Lestype</Label>
 				<LessonTypeSelect
 					options={lessonTypes}
 					value={form.lessonTypeId}
 					onChange={formUpdaters.setLessonTypeId}
-					placeholder={
-						lessonTypes.length === 0
-							? 'Geen groepslessen beschikbaar — maak eerst een groep-lestype aan'
-							: 'Selecteer lestype...'
-					}
+					placeholder={lessonTypes.length === 0 ? 'Geen lestypen beschikbaar' : 'Selecteer lestype...'}
+					disabled={isEditMode}
 				/>
 			</div>
-			<div className="grid grid-cols-3 gap-4">
-				<div>
-					<Label>Duur (min)</Label>
-					<Input
-						type="number"
-						min={5}
-						value={form.durationMinutes}
-						onChange={(e) => formUpdaters.setDurationMinutes(Number(e.target.value) || 0)}
-					/>
-				</div>
-				<div>
-					<Label>Frequentie</Label>
-					<Select
-						value={form.frequency}
-						onValueChange={(v) => formUpdaters.setFrequency(v as typeof form.frequency)}
-					>
-						<SelectTrigger>
-							<SelectValue />
-						</SelectTrigger>
-						<SelectContent>
-							{frequencyOptions.map((f) => (
-								<SelectItem key={f.value} value={f.value}>
-									{f.label}
-								</SelectItem>
-							))}
-						</SelectContent>
-					</Select>
-				</div>
-				<div>
-					<Label>Prijs per deelnemer (€)</Label>
-					<Input
-						type="number"
-						step="0.01"
-						min={0}
-						value={form.pricePerLesson}
-						onChange={(e) => formUpdaters.setPricePerLesson(Number(e.target.value) || 0)}
-					/>
-				</div>
+			<div>
+				<Label>Aanbod</Label>
+				<Select
+					value={form.offeringId ?? ''}
+					onValueChange={(value) => formUpdaters.setOfferingId(value)}
+					disabled={!form.lessonTypeId || isEditMode}
+				>
+					<SelectTrigger>
+						<SelectValue
+							placeholder={form.lessonTypeId ? 'Selecteer aanbod...' : 'Kies eerst een lestype'}
+						/>
+					</SelectTrigger>
+					<SelectContent>
+						{offerings.map((offering) => (
+							<SelectItem key={offering.id} value={offering.id}>
+								{offering.name} · {classCapacityLabel(offering.max_participants)} (
+								{offering.min_participants}–{offering.max_participants})
+							</SelectItem>
+						))}
+					</SelectContent>
+				</Select>
+			</div>
+			<div>
+				<Label>Lesoptie</Label>
+				<Select
+					value={form.offeringOptionId ?? ''}
+					onValueChange={(value) => {
+						const option = offeringOptions.find((row) => row.id === value) ?? null;
+						formUpdaters.setOfferingOption(option);
+					}}
+					disabled={!form.offeringId || isEditMode}
+				>
+					<SelectTrigger>
+						<SelectValue
+							placeholder={form.offeringId ? 'Selecteer duur en frequentie...' : 'Kies eerst een aanbod'}
+						/>
+					</SelectTrigger>
+					<SelectContent>
+						{offeringOptions.map((option) => (
+							<SelectItem key={option.id} value={option.id}>
+								{option.duration_minutes} min · {frequencyLabels[option.frequency]} ·{' '}
+								{formatCentsNl(option.price_youth_cents)} / {formatCentsNl(option.price_adult_cents)}
+							</SelectItem>
+						))}
+					</SelectContent>
+				</Select>
 			</div>
 			<div className="grid grid-cols-2 gap-4">
 				<div>

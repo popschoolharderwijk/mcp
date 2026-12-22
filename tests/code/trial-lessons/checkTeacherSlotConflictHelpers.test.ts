@@ -71,7 +71,7 @@ describe('isTeacherSlotTaken', () => {
 		).toBe(true);
 	});
 
-	it('detects overlapping active lesson agreements on that weekday', () => {
+	it('detects overlapping occupying scheduled classes on that weekday', () => {
 		expect(
 			isTeacherSlotTaken(
 				'2026-09-07',
@@ -81,15 +81,41 @@ describe('isTeacherSlotTaken', () => {
 				[],
 				[
 					{
+						id: 'class-1',
 						day_of_week: 1,
 						start_time: '09:00:00',
 						start_date: '2026-01-01',
 						end_date: null,
 						duration_minutes: 60,
+						class_status: 'active',
 					},
 				],
 			),
 		).toBe(true);
+	});
+
+	it('ignores the scheduled class being edited when checking occupancy', () => {
+		expect(
+			isTeacherSlotTaken(
+				'2026-09-07',
+				'09:00',
+				'09:30',
+				[],
+				[],
+				[
+					{
+						id: 'class-1',
+						day_of_week: 1,
+						start_time: '09:00:00',
+						start_date: '2026-01-01',
+						end_date: null,
+						duration_minutes: 60,
+						class_status: 'active',
+					},
+				],
+				'class-1',
+			),
+		).toBe(false);
 	});
 
 	it('ignores cancelled trials and non-overlapping appointments', () => {
@@ -109,11 +135,13 @@ describe('isTeacherSlotTaken', () => {
 				],
 				[
 					{
+						id: 'class-2',
 						day_of_week: 2,
 						start_time: '09:00:00',
 						start_date: '2026-01-01',
 						end_date: null,
 						duration_minutes: 60,
+						class_status: 'active',
 					},
 				],
 			),

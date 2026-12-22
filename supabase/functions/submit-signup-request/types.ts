@@ -1,7 +1,8 @@
 export interface SignupRequest {
 	lesson_type_id: string;
-	lesson_group_id?: string | null;
-	lesson_type_option_id?: string | null;
+	offering_id: string;
+	offering_option_id?: string | null;
+	scheduled_class_id?: string | null;
 	first_name: string;
 	last_name: string;
 	email: string;
@@ -13,8 +14,11 @@ export interface SignupRequest {
 	notes?: string | null;
 }
 
-export interface LessonTypeRow {
+export interface OfferingSignupRow {
 	id: string;
+	lesson_type_id: string;
 	is_active: boolean;
-	is_group_lesson: boolean;
+	signup_policy: 'join_class' | 'staff_assigned';
+	min_age: number | null;
+	max_age: number | null;
 }

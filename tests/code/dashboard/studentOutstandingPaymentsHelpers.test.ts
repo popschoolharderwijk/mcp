@@ -13,8 +13,7 @@ function source(
 		is_active: true,
 		start_date: '2026-09-01',
 		end_date: null,
-		duration_minutes: 30,
-		frequency: 'weekly',
+		scheduled_classes: { duration_minutes: 30, frequency: 'weekly' },
 		stripe_schedule_id: null,
 		lesson_types: { name: 'Gitaarles' },
 		subscriptions: [],
@@ -38,8 +37,7 @@ describe('mapStudentOutstandingPayments', () => {
 					source({
 						id: 'canceled-1',
 						lesson_types: { name: 'Piano' },
-						duration_minutes: 45,
-						frequency: 'biweekly',
+						scheduled_classes: { duration_minutes: 45, frequency: 'biweekly' },
 						start_date: '2026-01-10',
 						end_date: '2026-12-20',
 						subscriptions: [

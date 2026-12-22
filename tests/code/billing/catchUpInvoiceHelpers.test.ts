@@ -617,8 +617,8 @@ describe('opening / catch-up plans with pro-rata', () => {
 
 describe('resolveSchedulePhases open-ended July and closed empty', () => {
 	const option = {
-		price_per_lesson_youth_cents: 2000,
-		price_per_lesson_adult_cents: 2500,
+		price_youth_cents: 2000,
+		price_adult_cents: 2500,
 	};
 
 	it('open-ended July extends into next school year after opening exclude', () => {

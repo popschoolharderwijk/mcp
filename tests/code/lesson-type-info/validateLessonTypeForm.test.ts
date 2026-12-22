@@ -3,7 +3,7 @@ import {
 	buildLessonTypePayload,
 	getLessonTypeFormValidationError,
 } from '../../../src/pages/lesson-type-info/validateLessonTypeForm';
-import type { LessonTypeFormState, LessonTypeOptionFormRow } from '../../../src/types/lesson-agreements';
+import type { LessonTypeFormState, OfferingOptionFormRow } from '../../../src/types/lesson-agreements';
 
 const validForm: LessonTypeFormState = {
 	name: 'Piano',
@@ -11,17 +11,14 @@ const validForm: LessonTypeFormState = {
 	icon: 'piano',
 	color: '#FF5733',
 	cost_center: 'CC-01',
-	is_group_lesson: false,
-	is_duo_lesson: false,
 	is_active: true,
 };
 
-const validOption: LessonTypeOptionFormRow = {
+const validOption: OfferingOptionFormRow = {
 	duration_minutes: '45',
 	frequency: 'weekly',
-	price_per_lesson: '25.00',
-	price_per_lesson_youth: '20.00',
-	price_per_lesson_adult: '25.00',
+	price_youth: '20.00',
+	price_adult: '25.00',
 };
 
 describe('getLessonTypeFormValidationError', () => {
@@ -82,8 +79,6 @@ describe('buildLessonTypePayload', () => {
 			icon: 'piano',
 			color: '#FF5733',
 			cost_center: null,
-			is_group_lesson: false,
-			is_duo_lesson: false,
 			is_active: true,
 		});
 	});

@@ -3,11 +3,12 @@ import type { CalendarEventResource } from '@/components/agenda/types';
 import { agendaDefaultForegroundClass, resolveAgendaDefaultKind } from '@/lib/agenda/agenda-default-style-vars';
 import { isLightColor } from '@/lib/color/color-utils';
 import { formatTimeFromDate } from '@/lib/time/time-format';
+import { classCapacityLabel } from '@/types/lesson-agreements';
 
-export type AgendaEventIconType = 'trial' | 'project' | 'lesson_group' | 'duo' | 'lesson' | 'multi_participant' | null;
+export type AgendaEventIconType = 'trial' | 'project' | 'group' | 'duo' | 'lesson' | 'multi_participant' | null;
 
 interface AgendaEventTypeFlags {
-	isLessonGroupEvent: boolean;
+	isGroupClass: boolean;
 	isLessonEvent: boolean;
 	isProjectEvent: boolean;
 	isTrialEvent: boolean;
@@ -41,17 +42,19 @@ export function getAgendaEventIconColorClass(
 
 export function buildAgendaEventTypeFlags(resource: CalendarEventResource): AgendaEventTypeFlags {
 	const hasMultipleParticipants = (resource.participantCount ?? 0) > 1;
-	const isLessonGroupEvent = resource.sourceType === 'lesson_group';
-	const isLessonEvent = Boolean(resource.isLesson) || resource.sourceType === 'lesson_agreement';
+	const maxParticipants = resource.maxParticipants;
+	const capacity = maxParticipants != null ? classCapacityLabel(maxParticipants) : null;
+	const isGroupClass = capacity === 'Groep' || resource.isGroupLesson;
+	const isLessonEvent = Boolean(resource.isLesson) || resource.sourceType === 'scheduled_class';
 	const isProjectEvent = resource.sourceType === 'project';
 	const isTrialEvent = resource.sourceType === 'trial_lesson';
 
 	return {
-		isLessonGroupEvent,
+		isGroupClass,
 		isLessonEvent,
 		isProjectEvent,
 		isTrialEvent,
-		isDuoLesson: Boolean(resource.isDuoLesson),
+		isDuoLesson: capacity === 'Duo' || Boolean(resource.isDuoLesson),
 		hasMultipleParticipants,
 	};
 }
@@ -59,14 +62,14 @@ export function buildAgendaEventTypeFlags(resource: CalendarEventResource): Agen
 export function resolveAgendaEventIconType(flags: AgendaEventTypeFlags): AgendaEventIconType {
 	if (flags.isTrialEvent) return 'trial';
 	if (flags.isProjectEvent) return 'project';
-	if (flags.isLessonGroupEvent) return 'lesson_group';
-	if (flags.isLessonEvent && !flags.isProjectEvent && !flags.isLessonGroupEvent && flags.isDuoLesson) {
+	if (flags.isGroupClass) return 'group';
+	if (flags.isLessonEvent && !flags.isProjectEvent && !flags.isGroupClass && flags.isDuoLesson) {
 		return 'duo';
 	}
-	if (flags.isLessonEvent && !flags.isProjectEvent && !flags.isLessonGroupEvent && !flags.isDuoLesson) {
+	if (flags.isLessonEvent && !flags.isProjectEvent && !flags.isGroupClass && !flags.isDuoLesson) {
 		return 'lesson';
 	}
-	if (!flags.isLessonEvent && !flags.isProjectEvent && !flags.isLessonGroupEvent && flags.hasMultipleParticipants) {
+	if (!flags.isLessonEvent && !flags.isProjectEvent && !flags.isGroupClass && flags.hasMultipleParticipants) {
 		return 'multi_participant';
 	}
 	return null;

@@ -10,7 +10,8 @@ export type AgreementRow = {
 	notes: string | null;
 	duration_minutes: number;
 	frequency: LessonFrequency;
-	price_per_lesson: number;
+	price_youth_cents: number;
+	price_adult_cents: number;
 	teacher_user_id: string;
 	lesson_type_id: string;
 };
@@ -41,7 +42,9 @@ export function mapAgreementRow(
 		notes: row.notes,
 		duration_minutes: row.duration_minutes,
 		frequency: row.frequency,
-		price_per_lesson: row.price_per_lesson,
+		price_youth_cents: row.price_youth_cents,
+		price_adult_cents: row.price_adult_cents,
+		teacher_user_id: row.teacher_user_id,
 		teacher: {
 			first_name: teacher?.first_name ?? '',
 			last_name: teacher?.last_name ?? '',

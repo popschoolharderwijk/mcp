@@ -80,8 +80,8 @@ function mockEvent(overrides: Partial<AgendaEventRow> = {}): AgendaEventRow {
 		recurring: true,
 		recurring_frequency: 'weekly',
 		recurring_end_date: '2027-07-31',
-		source_type: 'lesson_agreement',
-		source_id: 'agr-1',
+		source_type: 'scheduled_class',
+		source_id: 'cls-1',
 		owner_user_id: 'user-1',
 		created_by: 'user-1',
 		updated_by: null,
@@ -128,12 +128,41 @@ function mockAgreement(overrides: Partial<LessonAgreementQuery> = {}): LessonAgr
 		is_active: true,
 		student_user_id: 'stu-1',
 		lesson_type_id: 'lt-1',
+		scheduled_class_id: 'cls-1',
+		offering_option_id: 'opt-1',
 		duration_minutes: 60,
 		frequency: 'weekly',
-		price_per_lesson: 30,
+		teacher_user_id: 'tea-1',
+		price_youth_cents: 2500,
+		price_adult_cents: 3000,
 		notes: null,
-		lesson_types: { id: 'lt-1', name: 'Piano', icon: 'piano', color: '#000000', is_group_lesson: false },
-		teachers: [{ user_id: 'tea-1' }],
+		lesson_types: { id: 'lt-1', name: 'Piano', icon: 'piano', color: '#000000' },
+		scheduled_classes: {
+			id: 'cls-1',
+			teacher_user_id: 'tea-1',
+			day_of_week: 1,
+			start_time: '09:00:00',
+			duration_minutes: 60,
+			frequency: 'weekly',
+			max_participants: 1,
+			class_status: 'active',
+			offering_id: 'off-1',
+		},
+		...overrides,
+	};
+}
+
+function mockScheduledClass(overrides: Record<string, unknown> = {}) {
+	return {
+		id: 'cls-1',
+		lesson_type_id: 'lt-1',
+		teacher_user_id: 'tea-1',
+		day_of_week: 1,
+		start_time: '09:00:00',
+		duration_minutes: 60,
+		frequency: 'weekly',
+		max_participants: 1,
+		lesson_types: { id: 'lt-1', name: 'Piano', icon: 'piano', color: '#000000' },
 		...overrides,
 	};
 }
@@ -160,16 +189,15 @@ describe('loadAgendaData pure helpers', () => {
 
 	it('extracts unique source ids by type', () => {
 		const events = [
-			mockEvent({ id: 'event-1', source_type: 'lesson_agreement', source_id: 'agr-1' }),
-			mockEvent({ id: 'event-2', source_type: 'lesson_agreement', source_id: 'agr-1' }),
+			mockEvent({ id: 'event-1', source_type: 'scheduled_class', source_id: 'cls-1' }),
+			mockEvent({ id: 'event-2', source_type: 'scheduled_class', source_id: 'cls-1' }),
 			mockEvent({ id: 'event-3', source_type: 'project', source_id: 'proj-1' }),
-			mockEvent({ id: 'event-4', source_type: 'lesson_group', source_id: 'grp-1' }),
+			mockEvent({ id: 'event-4', source_type: 'scheduled_class', source_id: 'cls-2' }),
 			mockEvent({ id: 'event-5', source_type: 'manual', source_id: null }),
 		];
 		expect(loadAgendaData.extractAgendaEventSourceIds(events)).toEqual({
-			lessonAgreementIds: ['agr-1'],
+			scheduledClassIds: ['cls-1', 'cls-2'],
 			projectIds: ['proj-1'],
-			lessonGroupIds: ['grp-1'],
 			trialLessonIds: [],
 		});
 	});
@@ -181,26 +209,27 @@ describe('loadAgendaData pure helpers', () => {
 			mockEvent({ id: 'event-3', source_type: 'trial_lesson', source_id: 'trial-2' }),
 		];
 		expect(loadAgendaData.extractAgendaEventSourceIds(events)).toEqual({
-			lessonAgreementIds: [],
+			scheduledClassIds: [],
 			projectIds: [],
-			lessonGroupIds: [],
 			trialLessonIds: ['trial-1', 'trial-2'],
 		});
 	});
 
-	it('collects profile user ids from participants, deviations, agreements, and groups', () => {
-		const lessonGroupsMap = new Map([
+	it('collects profile user ids from participants, deviations, agreements, and classes', () => {
+		const scheduledClassesMap = new Map([
 			[
-				'grp-1',
+				'cls-2',
 				{
-					id: 'grp-1',
-					name: 'Groep A',
-					lessonTypeId: 'lt-piano',
-					lessonTypeName: 'Piano',
+					id: 'cls-2',
+					name: 'Band',
+					lessonTypeId: 'lt-band',
+					lessonTypeName: 'Band',
 					lessonTypeIcon: null,
 					lessonTypeColor: null,
+					teacherUserId: 'tea-1',
 					memberUserIds: ['stu-3'],
 					notes: null,
+					maxParticipants: 10,
 				},
 			],
 		]);
@@ -212,7 +241,7 @@ describe('loadAgendaData pure helpers', () => {
 			deviations: [mockDeviation({ participant_ids: ['stu-2', 'stu-4'] })],
 			agreements: [mockAgreement()],
 			agreementsError: null,
-			lessonGroupsMap,
+			scheduledClassesMap,
 			trialsMap: new Map(),
 		});
 		expect([...userIds].sort()).toEqual(['stu-1', 'stu-2', 'stu-3', 'stu-4', 'tea-1']);
@@ -224,7 +253,7 @@ describe('loadAgendaData pure helpers', () => {
 			deviations: [],
 			agreements: [],
 			agreementsError: null,
-			lessonGroupsMap: new Map(),
+			scheduledClassesMap: new Map(),
 			trialsMap: new Map([
 				[
 					'trial-1',
@@ -249,7 +278,7 @@ describe('loadAgendaData pure helpers', () => {
 			deviations: [],
 			agreements: [mockAgreement()],
 			agreementsError: mockPostgrestError('db error'),
-			lessonGroupsMap: new Map(),
+			scheduledClassesMap: new Map(),
 			trialsMap: new Map(),
 		});
 		expect(userIds).toEqual(['stu-1']);
@@ -282,19 +311,12 @@ describe('loadAgendaData pure helpers', () => {
 		expect(result.namesByDeviationId.get('dev-1')).toEqual(['Anna Bakker', 'Jan Jansen']);
 	});
 
-	it('builds agreements with student and teacher profiles', () => {
+	it('builds agreements with student and teacher profiles from the class teacher id', () => {
 		const profileMap = new Map([
 			['stu-1', studentProfile],
 			['tea-1', teacherProfile],
 		]);
 		const result = loadAgendaData.buildAgendaAgreementsWithProfiles([mockAgreement()], null, profileMap);
-		const objectJoinResult = loadAgendaData.buildAgendaAgreementsWithProfiles(
-			[mockAgreement({ teachers: { user_id: 'tea-1' } })],
-			null,
-			profileMap,
-		);
-		expect(objectJoinResult[0]?.teacherUserId).toBe('tea-1');
-		expect(objectJoinResult[0]?.teacherProfile).toEqual(teacherProfile);
 		expect(result).toHaveLength(1);
 		expect(result[0]?.teacherUserId).toBe('tea-1');
 		expect(result[0]?.profiles).toEqual(studentProfile);
@@ -320,22 +342,21 @@ describe('loadAgendaData pure helpers', () => {
 		const result = loadAgendaData.buildAgendaAgreementsWithProfiles(
 			[
 				mockAgreement({
-					teachers: [],
-					lesson_types: [{ id: 'lt-2', name: 'Gitaar', icon: '', color: '', is_group_lesson: true }],
+					teacher_user_id: 'tea-missing',
+					lesson_types: [{ id: 'lt-2', name: 'Gitaar', icon: '', color: '' }],
 				}),
 			],
 			null,
 			profileMap,
 		);
 		expect(result).toHaveLength(1);
-		expect(result[0]?.teacherUserId).toBeUndefined();
+		expect(result[0]?.teacherUserId).toBe('tea-missing');
 		expect(result[0]?.teacherProfile).toBeNull();
 		expect(result[0]?.lesson_types).toEqual({
 			id: 'lt-2',
 			name: 'Gitaar',
 			icon: '',
 			color: '',
-			is_group_lesson: true,
 		});
 	});
 });
@@ -418,32 +439,26 @@ describe('loadAgendaData fetch helpers', () => {
 	it('returns agreements error from related data fetch', async () => {
 		tableResults.lesson_agreements = { data: null, error: { message: 'agr error', code: '500' } };
 		const result = await loadAgendaData.fetchAgendaRelatedData({
-			lessonAgreementIds: ['agr-1'],
+			scheduledClassIds: ['cls-1'],
 			projectIds: [],
-			lessonGroupIds: [],
 			trialLessonIds: [],
 		});
 		expect(result.agreements).toEqual([]);
 		expect(result.agreementsError?.message).toBe('agr error');
 	});
 
-	it('loads related agreements, projects, lesson groups, and trials', async () => {
-		tableResults.lesson_agreements = { data: [mockAgreement()], error: null };
-		tableResults.projects = { data: [{ id: 'proj-1', name: 'Project A' }], error: null };
-		tableResults.lesson_groups = {
+	it('loads related class agreements, projects, scheduled classes, and trials', async () => {
+		tableResults.lesson_agreements = {
 			data: [
 				{
-					id: 'grp-1',
-					name: 'Groep A',
-					lesson_types: { id: 'lt-1', name: 'Piano', icon: 'piano', color: '#000000' },
-					lesson_group_members: [
-						{ student_user_id: 'stu-1', left_date: null },
-						{ student_user_id: 'stu-2', left_date: '2026-01-01' },
-					],
+					...mockAgreement(),
+					scheduled_classes: mockAgreement().scheduled_classes,
 				},
 			],
 			error: null,
 		};
+		tableResults.projects = { data: [{ id: 'proj-1', name: 'Project A' }], error: null };
+		tableResults.scheduled_classes = { data: [mockScheduledClass()], error: null };
 		tableResults.trial_lessons = {
 			data: [
 				{
@@ -457,23 +472,26 @@ describe('loadAgendaData fetch helpers', () => {
 			error: null,
 		};
 		const result = await loadAgendaData.fetchAgendaRelatedData({
-			lessonAgreementIds: ['agr-1'],
+			scheduledClassIds: ['cls-1'],
 			projectIds: ['proj-1'],
-			lessonGroupIds: ['grp-1'],
 			trialLessonIds: ['trial-1'],
 		});
 		expect(result.agreements).toHaveLength(1);
 		expect(result.agreementsError).toBeNull();
 		expect(result.projectsMap.get('proj-1')).toEqual({ id: 'proj-1', name: 'Project A' });
-		expect(result.lessonGroupsMap.get('grp-1')).toEqual({
-			id: 'grp-1',
-			name: 'Groep A',
+		expect(result.scheduledClassesMap.get('cls-1')).toEqual({
+			id: 'cls-1',
+			name: 'Piano',
 			lessonTypeId: 'lt-1',
 			lessonTypeName: 'Piano',
 			lessonTypeIcon: 'piano',
 			lessonTypeColor: '#000000',
+			offeringId: undefined,
+			offeringName: null,
+			teacherUserId: 'tea-1',
 			memberUserIds: ['stu-1'],
 			notes: null,
+			maxParticipants: 1,
 		});
 		expect(result.trialsMap.get('trial-1')).toEqual({
 			id: 'trial-1',
@@ -507,9 +525,8 @@ describe('loadAgendaData fetch helpers', () => {
 			error: null,
 		};
 		const result = await loadAgendaData.fetchAgendaRelatedData({
-			lessonAgreementIds: [],
+			scheduledClassIds: [],
 			projectIds: [],
-			lessonGroupIds: [],
 			trialLessonIds: ['trial-array', 'trial-missing'],
 		});
 		expect(result.trialsMap.get('trial-array')).toEqual({
@@ -546,84 +563,137 @@ describe('loadAgendaData fetch helpers', () => {
 
 	it('returns empty related data when no source ids are provided', async () => {
 		const result = await loadAgendaData.fetchAgendaRelatedData({
-			lessonAgreementIds: [],
+			scheduledClassIds: [],
 			projectIds: [],
-			lessonGroupIds: [],
 			trialLessonIds: [],
 		});
 		expect(result.agreements).toEqual([]);
 		expect(result.agreementsError).toBeNull();
 		expect(result.projectsMap.size).toBe(0);
-		expect(result.lessonGroupsMap.size).toBe(0);
+		expect(result.scheduledClassesMap.size).toBe(0);
 		expect(result.trialsMap.size).toBe(0);
 	});
 
-	it('normalizes array lesson type rows in lesson groups', async () => {
-		tableResults.lesson_groups = {
+	it('normalizes array lesson type rows on scheduled classes', async () => {
+		tableResults.scheduled_classes = {
 			data: [
-				{
-					id: 'grp-2',
-					name: 'Groep B',
+				mockScheduledClass({
+					id: 'cls-2',
+					lesson_type_id: 'lt-2',
+					max_participants: 8,
 					lesson_types: [{ id: 'lt-2', name: 'Gitaar', icon: 'guitar', color: '#ff0000' }],
-					lesson_group_members: [{ student_user_id: 'stu-3', left_date: null }],
-				},
-			],
-			error: null,
-		};
-		const result = await loadAgendaData.fetchAgendaRelatedData({
-			lessonAgreementIds: [],
-			projectIds: [],
-			lessonGroupIds: ['grp-2'],
-			trialLessonIds: [],
-		});
-		expect(result.lessonGroupsMap.get('grp-2')).toEqual({
-			id: 'grp-2',
-			name: 'Groep B',
-			lessonTypeId: 'lt-2',
-			lessonTypeName: 'Gitaar',
-			lessonTypeIcon: 'guitar',
-			lessonTypeColor: '#ff0000',
-			memberUserIds: ['stu-3'],
-			notes: null,
-		});
-	});
-
-	it('maps missing lesson type and members, and joins active agreement notes', async () => {
-		tableResults.lesson_groups = {
-			data: [
-				{
-					id: 'grp-3',
-					name: 'Groep C',
-					lesson_types: null,
-					lesson_group_members: null,
-				},
+				}),
 			],
 			error: null,
 		};
 		tableResults.lesson_agreements = {
 			data: [
-				{ lesson_group_id: 'grp-3', notes: '  Speel zachter  ' },
-				{ lesson_group_id: 'grp-3', notes: 'Tweede notitie' },
-				{ lesson_group_id: 'grp-3', notes: '   ' },
-				{ lesson_group_id: null, notes: 'orphan' },
+				mockAgreement({
+					scheduled_class_id: 'cls-2',
+					student_user_id: 'stu-3',
+					scheduled_classes: {
+						id: 'cls-2',
+						teacher_user_id: 'tea-1',
+						day_of_week: 1,
+						start_time: '09:00:00',
+						duration_minutes: 60,
+						frequency: 'weekly',
+						max_participants: 8,
+						class_status: 'active',
+						offering_id: 'off-2',
+					},
+				}),
 			],
 			error: null,
 		};
 		const result = await loadAgendaData.fetchAgendaRelatedData({
-			lessonAgreementIds: [],
+			scheduledClassIds: ['cls-2'],
 			projectIds: [],
-			lessonGroupIds: ['grp-3'],
 			trialLessonIds: [],
 		});
-		expect(result.lessonGroupsMap.get('grp-3')).toEqual({
-			id: 'grp-3',
-			name: 'Groep C',
-			lessonTypeId: null,
+		expect(result.scheduledClassesMap.get('cls-2')).toEqual({
+			id: 'cls-2',
+			name: 'Gitaar',
+			lessonTypeId: 'lt-2',
+			lessonTypeName: 'Gitaar',
+			lessonTypeIcon: 'guitar',
+			lessonTypeColor: '#ff0000',
+			offeringId: undefined,
+			offeringName: null,
+			teacherUserId: 'tea-1',
+			memberUserIds: ['stu-3'],
+			notes: null,
+			maxParticipants: 8,
+		});
+	});
+
+	it('maps missing lesson type and joins active agreement notes on the class', async () => {
+		tableResults.scheduled_classes = {
+			data: [
+				mockScheduledClass({
+					id: 'cls-3',
+					lesson_type_id: 'lt-gone',
+					max_participants: 10,
+					lesson_types: null,
+				}),
+			],
+			error: null,
+		};
+		const classJoin = {
+			id: 'cls-3',
+			teacher_user_id: 'tea-1',
+			day_of_week: 1,
+			start_time: '09:00:00',
+			duration_minutes: 60,
+			frequency: 'weekly' as const,
+			max_participants: 10,
+			class_status: 'active' as const,
+			offering_id: 'off-3',
+		};
+		tableResults.lesson_agreements = {
+			data: [
+				mockAgreement({
+					id: 'agr-3a',
+					scheduled_class_id: 'cls-3',
+					student_user_id: 'stu-3',
+					notes: '  Speel zachter  ',
+					scheduled_classes: classJoin,
+				}),
+				mockAgreement({
+					id: 'agr-3b',
+					scheduled_class_id: 'cls-3',
+					student_user_id: 'stu-4',
+					notes: 'Tweede notitie',
+					scheduled_classes: classJoin,
+				}),
+				mockAgreement({
+					id: 'agr-3c',
+					scheduled_class_id: 'cls-3',
+					student_user_id: 'stu-5',
+					notes: '   ',
+					scheduled_classes: classJoin,
+				}),
+			],
+			error: null,
+		};
+		const result = await loadAgendaData.fetchAgendaRelatedData({
+			scheduledClassIds: ['cls-3'],
+			projectIds: [],
+			trialLessonIds: [],
+		});
+		expect(result.scheduledClassesMap.get('cls-3')).toEqual({
+			id: 'cls-3',
+			name: 'Les',
+			lessonTypeId: 'lt-gone',
 			lessonTypeName: null,
 			lessonTypeIcon: null,
 			lessonTypeColor: null,
-			memberUserIds: [],
+			offeringId: undefined,
+			offeringName: null,
+			teacherUserId: 'tea-1',
+			memberUserIds: ['stu-3', 'stu-4', 'stu-5'],
 			notes: 'Speel zachter\n\nTweede notitie',
+			maxParticipants: 10,
 		});
 	});
 });

@@ -1,20 +1,55 @@
 import { DEFAULT_DURATION_MINUTES } from '@/pages/lesson-type-info/constants';
-import type { LessonFrequency, LessonTypeOptionFormRow } from '@/types/lesson-agreements';
+import type {
+	EmptyClassPolicy,
+	LessonFrequency,
+	OfferingEventMode,
+	OfferingOptionFormRow,
+	OfferingPaymentMode,
+	OfferingSignupPolicy,
+} from '@/types/lesson-agreements';
 
-export type OptionRowWithKey = LessonTypeOptionFormRow & { _newId?: string };
+export type OptionRowWithKey = OfferingOptionFormRow & { _newId?: string };
 
 export interface OptionModalFormState {
 	duration_minutes: string;
 	frequency: LessonFrequency;
-	price_per_lesson_youth: string;
-	price_per_lesson_adult: string;
+	price_youth: string;
+	price_adult: string;
 }
 
 export const emptyOptionModalForm: OptionModalFormState = {
 	duration_minutes: '',
 	frequency: 'weekly',
-	price_per_lesson_youth: '',
-	price_per_lesson_adult: '',
+	price_youth: '',
+	price_adult: '',
+};
+
+export type OfferingFormState = {
+	name: string;
+	payment_mode: OfferingPaymentMode;
+	min_participants: string;
+	max_participants: string;
+	event_mode: OfferingEventMode;
+	series_lesson_count: string;
+	empty_class_policy: EmptyClassPolicy;
+	signup_policy: OfferingSignupPolicy;
+	min_age: string;
+	max_age: string;
+	is_active: boolean;
+};
+
+export const emptyOfferingForm: OfferingFormState = {
+	name: '',
+	payment_mode: 'subscription',
+	min_participants: '1',
+	max_participants: '1',
+	event_mode: 'recurring',
+	series_lesson_count: '',
+	empty_class_policy: 'close',
+	signup_policy: 'staff_assigned',
+	min_age: '',
+	max_age: '',
+	is_active: true,
 };
 
 export function createNewOptionRow(newId: string): OptionRowWithKey {
@@ -22,8 +57,7 @@ export function createNewOptionRow(newId: string): OptionRowWithKey {
 		_newId: newId,
 		duration_minutes: String(DEFAULT_DURATION_MINUTES),
 		frequency: 'weekly',
-		price_per_lesson: '0',
-		price_per_lesson_youth: '',
-		price_per_lesson_adult: '',
+		price_youth: '',
+		price_adult: '',
 	};
 }

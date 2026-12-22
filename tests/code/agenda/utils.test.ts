@@ -1,5 +1,5 @@
 /**
- * Unit tests for agenda utils: date helpers, recurrence intervals, recurring deviations,
+ * Unit tests for agenda utils: date helpers, recurrence intervals,
  * profile formatting, tooltip generation, and event styling.
  * No database required; tests pure logic.
  */
@@ -10,12 +10,8 @@ import { buildParticipantInfo } from '../../../src/lib/agenda/eventUtils';
 import { buildTooltipText } from '../../../src/lib/agenda/tooltip';
 import { formatDateToDb, getDateForDayOfWeek } from '../../../src/lib/date/date-format';
 import { getDisplayName, getFirstName } from '../../../src/lib/display-name';
-import type { LessonAgreementWithStudent } from '../../../src/types/lesson-agreements';
 import { expectNonNull } from '../../utils';
-import { AGENDA_UTILS_TEST } from './agenda-test-constants';
 import { getActualDateInOriginalWeek } from './date-helpers';
-import { generateRecurringEvents } from './generateRecurringEvents';
-import type { LessonAppointmentDeviationWithAgreement } from './types';
 
 describe('agenda utils: getDateForDayOfWeek', () => {
 	it('returns same day when reference is already that weekday', () => {
@@ -34,341 +30,6 @@ describe('agenda utils: getDateForDayOfWeek', () => {
 		const ref = new Date('2025-02-17T12:00:00'); // Monday
 		const result = getDateForDayOfWeek(4, ref); // Thursday
 		expect(formatDateToDb(result)).toBe('2025-02-20');
-	});
-});
-
-const defaultLessonTypes = {
-	id: 'lt-1',
-	name: 'Piano',
-	icon: 'piano',
-	color: '#10b981',
-	is_group_lesson: false,
-};
-
-function mockAgreement(overrides: Partial<LessonAgreementWithStudent> = {}): LessonAgreementWithStudent {
-	const { lesson_types: lt, ...rest } = overrides;
-	return {
-		id: 'agreement-1',
-		day_of_week: 1,
-		start_time: '14:00',
-		start_date: '2025-02-01',
-		end_date: null,
-		is_active: true,
-		student_user_id: 'user-1',
-		lesson_type_id: 'lt-1',
-		duration_minutes: 30,
-		frequency: 'weekly',
-		price_per_lesson: 30,
-		notes: null,
-		profiles: { first_name: 'Jan', last_name: 'Jansen', email: 'jan@example.com' },
-		lesson_types: { ...defaultLessonTypes, ...lt },
-		...rest,
-	};
-}
-
-const defaultEventId = 'event-1';
-
-function mockDeviation(
-	overrides: Partial<{
-		id: string;
-		event_id: string;
-		original_date: string;
-		original_start_time: string;
-		actual_date: string;
-		actual_start_time: string;
-		is_cancelled: boolean;
-		spans_future_occurrences?: boolean;
-		spans_end_date: string | null;
-	}> = {},
-): LessonAppointmentDeviationWithAgreement {
-	const agreementId = 'agreement-1';
-	const eventId = overrides.event_id ?? defaultEventId;
-	const agreement = mockAgreement({ id: agreementId });
-	return {
-		id: 'dev-1',
-		event_id: eventId,
-		original_date: '2025-02-17',
-		original_start_time: '14:00',
-		actual_date: '2025-02-20',
-		actual_start_time: '15:00',
-		is_cancelled: false,
-		spans_future_occurrences: false,
-		spans_end_date: null,
-		reason: null,
-		created_at: '2025-01-01T00:00:00Z',
-		created_by: 'user-1',
-		updated_at: '2025-01-01T00:00:00Z',
-		...overrides,
-		agenda_event: {
-			id: eventId,
-			source_id: agreementId,
-			start_time: '14:00',
-		} as LessonAppointmentDeviationWithAgreement['agenda_event'],
-		lesson_agreement: agreement,
-	} as LessonAppointmentDeviationWithAgreement;
-}
-
-const eventIdByAgreementId = new Map<string, string>([['agreement-1', defaultEventId]]);
-
-describe('agenda utils: generateRecurringEvents', () => {
-	it('generates weekly events (default frequency)', () => {
-		const agreement = mockAgreement({
-			start_date: '2025-02-01',
-			end_date: '2025-02-28',
-		});
-		const rangeStart = new Date('2025-02-01');
-		const rangeEnd = new Date('2025-02-28');
-		const events = generateRecurringEvents(
-			[agreement],
-			rangeStart,
-			rangeEnd,
-			new Map(),
-			undefined,
-			eventIdByAgreementId,
-		);
-		const mondays = events.filter((e: CalendarEvent) => e.start && new Date(e.start).getDay() === 1);
-		expect(mondays.length).toBe(4); // 4 Mondays in Feb 2025
-	});
-
-	it('generates biweekly events when frequency is biweekly', () => {
-		const agreement = mockAgreement({
-			start_date: '2025-02-03',
-			end_date: '2025-03-31',
-			frequency: 'biweekly',
-		});
-		const rangeStart = new Date('2025-02-01');
-		const rangeEnd = new Date('2025-03-31');
-		const events = generateRecurringEvents(
-			[agreement],
-			rangeStart,
-			rangeEnd,
-			new Map(),
-			undefined,
-			eventIdByAgreementId,
-		);
-		const eventDates = events.map((e: CalendarEvent) => (e.start ? formatDateToDb(e.start) : ''));
-		expect(eventDates).toContain('2025-02-03');
-		expect(eventDates).toContain('2025-02-17');
-		expect(eventDates).toContain('2025-03-03');
-		expect(eventDates).toContain('2025-03-17');
-		expect(eventDates).toContain('2025-03-31');
-	});
-
-	it('generates daily events when frequency is daily', () => {
-		const agreement = mockAgreement({
-			start_date: '2025-02-10',
-			end_date: '2025-02-14',
-			frequency: 'daily',
-		});
-		const rangeStart = new Date('2025-02-10');
-		const rangeEnd = new Date('2025-02-14');
-		const events = generateRecurringEvents(
-			[agreement],
-			rangeStart,
-			rangeEnd,
-			new Map(),
-			undefined,
-			eventIdByAgreementId,
-		);
-		expect(events.length).toBe(AGENDA_UTILS_TEST.DAILY_EVENTS_FEB_10_14);
-	});
-
-	it('uses exact deviation when present for that date', () => {
-		const agreement = mockAgreement({ id: 'ag-1' });
-		const evId = 'ev-ag-1';
-		const deviation = mockDeviation({
-			event_id: evId,
-			original_date: '2025-02-17',
-			actual_date: '2025-02-20',
-			actual_start_time: '16:00',
-		});
-		const deviationsMap = new Map<string, LessonAppointmentDeviationWithAgreement>();
-		deviationsMap.set(`${evId}-2025-02-17`, deviation);
-		const eventIdMap = new Map([['ag-1', evId]]);
-		const rangeStart = new Date('2025-02-01');
-		const rangeEnd = new Date('2025-02-28');
-		const events = generateRecurringEvents([agreement], rangeStart, rangeEnd, deviationsMap, undefined, eventIdMap);
-		const devEvent = events.find(
-			(e: CalendarEvent) => e.resource.type === 'deviation' && e.resource.originalDate === '2025-02-17',
-		);
-		expectNonNull(devEvent);
-		expect(devEvent.resource.isDeviation).toBe(true);
-		expectNonNull(devEvent.start);
-		expect(new Date(devEvent.start).getHours()).toBe(16);
-	});
-
-	it('applies recurring deviation to future occurrences', () => {
-		const agreement = mockAgreement({ id: 'ag-1', start_date: '2025-02-01', end_date: '2025-03-31' });
-		const evId = 'ev-ag-1';
-		const recurringDeviation = mockDeviation({
-			id: 'dev-recurring',
-			event_id: evId,
-			original_date: '2025-02-17',
-			actual_date: '2025-02-20',
-			actual_start_time: '15:00',
-			spans_future_occurrences: true,
-		});
-		const recurringByEventId = new Map<string, LessonAppointmentDeviationWithAgreement[]>();
-		recurringByEventId.set(evId, [recurringDeviation]);
-		const eventIdMap = new Map([['ag-1', evId]]);
-		const rangeStart = new Date('2025-02-01');
-		const rangeEnd = new Date('2025-03-31');
-		const events = generateRecurringEvents(
-			[agreement],
-			rangeStart,
-			rangeEnd,
-			new Map(),
-			recurringByEventId,
-			eventIdMap,
-		);
-		const recurringEvents = events.filter((e: CalendarEvent) => e.resource.isRecurring === true);
-		expect(recurringEvents).toHaveLength(AGENDA_UTILS_TEST.RECURRING_DEVIATION_EVENTS_FEB_MAR_APR);
-		expect(recurringEvents.every((e: CalendarEvent) => e.resource.deviationId === 'dev-recurring')).toBe(true);
-	});
-
-	it('recurring deviation with spans_end_date does not apply after that date', () => {
-		const agreement = mockAgreement({
-			id: 'ag-1',
-			start_date: '2025-02-01',
-			end_date: '2025-03-31',
-			day_of_week: 1,
-			start_time: '14:00',
-		});
-		const evId = 'ev-ag-1';
-		const recurringDeviation = mockDeviation({
-			id: 'dev-recurring',
-			event_id: evId,
-			original_date: '2025-02-17',
-			actual_date: '2025-02-20',
-			actual_start_time: '15:00',
-			spans_future_occurrences: true,
-			spans_end_date: '2025-03-02',
-		});
-		const recurringByEventId = new Map<string, LessonAppointmentDeviationWithAgreement[]>();
-		recurringByEventId.set(evId, [recurringDeviation]);
-		const eventIdMap = new Map([['ag-1', evId]]);
-		const rangeStart = new Date('2025-02-01');
-		const rangeEnd = new Date('2025-03-31');
-		const events = generateRecurringEvents(
-			[agreement],
-			rangeStart,
-			rangeEnd,
-			new Map(),
-			recurringByEventId,
-			eventIdMap,
-		);
-		const weekAfterEnd = events.find((e: CalendarEvent) => e.start && formatDateToDb(e.start) === '2025-03-10');
-		expectNonNull(weekAfterEnd);
-		expect(weekAfterEnd.resource.type).toBe('agreement');
-		expect(weekAfterEnd.resource.isDeviation).toBe(false);
-	});
-
-	it('recurring deviation with spans_end_date still applies up to and including that date', () => {
-		const agreement = mockAgreement({
-			id: 'ag-1',
-			start_date: '2025-02-01',
-			end_date: '2025-03-31',
-			day_of_week: 1,
-			start_time: '14:00',
-		});
-		const evId = 'ev-ag-1';
-		const recurringDeviation = mockDeviation({
-			id: 'dev-recurring',
-			event_id: evId,
-			original_date: '2025-02-17',
-			actual_date: '2025-02-20',
-			actual_start_time: '15:00',
-			spans_future_occurrences: true,
-			spans_end_date: '2025-03-02',
-		});
-		const recurringByEventId = new Map<string, LessonAppointmentDeviationWithAgreement[]>();
-		recurringByEventId.set(evId, [recurringDeviation]);
-		const eventIdMap = new Map([['ag-1', evId]]);
-		const rangeStart = new Date('2025-02-01');
-		const rangeEnd = new Date('2025-03-31');
-		const events = generateRecurringEvents(
-			[agreement],
-			rangeStart,
-			rangeEnd,
-			new Map(),
-			recurringByEventId,
-			eventIdMap,
-		);
-		const deviationEvents = events.filter(
-			(e: CalendarEvent) => e.resource.deviationId === 'dev-recurring' && e.resource.isRecurring === true,
-		);
-		expect(deviationEvents).toHaveLength(AGENDA_UTILS_TEST.DEVIATION_EVENTS_UNTIL_2025_03_02);
-		const lastDeviationEvent = deviationEvents[deviationEvents.length - 1];
-		const lastDateStr = lastDeviationEvent.start ? formatDateToDb(lastDeviationEvent.start) : '';
-		expect(lastDateStr).toBe('2025-02-27');
-		expect(lastDeviationEvent.resource.type).toBe('deviation');
-	});
-
-	it('deviation that restores to agreement slot is shown as agreement (green, not deviation)', () => {
-		const agreement = mockAgreement({
-			id: 'ag-1',
-			day_of_week: 1,
-			start_time: '14:00',
-		});
-		const evId = 'ev-ag-1';
-		const deviation = mockDeviation({
-			event_id: evId,
-			original_date: '2025-02-17',
-			original_start_time: '14:00:01',
-			actual_date: '2025-02-17',
-			actual_start_time: '14:00:00',
-		});
-		const deviationsMap = new Map<string, LessonAppointmentDeviationWithAgreement>();
-		deviationsMap.set(`${evId}-2025-02-17`, deviation);
-		const eventIdMap = new Map([['ag-1', evId]]);
-		const rangeStart = new Date('2025-02-01');
-		const rangeEnd = new Date('2025-02-28');
-		const events = generateRecurringEvents([agreement], rangeStart, rangeEnd, deviationsMap, undefined, eventIdMap);
-		const event = events.find(
-			(e: CalendarEvent) => e.start && e.resource.type !== undefined && formatDateToDb(e.start) === '2025-02-17',
-		);
-		expectNonNull(event);
-		expect(event.resource.type).toBe('agreement');
-		expect(event.resource.isDeviation).toBe(false);
-	});
-
-	it('generates monthly events when frequency is monthly', () => {
-		const agreement = mockAgreement({
-			start_date: '2025-01-06',
-			end_date: '2025-04-30',
-			frequency: 'monthly',
-			day_of_week: 1,
-		});
-		const rangeStart = new Date('2025-01-01');
-		const rangeEnd = new Date('2025-04-30');
-		const events = generateRecurringEvents(
-			[agreement],
-			rangeStart,
-			rangeEnd,
-			new Map(),
-			undefined,
-			eventIdByAgreementId,
-		);
-		expect(events.length).toBe(AGENDA_UTILS_TEST.MONTHLY_EVENTS_JAN_6_APR_30);
-	});
-
-	it('cancelled deviation shows isCancelled flag', () => {
-		const agreement = mockAgreement({ id: 'ag-1' });
-		const evId = 'ev-ag-1';
-		const deviation = mockDeviation({
-			event_id: evId,
-			original_date: '2025-02-17',
-			is_cancelled: true,
-		});
-		const deviationsMap = new Map<string, LessonAppointmentDeviationWithAgreement>();
-		deviationsMap.set(`${evId}-2025-02-17`, deviation);
-		const eventIdMap = new Map([['ag-1', evId]]);
-		const rangeStart = new Date('2025-02-01');
-		const rangeEnd = new Date('2025-02-28');
-		const events = generateRecurringEvents([agreement], rangeStart, rangeEnd, deviationsMap, undefined, eventIdMap);
-		const cancelledEvent = events.find((e: CalendarEvent) => e.start && formatDateToDb(e.start) === '2025-02-17');
-		expectNonNull(cancelledEvent);
-		expect(cancelledEvent.resource.isCancelled).toBe(true);
 	});
 });
 
@@ -468,7 +129,7 @@ describe('agenda utils: getActualDateInOriginalWeek', () => {
 function mockCalendarEventResource(overrides: Partial<CalendarEventResource> = {}): CalendarEventResource {
 	return {
 		type: 'agreement',
-		agreementId: 'ag-1',
+		agreementId: 'cls-1',
 		studentName: 'Jan Jansen',
 		lessonTypeName: 'Piano',
 		lessonTypeColor: '#10b981',
@@ -506,7 +167,7 @@ describe('agenda utils: buildTooltipText', () => {
 		const event = mockCalendarEvent({
 			resource: mockCalendarEventResource({
 				isCancelled: true,
-				sourceType: 'lesson_agreement',
+				sourceType: 'scheduled_class',
 			}),
 		});
 		const tooltip = buildTooltipText(event);
@@ -556,6 +217,7 @@ describe('agenda utils: buildTooltipText', () => {
 		const event = mockCalendarEvent({
 			resource: mockCalendarEventResource({
 				isGroupLesson: true,
+				maxParticipants: 8,
 				studentCount: 3,
 				studentName: 'Jan, Piet, Klaas',
 				teacherName: 'Docent Piet',
@@ -649,7 +311,7 @@ describe('agenda-calendar-config: getEventStyle', () => {
 		expect(style.style.borderColor).toBe('var(--agenda-manual-border)');
 	});
 
-	it('returns lesson tokens for lesson agreements', () => {
+	it('returns lesson tokens for scheduled class lessons', () => {
 		const event = mockCalendarEvent({
 			resource: mockCalendarEventResource({ type: 'agreement', color: null, lessonTypeColor: null }),
 		});

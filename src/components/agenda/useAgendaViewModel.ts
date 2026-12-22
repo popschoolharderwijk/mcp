@@ -191,9 +191,9 @@ export function useAgendaViewModel(params: UseAgendaViewModelParams) {
 		() =>
 			collectAgendaLessonTypeFilterOptions(
 				agendaData.agreementsMap.values(),
-				agendaData.lessonGroupsMap.values(),
+				agendaData.scheduledClassesMap.values(),
 			),
-		[agendaData.agreementsMap, agendaData.lessonGroupsMap],
+		[agendaData.agreementsMap, agendaData.scheduledClassesMap],
 	);
 
 	const hasTrials = useMemo(() => agendaRowsIncludeTrialLessons(agendaData.agendaEvents), [agendaData.agendaEvents]);
@@ -230,10 +230,18 @@ export function useAgendaViewModel(params: UseAgendaViewModelParams) {
 				ui,
 				deviationsByEventId: agendaData.deviationsByEventId,
 				agreementsMap: agendaData.agreementsMap,
+				scheduledClassesMap: agendaData.scheduledClassesMap,
 				effectiveUserId,
 				isPrivileged,
 			}),
-		[ui, agendaData.deviationsByEventId, agendaData.agreementsMap, effectiveUserId, isPrivileged],
+		[
+			ui,
+			agendaData.deviationsByEventId,
+			agendaData.agreementsMap,
+			agendaData.scheduledClassesMap,
+			effectiveUserId,
+			isPrivileged,
+		],
 	);
 
 	const handlers = useAgendaViewHandlers({

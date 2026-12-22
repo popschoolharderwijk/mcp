@@ -8,6 +8,7 @@ import {
 	collectTeacherUserIds,
 	collectUniqueOptionIds,
 	enrichSignupRequestRow,
+	formatSignupScheduledClassLabel,
 	resolveSignupApplicantPeekKind,
 	signupApplicantDisplayProfile,
 	signupApplicantForEmail,
@@ -29,11 +30,14 @@ const baseRow = {
 	created_at: '2026-01-01T00:00:00Z',
 	processed_at: null,
 	lesson_type_id: 'lt-1',
-	lesson_group_id: null,
-	lesson_type_option_id: 'opt-1',
+	offering_id: 'off-1',
+	offering_option_id: 'opt-1',
+	scheduled_class_id: null,
 	lesson_type_name: 'Piano',
-	lesson_group_name: null,
-	is_group_lesson: false,
+	offering_name: '1-op-1',
+	signup_policy: 'staff_assigned' as const,
+	payment_mode: 'subscription' as const,
+	scheduled_class_label: null,
 	option_label: null,
 	trial_scheduled_date: null,
 	trial_scheduled_time: null,
@@ -44,20 +48,40 @@ describe('collectUniqueOptionIds', () => {
 	it('returns unique non-null option ids', () => {
 		expect(
 			collectUniqueOptionIds([
-				{ ...baseRow, lesson_type_option_id: 'opt-1' },
-				{ ...baseRow, id: 'req-2', lesson_type_option_id: 'opt-1' },
-				{ ...baseRow, id: 'req-3', lesson_type_option_id: null },
+				{ ...baseRow, offering_option_id: 'opt-1' },
+				{ ...baseRow, id: 'req-2', offering_option_id: 'opt-1' },
+				{ ...baseRow, id: 'req-3', offering_option_id: null },
 			]),
 		).toEqual(['opt-1']);
 	});
 });
 
+describe('formatSignupScheduledClassLabel', () => {
+	it('returns null when the class join is missing', () => {
+		expect(formatSignupScheduledClassLabel(null)).toBeNull();
+	});
+
+	it('joins the Dutch day name and start time', () => {
+		expect(formatSignupScheduledClassLabel({ day_of_week: 1, start_time: '16:00:00' })).toBe('Maandag · 16:00');
+	});
+});
+
 describe('buildOptionLabelMap', () => {
 	it('maps option ids to formatted labels', () => {
-		const optionMap = buildOptionLabelMap([
-			{ id: 'opt-1', duration_minutes: 45, frequency: 'weekly', price_per_lesson: 25 },
-		]);
-		expect(optionMap.get('opt-1')).toBe('45 min · Wekelijks · €25');
+		const optionMap = buildOptionLabelMap(
+			[
+				{
+					id: 'opt-1',
+					duration_minutes: 45,
+					frequency: 'weekly',
+					price_youth_cents: 2500,
+					price_adult_cents: 3000,
+				},
+			],
+			'2010-05-01',
+			'subscription',
+		);
+		expect(optionMap.get('opt-1')).toBe('45 min · Wekelijks · €25 per les');
 	});
 });
 

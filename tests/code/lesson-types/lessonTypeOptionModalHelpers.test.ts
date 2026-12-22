@@ -23,9 +23,8 @@ const editingOption = {
 	id: 'option-1',
 	duration_minutes: '45',
 	frequency: 'weekly' as const,
-	price_per_lesson: '25',
-	price_per_lesson_youth: '20',
-	price_per_lesson_adult: '25',
+	price_youth: '20',
+	price_adult: '25',
 } as const;
 
 describe('resolveSaveOptionInModalFlow', () => {
@@ -97,8 +96,8 @@ describe('runSaveOptionInModal', () => {
 			optionModalForm: {
 				duration_minutes: '45',
 				frequency: 'weekly',
-				price_per_lesson_youth: '20',
-				price_per_lesson_adult: '25',
+				price_youth: '20',
+				price_adult: '25',
 			},
 			priceAdult: 25,
 			updateExistingOptionInForm: () => true,
@@ -117,8 +116,8 @@ describe('runSaveOptionInModal', () => {
 			optionModalForm: {
 				duration_minutes: '45',
 				frequency: 'weekly',
-				price_per_lesson_youth: '20',
-				price_per_lesson_adult: '25',
+				price_youth: '20',
+				price_adult: '25',
 			},
 			priceAdult: 25,
 			updateExistingOptionInForm: () => true,
@@ -138,8 +137,8 @@ describe('runSaveOptionInModal', () => {
 			optionModalForm: {
 				duration_minutes: '45',
 				frequency: 'weekly',
-				price_per_lesson_youth: '20',
-				price_per_lesson_adult: '25',
+				price_youth: '20',
+				price_adult: '25',
 			},
 			priceAdult: 25,
 			updateExistingOptionInForm: () => true,
@@ -162,8 +161,8 @@ describe('runSaveOptionInModal', () => {
 			optionModalForm: {
 				duration_minutes: '45',
 				frequency: 'weekly',
-				price_per_lesson_youth: '20',
-				price_per_lesson_adult: '25',
+				price_youth: '20',
+				price_adult: '25',
 			},
 			priceAdult: 25,
 			updateExistingOptionInForm: () => true,
@@ -185,8 +184,8 @@ describe('runSaveOptionInModal', () => {
 			optionModalForm: {
 				duration_minutes: '45',
 				frequency: 'weekly',
-				price_per_lesson_youth: '20',
-				price_per_lesson_adult: '25',
+				price_youth: '20',
+				price_adult: '25',
 			},
 			priceAdult: 25,
 			updateExistingOptionInForm: () => true,
@@ -215,8 +214,8 @@ describe('buildOptionModalFormFromEditing', () => {
 		expect(buildOptionModalFormFromEditing(editingOption as never)).toEqual({
 			duration_minutes: '45',
 			frequency: 'weekly',
-			price_per_lesson_youth: '20',
-			price_per_lesson_adult: '25',
+			price_youth: '20',
+			price_adult: '25',
 		});
 	});
 });

@@ -1,15 +1,15 @@
 import { beforeEach, describe, expect, it } from 'bun:test';
+import { offeringOptionMapKey } from '../shared/courseCatalogHelpers';
 import { createEmptyIdMap, setMappedId } from '../shared/idMapHelpers';
+import { resetImportRuntimeSettings, setImportSettings } from '../shared/importRuntimeSettingsHelpers';
+import { DEFAULT_IMPORT_SETTINGS } from '../shared/importSettingsHelpers';
 import { buildCoursePriceIndex } from './coursePriceIndexHelpers';
 import {
-	buildCourseNameByOid,
-	buildGroupCourseOidSet,
+	buildCourseCatalogByOid,
 	mapAgreementCourseDoc,
 	pickLatestScheduleSlot,
-	setAgreementCourseNameByOid,
+	setAgreementCourseCatalogByOid,
 	setAgreementCoursePriceIndex,
-	setAgreementDuoCourseOids,
-	setAgreementGroupCourseOids,
 	setAgreementScheduleFrequencyMap,
 } from './mapAgreementCourseHelpers';
 
@@ -19,12 +19,22 @@ const STUDENT_OID = 'student-oid';
 const TEACHER_OID = 'teacher-oid';
 const AGREEMENT_OID = 'agreement-oid';
 
+function catalogSettings(name: string, lessonType: string, offering: string) {
+	return {
+		...DEFAULT_IMPORT_SETTINGS,
+		courseCatalog: {
+			[name]: { lessonType, offering, classMinAge: null, classMaxAge: null },
+		},
+	};
+}
+
 function baseIdMap() {
 	let map = createEmptyIdMap();
 	map = setMappedId(map, 'student', STUDENT_OID, 'student-uuid');
 	map = setMappedId(map, 'teacher', TEACHER_OID, 'teacher-uuid');
 	map = setMappedId(map, 'lesson_type', COURSE_OID, 'lesson-type-uuid');
-	return map;
+	map = setMappedId(map, 'offering', COURSE_OID, 'offering-uuid');
+	return setMappedId(map, 'offering_option', offeringOptionMapKey(COURSE_OID, 30, 'weekly'), 'option-uuid');
 }
 
 function validDoc(overrides: Record<string, unknown> = {}) {
@@ -86,54 +96,24 @@ describe('pickLatestScheduleSlot', () => {
 	});
 });
 
-describe('buildGroupCourseOidSet', () => {
-	it('marks courses with maxparticipants > 1 as group lessons', () => {
-		expect(
-			buildGroupCourseOidSet([
-				{ _id: { $oid: 'g1' }, name: 'Band', maxparticipants: 8 },
-				{ _id: { $oid: 'g2' }, name: 'Piano', maxparticipants: 1 },
-				{ _id: { $oid: 'g3' }, name: 'DUO Piano', maxparticipants: 2 },
-			]),
-		).toEqual(new Set(['g1']));
-	});
-});
-
-describe('buildCourseNameByOid', () => {
-	it('maps trimmed course names by oid', () => {
-		expect(
-			buildCourseNameByOid(
-				[
-					{ _id: { $oid: 'c1' }, name: '  Bandles  ' },
-					{ _id: { $oid: 'c2' }, name: '' },
-				],
-				new Map(),
-			),
-		).toEqual(new Map([['c1', 'Bandles']]));
-	});
-
-	it('rewrites names present in sourceToCanonical', () => {
-		expect(
-			buildCourseNameByOid(
-				[
-					{ _id: { $oid: 'c1' }, name: '15 Muziekclub September 2025' },
-					{ _id: { $oid: 'c2' }, name: '09 Gitaar' },
-				],
-				new Map([['15 Muziekclub September 2025', 'Muziekclub']]),
-			),
-		).toEqual(
-			new Map([
-				['c1', 'Muziekclub'],
-				['c2', '09 Gitaar'],
-			]),
-		);
+describe('buildCourseCatalogByOid', () => {
+	it('maps Mongo maxparticipants onto the catalog offering', () => {
+		resetImportRuntimeSettings();
+		setImportSettings(catalogSettings('Band', 'Band', 'Spelen in een band'));
+		expect(buildCourseCatalogByOid([{ _id: { $oid: 'g1' }, name: 'Band', maxparticipants: 8 }]).get('g1')).toEqual({
+			entry: { lessonType: 'Band', offering: 'Spelen in een band', classMinAge: null, classMaxAge: null },
+			maxParticipants: 8,
+		});
 	});
 });
 
 describe('mapAgreementCourseDoc', () => {
 	beforeEach(() => {
-		setAgreementDuoCourseOids(new Set());
-		setAgreementGroupCourseOids(new Set());
-		setAgreementCourseNameByOid(new Map());
+		resetImportRuntimeSettings();
+		setImportSettings(catalogSettings('Piano', 'Toetsen', '1-op-1'));
+		setAgreementCourseCatalogByOid(
+			buildCourseCatalogByOid([{ _id: { $oid: COURSE_OID }, name: 'Piano', maxparticipants: 1 }]),
+		);
 		setAgreementScheduleFrequencyMap(new Map([[DF_WEEKLY_30, { durationMinutes: 30, frequency: 'weekly' }]]));
 		setAgreementCoursePriceIndex(
 			buildCoursePriceIndex([
@@ -158,11 +138,16 @@ describe('mapAgreementCourseDoc', () => {
 			studentMongoOid: STUDENT_OID,
 			teacherMongoOid: TEACHER_OID,
 			lessonTypeId: 'lesson-type-uuid',
+			offeringId: 'offering-uuid',
+			offeringOptionId: 'option-uuid',
+			offeringMaxParticipants: 1,
+			classMinAge: null,
+			classMaxAge: null,
 			courseOid: COURSE_OID,
-			courseName: null,
 			durationMinutes: 30,
 			frequency: 'weekly',
-			pricePerLesson: 73.38,
+			priceYouthCents: 7338,
+			priceAdultCents: 7338,
 			dayOfWeek: 2,
 			startTime: '20:35:52',
 			startDate: '2024-08-26',
@@ -171,23 +156,10 @@ describe('mapAgreementCourseDoc', () => {
 			isActive: true,
 			notes: 'AGR-1001\nDesc\nNote',
 			signupSource: 'staff',
-			duoPairId: null,
-			isGroupLesson: false,
-			synthesizeLessonTypeOption: false,
+			synthesizeOfferingOption: false,
 			optionWarning: null,
 			eventsMismatchWarning: null,
 		});
-	});
-
-	it('flags group lessons and keeps the course name for the lesson group title', () => {
-		setAgreementGroupCourseOids(new Set([COURSE_OID]));
-		setAgreementCourseNameByOid(new Map([[COURSE_OID, 'Bandles']]));
-		const result = mapAgreementCourseDoc(validDoc(), baseIdMap());
-		expect(result.ok).toBe(true);
-		if (!result.ok) return;
-		expect(result.row.isGroupLesson).toBe(true);
-		expect(result.row.courseName).toBe('Bandles');
-		expect(result.row.duoPairId).toBeNull();
 	});
 
 	it('maps enddate onto endDate when present', () => {
@@ -211,25 +183,7 @@ describe('mapAgreementCourseDoc', () => {
 		});
 	});
 
-	it('assigns a duo_pair_id when the course is classified as DUO', () => {
-		setAgreementDuoCourseOids(new Set([COURSE_OID]));
-		const result = mapAgreementCourseDoc(validDoc(), baseIdMap());
-		expect(result.ok).toBe(true);
-		if (!result.ok) return;
-		expect(result.row.duoPairId).toMatch(/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/);
-	});
-
-	it('does not assign duo_pair_id when the course is also marked as group', () => {
-		setAgreementDuoCourseOids(new Set([COURSE_OID]));
-		setAgreementGroupCourseOids(new Set([COURSE_OID]));
-		const result = mapAgreementCourseDoc(validDoc(), baseIdMap());
-		expect(result.ok).toBe(true);
-		if (!result.ok) return;
-		expect(result.row.isGroupLesson).toBe(true);
-		expect(result.row.duoPairId).toBeNull();
-	});
-
-	it('synthesizes a lesson_type_option when durationfreq is missing from frequency_mnd_prices', () => {
+	it('synthesizes an offering_option when durationfreq is missing from frequency_mnd_prices', () => {
 		const missingDf = 'df-missing-from-catalog';
 		setAgreementScheduleFrequencyMap(
 			new Map([
@@ -254,10 +208,10 @@ describe('mapAgreementCourseDoc', () => {
 		if (!result.ok) return;
 		expect(result.row.durationMinutes).toBe(45);
 		expect(result.row.frequency).toBe('biweekly');
-		expect(result.row.pricePerLesson).toBe(16.34);
-		expect(result.row.synthesizeLessonTypeOption).toBe(true);
+		expect(result.row.priceYouthCents).toBe(1634);
+		expect(result.row.synthesizeOfferingOption).toBe(true);
 		expect(result.row.optionWarning).toBe(
-			`Missing frequency_mnd_prices for durationfreq ${missingDf}; synthesizing lesson_type_option at 16.34`,
+			`Missing frequency_mnd_prices for durationfreq ${missingDf}; synthesizing offering_option at 16.34`,
 		);
 	});
 
@@ -281,6 +235,13 @@ describe('mapAgreementCourseDoc', () => {
 			ok: false,
 			oid: AGREEMENT_OID,
 			reason: `Missing id-map lesson_type ${COURSE_OID}`,
+		});
+
+		map = setMappedId(map, 'lesson_type', COURSE_OID, 'lesson-type-uuid');
+		expect(mapAgreementCourseDoc(validDoc(), map)).toEqual({
+			ok: false,
+			oid: AGREEMENT_OID,
+			reason: `Missing id-map offering ${COURSE_OID}`,
 		});
 	});
 
@@ -335,7 +296,6 @@ describe('mapAgreementCourseDoc', () => {
 		);
 		expect(result.ok).toBe(true);
 		if (!result.ok) return;
-		// startdate 2026-01-01 aligns to Tuesday 2026-01-06; +5 weekly intervals
 		expect(result.row.dayOfWeek).toBe(2);
 		expect(result.row.endDate).toBe('2026-02-10');
 	});

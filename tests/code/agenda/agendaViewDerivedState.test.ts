@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'bun:test';
 import { buildAgendaViewDerivedState } from '../../../src/components/agenda/agendaViewDerivedState';
 import type { CalendarEvent } from '../../../src/components/agenda/types';
+import type { ScheduledClassInfo } from '../../../src/lib/agenda/enrichAgendaEventContext';
 import type { AgendaEventDeviationRow } from '../../../src/types/agenda-events';
 import type { AgendaLessonAgreement } from '../../../src/types/lesson-agreements';
 
@@ -16,7 +17,7 @@ function mockCalendarEvent(overrides: Partial<CalendarEvent> = {}): CalendarEven
 		end: new Date('2026-09-07T15:00:00'),
 		resource: {
 			type: 'agenda',
-			agreementId: 'agr-1',
+			agreementId: 'cls-1',
 			eventId: 'event-1',
 			studentName: 'Jan Jansen',
 			lessonTypeName: 'Piano',
@@ -44,11 +45,31 @@ function mockAgreement(overrides: Partial<AgendaLessonAgreement> = {}): AgendaLe
 		lesson_type_id: 'lt-1',
 		duration_minutes: 60,
 		frequency: 'weekly',
-		price_per_lesson: 30,
+		scheduled_class_id: 'cls-1',
+		offering_option_id: 'opt-1',
+		price_youth_cents: 2500,
+		price_adult_cents: 3000,
+		teacher_user_id: 'tea-1',
 		teacherUserId: 'tea-1',
 		profiles: null,
 		teacherProfile: null,
-		lesson_types: { id: 'lt-1', name: 'Piano', icon: 'piano', color: '#000000', is_group_lesson: false },
+		lesson_types: { id: 'lt-1', name: 'Piano', icon: 'piano', color: '#000000' },
+		...overrides,
+	};
+}
+
+function mockScheduledClass(overrides: Partial<ScheduledClassInfo> = {}): ScheduledClassInfo {
+	return {
+		id: 'cls-1',
+		name: 'Piano',
+		lessonTypeId: 'lt-1',
+		lessonTypeName: 'Piano',
+		lessonTypeIcon: 'piano',
+		lessonTypeColor: '#000000',
+		teacherUserId: 'tea-1',
+		memberUserIds: ['stu-1'],
+		notes: null,
+		maxParticipants: 1,
 		...overrides,
 	};
 }
@@ -85,6 +106,7 @@ function buildState(
 	overrides: Partial<{
 		deviationsByEventId: Map<string, Map<string, AgendaEventDeviationRow>>;
 		agreementsMap: Map<string, AgendaLessonAgreement>;
+		scheduledClassesMap: Map<string, ScheduledClassInfo>;
 		effectiveUserId: string | undefined;
 		isPrivileged: boolean;
 	}> = {},
@@ -93,6 +115,7 @@ function buildState(
 		ui: ui as ReturnType<typeof import('../../../src/hooks/useAgendaUI').useAgendaUI>,
 		deviationsByEventId: overrides.deviationsByEventId ?? new Map(),
 		agreementsMap: overrides.agreementsMap ?? new Map(),
+		scheduledClassesMap: overrides.scheduledClassesMap ?? new Map(),
 		effectiveUserId: overrides.effectiveUserId,
 		isPrivileged: overrides.isPrivileged ?? false,
 	});
@@ -150,11 +173,15 @@ describe('buildAgendaViewDerivedState', () => {
 			},
 		});
 		const agreementsMap = new Map([['agr-1', agreement]]);
+		const scheduledClassesMap = new Map([
+			['cls-1', mockScheduledClass({ memberUserIds: ['stu-1', 'stu-2'], maxParticipants: 2 })],
+		]);
 		const ui: MockAgendaUI = {
 			selectedEvent: mockCalendarEvent({
 				resource: {
 					...mockCalendarEvent().resource,
 					isDuoLesson: true,
+					maxParticipants: 2,
 					teacherUserId: 'tea-1',
 					participants: ['stu-1', 'stu-2'],
 					users: [
@@ -177,9 +204,9 @@ describe('buildAgendaViewDerivedState', () => {
 					],
 				},
 			}),
-			editingEvent: { id: 'event-1', source_type: 'lesson_agreement', source_id: 'agr-1' },
+			editingEvent: { id: 'event-1', source_type: 'scheduled_class', source_id: 'cls-1' },
 		};
-		const result = buildState(ui, { agreementsMap });
+		const result = buildState(ui, { agreementsMap, scheduledClassesMap });
 		expect(result.occurrenceParticipantIds).toEqual(['tea-1', 'stu-1', 'stu-2']);
 		expect(result.readonlyParticipantIds).toEqual(['stu-1', 'stu-2', 'tea-1']);
 		expect(result.occurrenceParticipantProfiles?.['tea-1']?.first_name).toBe('Piet');
@@ -202,24 +229,39 @@ describe('buildAgendaViewDerivedState', () => {
 		expect(result.occurrenceTimes).toEqual({ start: '14:30', end: '15:30' });
 	});
 
-	it('resolves the editing agreement from the agreements map', () => {
+	it('resolves the editing agreement from the scheduled class id', () => {
 		const agreement = mockAgreement();
 		const agreementsMap = new Map([['agr-1', agreement]]);
+		const scheduledClassesMap = new Map([['cls-1', mockScheduledClass()]]);
 		const ui: MockAgendaUI = {
 			selectedEvent: null,
-			editingEvent: { id: 'event-1', source_type: 'lesson_agreement', source_id: 'agr-1' },
+			editingEvent: { id: 'event-1', source_type: 'scheduled_class', source_id: 'cls-1' },
 		};
-		const result = buildState(ui, { agreementsMap });
+		const result = buildState(ui, { agreementsMap, scheduledClassesMap });
 		expect(result.editingAgreement).toEqual(agreement);
 		expect(result.readonlyParticipantIds).toEqual(['stu-1', 'tea-1']);
 	});
 
+	it('builds readonly participant ids from scheduled class members', () => {
+		const agreement = mockAgreement({ teacherUserId: 'tea-1' });
+		const agreementsMap = new Map([['agr-1', agreement]]);
+		const scheduledClassesMap = new Map([
+			['cls-1', mockScheduledClass({ memberUserIds: ['stu-1', 'stu-2'], maxParticipants: 2 })],
+		]);
+		const ui: MockAgendaUI = {
+			selectedEvent: null,
+			editingEvent: { id: 'event-1', source_type: 'scheduled_class', source_id: 'cls-1' },
+		};
+		const result = buildState(ui, { agreementsMap, scheduledClassesMap });
+		expect(result.readonlyParticipantIds).toEqual(['stu-1', 'stu-2', 'tea-1']);
+	});
+
 	it('builds readonly participant ids with only the student when no teacher is linked', () => {
-		const agreement = mockAgreement({ teacherUserId: undefined });
+		const agreement = mockAgreement({ teacherUserId: undefined, teacher_user_id: '' });
 		const agreementsMap = new Map([['agr-1', agreement]]);
 		const ui: MockAgendaUI = {
 			selectedEvent: null,
-			editingEvent: { id: 'event-1', source_type: 'lesson_agreement', source_id: 'agr-1' },
+			editingEvent: { id: 'event-1', source_type: 'scheduled_class', source_id: 'cls-1' },
 		};
 		const result = buildState(ui, { agreementsMap });
 		expect(result.readonlyParticipantIds).toEqual(['stu-1']);
@@ -234,18 +276,25 @@ describe('buildAgendaViewDerivedState', () => {
 		expect(result.canAddParticipants).toBe(true);
 	});
 
-	it('restricts participant editing on lesson agreements to the assigned teacher', () => {
+	it('restricts participant editing on scheduled class lessons to the assigned teacher', () => {
 		const agreement = mockAgreement({ teacherUserId: 'tea-1' });
 		const agreementsMap = new Map([['agr-1', agreement]]);
+		const scheduledClassesMap = new Map([['cls-1', mockScheduledClass({ teacherUserId: 'tea-1' })]]);
 		const ui: MockAgendaUI = {
 			selectedEvent: mockCalendarEvent(),
-			editingEvent: { id: 'event-1', source_type: 'lesson_agreement', source_id: 'agr-1' },
+			editingEvent: { id: 'event-1', source_type: 'scheduled_class', source_id: 'cls-1' },
 		};
-		expect(buildState(ui, { agreementsMap, isPrivileged: true, effectiveUserId: 'tea-1' }).canAddParticipants).toBe(
-			true,
-		);
 		expect(
-			buildState(ui, { agreementsMap, isPrivileged: true, effectiveUserId: 'other-user' }).canAddParticipants,
+			buildState(ui, { agreementsMap, scheduledClassesMap, isPrivileged: true, effectiveUserId: 'tea-1' })
+				.canAddParticipants,
+		).toBe(true);
+		expect(
+			buildState(ui, {
+				agreementsMap,
+				scheduledClassesMap,
+				isPrivileged: true,
+				effectiveUserId: 'other-user',
+			}).canAddParticipants,
 		).toBe(false);
 	});
 
@@ -318,7 +367,7 @@ describe('buildAgendaViewDerivedState', () => {
 		expect(buildState(ui).deviationInfo).toBeNull();
 	});
 
-	it('prepends teacher from agreement when merged participants omit teacherUserId', () => {
+	it('prepends teacher from the scheduled class when merged participants omit teacherUserId', () => {
 		const agreement = mockAgreement({
 			teacherUserId: 'tea-1',
 			teacherProfile: {
@@ -328,11 +377,15 @@ describe('buildAgendaViewDerivedState', () => {
 			},
 		});
 		const agreementsMap = new Map([['agr-1', agreement]]);
+		const scheduledClassesMap = new Map([
+			['cls-1', mockScheduledClass({ memberUserIds: ['stu-1', 'stu-2'], maxParticipants: 2 })],
+		]);
 		const ui: MockAgendaUI = {
 			selectedEvent: mockCalendarEvent({
 				resource: {
 					...mockCalendarEvent().resource,
 					isDuoLesson: true,
+					maxParticipants: 2,
 					participants: ['stu-1', 'stu-2'],
 					users: [
 						{
@@ -346,9 +399,9 @@ describe('buildAgendaViewDerivedState', () => {
 					],
 				},
 			}),
-			editingEvent: { id: 'event-1', source_type: 'lesson_agreement', source_id: 'agr-1' },
+			editingEvent: { id: 'event-1', source_type: 'scheduled_class', source_id: 'cls-1' },
 		};
-		const result = buildState(ui, { agreementsMap });
+		const result = buildState(ui, { agreementsMap, scheduledClassesMap });
 		expect(result.occurrenceParticipantIds).toEqual(['tea-1', 'stu-1', 'stu-2']);
 		expect(result.occurrenceParticipantProfiles?.['tea-1']?.first_name).toBe('Piet');
 	});

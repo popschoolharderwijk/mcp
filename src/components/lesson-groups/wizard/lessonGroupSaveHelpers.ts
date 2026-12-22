@@ -1,104 +1,175 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
-import { toast } from 'sonner';
 import type { LessonGroupFormState } from '@/components/lesson-groups/wizard/lessonGroupWizardTypes';
 import type { SlotWithStatus } from '@/lib/agreementSlots';
-import { addDaysToDateStr } from '@/lib/date/date-format';
+import { peakOverlappingClassSeats } from '@/lib/classes/classSeatHelpers';
+import { addDaysToDateStr, formatDateToDb, now } from '@/lib/date/date-format';
+import { normalizeTime } from '@/lib/time/time-format';
+import type { EmptyClassPolicy, LessonFrequency } from '@/types/lesson-agreements';
 
 export function normalizeLessonGroupStartTime(startTime: string): string {
-	return startTime.includes(':') ? startTime : `${startTime}:00`;
+	return normalizeTime(startTime);
 }
 
-function computeLessonGroupEndTime(startTime: string, durationMinutes: number): string {
-	const [h, m] = startTime.split(':').map(Number);
-	const total = h * 60 + (m ?? 0) + durationMinutes;
-	const eh = Math.floor(total / 60) % 24;
-	const em = total % 60;
-	return `${String(eh).padStart(2, '0')}:${String(em).padStart(2, '0')}:00`;
-}
-
-function computeLessonGroupFirstOccurrenceDate(startDate: string, dayOfWeek: number): string {
-	const start = new Date(`${startDate}T12:00:00`);
-	const offset = (dayOfWeek - start.getDay() + 7) % 7;
-	return addDaysToDateStr(startDate, offset);
-}
-
-export function buildLessonGroupDbPayload(form: LessonGroupFormState, slot: SlotWithStatus, startTime: string) {
+export function buildScheduledClassInsertPayload(
+	form: LessonGroupFormState,
+	slot: SlotWithStatus,
+	startTime: string,
+	catalog: {
+		duration_minutes: number;
+		frequency: LessonFrequency;
+		price_youth_cents: number;
+		price_adult_cents: number;
+		empty_class_policy: EmptyClassPolicy;
+		min_participants: number;
+		max_participants: number;
+		min_age: number | null;
+		max_age: number | null;
+		lesson_type_id: string;
+	},
+) {
 	return {
-		name: form.name.trim(),
-		lesson_type_id: form.lessonTypeId,
+		lesson_type_id: catalog.lesson_type_id,
+		offering_id: form.offeringId,
+		offering_option_id: form.offeringOptionId,
 		teacher_user_id: form.teacherUserId,
-		duration_minutes: form.durationMinutes,
-		frequency: form.frequency,
-		price_per_lesson: form.pricePerLesson,
 		day_of_week: slot.day_of_week,
 		start_time: startTime,
 		start_date: form.startDate,
 		end_date: form.endDate || null,
-		is_active: true,
+		duration_minutes: catalog.duration_minutes,
+		frequency: catalog.frequency,
+		price_youth_cents: catalog.price_youth_cents,
+		price_adult_cents: catalog.price_adult_cents,
+		empty_class_policy: catalog.empty_class_policy,
+		min_participants: catalog.min_participants,
+		max_participants: catalog.max_participants,
+		min_age: catalog.min_age,
+		max_age: catalog.max_age,
+		room_id: form.roomId,
+		class_status: 'forming' as const,
 	};
 }
 
-export async function persistLessonGroupRecord(
+function buildScheduledClassUpdatePayload(form: LessonGroupFormState, slot: SlotWithStatus, startTime: string) {
+	if (!form.teacherUserId) {
+		throw new Error('Missing teacher');
+	}
+	return {
+		teacher_user_id: form.teacherUserId,
+		day_of_week: slot.day_of_week,
+		start_time: startTime,
+		start_date: form.startDate,
+		end_date: form.endDate || null,
+		room_id: form.roomId,
+	};
+}
+
+async function loadClassCatalogSnapshot(
+	supabase: SupabaseClient,
+	offeringId: string,
+	offeringOptionId: string,
+): Promise<{
+	lesson_type_id: string;
+	duration_minutes: number;
+	frequency: LessonFrequency;
+	price_youth_cents: number;
+	price_adult_cents: number;
+	empty_class_policy: EmptyClassPolicy;
+	min_participants: number;
+	max_participants: number;
+	min_age: number | null;
+	max_age: number | null;
+}> {
+	const [{ data: offering, error: offeringError }, { data: option, error: optionError }] = await Promise.all([
+		supabase
+			.from('offerings')
+			.select('lesson_type_id, empty_class_policy, min_participants, max_participants, min_age, max_age')
+			.eq('id', offeringId)
+			.single(),
+		supabase
+			.from('offering_options')
+			.select('duration_minutes, frequency, price_youth_cents, price_adult_cents, offering_id')
+			.eq('id', offeringOptionId)
+			.single(),
+	]);
+	if (offeringError || !offering) throw offeringError ?? new Error('Aanbod niet gevonden');
+	if (optionError || !option) throw optionError ?? new Error('Lesoptie niet gevonden');
+	if (option.offering_id !== offeringId) throw new Error('Lesoptie hoort niet bij dit aanbod');
+	return {
+		lesson_type_id: offering.lesson_type_id,
+		duration_minutes: option.duration_minutes,
+		frequency: option.frequency,
+		price_youth_cents: option.price_youth_cents,
+		price_adult_cents: option.price_adult_cents,
+		empty_class_policy: offering.empty_class_policy,
+		min_participants: offering.min_participants,
+		max_participants: offering.max_participants,
+		min_age: offering.min_age,
+		max_age: offering.max_age,
+	};
+}
+
+export async function persistScheduledClassRecord(
 	supabase: SupabaseClient,
 	isEditMode: boolean,
-	groupId: string | undefined,
-	payload: ReturnType<typeof buildLessonGroupDbPayload>,
+	classId: string | undefined,
+	form: LessonGroupFormState,
+	slot: SlotWithStatus,
+	startTime: string,
 ): Promise<string> {
-	if (isEditMode && groupId) {
-		const { error } = await supabase.from('lesson_groups').update(payload).eq('id', groupId);
+	if (isEditMode && classId) {
+		const { error } = await supabase
+			.from('scheduled_classes')
+			.update(buildScheduledClassUpdatePayload(form, slot, startTime))
+			.eq('id', classId);
 		if (error) throw error;
-		return groupId;
+		return classId;
 	}
 
-	const { data, error } = await supabase.from('lesson_groups').insert(payload).select('id').single();
+	if (!form.offeringId || !form.offeringOptionId || !form.teacherUserId) {
+		throw new Error('Missing offering option');
+	}
+	const catalog = await loadClassCatalogSnapshot(supabase, form.offeringId, form.offeringOptionId);
+	const { data, error } = await supabase
+		.from('scheduled_classes')
+		.insert({
+			...buildScheduledClassInsertPayload(form, slot, startTime, catalog),
+			offering_id: form.offeringId,
+			offering_option_id: form.offeringOptionId,
+			teacher_user_id: form.teacherUserId,
+		})
+		.select('id')
+		.single();
 	if (error) throw error;
 	return data.id;
 }
 
-export async function approveSelectedSignupRequests(
-	supabase: SupabaseClient,
-	groupId: string,
-	requestIds: string[],
-): Promise<void> {
-	if (requestIds.length === 0) return;
-	const results = await Promise.all(
-		requestIds.map((requestId) =>
-			supabase.functions.invoke('approve-signup-request', {
-				body: { request_id: requestId, override_lesson_group_id: groupId },
-			}),
-		),
-	);
-	const failed = results.filter((result) => result.error).length;
-	if (failed > 0) {
-		toast.error(`Kon ${failed} aanmelding(en) niet goedkeuren`);
+export async function activateClassWhenMinReached(supabase: SupabaseClient, classId: string): Promise<boolean> {
+	const { data: cls } = await supabase
+		.from('scheduled_classes')
+		.select('id, min_participants, class_status, start_date')
+		.eq('id', classId)
+		.maybeSingle();
+	if (!cls || cls.class_status === 'closed' || cls.class_status === 'active') {
+		return cls?.class_status === 'active';
 	}
+
+	const today = formatDateToDb(now());
+	const { data: agreements } = await supabase
+		.from('lesson_agreements')
+		.select('start_date, end_date')
+		.eq('scheduled_class_id', classId);
+	const seats = peakOverlappingClassSeats(
+		(agreements ?? []).filter((agreement) => !agreement.end_date || agreement.end_date >= today),
+	);
+	if (seats < cls.min_participants) return false;
+
+	const { error } = await supabase.from('scheduled_classes').update({ class_status: 'active' }).eq('id', classId);
+	return !error;
 }
 
-export async function scheduleLessonGroupInAgenda(
-	supabase: SupabaseClient,
-	groupId: string,
-	form: LessonGroupFormState,
-	slot: SlotWithStatus,
-	startTime: string,
-	teacherUserId: string,
-): Promise<void> {
-	const firstDateStr = computeLessonGroupFirstOccurrenceDate(form.startDate, slot.day_of_week);
-	const endTimeStr = computeLessonGroupEndTime(startTime, form.durationMinutes);
-	const { error } = await supabase.from('agenda_events').insert({
-		source_type: 'lesson_group',
-		source_id: groupId,
-		owner_user_id: teacherUserId,
-		title: form.name.trim(),
-		start_date: firstDateStr,
-		start_time: startTime,
-		end_date: firstDateStr,
-		end_time: endTimeStr,
-		is_all_day: false,
-		recurring: true,
-		recurring_frequency: form.frequency,
-		recurring_end_date: form.endDate || null,
-	});
-	if (error) {
-		toast.error('Lesgroep opgeslagen, maar inplannen mislukt', { description: error.message });
-	}
+export function agreementEndDateForRemoval(startDate: string, today: string): string {
+	const yesterday = addDaysToDateStr(today, -1);
+	if (yesterday >= startDate) return yesterday;
+	return startDate;
 }

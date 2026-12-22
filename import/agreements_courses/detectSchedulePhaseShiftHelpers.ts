@@ -1,7 +1,7 @@
 import { addInterval } from '../../src/lib/lessonIntervalHelpers';
 import type { LessonFrequency } from '../courses/types';
 import { formatYmd } from '../shared/dateHelpers';
-import { computeGroupAgendaStartDate } from './groupLessonImportHelpers';
+import { computeClassStartDate } from './scheduledClassImportHelpers';
 
 export type SchedulePhaseShift = {
 	originalDate: string;
@@ -44,7 +44,7 @@ export function buildExpectedOccurrenceDates(
 	untilYmd: string,
 	endDate: string | null,
 ): string[] {
-	const first = computeGroupAgendaStartDate(startDate, dayOfWeek);
+	const first = computeClassStartDate(startDate, dayOfWeek);
 	const hardEnd = endDate != null && endDate < untilYmd ? endDate : untilYmd;
 	if (first > hardEnd) return [];
 
@@ -79,7 +79,7 @@ function isOnShiftedPhase(ymd: string, shiftActualDate: string, step: number): b
 
 /**
  * Forward window used to reject stale historical phase flips (holiday-driven
- * oscillations) that no longer match upcoming Mongo lesson dates.
+ * oscillations) that do not match upcoming Mongo lesson dates.
  */
 function resolveForwardWindowDates(actual: readonly string[], asOfYmd: string, forwardWindowDays: number): string[] {
 	const windowEnd = addDaysYmd(asOfYmd, forwardWindowDays);

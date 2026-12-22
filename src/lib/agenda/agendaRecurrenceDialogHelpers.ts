@@ -45,7 +45,7 @@ export function shouldHideFutureCancelOption(
 	resource: RecurrenceCancelResource | undefined,
 ): boolean {
 	if (recurrenceChoiceAction !== 'cancel') return false;
-	return Boolean(resource?.isLesson || resource?.sourceType === 'lesson_agreement');
+	return Boolean(resource?.isLesson || resource?.sourceType === 'scheduled_class');
 }
 
 export function handleRecurrenceDialogOpenChange(

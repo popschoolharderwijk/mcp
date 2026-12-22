@@ -14,7 +14,7 @@ async function resolveFromSignupRequest(
 	const { data: req } = await admin
 		.from('lesson_signup_requests')
 		.select(
-			'id, status, email, first_name, last_name, phone_number, date_of_birth, parent_name, parent_email, parent_phone_number, lesson_type_id, lesson_type_option_id',
+			'id, status, email, first_name, last_name, phone_number, date_of_birth, parent_name, parent_email, parent_phone_number, lesson_type_id, offering_id, offering_option_id, scheduled_class_id',
 		)
 		.eq('id', body.signup_request_id)
 		.maybeSingle();

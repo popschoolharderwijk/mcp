@@ -204,6 +204,18 @@ BEGIN
 		months := GREATEST(1, LEAST(24, COALESCE((settings_value->>'min_commitment_months')::integer, 6)));
 	END IF;
 
+	-- Commitment applies only to subscription + recurring offerings.
+	IF EXISTS (
+		SELECT 1
+		FROM public.scheduled_classes sc
+		JOIN public.offerings o ON o.id = sc.offering_id
+		WHERE sc.id = NEW.scheduled_class_id
+		  AND (o.payment_mode <> 'subscription' OR o.event_mode <> 'recurring')
+	) THEN
+		NEW.commitment_end := NULL;
+		RETURN NEW;
+	END IF;
+
 	IF TG_OP = 'INSERT' OR NEW.start_date IS DISTINCT FROM OLD.start_date THEN
 		NEW.commitment_end := private.compute_commitment_end(NEW.start_date, months);
 	END IF;

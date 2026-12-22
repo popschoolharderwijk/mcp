@@ -12,12 +12,12 @@ export const IMPORT_SETTINGS_FILE = 'settings.json';
 
 /**
  * Pipeline order (dependency order):
- * 1. courses — lesson types + options
+ * 1. courses — 17 lesson types + offerings + offering options
  * 2. profiles — auth.users + public.profiles (teachers+students sources, deduped)
  * 3. students — public.students role rows
  * 4. teachers — public.teachers role rows
  * 5. teacher_lesson_types — needs teacher + lesson_type ids
- * 6. agreements_courses — needs student, teacher, lesson_type ids
+ * 6. agreements_courses — needs student, teacher, lesson_type, offering ids
  */
 export const IMPORT_SOURCES = {
 	courses: ['courses.jsonl', 'schedule_frequencies.jsonl'],

@@ -31,6 +31,7 @@ function settings(overrides: Partial<ImportSettings> = {}): ImportSettings {
 		removeOutdatedStudents: true,
 		useLessonTypeAliases: false,
 		lessonTypeAliases: {},
+		courseCatalog: {},
 		...overrides,
 	};
 }

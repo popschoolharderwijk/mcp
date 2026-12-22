@@ -14,7 +14,7 @@ export const frequencyOptions = (['weekly', 'biweekly'] as const).map((value) =>
 export function formatLessonOptionSummary(option: {
 	duration_minutes: number;
 	frequency: LessonFrequency;
-	price_per_lesson: number;
+	price_euros: number;
 }): string {
-	return `${option.duration_minutes} min · ${getFrequencyLabel(option.frequency)} · €${option.price_per_lesson}`;
+	return `${option.duration_minutes} min · ${getFrequencyLabel(option.frequency)} · €${option.price_euros}`;
 }

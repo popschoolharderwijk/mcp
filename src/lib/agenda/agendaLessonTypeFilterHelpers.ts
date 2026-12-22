@@ -1,56 +1,99 @@
 import type { CalendarEvent } from '@/components/agenda/types';
-import type { LessonGroupInfo } from '@/lib/agenda/enrichAgendaEventContext';
+import type { ScheduledClassInfo } from '@/lib/agenda/enrichAgendaEventContext';
 import type { AgendaEventRow } from '@/types/agenda-events';
 import type { AgendaLessonAgreement } from '@/types/lesson-agreements';
+
+interface AgendaOfferingFilterOption {
+	id: string;
+	name: string;
+}
 
 export interface AgendaLessonTypeFilterOption {
 	id: string;
 	name: string;
 	icon: string | null;
 	color: string | null;
+	offerings: AgendaOfferingFilterOption[];
 }
 
 /** Single selection for the agenda lesson-type filter. */
 export type AgendaLessonTypeFilterSelection =
-	{ kind: 'all' } | { kind: 'non-lessons' } | { kind: 'trials' } | { kind: 'lesson-type'; lessonTypeId: string };
+	| { kind: 'all' }
+	| { kind: 'non-lessons' }
+	| { kind: 'trials' }
+	| { kind: 'lesson-type'; lessonTypeId: string }
+	| { kind: 'offering'; offeringId: string };
 
 export const AGENDA_LESSON_TYPE_FILTER_ALL: AgendaLessonTypeFilterSelection = { kind: 'all' };
 
 export const AGENDA_LESSON_TYPE_FILTER_VALUE_ALL = 'all';
 export const AGENDA_LESSON_TYPE_FILTER_VALUE_NON_LESSONS = 'non-lessons';
 export const AGENDA_LESSON_TYPE_FILTER_VALUE_TRIALS = 'trials';
+const AGENDA_LESSON_TYPE_FILTER_VALUE_OFFERING_PREFIX = 'offering:';
 
 function compareLessonTypeOptionName(a: AgendaLessonTypeFilterOption, b: AgendaLessonTypeFilterOption): number {
 	return a.name.localeCompare(b.name, 'nl');
 }
 
-/** Unique lesson types from loaded agenda agreements and groups, sorted by name. */
+function compareOfferingName(a: AgendaOfferingFilterOption, b: AgendaOfferingFilterOption): number {
+	return a.name.localeCompare(b.name, 'nl');
+}
+
+function addOfferingToOption(
+	option: AgendaLessonTypeFilterOption,
+	offeringId: string | null | undefined,
+	offeringName: string | null | undefined,
+): void {
+	if (!offeringId || !offeringName) return;
+	if (option.offerings.some((offering) => offering.id === offeringId)) return;
+	option.offerings.push({ id: offeringId, name: offeringName });
+	option.offerings.sort(compareOfferingName);
+}
+
+function ensureLessonTypeOption(
+	byId: Map<string, AgendaLessonTypeFilterOption>,
+	id: string,
+	name: string,
+	icon: string | null,
+	color: string | null,
+): AgendaLessonTypeFilterOption {
+	const existing = byId.get(id);
+	if (existing) return existing;
+	const created: AgendaLessonTypeFilterOption = { id, name, icon, color, offerings: [] };
+	byId.set(id, created);
+	return created;
+}
+
+/** Unique lesson types and offerings from loaded agenda agreements and scheduled classes. */
 export function collectAgendaLessonTypeFilterOptions(
 	agreements: Iterable<AgendaLessonAgreement>,
-	lessonGroups: Iterable<LessonGroupInfo>,
+	scheduledClasses: Iterable<ScheduledClassInfo>,
 ): AgendaLessonTypeFilterOption[] {
 	const byId = new Map<string, AgendaLessonTypeFilterOption>();
 
 	for (const agreement of agreements) {
 		const id = agreement.lesson_type_id;
-		if (!id || byId.has(id)) continue;
-		byId.set(id, {
+		if (!id) continue;
+		ensureLessonTypeOption(
+			byId,
 			id,
-			name: agreement.lesson_types.name,
-			icon: agreement.lesson_types.icon,
-			color: agreement.lesson_types.color,
-		});
+			agreement.lesson_types.name,
+			agreement.lesson_types.icon,
+			agreement.lesson_types.color,
+		);
 	}
 
-	for (const group of lessonGroups) {
-		const id = group.lessonTypeId;
-		if (!id || byId.has(id)) continue;
-		byId.set(id, {
+	for (const cls of scheduledClasses) {
+		const id = cls.lessonTypeId;
+		if (!id) continue;
+		const option = ensureLessonTypeOption(
+			byId,
 			id,
-			name: group.lessonTypeName ?? group.name,
-			icon: group.lessonTypeIcon,
-			color: group.lessonTypeColor,
-		});
+			cls.lessonTypeName ?? cls.name,
+			cls.lessonTypeIcon,
+			cls.lessonTypeColor,
+		);
+		addOfferingToOption(option, cls.offeringId, cls.offeringName);
 	}
 
 	return [...byId.values()].sort(compareLessonTypeOptionName);
@@ -68,7 +111,13 @@ export function agendaLessonTypeFilterSelectionToValue(selection: AgendaLessonTy
 	if (selection.kind === 'all') return AGENDA_LESSON_TYPE_FILTER_VALUE_ALL;
 	if (selection.kind === 'non-lessons') return AGENDA_LESSON_TYPE_FILTER_VALUE_NON_LESSONS;
 	if (selection.kind === 'trials') return AGENDA_LESSON_TYPE_FILTER_VALUE_TRIALS;
+	if (selection.kind === 'offering')
+		return `${AGENDA_LESSON_TYPE_FILTER_VALUE_OFFERING_PREFIX}${selection.offeringId}`;
 	return selection.lessonTypeId;
+}
+
+function offeringStillAvailable(options: readonly AgendaLessonTypeFilterOption[], offeringId: string): boolean {
+	return options.some((option) => option.offerings.some((offering) => offering.id === offeringId));
 }
 
 /** Effective selection for UI and filtering; missing lesson-type ids / trials fall back to all. */
@@ -79,6 +128,9 @@ export function resolveAgendaLessonTypeFilterSelection(
 ): AgendaLessonTypeFilterSelection {
 	if (selection.kind === 'trials') {
 		return hasTrials ? selection : AGENDA_LESSON_TYPE_FILTER_ALL;
+	}
+	if (selection.kind === 'offering') {
+		return offeringStillAvailable(options, selection.offeringId) ? selection : AGENDA_LESSON_TYPE_FILTER_ALL;
 	}
 	if (selection.kind !== 'lesson-type') return selection;
 	const stillAvailable = options.some((option) => option.id === selection.lessonTypeId);
@@ -97,6 +149,10 @@ export function filterAgendaEventsByLessonTypeSelection(
 	}
 	if (selection.kind === 'trials') {
 		return events.filter((event) => event.resource.sourceType === 'trial_lesson');
+	}
+	if (selection.kind === 'offering') {
+		const offeringId = selection.offeringId;
+		return events.filter((event) => event.resource.offeringId === offeringId);
 	}
 	const lessonTypeId = selection.lessonTypeId;
 	return events.filter((event) => event.resource.lessonTypeId === lessonTypeId);

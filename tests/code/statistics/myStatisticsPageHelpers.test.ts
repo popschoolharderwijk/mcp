@@ -61,7 +61,7 @@ describe('executeLoadMyStatistics', () => {
 			isTeacher: true,
 			teacherUserId: 'teacher-1',
 			queryAgreements: async () => ({
-				data: [{ student_user_id: 'student-1', lesson_types: { is_group_lesson: false } }],
+				data: [{ student_user_id: 'student-1', scheduled_classes: { max_participants: 1 } }],
 				error: null,
 			}),
 		});

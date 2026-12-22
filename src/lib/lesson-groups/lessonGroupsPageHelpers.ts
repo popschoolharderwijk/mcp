@@ -1,79 +1,101 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
-import { supabase } from '@/integrations/supabase/client';
+import { formatDateToDb, now } from '@/lib/date/date-format';
+import { DAY_NAMES } from '@/lib/date/day-index';
 import {
 	buildMemberMap,
-	type LessonGroupMemberInfo,
-	type LessonGroupTableRow,
-	mapLessonGroupTableRow,
+	type ClassParticipantInfo,
+	mapScheduledClassTableRow,
+	type ScheduledClassTableRow,
 } from '@/lib/lesson-groups/lessonGroupsMappers';
-import {
-	computeLessonGroupEndTime,
-	computeLessonGroupFirstDate,
-} from '@/lib/lesson-groups/lessonGroupsScheduleHelpers';
+import { formatTime } from '@/lib/time/time-format';
 
-export type { LessonGroupTableRow };
+export type { ScheduledClassTableRow };
 
-export async function fetchLessonGroupTableRows(client: SupabaseClient): Promise<LessonGroupTableRow[]> {
-	const { data: groupsData, error } = await client.from('lesson_groups').select('*').order('name');
+export async function fetchScheduledClassTableRows(client: SupabaseClient): Promise<ScheduledClassTableRow[]> {
+	const { data: classesData, error } = await client.from('scheduled_classes').select('*').order('start_date');
 	if (error) throw error;
 
-	const groups = groupsData ?? [];
-	if (!groups.length) return [];
+	const classes = classesData ?? [];
+	if (classes.length === 0) return [];
 
-	const lessonTypeIds = [...new Set(groups.map((group) => group.lesson_type_id))];
-	const teacherIds = [...new Set(groups.map((group) => group.teacher_user_id))];
-	const groupIds = groups.map((group) => group.id);
+	const lessonTypeIds = [...new Set(classes.map((scheduledClass) => scheduledClass.lesson_type_id))];
+	const offeringIds = [...new Set(classes.map((scheduledClass) => scheduledClass.offering_id))];
+	const teacherIds = [...new Set(classes.map((scheduledClass) => scheduledClass.teacher_user_id))];
+	const classIds = classes.map((scheduledClass) => scheduledClass.id);
 
-	const [lessonTypesRes, profilesRes, membersRes] = await Promise.all([
+	const [lessonTypesRes, offeringsRes, profilesRes, agreementsRes] = await Promise.all([
 		client.from('lesson_types').select('id, name').in('id', lessonTypeIds),
+		client.from('offerings').select('id, name').in('id', offeringIds),
 		client
 			.from('view_profiles_with_display_name')
 			.select('user_id, first_name, last_name, email, avatar_url')
 			.in('user_id', teacherIds),
 		client
-			.from('lesson_group_members')
-			.select('lesson_group_id, student_user_id')
-			.in('lesson_group_id', groupIds)
-			.is('left_date', null),
+			.from('lesson_agreements')
+			.select('scheduled_class_id, student_user_id, end_date')
+			.in('scheduled_class_id', classIds),
 	]);
 
-	const memberRows = membersRes.data ?? [];
-	const studentIds = [...new Set(memberRows.map((member) => member.student_user_id))];
-	const { data: studentProfiles } = studentIds.length
-		? await client
-				.from('view_profiles_with_display_name')
-				.select('user_id, first_name, last_name, email')
-				.in('user_id', studentIds)
-		: { data: [] };
+	const today = formatDateToDb(now());
+	const agreementRows = openAgreementRows(agreementsRes.data, today);
+	const studentIds = [...new Set(agreementRows.map((agreement) => agreement.student_user_id))];
+	const studentProfiles = await loadStudentDisplayProfiles(client, studentIds);
 
-	const studentMap = new Map((studentProfiles ?? []).map((profile) => [profile.user_id, profile]));
+	const studentMap = new Map(studentProfiles.map((profile) => [profile.user_id, profile]));
 	const lessonTypeMap = new Map((lessonTypesRes.data ?? []).map((lessonType) => [lessonType.id, lessonType]));
+	const offeringMap = new Map((offeringsRes.data ?? []).map((offering) => [offering.id, offering]));
 	const profileMap = new Map((profilesRes.data ?? []).map((profile) => [profile.user_id, profile]));
-	const groupMembers = buildMemberMap(memberRows, studentMap);
+	const classMembers = buildMemberMap(agreementRows, studentMap);
 
-	return groups.map((group) => mapLessonGroupTableRow(group, lessonTypeMap, profileMap, groupMembers));
+	return classes.map((scheduledClass) =>
+		mapScheduledClassTableRow(
+			scheduledClass,
+			lessonTypeMap,
+			offeringMap,
+			profileMap,
+			classMembers,
+			classDayName(scheduledClass.day_of_week),
+			formatTime(scheduledClass.start_time),
+		),
+	);
 }
 
-export async function scheduleLessonGroupInAgenda(group: LessonGroupTableRow): Promise<{ error: Error | null }> {
-	const firstDateStr = computeLessonGroupFirstDate(group.start_date, group.day_of_week);
-	const endTime = computeLessonGroupEndTime(group.start_time, group.duration_minutes);
-	const { error } = await supabase.from('agenda_events').insert({
-		source_type: 'lesson_group',
-		source_id: group.id,
-		owner_user_id: group.teacher_user_id,
-		title: group.name,
-		start_date: firstDateStr,
-		start_time: group.start_time,
-		end_date: firstDateStr,
-		end_time: endTime,
-		is_all_day: false,
-		recurring: true,
-		recurring_frequency: group.frequency,
-		recurring_end_date: group.end_date,
-	});
-	return { error: error ? new Error(error.message) : null };
+function openAgreementRows(
+	rows: Array<{ scheduled_class_id: string; student_user_id: string; end_date: string | null }> | null,
+	today: string,
+) {
+	const agreements = rows ?? [];
+	return agreements.filter((agreement) => agreementIsOpenOn(agreement.end_date, today));
 }
 
-export function formatLessonGroupMemberLabel(member: LessonGroupMemberInfo): string {
+function agreementIsOpenOn(endDate: string | null, today: string): boolean {
+	if (!endDate) return true;
+	return endDate >= today;
+}
+
+async function loadStudentDisplayProfiles(
+	client: SupabaseClient,
+	studentIds: string[],
+): Promise<Array<{ user_id: string; first_name: string; last_name: string; email: string | null }>> {
+	if (studentIds.length === 0) return [];
+	const { data } = await client
+		.from('view_profiles_with_display_name')
+		.select('user_id, first_name, last_name, email')
+		.in('user_id', studentIds);
+	return data ?? [];
+}
+
+function classDayName(dayOfWeek: number): string {
+	const name = DAY_NAMES[dayOfWeek];
+	if (!name) return '';
+	return name;
+}
+
+export function formatClassParticipantLabel(member: ClassParticipantInfo): string {
 	return [member.first_name, member.last_name].filter(Boolean).join(' ') || member.email || 'Onbekend';
+}
+
+export async function closeScheduledClass(client: SupabaseClient, classId: string): Promise<{ error: Error | null }> {
+	const { error } = await client.from('scheduled_classes').update({ class_status: 'closed' }).eq('id', classId);
+	return { error: error ? new Error(error.message) : null };
 }

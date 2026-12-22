@@ -152,7 +152,7 @@ describe('appendRecurringAgendaEvents', () => {
 		expect(events[1]?.resource.isDeviation).toBe(true);
 	});
 
-	it('uses agreement schedule data for lesson agreement events', () => {
+	it('uses agreement schedule data for scheduled class events', () => {
 		const agreement: LessonAgreementWithStudent = {
 			id: 'agr-1',
 			day_of_week: 1,
@@ -164,7 +164,11 @@ describe('appendRecurringAgendaEvents', () => {
 			lesson_type_id: 'lt-1',
 			duration_minutes: 45,
 			frequency: 'weekly',
-			price_per_lesson: 30,
+			scheduled_class_id: 'cls-1',
+			offering_option_id: 'opt-1',
+			teacher_user_id: 'tea-1',
+			price_youth_cents: 2500,
+			price_adult_cents: 3000,
 			notes: null,
 			profiles: { first_name: 'Jan', last_name: 'Jansen', email: 'jan@example.com' },
 			lesson_types: {
@@ -172,15 +176,14 @@ describe('appendRecurringAgendaEvents', () => {
 				name: 'Piano',
 				icon: 'piano',
 				color: '#10b981',
-				is_group_lesson: false,
 			},
 		};
 		const rangeStart = new Date('2025-02-01T00:00:00');
 		const rangeEnd = new Date('2025-02-28T23:59:59');
 		const events = runAppend(
 			mockAgendaEvent({
-				source_type: 'lesson_agreement',
-				source_id: 'agr-1',
+				source_type: 'scheduled_class',
+				source_id: 'cls-1',
 				start_date: '2025-02-03',
 				start_time: '14:00:00',
 			}),
@@ -309,7 +312,7 @@ describe('appendRecurringAgendaEvents', () => {
 				end_time: '21:00:00',
 				recurring_frequency: 'biweekly',
 				recurring_end_date: null,
-				source_type: 'lesson_group',
+				source_type: 'scheduled_class',
 				source_id: 'group-1',
 			}),
 			rangeStart,

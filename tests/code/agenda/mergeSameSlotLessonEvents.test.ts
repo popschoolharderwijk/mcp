@@ -1,6 +1,9 @@
 import { describe, expect, it } from 'bun:test';
-import type { CalendarEvent } from '../../../src/components/agenda/types';
-import { mergeSameSlotLessonEvents } from '../../../src/lib/agenda/mergeSameSlotLessonEvents';
+import type { CalendarEvent, MergedSlotMember } from '../../../src/components/agenda/types';
+import {
+	getRevertibleMergedSlotMembers,
+	mergeSameSlotLessonEvents,
+} from '../../../src/lib/agenda/mergeSameSlotLessonEvents';
 import type { User } from '../../../src/types/users';
 
 const start = new Date('2026-09-07T14:00:00');
@@ -33,7 +36,7 @@ function lessonEvent(
 		end: overrides.end ?? end,
 		resource: {
 			type: 'agenda',
-			agreementId: 'agr-1',
+			agreementId: 'cls-1',
 			eventId: 'event-1',
 			studentName: 'Anna Bakker',
 			lessonTypeName: 'Drumles',
@@ -43,11 +46,12 @@ function lessonEvent(
 			isCancelled: false,
 			isGroupLesson: false,
 			isLesson: true,
-			sourceType: 'lesson_agreement',
+			sourceType: 'scheduled_class',
 			teacherName: 'Piet Docent',
 			teacherUserId: 'tea-1',
 			viewerIsTeacher: true,
 			user: anna,
+			maxParticipants: 1,
 			...overrides.resource,
 		},
 	};
@@ -59,16 +63,43 @@ describe('mergeSameSlotLessonEvents', () => {
 		expect(mergeSameSlotLessonEvents(events)).toEqual(events);
 	});
 
-	it('merges two lesson_agreement events in the exact same slot into one multi-student lesson', () => {
+	it('keeps two scheduled class events in the same slot as separate cards and sorts by start', () => {
+		const later = lessonEvent({
+			title: 'Bob Jansen',
+			start: new Date('2026-09-07T15:00:00'),
+			end: new Date('2026-09-07T15:30:00'),
+			resource: {
+				agreementId: 'cls-2',
+				eventId: 'event-2',
+				studentName: 'Bob Jansen',
+				user: bob,
+			},
+		});
+		const earlier = lessonEvent({
+			title: 'Anna Bakker',
+			resource: { agreementId: 'cls-1', eventId: 'event-1', studentName: 'Anna Bakker', user: anna },
+		});
+
+		const result = mergeSameSlotLessonEvents([later, earlier]);
+		expect(result).toHaveLength(2);
+		expect(result[0]?.resource.eventId).toBe('event-1');
+		expect(result[1]?.resource.eventId).toBe('event-2');
+		expect(result[0]?.title).toBe('Anna Bakker');
+		expect(result[1]?.title).toBe('Bob Jansen');
+		expect(result[0]?.resource.isSameSlotMerge).toBeUndefined();
+		expect(result[1]?.resource.isSameSlotMerge).toBeUndefined();
+	});
+
+	it('does not collapse same-slot scheduled class cards into one multi-student lesson', () => {
 		const events = [
 			lessonEvent({
 				title: 'Anna Bakker',
-				resource: { agreementId: 'agr-1', eventId: 'event-1', studentName: 'Anna Bakker', user: anna },
+				resource: { agreementId: 'cls-1', eventId: 'event-1', studentName: 'Anna Bakker', user: anna },
 			}),
 			lessonEvent({
 				title: 'Bob Jansen',
 				resource: {
-					agreementId: 'agr-2',
+					agreementId: 'cls-2',
 					eventId: 'event-2',
 					studentName: 'Bob Jansen',
 					user: bob,
@@ -77,27 +108,16 @@ describe('mergeSameSlotLessonEvents', () => {
 		];
 
 		const result = mergeSameSlotLessonEvents(events);
-		expect(result).toHaveLength(1);
-		expect(result[0]?.title).toBe('Anna & Bob');
-		expect(result[0]?.resource.studentName).toBe('Anna Bakker & Bob Jansen');
-		expect(result[0]?.resource.isDuoLesson).toBe(true);
-		expect(result[0]?.resource.studentCount).toBe(2);
-		expect(result[0]?.resource.users).toHaveLength(2);
-		expect(result[0]?.resource.participants).toEqual(['tea-1', 'stu-a', 'stu-b']);
-		expect(result[0]?.resource.isSameSlotMerge).toBe(true);
-		expect(result[0]?.resource.mergedSlotMembers?.map((member) => member.eventId).sort()).toEqual([
-			'event-1',
-			'event-2',
-		]);
-		expect(result[0]?.resource.user).toBeUndefined();
+		expect(result).toHaveLength(2);
+		expect(result.map((event) => event.resource.eventId)).toEqual(['event-1', 'event-2']);
 	});
 
-	it('prefers a time-changed lesson as primary so Terugzetten stays available', () => {
+	it('keeps a time-changed lesson as its own card so Terugzetten stays on that occurrence', () => {
 		const events = [
 			lessonEvent({
 				title: 'Anna Bakker',
 				resource: {
-					agreementId: 'agr-1',
+					agreementId: 'cls-1',
 					eventId: 'event-anna',
 					studentName: 'Anna Bakker',
 					user: anna,
@@ -107,7 +127,7 @@ describe('mergeSameSlotLessonEvents', () => {
 			lessonEvent({
 				title: 'Bob Jansen',
 				resource: {
-					agreementId: 'agr-2',
+					agreementId: 'cls-2',
 					eventId: 'event-bob',
 					studentName: 'Bob Jansen',
 					user: bob,
@@ -121,29 +141,15 @@ describe('mergeSameSlotLessonEvents', () => {
 		];
 
 		const result = mergeSameSlotLessonEvents(events);
-		expect(result).toHaveLength(1);
-		expect(result[0]?.resource.eventId).toBe('event-bob');
-		expect(result[0]?.resource.isDeviation).toBe(true);
-		expect(result[0]?.resource.hasTimeOrDateChange).toBe(true);
-		expect(result[0]?.resource.deviationId).toBe('dev-bob');
-		expect(result[0]?.resource.mergedSlotMembers).toHaveLength(2);
+		expect(result).toHaveLength(2);
+		expect(result[1]?.resource.eventId).toBe('event-bob');
+		expect(result[1]?.resource.isDeviation).toBe(true);
+		expect(result[1]?.resource.hasTimeOrDateChange).toBe(true);
+		expect(result[1]?.resource.deviationId).toBe('dev-bob');
+		expect(result[1]?.resource.mergedSlotMembers).toBeUndefined();
 	});
 
-	it('does not merge lessons in different slots', () => {
-		const events = [
-			lessonEvent({}),
-			lessonEvent({
-				title: 'Bob Jansen',
-				start: new Date('2026-09-07T15:00:00'),
-				end: new Date('2026-09-07T15:30:00'),
-				resource: { studentName: 'Bob Jansen', user: bob, eventId: 'event-2' },
-			}),
-		];
-
-		expect(mergeSameSlotLessonEvents(events)).toHaveLength(2);
-	});
-
-	it('does not merge non-lesson events in the same slot', () => {
+	it('keeps manual events in the same slot as separate cards', () => {
 		const events = [
 			lessonEvent({}),
 			lessonEvent({
@@ -159,64 +165,30 @@ describe('mergeSameSlotLessonEvents', () => {
 
 		expect(mergeSameSlotLessonEvents(events)).toHaveLength(2);
 	});
+});
 
-	it('shows the teacher title when the viewer is a student of a merged slot', () => {
-		const events = [
-			lessonEvent({
-				resource: {
-					studentName: 'Anna Bakker',
-					user: anna,
-					viewerIsTeacher: false,
-					teacherName: 'Piet Docent',
-				},
-			}),
-			lessonEvent({
-				resource: {
-					agreementId: 'agr-2',
-					eventId: 'event-2',
-					studentName: 'Bob Jansen',
-					user: bob,
-					viewerIsTeacher: false,
-					teacherName: 'Piet Docent',
-				},
-			}),
+describe('getRevertibleMergedSlotMembers', () => {
+	it('returns members that have a time or date deviation and restore identity', () => {
+		const members: MergedSlotMember[] = [
+			{ eventId: 'event-anna', originalDate: '2026-09-07', isDeviation: false },
+			{
+				eventId: 'event-bob',
+				originalDate: '2026-09-07',
+				isDeviation: true,
+				hasTimeOrDateChange: true,
+				deviationId: 'dev-bob',
+			},
+			{
+				eventId: 'event-cara',
+				originalDate: '2026-09-01',
+				hasTimeOrDateChange: true,
+			},
 		];
-
-		const result = mergeSameSlotLessonEvents(events);
-		expect(result).toHaveLength(1);
-		expect(result[0]?.title).toBe('Piet Docent');
-		expect(result[0]?.resource.studentName).toBe('Anna Bakker & Bob Jansen');
+		expect(getRevertibleMergedSlotMembers(members)).toEqual([members[1], members[2]]);
 	});
 
-	it('propagates cancelled and collected users from group members', () => {
-		const events = [
-			lessonEvent({
-				resource: {
-					eventId: 'event-1',
-					studentName: 'Anna Bakker',
-					users: [anna],
-					user: undefined,
-					teacherUserId: undefined,
-					isCancelled: true,
-				},
-			}),
-			lessonEvent({
-				resource: {
-					agreementId: 'agr-2',
-					eventId: 'event-2',
-					studentName: 'Bob Jansen',
-					users: [bob],
-					user: undefined,
-					teacherUserId: undefined,
-				},
-			}),
-		];
-
-		const result = mergeSameSlotLessonEvents(events);
-		expect(result).toHaveLength(1);
-		expect(result[0]?.resource.isCancelled).toBe(true);
-		expect(result[0]?.resource.participants).toEqual(['stu-a', 'stu-b']);
-		expect(result[0]?.resource.participantCount).toBe(2);
-		expect(result[0]?.resource.participantNames).toEqual(['Anna Bakker', 'Bob Jansen']);
+	it('returns an empty list when members are missing', () => {
+		expect(getRevertibleMergedSlotMembers(undefined)).toEqual([]);
+		expect(getRevertibleMergedSlotMembers([])).toEqual([]);
 	});
 });

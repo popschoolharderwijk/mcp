@@ -109,9 +109,9 @@ const NAV_ITEMS = {
 		description: 'Overzicht van Stripe-machtigingen voor overeenkomsten.',
 	},
 	lessonGroups: {
-		label: 'Groepslessen',
+		label: 'Klassen',
 		icon: LuUsers,
-		description: 'Beheer lesgroepen en hun deelnemers',
+		description: 'Beheer klassen en hun deelnemers',
 	},
 	signupRequests: {
 		label: 'Aanmeldingen',

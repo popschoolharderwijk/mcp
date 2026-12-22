@@ -63,14 +63,14 @@ export function mapLoadedAgreementRow(
 	return mapRawAgreementToTableRow(data, profileMap);
 }
 
-export function getTeacherUserIdFromJoin(teachers: RawAgreementRow['teachers']): string | undefined {
-	const teacher = Array.isArray(teachers) ? teachers[0] : teachers;
-	return teacher?.user_id;
+export function getTeacherUserIdFromJoin(classes: RawAgreementRow['scheduled_classes']): string | undefined {
+	const cls = Array.isArray(classes) ? classes[0] : classes;
+	return cls?.teacher_user_id;
 }
 
 /** Used by useTeachers to skip loading on early wizard steps. */
 export function shouldLoadTeachers(step: WizardStep, lessonTypeId: string | null): lessonTypeId is string {
-	return step !== WizardStep.User && step !== WizardStep.Period && lessonTypeId !== null;
+	return (step === WizardStep.TeacherSlot || step === WizardStep.Confirm) && lessonTypeId !== null;
 }
 
 export function shouldLoadTeacherSlots(

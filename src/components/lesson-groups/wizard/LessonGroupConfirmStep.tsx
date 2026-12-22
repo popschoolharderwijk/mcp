@@ -9,9 +9,9 @@ import {
 	formatLessonGroupPriceText,
 	formatLessonGroupScheduleText,
 	resolveLessonGroupMembersDisplay,
-	resolveLessonGroupNameDisplay,
 	resolveLessonGroupTeacherProfile,
 } from '@/lib/lesson-groups/lessonGroupConfirmStepHelpers';
+import { classCapacityLabel } from '@/types/lesson-agreements';
 
 interface LessonGroupConfirmStepProps {
 	wizard: LessonGroupWizardState;
@@ -41,45 +41,41 @@ function LessonGroupTeacherSummary({ wizard }: { wizard: LessonGroupWizardState 
 }
 
 export function LessonGroupConfirmStep({ wizard }: LessonGroupConfirmStepProps) {
-	const { form, formUpdaters, isEditMode, selectedLessonType } = wizard;
+	const { form, selectedLessonType, selectedOffering } = wizard;
 	const scheduleText = formatLessonGroupScheduleText(form.slot, form.durationMinutes, form.frequency);
-	const periodText = formatLessonGroupPeriodText(form.startDate, form.endDate, formatDbDateToUi);
-	const priceText = formatLessonGroupPriceText(form.pricePerLesson);
+	const periodText = formatLessonGroupPeriodText(form.startDate, form.endDate || null, formatDbDateToUi);
+	const priceText = formatLessonGroupPriceText(form.priceYouthCents, form.priceAdultCents);
 
 	return (
 		<div className="space-y-4">
 			<Card>
 				<CardContent className="space-y-3 p-4 text-sm">
 					<ConfirmRow
-						label="Naam"
-						value={<span className="font-medium">{resolveLessonGroupNameDisplay(form.name)}</span>}
-					/>
-					<ConfirmRow
 						label="Lestype"
 						value={selectedLessonType ? <LessonTypeBadge lessonType={selectedLessonType} /> : '-'}
+					/>
+					<ConfirmRow label="Aanbod" value={selectedOffering?.name ?? '-'} />
+					<ConfirmRow
+						label="Vorm"
+						value={selectedOffering ? classCapacityLabel(selectedOffering.max_participants) : '-'}
 					/>
 					<ConfirmRow label="Schema" value={<span>{scheduleText}</span>} />
 					<ConfirmRow label="Periode" value={periodText} />
 					<ConfirmRow label="Docent" value={<LessonGroupTeacherSummary wizard={wizard} />} />
-					<ConfirmRow label="Prijs per deelnemer" value={priceText} />
+					<ConfirmRow
+						label="Lokaal"
+						value={wizard.rooms.find((room) => room.id === form.roomId)?.name ?? 'Geen lokaal'}
+					/>
+					<ConfirmRow label="Tarief" value={priceText} />
 					<ConfirmRow
 						label={`Leerlingen (${form.memberIds.length})`}
 						value={<LessonGroupMembersSummary memberCount={form.memberIds.length} />}
 					/>
 				</CardContent>
 			</Card>
-
-			{!isEditMode && (
-				<label className="flex items-center gap-2 text-sm">
-					<input
-						type="checkbox"
-						checked={form.scheduleInAgenda}
-						onChange={(e) => formUpdaters.setScheduleInAgenda(e.target.checked)}
-						className="h-4 w-4 rounded border-input"
-					/>
-					Direct inplannen in de agenda als terugkerende afspraak
-				</label>
-			)}
+			<p className="text-xs text-muted-foreground">
+				De klas start in vorming. Agenda en betaling volgen pas als het minimum aantal deelnemers is bereikt.
+			</p>
 		</div>
 	);
 }

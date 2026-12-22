@@ -1,7 +1,7 @@
 import { toast } from 'sonner';
 import type { CalendarEvent } from '@/components/agenda/types';
 import { buildDeviationsByEventId, buildRecurringByEventId } from '@/lib/agenda/agendaDataIndexes';
-import { enrichAgendaEvent, type LessonGroupInfo, type TrialLessonInfo } from '@/lib/agenda/enrichAgendaEvent';
+import { enrichAgendaEvent, type ScheduledClassInfo, type TrialLessonInfo } from '@/lib/agenda/enrichAgendaEvent';
 import { generateAgendaEvents, type NoLessonPeriod } from '@/lib/agenda/eventGenerators';
 import {
 	buildAgendaAgreementsWithProfiles,
@@ -15,6 +15,7 @@ import {
 	fetchAgendaRelatedData,
 	fetchNoLessonPeriods,
 	fetchUserParticipantEventIds,
+	fillStudentClassRosterNames,
 } from '@/lib/agenda/loadAgendaData';
 import { mergeSameSlotLessonEvents } from '@/lib/agenda/mergeSameSlotLessonEvents';
 import type { SchoolYearBounds } from '@/lib/billing/schoolYear';
@@ -34,7 +35,7 @@ export interface AgendaDataState {
 	participantNamesByDeviationId: Map<string, string[]>;
 	agreements: AgendaLessonAgreement[];
 	projectsMap: Map<string, ProjectInfo>;
-	lessonGroupsMap: Map<string, LessonGroupInfo>;
+	scheduledClassesMap: Map<string, ScheduledClassInfo>;
 	trialsMap: Map<string, TrialLessonInfo>;
 	profileMap: Map<string, User>;
 	noLessonPeriods: NoLessonPeriod[];
@@ -51,7 +52,7 @@ export function createEmptyAgendaDataState(): AgendaDataState {
 		participantNamesByDeviationId: new Map(),
 		agreements: [],
 		projectsMap: new Map(),
-		lessonGroupsMap: new Map(),
+		scheduledClassesMap: new Map(),
 		trialsMap: new Map(),
 		profileMap: new Map(),
 		noLessonPeriods: [],
@@ -83,10 +84,16 @@ export async function fetchAgendaDataState(effectiveUserId: string): Promise<Age
 		deviations,
 		agreements: relatedData.agreements,
 		agreementsError: relatedData.agreementsError,
-		lessonGroupsMap: relatedData.lessonGroupsMap,
+		scheduledClassesMap: relatedData.scheduledClassesMap,
 		trialsMap: relatedData.trialsMap,
 	});
 	const profileMap = await fetchAgendaProfiles(profileUserIds);
+	await fillStudentClassRosterNames({
+		viewerUserId: effectiveUserId,
+		agreements: relatedData.agreements,
+		scheduledClassesMap: relatedData.scheduledClassesMap,
+		profileMap,
+	});
 	const participantNamesByEventId = buildParticipantNamesByEventId(profileMap, eventParticipantMaps.userIdsByEventId);
 	const deviationParticipantMaps = buildDeviationParticipantMaps(deviations, profileMap);
 
@@ -100,7 +107,7 @@ export async function fetchAgendaDataState(effectiveUserId: string): Promise<Age
 		participantNamesByDeviationId: deviationParticipantMaps.namesByDeviationId,
 		agreements: buildAgendaAgreementsWithProfiles(relatedData.agreements, relatedData.agreementsError, profileMap),
 		projectsMap: relatedData.projectsMap,
-		lessonGroupsMap: relatedData.lessonGroupsMap,
+		scheduledClassesMap: relatedData.scheduledClassesMap,
 		trialsMap: relatedData.trialsMap,
 		profileMap,
 		noLessonPeriods,
@@ -141,7 +148,7 @@ export function buildEnrichedAgendaEvents(
 			participantCountByDeviationId: state.participantCountByDeviationId,
 			participantNamesByDeviationId: state.participantNamesByDeviationId,
 			projectsMap: state.projectsMap,
-			lessonGroupsMap: state.lessonGroupsMap,
+			scheduledClassesMap: state.scheduledClassesMap,
 			trialsMap: state.trialsMap,
 			agreementsMap,
 			deviationsByEventId,

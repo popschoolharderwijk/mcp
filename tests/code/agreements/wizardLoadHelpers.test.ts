@@ -12,42 +12,86 @@ function rawAgreement(overrides: Partial<RawAgreementRow> = {}): RawAgreementRow
 	return {
 		id: 'agr-1',
 		created_at: '2026-01-01T00:00:00Z',
-		day_of_week: 1,
-		start_time: '09:00:00',
 		start_date: '2026-09-01',
 		end_date: '2027-07-31',
 		is_active: true,
 		notes: null,
 		student_user_id: 'stu-1',
-		teacher_user_id: 'tea-1',
 		lesson_type_id: 'lt-1',
-		duration_minutes: 60,
-		frequency: 'weekly',
-		price_per_lesson: 30,
-		duo_pair_id: null,
+		scheduled_class_id: 'cls-1',
+		offering_option_id: 'opt-1',
+		price_youth_cents: 2500,
+		price_adult_cents: 3000,
 		lesson_types: { id: 'lt-1', name: 'Piano', icon: 'piano', color: '#000000' },
-		teachers: [{ user_id: 'tea-1' }],
+		scheduled_classes: {
+			id: 'cls-1',
+			teacher_user_id: 'tea-1',
+			day_of_week: 1,
+			start_time: '09:00:00',
+			duration_minutes: 60,
+			frequency: 'weekly',
+			max_participants: 1,
+			class_status: 'active',
+			offering_id: 'off-1',
+		},
 		...overrides,
 	};
 }
 
 describe('getTeacherUserIdFromJoin', () => {
-	it('returns the user id from a single teacher join object', () => {
-		expect(getTeacherUserIdFromJoin({ user_id: 'tea-1' })).toBe('tea-1');
+	it('returns the teacher user id from a single class join object', () => {
+		expect(
+			getTeacherUserIdFromJoin({
+				id: 'cls-1',
+				teacher_user_id: 'tea-1',
+				day_of_week: 1,
+				start_time: '09:00:00',
+				duration_minutes: 60,
+				frequency: 'weekly',
+				max_participants: 1,
+				class_status: 'active',
+				offering_id: 'off-1',
+			}),
+		).toBe('tea-1');
 	});
 
-	it('returns the first user id from a teacher join array', () => {
-		expect(getTeacherUserIdFromJoin([{ user_id: 'tea-1' }, { user_id: 'tea-2' }])).toBe('tea-1');
+	it('returns the first teacher user id from a class join array', () => {
+		expect(
+			getTeacherUserIdFromJoin([
+				{
+					id: 'cls-1',
+					teacher_user_id: 'tea-1',
+					day_of_week: 1,
+					start_time: '09:00:00',
+					duration_minutes: 60,
+					frequency: 'weekly',
+					max_participants: 1,
+					class_status: 'active',
+					offering_id: 'off-1',
+				},
+				{
+					id: 'cls-2',
+					teacher_user_id: 'tea-2',
+					day_of_week: 2,
+					start_time: '10:00:00',
+					duration_minutes: 60,
+					frequency: 'weekly',
+					max_participants: 1,
+					class_status: 'active',
+					offering_id: 'off-1',
+				},
+			]),
+		).toBe('tea-1');
 	});
 
-	it('returns undefined when no teacher join is present', () => {
+	it('returns undefined when no class join is present', () => {
 		expect(getTeacherUserIdFromJoin(null)).toBeUndefined();
 		expect(getTeacherUserIdFromJoin([])).toBeUndefined();
 	});
 });
 
 describe('mapLoadedAgreementRow', () => {
-	it('maps raw agreement data with joined profiles', () => {
+	it('maps raw agreement data with class join and profiles', () => {
 		const profileMap = new Map([
 			['stu-1', { first_name: 'Jan', last_name: 'Jansen', email: 'jan@example.com', avatar_url: null }],
 			['tea-1', { first_name: 'Piet', last_name: 'Docent', email: 'piet@example.com', avatar_url: null }],
@@ -65,12 +109,14 @@ describe('mapLoadedAgreementRow', () => {
 			student_user_id: 'stu-1',
 			teacher_user_id: 'tea-1',
 			lesson_type_id: 'lt-1',
+			scheduled_class_id: 'cls-1',
+			offering_option_id: 'opt-1',
 			duration_minutes: 60,
 			frequency: 'weekly',
-			price_per_lesson: 30,
-			duo_pair_id: null,
+			price_youth_cents: 2500,
+			price_adult_cents: 3000,
+			max_participants: 1,
 			stripe_schedule_id: null,
-			lesson_group_id: null,
 			commitment_end: null,
 			cancellation_requested_at: null,
 			cancellation_effective_date: null,

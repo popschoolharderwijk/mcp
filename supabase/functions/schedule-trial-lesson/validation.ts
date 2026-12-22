@@ -2,29 +2,31 @@ import { jsonResponse, UUID_RE } from '../_shared/http/http.ts';
 import { getRequiredProfileNamesError } from '../_shared/users/createUserValidation.ts';
 import type { Body } from './types.ts';
 
-export function validateScheduleBody(body: Body): Response | null {
-	if (!body.teacher_user_id || !UUID_RE.test(body.teacher_user_id)) {
-		return jsonResponse(400, { error: 'Ongeldige docent' });
-	}
-	if (!body.scheduled_date || !/^\d{4}-\d{2}-\d{2}$/.test(body.scheduled_date)) {
-		return jsonResponse(400, { error: 'Ongeldige datum' });
-	}
-	if (!body.scheduled_start_time || !/^\d{2}:\d{2}(:\d{2})?$/.test(body.scheduled_start_time)) {
-		return jsonResponse(400, { error: 'Ongeldige tijd' });
-	}
-	if (!Number.isInteger(body.duration_minutes) || body.duration_minutes <= 0) {
-		return jsonResponse(400, { error: 'Ongeldige duur' });
-	}
-	if (body.signup_request_id && !UUID_RE.test(body.signup_request_id)) {
-		return jsonResponse(400, { error: 'Ongeldig request id' });
-	}
-	if (body.lesson_type_id && !UUID_RE.test(body.lesson_type_id)) {
-		return jsonResponse(400, { error: 'Ongeldig lestype' });
-	}
-	if (body.lesson_type_option_id && !UUID_RE.test(body.lesson_type_option_id)) {
-		return jsonResponse(400, { error: 'Ongeldige optie' });
-	}
+function invalidUuid(value: string | null | undefined, error: string, required: boolean): Response | null {
+	if (!value) return required ? jsonResponse(400, { error }) : null;
+	if (!UUID_RE.test(value)) return jsonResponse(400, { error });
 	return null;
+}
+
+export function validateScheduleBody(body: Body): Response | null {
+	const checks = [
+		invalidUuid(body.teacher_user_id, 'Ongeldige docent', true),
+		!body.scheduled_date || !/^\d{4}-\d{2}-\d{2}$/.test(body.scheduled_date)
+			? jsonResponse(400, { error: 'Ongeldige datum' })
+			: null,
+		!body.scheduled_start_time || !/^\d{2}:\d{2}(:\d{2})?$/.test(body.scheduled_start_time)
+			? jsonResponse(400, { error: 'Ongeldige tijd' })
+			: null,
+		!Number.isInteger(body.duration_minutes) || body.duration_minutes <= 0
+			? jsonResponse(400, { error: 'Ongeldige duur' })
+			: null,
+		invalidUuid(body.signup_request_id, 'Ongeldig request id', false),
+		invalidUuid(body.lesson_type_id, 'Ongeldig lestype', false),
+		invalidUuid(body.offering_id, 'Ongeldig aanbod', false),
+		invalidUuid(body.offering_option_id, 'Ongeldige optie', false),
+		invalidUuid(body.scheduled_class_id, 'Ongeldige klas', false),
+	];
+	return checks.find((check) => check != null) ?? null;
 }
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;

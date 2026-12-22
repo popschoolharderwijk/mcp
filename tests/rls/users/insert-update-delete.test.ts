@@ -1,12 +1,11 @@
 import { afterAll, beforeAll, describe, expect, it } from 'bun:test';
-import { formatDateToDb, now } from '../../../src/lib/date/date-format';
 import { createClientAs } from '../../db';
 import { unwrap, unwrapError } from '../../utils';
 import { type DatabaseState, setupDatabaseStateVerification } from '../db-state';
-import { fixtures } from '../fixtures';
+import { agreementInsertFromClass, deleteTempScheduledClass, fixtures, insertTempScheduledClass } from '../fixtures';
 import { TestUsers } from '../test-users';
 
-const { requireUserId, requireProfile, requireStudentId, requireTeacherId, requireLessonTypeId } = fixtures;
+const { requireUserId, requireProfile, requireStudentId, requireTeacherId } = fixtures;
 
 let initialState: DatabaseState;
 const { setupState, verifyState } = setupDatabaseStateVerification();
@@ -21,7 +20,6 @@ afterAll(async () => {
 
 const lessonAgreementStudentUserId = requireStudentId(TestUsers.STUDENT_001);
 const lessonAgreementTeacherUserId = requireTeacherId(TestUsers.TEACHER_ALICE);
-const lessonAgreementLessonTypeId = requireLessonTypeId('Gitaarles');
 
 /**
  * Users without role, teacher, or student permissions:
@@ -126,24 +124,30 @@ describe('RLS: users without role/teacher/student - INSERT/UPDATE/DELETE', () =>
 	describe('lesson_agreements table', () => {
 		it('USER_A cannot insert lesson agreements', async () => {
 			const db = await createClientAs(TestUsers.USER_001);
-
-			unwrapError(
-				await db
-					.from('lesson_agreements')
-					.insert({
-						student_user_id: lessonAgreementStudentUserId,
-						teacher_user_id: lessonAgreementTeacherUserId,
-						lesson_type_id: lessonAgreementLessonTypeId,
-						day_of_week: 1,
-						start_time: '14:00',
-						start_date: formatDateToDb(now()),
-						is_active: true,
-						duration_minutes: 30,
-						frequency: 'weekly',
-						price_per_lesson: 30,
-					})
-					.select(),
-			);
+			const scheduledClass = await insertTempScheduledClass({
+				teacherUserId: lessonAgreementTeacherUserId,
+				lessonTypeName: 'Gitaar',
+				offeringName: '1-op-1',
+				durationMinutes: 30,
+				frequency: 'weekly',
+				dayOfWeek: 5,
+				startTime: '21:00',
+				startDate: '2032-09-03',
+			});
+			try {
+				unwrapError(
+					await db
+						.from('lesson_agreements')
+						.insert(
+							agreementInsertFromClass(lessonAgreementStudentUserId, scheduledClass, '2032-09-03', {
+								is_active: true,
+							}),
+						)
+						.select(),
+				);
+			} finally {
+				await deleteTempScheduledClass(scheduledClass.id);
+			}
 		});
 	});
 

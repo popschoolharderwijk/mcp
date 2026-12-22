@@ -10,7 +10,7 @@ import {
 interface SubmitScheduleTrialLessonInput {
 	signupRequestId?: string;
 	lessonTypeId?: string;
-	lessonTypeOptionId?: string | null;
+	offeringOptionId?: string | null;
 	selected: FreeSlotForTeacher;
 	duration: number;
 	notes: string;
@@ -27,7 +27,7 @@ async function submitScheduleTrialLesson(input: SubmitScheduleTrialLessonInput):
 	const payload = buildScheduleTrialLessonPayload({
 		signupRequestId: input.signupRequestId,
 		lessonTypeId: input.lessonTypeId,
-		lessonTypeOptionId: input.lessonTypeOptionId,
+		offeringOptionId: input.offeringOptionId,
 		teacherUserId: input.selected.teacher_user_id,
 		scheduledDate: input.selected.date,
 		scheduledStartTime: input.selected.start_time,

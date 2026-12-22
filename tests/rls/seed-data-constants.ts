@@ -65,11 +65,22 @@ export const EMAIL_TEMPLATES = {
 } as const;
 
 /**
- * Bandcoaching group from supabase/seeds/test.sql: teacher Eve, members student-001..008.
+ * scheduled_classes from supabase/seeds/test.sql.
+ * Band class: teacher Eve, members student-001..008 share one class.
+ * Remaining agreements are 1-op-1 (one class each): 1 + (102 − 8) = 95.
+ * Extra forming fixtures: Gitaar Duo, Band 8–11 / 12–14 / 15–18 / 18+, Klankenpaleis 0,5–1,5 / 2–4.
  */
-export const LESSON_GROUPS = {
-	BANDCOACHING_ID: '73000000-0001-0000-0000-000000000000',
-	BANDCOACHING_MEMBER_COUNT: 8,
+export const SCHEDULED_CLASSES = {
+	TOTAL: 102,
+	BAND_ID: '73000000-0001-0000-0000-000000000000',
+	DUO_ID: '73000000-0002-0000-0000-000000000000',
+	BAND_MEMBER_COUNT: 8,
+	TEACHER_ALICE: 17,
+	TEACHER_EVE: 5,
+	TEACHER_ALICE_AGENDA: 12,
+	TEACHER_EVE_AGENDA: 1,
+	STUDENT_001: 1,
+	STUDENT_009: 2,
 } as const;
 
 /**
@@ -96,19 +107,25 @@ export const ANNOUNCEMENTS = {
 } as const;
 
 /**
- * Lesson type options row counts (supabase/seeds/lesson-types.sql).
- * Standard grid: 30 and 60 min × 3 frequencies = 6 rows per lesson type.
+ * Catalog counts from supabase/seeds/lesson-types.sql.
+ * Standard grid: 30 and 60 min × weekly/biweekly = 4 options per offering.
  */
 export const LESSON_TYPES = {
 	/** All lesson types in lesson-types.sql (all seeded active). */
-	TOTAL: 8,
-	ACTIVE: 8,
+	TOTAL: 17,
+	ACTIVE: 17,
 } as const;
 
-export const LESSON_TYPE_OPTIONS = {
+export const OFFERINGS = {
+	/** All offerings in lesson-types.sql (all seeded active). */
+	TOTAL: 35,
+	ACTIVE: 35,
+} as const;
+
+export const OFFERING_OPTIONS = {
 	FULL_GRID_ROW_COUNT: 4,
-	/** All option rows across lesson types in lesson-types.sql (8 × 4). */
-	TOTAL: 32,
+	/** All option rows across offerings in lesson-types.sql (35 × 4). */
+	TOTAL: 140,
 } as const;
 
 /**
@@ -116,7 +133,7 @@ export const LESSON_TYPE_OPTIONS = {
  */
 export const LESSON_AGREEMENTS = {
 	// Total number of lesson agreements in seed data
-	// 8 (Bandcoaching) + 14 (Alice) + 12 (Bob) + 12 (Charlie) + 8 (Diana) + 12 (Frank) + 12 (Grace) + 12 (Henry) + 12 (Iris) = 102
+	// 8 (Band class) + 14 (Alice) + 12 (Bob) + 12 (Charlie) + 8 (Diana) + 12 (Frank) + 12 (Grace) + 12 (Henry) + 12 (Iris) = 102
 	TOTAL: 102,
 	/** Open-ended rows (`end_date` NULL) in seeds/test.sql (~⅔ of TOTAL). */
 	OPEN_ENDED: 69,
@@ -130,14 +147,14 @@ export const LESSON_AGREEMENTS = {
 	TEACHER_BOB: 12, // students 021-032 (Bas 6, Keyboard 6)
 	TEACHER_CHARLIE: 12, // students 033-044 (Saxofoon 12)
 	TEACHER_DIANA: 8, // students 045-052 (DJ/Beats)
-	TEACHER_EVE: 8, // students 001-008 (Bandcoaching group lesson)
+	TEACHER_EVE: 8, // students 001-008 (shared Band class)
 	TEACHER_FRANK: 12, // students 053-060, 009-012 (Gitaar 12)
 	TEACHER_GRACE: 12, // students 013-014, 021-030 (Drums 12)
 	TEACHER_HENRY: 12, // students 031-042 (Zang 12)
 	TEACHER_IRIS: 12, // students 043-054 (Bas 12)
 
 	// Per student (from seeds/test.sql)
-	STUDENT_001: 1, // Bandcoaching with Teacher Eve
+	STUDENT_001: 1, // Band with Teacher Eve
 	STUDENT_009: 2, // Gitaar with Teacher Alice, Gitaar with Teacher Frank
 	STUDENT_010: 2, // Gitaar with Teacher Alice, Gitaar with Teacher Frank
 	STUDENT_026: 2, // Bas with Teacher Bob, Drums with Teacher Grace
@@ -228,14 +245,14 @@ export const TRIAL_LESSONS = {
  */
 export const TEACHER_LESSON_TYPES = {
 	// Total number of teacher-lesson type links in seed data
-	TOTAL: 12, // 9 teachers: 3+2+1+1+1+1+1+1+1, teacher 10 has none
+	TOTAL: 13, // 9 teachers: 4+2+1+1+1+1+1+1+1, teacher 10 has none
 
 	// Per teacher (from seeds/test.sql)
-	TEACHER_ALICE: 3, // Gitaar, Drums, Zang
-	TEACHER_BOB: 2, // Bas, Keyboard
+	TEACHER_ALICE: 4, // Gitaar, Drums, Zang, Klankenpaleis
+	TEACHER_BOB: 2, // Bas, Toetsen
 	TEACHER_CHARLIE: 1, // Saxofoon
-	TEACHER_DIANA: 1, // DJ / Beats
-	TEACHER_EVE: 1, // Bandcoaching
+	TEACHER_DIANA: 1, // DJ
+	TEACHER_EVE: 1, // Band
 	TEACHER_FRANK: 1, // Gitaar
 	TEACHER_GRACE: 1, // Drums
 	TEACHER_HENRY: 1, // Zang
@@ -247,7 +264,7 @@ export const TEACHER_LESSON_TYPES = {
  */
 export const TEACHER_VIEWED_BY_STUDENT = {
 	// Per student (number of unique teachers they have agreements with)
-	STUDENT_001: 1, // Only Teacher Eve (Bandcoaching)
+	STUDENT_001: 1, // Only Teacher Eve (Band)
 	STUDENT_009: 2, // Teacher Alice (Gitaar) and Teacher Diana (DJ/Beats)
 } as const;
 
@@ -325,22 +342,22 @@ export const TEACHERS = {
  * Agenda events counts (from seeds/test.sql)
  */
 export const AGENDA_EVENTS = {
-	// manual + lesson_agreement + project + trial_lesson appointments
-	TOTAL: 202, // +45 active/given trials from DevLogin funnel (teachers 01–09; Jack omitted)
-	MANUAL_TOTAL: 46, // includes +4 for trial-only students 061–062 in DevLogin agenda seeds
-	LESSON_AGREEMENT_TOTAL: 94,
+	// manual + scheduled_class + project + trial_lesson appointments
+	TOTAL: 199, // 45 manual + 92 scheduled_class + 12 project + 50 trial
+	MANUAL_TOTAL: 45, // includes DevLogin agenda seeds for trial-only students 061–062
+	SCHEDULED_CLASS_TOTAL: 92,
 	PROJECT_TOTAL: 12,
 	TRIAL_LESSON_TOTAL: 50, // 5 showcase + 45 active/given DevLogin teacher fixtures (cancelled have no agenda)
 
 	// Participations per student (agenda_participants rows)
-	STUDENT_001_PARTICIPATIONS: 5, // prior 4 + Eve trial (78000000-0001)
-	STUDENT_012_PARTICIPATIONS: 3, // Wekelijks overleg (manual) + 2 Gitaar (lesson_agreement)
+	STUDENT_001_PARTICIPATIONS: 4, // 3 manual + Eve trial (78000000-0001); Band seat ended
+	STUDENT_012_PARTICIPATIONS: 3, // Wekelijks overleg (manual) + 2 Gitaar (scheduled_class)
 
-	// Students 002/003 participate in 1 manual event (shared?) + lesson_agreement
+	// Students 002/003 participate in 1 manual event (shared?) + scheduled_class
 	NON_PARTICIPATING_MANUAL_FOR_STUDENT_002: 45,
 
-	// Alice-owned rows: agreements + manual + projects + Otto trial + 5 DevLogin funnel trials
-	TEACHER_ALICE_OWNED: 26,
+	// Alice-owned rows: scheduled classes + manual + projects + Otto trial + 5 DevLogin funnel trials
+	TEACHER_ALICE_OWNED: 24,
 } as const;
 
 /**

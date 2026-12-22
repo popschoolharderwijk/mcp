@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { useAppSettingsContext } from '@/components/AppSettingsProvider';
 import type { CalendarEvent } from '@/components/agenda/types';
 import { type AgendaReloadChangeSummary, countAgendaDataChanges } from '@/lib/agenda/agendaReloadDiffHelpers';
-import type { LessonGroupInfo } from '@/lib/agenda/enrichAgendaEvent';
+import type { ScheduledClassInfo } from '@/lib/agenda/enrichAgendaEvent';
 import {
 	type AgendaDataState,
 	buildAgendaDeviationIndexes,
@@ -23,7 +23,7 @@ interface UseAgendaDataResult {
 	participantCountByEventId: Map<string, number>;
 	participantNamesByEventId: Map<string, string[]>;
 	projectsMap: Map<string, ProjectInfo>;
-	lessonGroupsMap: Map<string, LessonGroupInfo>;
+	scheduledClassesMap: Map<string, ScheduledClassInfo>;
 	noLessonPeriods: AgendaDataState['noLessonPeriods'];
 	loading: boolean;
 	/** Silent refresh returns a change summary; initial `showLoading` loads return `null`. */
@@ -79,7 +79,7 @@ export function useAgendaData(effectiveUserId: string | undefined): UseAgendaDat
 		participantCountByEventId: state.participantCountByEventId,
 		participantNamesByEventId: state.participantNamesByEventId,
 		projectsMap: state.projectsMap,
-		lessonGroupsMap: state.lessonGroupsMap,
+		scheduledClassesMap: state.scheduledClassesMap,
 		noLessonPeriods: state.noLessonPeriods,
 		loading,
 		loadData,

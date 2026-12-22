@@ -1,51 +1,34 @@
 import { useEffect } from 'react';
-import type { WizardFormState } from '@/components/agreements/wizard/wizardFormTypes';
-import { resolvePrefillOptionSnapshot, resolveUpdatedOptionTariffSnapshot } from '@/lib/billing/ageTariff';
-import type { LessonTypeOptionSnapshot } from '@/types/lesson-agreements';
+import type { WizardFormState, WizardOptionSnapshot } from '@/components/agreements/wizard/wizardFormTypes';
+import type { OfferingOptionSnapshot } from '@/types/lesson-agreements';
+
+export function optionSnapshotFromOfferingOption(option: OfferingOptionSnapshot): WizardOptionSnapshot {
+	return {
+		id: option.id,
+		offering_id: option.offering_id,
+		duration_minutes: option.duration_minutes,
+		frequency: option.frequency,
+		price_youth_cents: option.price_youth_cents,
+		price_adult_cents: option.price_adult_cents,
+	};
+}
 
 export function useWizardOptionPrefill(
 	prefillOptionId: string | null,
-	lessonTypeOptions: LessonTypeOptionSnapshot[],
+	offeringOptions: OfferingOptionSnapshot[],
 	setForm: React.Dispatch<React.SetStateAction<WizardFormState>>,
-	ageThresholdYears?: number,
 ) {
 	useEffect(() => {
-		if (!prefillOptionId || lessonTypeOptions.length === 0) return;
+		if (!prefillOptionId || offeringOptions.length === 0) return;
 		setForm((f) => {
-			const snapshot = resolvePrefillOptionSnapshot({
-				hasSelectedSnapshot: Boolean(f.selectedOptionSnapshot),
-				prefillOptionId,
-				options: lessonTypeOptions,
-				dateOfBirth: f.user?.date_of_birth,
-				onDate: f.startDate,
-				ageThresholdYears,
-			});
-			if (!snapshot) return f;
-			return { ...f, selectedOptionSnapshot: snapshot };
+			if (f.selectedOptionSnapshot || f.scheduledClassId) return f;
+			const option = offeringOptions.find((row) => row.id === prefillOptionId);
+			if (!option) return f;
+			return {
+				...f,
+				offeringOptionId: option.id,
+				selectedOptionSnapshot: optionSnapshotFromOfferingOption(option),
+			};
 		});
-	}, [prefillOptionId, lessonTypeOptions, setForm, ageThresholdYears]);
-}
-
-/** Keep selected option price in sync when student DOB or start date changes. */
-export function useWizardOptionTariffSync(
-	lessonTypeOptions: LessonTypeOptionSnapshot[],
-	dateOfBirth: string | null | undefined,
-	startDate: string,
-	setForm: React.Dispatch<React.SetStateAction<WizardFormState>>,
-	ageThresholdYears?: number,
-) {
-	useEffect(() => {
-		setForm((f) => {
-			if (!f.selectedOptionSnapshot) return f;
-			const next = resolveUpdatedOptionTariffSnapshot({
-				options: lessonTypeOptions,
-				current: f.selectedOptionSnapshot,
-				dateOfBirth,
-				onDate: startDate,
-				ageThresholdYears,
-			});
-			if (!next) return f;
-			return { ...f, selectedOptionSnapshot: next };
-		});
-	}, [lessonTypeOptions, dateOfBirth, startDate, setForm, ageThresholdYears]);
+	}, [prefillOptionId, offeringOptions, setForm]);
 }

@@ -54,36 +54,35 @@ describe('getAgendaEventFormPermissions', () => {
 
 	it('marks project events via effectiveSourceType and allows delete', () => {
 		const result = getAgendaEventFormPermissions({
-			event: mockEvent({ source_type: 'lesson_agreement', id: 'evt-project' }),
-			selectedSourceType: 'lesson_agreement',
+			event: mockEvent({ source_type: 'project', id: 'evt-project', source_id: 'proj-1' }),
+			selectedSourceType: 'project',
 			effectiveSourceType: 'project',
 			onDelete: noop,
 		});
 		expect(result.isProjectEvent).toBe(true);
-		expect(result.isLessonEvent).toBe(true);
+		expect(result.isLessonEvent).toBe(false);
 		expect(result.canDelete).toBe(true);
 	});
 
-	it('enables lesson cancel actions for lesson_agreement events', () => {
+	it('enables lesson cancel actions for scheduled class events', () => {
 		const result = getAgendaEventFormPermissions({
-			event: mockEvent({ source_type: 'lesson_agreement' }),
-			selectedSourceType: 'lesson_agreement',
-			effectiveSourceType: 'lesson_agreement',
+			event: mockEvent({ source_type: 'scheduled_class' }),
+			selectedSourceType: 'scheduled_class',
+			effectiveSourceType: 'scheduled_class',
 			onCancelLesson: noop,
 		});
 		expect(result.isLessonEvent).toBe(true);
-		expect(result.isLessonGroupEvent).toBe(false);
 		expect(result.canCancelLesson).toBe(true);
 	});
 
-	it('enables lesson cancel actions for lesson_group events', () => {
+	it('enables cancel confirm for scheduled class events', () => {
 		const result = getAgendaEventFormPermissions({
-			event: mockEvent({ source_type: 'lesson_group' }),
-			selectedSourceType: 'lesson_group',
-			effectiveSourceType: 'lesson_group',
+			event: mockEvent({ source_type: 'scheduled_class' }),
+			selectedSourceType: 'scheduled_class',
+			effectiveSourceType: 'scheduled_class',
 			onOpenCancelConfirm: noop,
 		});
-		expect(result.isLessonGroupEvent).toBe(true);
+		expect(result.isLessonEvent).toBe(true);
 		expect(result.canCancelLesson).toBe(true);
 	});
 

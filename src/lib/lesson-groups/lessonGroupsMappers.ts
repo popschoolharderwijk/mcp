@@ -1,19 +1,21 @@
-import type { LessonGroupRow } from '@/types/lesson-groups';
+import type { ClassStatus, ScheduledClassRow } from '@/types/lesson-agreements';
 
-export interface LessonGroupMemberInfo {
+export interface ClassParticipantInfo {
 	user_id: string;
 	first_name: string | null;
 	last_name: string | null;
 	email: string | null;
 }
 
-export interface LessonGroupTableRow extends LessonGroupRow {
+export interface ScheduledClassTableRow extends ScheduledClassRow {
 	lesson_type_name: string;
+	offering_name: string;
 	teacher_first_name: string | null;
 	teacher_last_name: string | null;
 	teacher_email: string | null;
 	teacher_avatar_url: string | null;
-	members: LessonGroupMemberInfo[];
+	members: ClassParticipantInfo[];
+	display_name: string;
 }
 
 type ProfileRow = {
@@ -24,40 +26,57 @@ type ProfileRow = {
 	avatar_url?: string | null;
 };
 
+export const OCCUPYING_CLASS_STATUSES: ClassStatus[] = ['forming', 'active', 'underfilled'];
+
+export function formatClassDisplayName(params: { offeringName: string; dayName: string; startTime: string }): string {
+	return `${params.offeringName} · ${params.dayName} ${params.startTime}`;
+}
+
 export function buildMemberMap(
-	memberRows: Array<{ lesson_group_id: string; student_user_id: string }>,
+	agreementRows: Array<{ scheduled_class_id: string; student_user_id: string }>,
 	studentMap: Map<string, ProfileRow>,
-): Map<string, LessonGroupMemberInfo[]> {
-	const groupMembers = new Map<string, LessonGroupMemberInfo[]>();
-	for (const member of memberRows) {
-		const members = groupMembers.get(member.lesson_group_id) ?? [];
-		const studentProfile = studentMap.get(member.student_user_id);
+): Map<string, ClassParticipantInfo[]> {
+	const classMembers = new Map<string, ClassParticipantInfo[]>();
+	for (const agreement of agreementRows) {
+		const members = classMembers.get(agreement.scheduled_class_id) ?? [];
+		const studentProfile = studentMap.get(agreement.student_user_id);
 		members.push({
-			user_id: member.student_user_id,
+			user_id: agreement.student_user_id,
 			first_name: studentProfile?.first_name ?? null,
 			last_name: studentProfile?.last_name ?? null,
 			email: studentProfile?.email ?? null,
 		});
-		groupMembers.set(member.lesson_group_id, members);
+		classMembers.set(agreement.scheduled_class_id, members);
 	}
-	return groupMembers;
+	return classMembers;
 }
 
-export function mapLessonGroupTableRow(
-	group: LessonGroupRow,
+export function mapScheduledClassTableRow(
+	scheduledClass: ScheduledClassRow,
 	lessonTypeMap: Map<string, { name: string }>,
+	offeringMap: Map<string, { name: string }>,
 	profileMap: Map<string, ProfileRow>,
-	groupMembers: Map<string, LessonGroupMemberInfo[]>,
-): LessonGroupTableRow {
-	const lessonType = lessonTypeMap.get(group.lesson_type_id);
-	const teacher = profileMap.get(group.teacher_user_id);
+	classMembers: Map<string, ClassParticipantInfo[]>,
+	dayName: string,
+	formattedStartTime: string,
+): ScheduledClassTableRow {
+	const lessonType = lessonTypeMap.get(scheduledClass.lesson_type_id);
+	const offering = offeringMap.get(scheduledClass.offering_id);
+	const teacher = profileMap.get(scheduledClass.teacher_user_id);
+	const offeringName = offering?.name ?? '—';
 	return {
-		...group,
+		...scheduledClass,
 		lesson_type_name: lessonType?.name ?? '—',
+		offering_name: offeringName,
 		teacher_first_name: teacher?.first_name ?? null,
 		teacher_last_name: teacher?.last_name ?? null,
 		teacher_email: teacher?.email ?? null,
 		teacher_avatar_url: teacher?.avatar_url ?? null,
-		members: groupMembers.get(group.id) ?? [],
+		members: classMembers.get(scheduledClass.id) ?? [],
+		display_name: formatClassDisplayName({
+			offeringName,
+			dayName,
+			startTime: formattedStartTime,
+		}),
 	};
 }

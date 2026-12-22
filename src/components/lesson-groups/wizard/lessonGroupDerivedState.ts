@@ -1,32 +1,42 @@
 import { LGStep } from '@/components/lesson-groups/wizard/lessonGroupWizardTypes';
 import type { SlotWithStatus } from '@/lib/agreementSlots';
+import type { EmptyClassPolicy } from '@/types/lesson-agreements';
 
 interface StepProceedInput {
 	step: LGStep;
-	name: string;
 	lessonTypeId: string | null;
+	offeringId: string | null;
+	offeringOptionId: string | null;
 	durationMinutes: number;
-	pricePerLesson: number;
 	startDate: string;
 	endDate: string;
 	teacherUserId: string | null;
 	slot: SlotWithStatus | null;
+	memberIds: string[];
+	maxParticipants: number;
+	emptyClassPolicy: EmptyClassPolicy | null;
+	isEditMode: boolean;
 }
 
 export function canProceedFromLessonGroupStep(input: StepProceedInput): boolean {
 	if (input.step === LGStep.Basics) {
+		const endOk = !input.endDate || new Date(input.endDate) >= new Date(input.startDate);
 		return Boolean(
-			input.name.trim() &&
-				input.lessonTypeId &&
+			input.lessonTypeId &&
+				input.offeringId &&
+				input.offeringOptionId &&
 				input.durationMinutes > 0 &&
-				input.pricePerLesson >= 0 &&
 				input.startDate &&
-				input.endDate &&
-				new Date(input.endDate) >= new Date(input.startDate),
+				endOk,
 		);
 	}
 	if (input.step === LGStep.Teacher) {
 		return Boolean(input.teacherUserId && input.slot && input.slot.status !== 'occupied');
+	}
+	if (input.step === LGStep.Members) {
+		if (input.memberIds.length > input.maxParticipants) return false;
+		if (!input.isEditMode && input.emptyClassPolicy === 'close' && input.memberIds.length === 0) return false;
+		return true;
 	}
 	return true;
 }

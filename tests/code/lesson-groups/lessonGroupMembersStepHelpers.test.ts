@@ -3,49 +3,34 @@ import {
 	formatIndicativeLessonRevenue,
 	formatLessonGroupMemberCount,
 	getLessonGroupMembersPlaceholder,
-	toggleSelectedRequestId,
 } from '../../../src/components/lesson-groups/wizard/lessonGroupMembersStepHelpers';
 
 describe('getLessonGroupMembersPlaceholder', () => {
-	it('returns empty-state placeholder when no eligible students exist', () => {
-		expect(getLessonGroupMembersPlaceholder(0)).toBe('Geen leerlingen aangemeld voor dit lestype');
+	it('asks for one student when the class seats one', () => {
+		expect(getLessonGroupMembersPlaceholder(1)).toBe('Selecteer een leerling...');
 	});
 
-	it('returns add placeholder when eligible students exist', () => {
-		expect(getLessonGroupMembersPlaceholder(3)).toBe('Voeg leerlingen toe...');
+	it('includes the participant cap for multi-student classes', () => {
+		expect(getLessonGroupMembersPlaceholder(8)).toBe('Voeg leerlingen toe (max. 8)...');
 	});
 });
 
 describe('formatLessonGroupMemberCount', () => {
-	it('uses singular label for one student', () => {
-		expect(formatLessonGroupMemberCount(1)).toBe('Geselecteerd: 1 leerling');
-	});
-
-	it('uses plural label for multiple students', () => {
-		expect(formatLessonGroupMemberCount(4)).toBe('Geselecteerd: 4 leerlingen');
+	it('shows selected count against the participant cap', () => {
+		expect(formatLessonGroupMemberCount(3, 8)).toBe('Geselecteerd: 3 van 8');
 	});
 });
 
 describe('formatIndicativeLessonRevenue', () => {
 	it('returns null when there are no members', () => {
-		expect(formatIndicativeLessonRevenue(0, 25)).toBeNull();
+		expect(formatIndicativeLessonRevenue(0, 2500)).toBeNull();
 	});
 
-	it('returns null when price per lesson is zero', () => {
+	it('returns null when the youth tariff is zero', () => {
 		expect(formatIndicativeLessonRevenue(2, 0)).toBeNull();
 	});
 
-	it('formats revenue for nl-NL locale', () => {
-		expect(formatIndicativeLessonRevenue(2, 12.5)).toBe('25,00');
-	});
-});
-
-describe('toggleSelectedRequestId', () => {
-	it('adds request id when checked', () => {
-		expect(toggleSelectedRequestId(['req-1'], 'req-2', true)).toEqual(['req-1', 'req-2']);
-	});
-
-	it('removes request id when unchecked', () => {
-		expect(toggleSelectedRequestId(['req-1', 'req-2'], 'req-1', false)).toEqual(['req-2']);
+	it('formats youth cents times members for nl-NL locale', () => {
+		expect(formatIndicativeLessonRevenue(2, 1250)).toBe('25,00');
 	});
 });

@@ -1,15 +1,10 @@
 -- Stripe/billing: stripe_customers, subscriptions, subscription_invoices,
--- age-based pricing on lesson_type_options, and agreement Stripe linkage.
+-- one-off agreement payments, and agreement Stripe linkage.
 
 -- Add Stripe linkage columns on lesson_agreements
 ALTER TABLE public.lesson_agreements
   ADD COLUMN IF NOT EXISTS stripe_price_id text,
   ADD COLUMN IF NOT EXISTS stripe_schedule_id text;
-
--- Age-specific prices on lesson options (in cents)
-ALTER TABLE public.lesson_type_options
-  ADD COLUMN IF NOT EXISTS price_per_lesson_youth_cents integer,
-  ADD COLUMN IF NOT EXISTS price_per_lesson_adult_cents integer;
 
 -- ============================================================
 -- stripe_customers: 1 customer per user
@@ -327,6 +322,8 @@ BEGIN
 					)
 				) AS lifecycle_bucket
 			FROM public.lesson_agreements la
+			INNER JOIN public.scheduled_classes sc ON sc.id = la.scheduled_class_id
+			INNER JOIN public.offerings o ON o.id = sc.offering_id
 			INNER JOIN public.view_profiles_with_display_name sp ON sp.user_id = la.student_user_id
 			INNER JOIN public.lesson_types lt ON lt.id = la.lesson_type_id
 			LEFT JOIN public.students stu ON stu.user_id = la.student_user_id
@@ -337,6 +334,7 @@ BEGIN
 				ORDER BY i.sent_at DESC
 				LIMIT 1
 			) inv ON true
+			WHERE o.payment_mode = 'subscription'
 		),
 		filtered AS (
 			SELECT mb.*
@@ -477,6 +475,8 @@ BEGIN
 				) AS lifecycle_bucket,
 				inv.sent_at AS last_sent_at
 			FROM public.lesson_agreements la
+			INNER JOIN public.scheduled_classes sc ON sc.id = la.scheduled_class_id
+			INNER JOIN public.offerings o ON o.id = sc.offering_id
 			LEFT JOIN LATERAL (
 				SELECT i.sent_at
 				FROM public.stripe_checkout_invitations i
@@ -484,6 +484,7 @@ BEGIN
 				ORDER BY i.sent_at DESC
 				LIMIT 1
 			) inv ON true
+			WHERE o.payment_mode = 'subscription'
 		)
 		SELECT json_build_object(
 			'active', COUNT(*) FILTER (WHERE lifecycle_bucket = 'active'),
@@ -503,3 +504,37 @@ ALTER FUNCTION public.get_mandates_tab_counts() OWNER TO postgres;
 
 COMMENT ON FUNCTION public.get_mandates_tab_counts IS
 	'Mandate tab badge counts. SECURITY DEFINER; privileged-only (zeros otherwise).';
+
+-- One-off payments live per agreement, separate from subscription / mandate tables.
+CREATE TABLE public.agreement_one_off_payments (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  agreement_id uuid NOT NULL REFERENCES public.lesson_agreements(id) ON DELETE CASCADE,
+  amount_cents integer NOT NULL CHECK (amount_cents >= 0),
+  status text NOT NULL,
+  provider_id text,
+  CONSTRAINT agreement_one_off_payments_status_check CHECK (status IN (
+    'pending', 'paid', 'failed', 'canceled'
+  ))
+);
+
+CREATE INDEX idx_agreement_one_off_payments_agreement_id
+  ON public.agreement_one_off_payments(agreement_id);
+
+ALTER TABLE public.agreement_one_off_payments ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.agreement_one_off_payments FORCE ROW LEVEL SECURITY;
+
+CREATE POLICY agreement_one_off_payments_select
+ON public.agreement_one_off_payments FOR SELECT TO authenticated
+USING (
+  is_privileged() OR EXISTS (
+    SELECT 1 FROM lesson_agreements la
+    WHERE la.id = agreement_one_off_payments.agreement_id
+      AND la.student_user_id = current_user_id()
+  )
+);
+
+SELECT public.apply_audit_trail('public.agreement_one_off_payments'::regclass);
+
+GRANT SELECT ON public.agreement_one_off_payments TO authenticated;
+GRANT ALL ON public.agreement_one_off_payments TO service_role;
+REVOKE ALL ON TABLE public.agreement_one_off_payments FROM anon;

@@ -1,11 +1,15 @@
 import type { PersonProfileKind } from '@/components/profile/personProfileContext';
+import { pickAgeTariff, pickPriceCents } from '@/lib/billing/ageTariff';
+import { DATE_TIME_UI_SEPARATOR, formatDateToDb, now } from '@/lib/date/date-format';
+import { getDayNameFromDbIndex } from '@/lib/date/day-index';
 import { formatLessonOptionSummary } from '@/lib/frequencies';
 import type {
 	SignupRequestRowBase,
 	SignupRequestTrialFields,
 	SignupRequestTrialOverlay,
 } from '@/lib/signup-requests/signupRequestsPageHelpers';
-import type { LessonFrequency } from '@/types/lesson-agreements';
+import { formatTime } from '@/lib/time/time-format';
+import type { LessonFrequency, OfferingPaymentMode } from '@/types/lesson-agreements';
 import type { User, UserOptional } from '@/types/users';
 
 type SignupApplicantProfileRow = Pick<User, 'user_id' | 'first_name' | 'last_name' | 'email' | 'avatar_url'>;
@@ -69,7 +73,7 @@ export function enrichSignupRequestRow(
 	trialMap: Map<string, SignupRequestTrialOverlay>,
 	teacherProfiles: Map<string, SignupTrialTeacherProfile>,
 ): SignupRequestRowBase {
-	const optionLabel = row.lesson_type_option_id ? (optionMap.get(row.lesson_type_option_id) ?? null) : null;
+	const optionLabel = row.offering_option_id ? (optionMap.get(row.offering_option_id) ?? null) : null;
 	return {
 		...row,
 		option_label: optionLabel,
@@ -78,7 +82,25 @@ export function enrichSignupRequestRow(
 }
 
 export function collectUniqueOptionIds(rows: SignupRequestRowBase[]): string[] {
-	return [...new Set(rows.map((r) => r.lesson_type_option_id).filter((v): v is string => Boolean(v)))];
+	return [...new Set(rows.map((r) => r.offering_option_id).filter((v): v is string => Boolean(v)))];
+}
+
+export function collectUniqueOfferingIds(rows: SignupRequestRowBase[]): string[] {
+	return [...new Set(rows.map((r) => r.offering_id).filter((v): v is string => Boolean(v)))];
+}
+
+export function collectUniqueScheduledClassIds(rows: SignupRequestRowBase[]): string[] {
+	return [...new Set(rows.map((r) => r.scheduled_class_id).filter((v): v is string => Boolean(v)))];
+}
+
+export function formatSignupScheduledClassLabel(
+	scheduledClass: {
+		day_of_week: number;
+		start_time: string;
+	} | null,
+): string | null {
+	if (!scheduledClass) return null;
+	return `${getDayNameFromDbIndex(scheduledClass.day_of_week)}${DATE_TIME_UI_SEPARATOR}${formatTime(scheduledClass.start_time)}`;
 }
 
 export function buildOptionLabelMap(
@@ -86,12 +108,23 @@ export function buildOptionLabelMap(
 		id: string;
 		duration_minutes: number;
 		frequency: LessonFrequency;
-		price_per_lesson: number;
+		price_youth_cents: number;
+		price_adult_cents: number;
 	}> | null,
+	dateOfBirth: string | null,
+	paymentMode: OfferingPaymentMode | null,
 ): Map<string, string> {
 	const optionMap = new Map<string, string>();
 	for (const option of options ?? []) {
-		optionMap.set(option.id, formatLessonOptionSummary(option));
+		const tariff = pickAgeTariff(dateOfBirth, formatDateToDb(now()));
+		const cents = pickPriceCents(option, tariff) ?? option.price_adult_cents;
+		const summary = formatLessonOptionSummary({
+			duration_minutes: option.duration_minutes,
+			frequency: option.frequency,
+			price_euros: cents / 100,
+		});
+		const suffix = paymentMode === 'one_off' ? ' voor de serie' : ' per les';
+		optionMap.set(option.id, `${summary}${suffix}`);
 	}
 	return optionMap;
 }

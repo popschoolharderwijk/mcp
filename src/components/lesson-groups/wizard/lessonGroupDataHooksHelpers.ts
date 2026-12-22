@@ -6,7 +6,7 @@ export function shouldLoadLessonGroupTeacherSlots(params: {
 	startDate: string;
 	endDate: string;
 }): boolean {
-	return Boolean(params.step === LGStep.Teacher && params.teacherUserId && params.startDate && params.endDate);
+	return Boolean(params.step === LGStep.Teacher && params.teacherUserId && params.startDate);
 }
 
 export function shouldLoadLessonGroupEditData(isEditMode: boolean, id: string | undefined): id is string {

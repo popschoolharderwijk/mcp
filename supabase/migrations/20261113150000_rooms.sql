@@ -57,6 +57,52 @@ ALTER TABLE public.teacher_availability
 
 CREATE INDEX teacher_availability_room_id_idx ON public.teacher_availability (room_id);
 
+ALTER TABLE public.scheduled_classes
+	ADD COLUMN room_id uuid REFERENCES public.rooms (id) ON DELETE SET NULL;
+
+CREATE INDEX scheduled_classes_room_id_idx ON public.scheduled_classes (room_id);
+
+ALTER TABLE public.trial_lessons
+	ADD COLUMN room_id uuid REFERENCES public.rooms (id) ON DELETE SET NULL;
+
+CREATE INDEX trial_lessons_room_id_idx ON public.trial_lessons (room_id);
+
+CREATE OR REPLACE FUNCTION public.scheduled_classes_enforce_room_capacity()
+RETURNS trigger
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public
+SET row_security = off
+AS $$
+DECLARE
+  v_capacity integer;
+BEGIN
+  IF NEW.room_id IS NULL THEN
+    RETURN NEW;
+  END IF;
+  SELECT max_capacity INTO v_capacity FROM public.rooms WHERE id = NEW.room_id;
+  IF v_capacity IS NULL THEN
+    RAISE EXCEPTION 'Unknown room %', NEW.room_id USING ERRCODE = 'check_violation';
+  END IF;
+  IF NEW.max_participants > v_capacity THEN
+    RAISE EXCEPTION 'Class max_participants exceeds room capacity'
+      USING ERRCODE = 'check_violation';
+  END IF;
+  RETURN NEW;
+END;
+$$;
+
+ALTER FUNCTION public.scheduled_classes_enforce_room_capacity() OWNER TO postgres;
+REVOKE ALL ON FUNCTION public.scheduled_classes_enforce_room_capacity() FROM PUBLIC;
+REVOKE ALL ON FUNCTION public.scheduled_classes_enforce_room_capacity() FROM anon;
+REVOKE EXECUTE ON FUNCTION public.scheduled_classes_enforce_room_capacity() FROM authenticated;
+
+CREATE TRIGGER scheduled_classes_enforce_room_capacity_trigger
+BEFORE INSERT OR UPDATE OF room_id, max_participants ON public.scheduled_classes
+FOR EACH ROW
+EXECUTE FUNCTION public.scheduled_classes_enforce_room_capacity();
+
+
 -- Linked students may read their teachers' availability (for /my-trial room labels).
 -- rooms are already SELECT-able by authenticated; no security-definer view needed.
 DROP POLICY IF EXISTS teacher_availability_select ON public.teacher_availability;

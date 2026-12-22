@@ -14,7 +14,8 @@
  *   minAgreementEndDate — null | YYYY-MM-DD
  *   removeOutdatedStudents — boolean
  *   useLessonTypeAliases — boolean (master switch for lessonTypeAliases)
- *   lessonTypeAliases — canonical name → Mongo course names (when useLessonTypeAliases)
+ *   lessonTypeAliases — canonical Mongo course name → season names (when useLessonTypeAliases)
+ *   courseCatalog — canonical Mongo course name → lesson type + offering (+ class ages)
  */
 
 import { resolve } from 'node:path';

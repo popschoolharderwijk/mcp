@@ -1,5 +1,6 @@
 import { Navigate, useNavigate } from 'react-router-dom';
-import { LessonGroupDeleteDialog, LessonGroupsTable } from '@/components/lesson-groups/LessonGroupsTable';
+import { LessonGroupCloseDialog, LessonGroupsTable } from '@/components/lesson-groups/LessonGroupsTable';
+import { PageSkeleton } from '@/components/ui/page-skeleton';
 import { useAuth } from '@/hooks/useAuth';
 import { useLessonGroupsPageController } from '@/hooks/useLessonGroupsPageController';
 import {
@@ -13,9 +14,10 @@ export default function LessonGroups() {
 	const pageView = resolveLessonGroupsPageView(isLoading, canView);
 
 	const navigate = useNavigate();
-	const { rows, loading, search, setSearch, deleteDialog, setDeleteDialog, confirmDelete, handleSchedule } =
-		useLessonGroupsPageController({ isLoading, canView, canEdit, navigate });
+	const { rows, loading, search, setSearch, closeDialog, setCloseDialog, confirmClose } =
+		useLessonGroupsPageController({ isLoading, canView });
 
+	if (isLoading) return <PageSkeleton variant="header-and-cards" />;
 	if (pageView === 'redirect') return <Navigate to="/" replace />;
 
 	return (
@@ -27,17 +29,14 @@ export default function LessonGroups() {
 				onSearchChange={setSearch}
 				canEdit={canEdit}
 				navigate={navigate}
-				onSchedule={(group) => {
-					void handleSchedule(group);
-				}}
-				onDeleteRequest={setDeleteDialog}
+				onCloseRequest={setCloseDialog}
 			/>
-			<LessonGroupDeleteDialog
-				group={deleteDialog}
+			<LessonGroupCloseDialog
+				scheduledClass={closeDialog}
 				onOpenChange={(open) => {
-					if (!open) setDeleteDialog(null);
+					if (!open) setCloseDialog(null);
 				}}
-				onConfirm={confirmDelete}
+				onConfirm={confirmClose}
 			/>
 		</div>
 	);

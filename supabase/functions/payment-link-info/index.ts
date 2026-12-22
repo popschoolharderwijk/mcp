@@ -1,6 +1,7 @@
 // Public: validate payment-link token and return agreement + billing preview for /pay.
+import { loadAgreementClassContext } from '../_shared/classes/loadAgreementClassContext.ts';
 import { jsonResponse } from '../_shared/http/http.ts';
-import { verifyAgreementPaymentLink } from '../_shared/payment-link/paymentLink.ts';
+import { hasPaidOneOffPayment, verifyAgreementPaymentLink } from '../_shared/payment-link/paymentLink.ts';
 import {
 	buildArrangedPaymentLinkInfo,
 	buildOpenPaymentLinkInfoFromComputed,
@@ -11,19 +12,37 @@ import {
 import { beginPublicPaymentLinkTokenRequest } from '../_shared/payment-link/paymentLinkHttpHelpers.ts';
 import { createPaymentLinkAdminClient } from '../_shared/payment-link/paymentLinkServiceClient.ts';
 
+function toPaymentLinkInfoAgreement(
+	loaded: NonNullable<Awaited<ReturnType<typeof loadAgreementClassContext>>>,
+): PaymentLinkInfoAgreement {
+	return {
+		id: loaded.id,
+		start_date: loaded.start_date,
+		end_date: loaded.end_date,
+		frequency: loaded.frequency,
+		duration_minutes: loaded.duration_minutes,
+		day_of_week: loaded.day_of_week,
+		commitment_end: loaded.commitment_end,
+		student_user_id: loaded.student_user_id,
+		teacher_user_id: loaded.teacher_user_id,
+		lesson_type_id: loaded.lesson_type_id,
+		is_active: loaded.is_active,
+		stripe_schedule_id: loaded.stripe_schedule_id,
+		offering_option_id: loaded.offering_option_id,
+		price_youth_cents: loaded.price_youth_cents,
+		price_adult_cents: loaded.price_adult_cents,
+		payment_mode: loaded.payment_mode,
+		class_status: loaded.class_status,
+		lesson_types: { name: loaded.lessonTypeName },
+	};
+}
+
 async function loadPreviewParts(
 	admin: ReturnType<typeof createPaymentLinkAdminClient>,
 	agreement: PaymentLinkInfoAgreement,
 ) {
 	return Promise.all([
 		admin.from('profiles').select('date_of_birth').eq('user_id', agreement.student_user_id).maybeSingle(),
-		admin
-			.from('lesson_type_options')
-			.select('price_per_lesson_youth_cents, price_per_lesson_adult_cents')
-			.eq('lesson_type_id', agreement.lesson_type_id)
-			.eq('duration_minutes', agreement.duration_minutes)
-			.eq('frequency', agreement.frequency)
-			.maybeSingle(),
 		admin.from('app_settings').select('key, value').in('key', ['school_year', 'vat']),
 	]);
 }
@@ -33,12 +52,15 @@ async function computePreview(
 	agreement: PaymentLinkInfoAgreement,
 	today: string,
 ) {
-	const [{ data: student }, { data: option }, { data: settingsRows }] = await loadPreviewParts(admin, agreement);
+	const [{ data: student }, { data: settingsRows }] = await loadPreviewParts(admin, agreement);
 	return buildPaymentLinkComputationFromLoadedParts({
 		agreement,
 		today,
 		dateOfBirth: student?.date_of_birth ?? null,
-		option,
+		option: {
+			price_youth_cents: agreement.price_youth_cents,
+			price_adult_cents: agreement.price_adult_cents,
+		},
 		settingsRows,
 	});
 }
@@ -49,16 +71,16 @@ async function loadActiveAgreement(
 	token: string,
 ): Promise<PaymentLinkInfoAgreement | null> {
 	if (!(await verifyAgreementPaymentLink(admin, agreementId, token))) return null;
-	const { data } = await admin
-		.from('lesson_agreements')
-		.select(
-			`id, start_date, end_date, frequency, duration_minutes, day_of_week, commitment_end,
-			 student_user_id, teacher_user_id, lesson_type_id, is_active, stripe_schedule_id, lesson_types(name)`,
-		)
-		.eq('id', agreementId)
-		.maybeSingle();
-	if (!data?.is_active) return null;
-	return data as PaymentLinkInfoAgreement;
+	const loaded = await loadAgreementClassContext(admin, agreementId);
+	if (!paymentLinkInfoClassIsOpen(loaded)) return null;
+	return toPaymentLinkInfoAgreement(loaded);
+}
+
+function paymentLinkInfoClassIsOpen(
+	loaded: Awaited<ReturnType<typeof loadAgreementClassContext>>,
+): loaded is NonNullable<typeof loaded> {
+	if (!loaded?.is_active) return false;
+	return loaded.class_status === 'active';
 }
 
 async function loadPaymentLinkParties(
@@ -97,12 +119,20 @@ async function openPaymentLinkInfoPayload(
 	}
 }
 
+async function isPaymentArranged(
+	admin: ReturnType<typeof createPaymentLinkAdminClient>,
+	row: PaymentLinkInfoAgreement,
+): Promise<boolean> {
+	if (row.payment_mode === 'one_off') return hasPaidOneOffPayment(admin, row.id);
+	return Boolean(row.stripe_schedule_id);
+}
+
 async function respondPaymentLinkInfo(agreementId: string, token: string): Promise<Response> {
 	const admin = createPaymentLinkAdminClient();
 	const row = await loadActiveAgreement(admin, agreementId, token);
 	if (!row) return jsonResponse(200, { valid: false });
 	const parties = await loadPaymentLinkParties(admin, row);
-	if (row.stripe_schedule_id) return jsonResponse(200, buildArrangedPaymentLinkInfo(row, parties));
+	if (await isPaymentArranged(admin, row)) return jsonResponse(200, buildArrangedPaymentLinkInfo(row, parties));
 	return jsonResponse(200, await openPaymentLinkInfoPayload(admin, row, parties));
 }
 

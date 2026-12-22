@@ -1,8 +1,22 @@
-import { describe, expect, it } from 'bun:test';
+import { beforeEach, describe, expect, it } from 'bun:test';
+import { offeringOptionMapKey } from '../shared/courseCatalogHelpers';
 import type { MongoIdMap } from '../shared/idMapHelpers';
 import { createEmptyIdMap, setMappedId } from '../shared/idMapHelpers';
 import { emptyImportExtraDocs } from '../shared/importExtraDocsHelpers';
+import { resetImportRuntimeSettings, setImportSettings } from '../shared/importRuntimeSettingsHelpers';
+import { DEFAULT_IMPORT_SETTINGS } from '../shared/importSettingsHelpers';
 import { agreementsCoursesConverter } from './converter';
+
+beforeEach(() => {
+	resetImportRuntimeSettings();
+	setImportSettings({
+		...DEFAULT_IMPORT_SETTINGS,
+		courseCatalog: {
+			Piano: { lessonType: 'Toetsen', offering: '1-op-1', classMinAge: null, classMaxAge: null },
+			Bandles: { lessonType: 'Band', offering: 'Spelen in een band', classMinAge: null, classMaxAge: null },
+		},
+	});
+});
 
 function prepareSoloCourseContext(): void {
 	agreementsCoursesConverter.prepareContext?.({
@@ -38,7 +52,9 @@ function soloIdMap(): MongoIdMap {
 	let idMap = createEmptyIdMap();
 	idMap = setMappedId(idMap, 'student', 'student-1', 'student-uuid');
 	idMap = setMappedId(idMap, 'teacher', 'teacher-1', 'teacher-uuid');
-	return setMappedId(idMap, 'lesson_type', 'course-1', 'lesson-type-uuid');
+	idMap = setMappedId(idMap, 'lesson_type', 'course-1', 'lesson-type-uuid');
+	idMap = setMappedId(idMap, 'offering', 'course-1', 'offering-uuid');
+	return setMappedId(idMap, 'offering_option', offeringOptionMapKey('course-1', 30, 'weekly'), 'option-uuid');
 }
 
 function groupIdMap(): MongoIdMap {
@@ -46,7 +62,9 @@ function groupIdMap(): MongoIdMap {
 	idMap = setMappedId(idMap, 'student', 'student-1', 'student-uuid-1');
 	idMap = setMappedId(idMap, 'student', 'student-2', 'student-uuid-2');
 	idMap = setMappedId(idMap, 'teacher', 'teacher-1', 'teacher-uuid');
-	return setMappedId(idMap, 'lesson_type', 'course-group', 'lesson-type-uuid');
+	idMap = setMappedId(idMap, 'lesson_type', 'course-group', 'lesson-type-uuid');
+	idMap = setMappedId(idMap, 'offering', 'course-group', 'offering-uuid');
+	return setMappedId(idMap, 'offering_option', offeringOptionMapKey('course-group', 60, 'weekly'), 'option-uuid');
 }
 
 const soloAgreementDoc = {
@@ -99,21 +117,23 @@ const groupAgreementDocs = [
 describe('agreementsCoursesConverter solo mapping', () => {
 	it('creates rows from prepared context and id-map', () => {
 		prepareSoloCourseContext();
+		let nextId = 0;
+		const ids = ['agreement-uuid', 'class-uuid'];
 		const batch = agreementsCoursesConverter.buildBatch?.(
 			[soloAgreementDoc],
 			emptyImportExtraDocs('agreements_courses'),
 			soloIdMap(),
-			() => 'agreement-uuid',
+			() => ids[nextId++] ?? 'overflow',
 		);
 
 		expect(batch?.report.created).toBe(1);
 		expect(batch?.report.failed).toBe(0);
 		expect(batch?.sqlRows).toHaveLength(1);
 		expect(batch?.sqlRows[0]?.agreementId).toBe('agreement-uuid');
-		expect(batch?.sqlRows[0]?.pricePerLesson).toBe(50);
+		expect(batch?.sqlRows[0]?.priceYouthCents).toBe(5000);
 		expect(batch?.sqlRows[0]?.endDate).toBe('2025-01-01');
-		expect(batch?.sqlRows[0]?.isGroupLesson).toBe(false);
-		expect(batch?.sqlRows[0]?.lessonGroupId).toBeNull();
+		expect(batch?.sqlRows[0]?.offeringMaxParticipants).toBe(1);
+		expect(batch?.sqlRows[0]?.scheduledClassId).toBe('class-uuid');
 		expect(batch?.idMap.lesson_agreement?.['agreement-1']).toBe('agreement-uuid');
 	});
 
@@ -142,10 +162,10 @@ describe('agreementsCoursesConverter solo mapping', () => {
 });
 
 describe('agreementsCoursesConverter group coalescing', () => {
-	it('attaches a shared lesson_group id for same-slot members', () => {
+	it('attaches a shared scheduled_class id for same-slot members', () => {
 		prepareGroupCourseContext();
 		let nextId = 0;
-		const ids = ['agreement-uuid-1', 'agreement-uuid-2', 'lesson-group-uuid'];
+		const ids = ['agreement-uuid-1', 'agreement-uuid-2', 'class-uuid'];
 		const batch = agreementsCoursesConverter.buildBatch?.(
 			groupAgreementDocs,
 			emptyImportExtraDocs('agreements_courses'),
@@ -154,17 +174,17 @@ describe('agreementsCoursesConverter group coalescing', () => {
 		);
 
 		expect(batch?.sqlRows).toHaveLength(2);
-		expect(batch?.sqlRows[0]?.isGroupLesson).toBe(true);
-		expect(batch?.sqlRows[1]?.isGroupLesson).toBe(true);
-		expect(batch?.sqlRows[0]?.lessonGroupId).toBe('lesson-group-uuid');
-		expect(batch?.sqlRows[1]?.lessonGroupId).toBe('lesson-group-uuid');
-		expect(Object.values(batch?.idMap.lesson_group ?? {})).toEqual(['lesson-group-uuid']);
+		expect(batch?.sqlRows[0]?.offeringMaxParticipants).toBe(8);
+		expect(batch?.sqlRows[1]?.offeringMaxParticipants).toBe(8);
+		expect(batch?.sqlRows[0]?.scheduledClassId).toBe('class-uuid');
+		expect(batch?.sqlRows[1]?.scheduledClassId).toBe('class-uuid');
+		expect(Object.values(batch?.idMap.scheduled_class ?? {})).toEqual(['class-uuid']);
 	});
 
-	it('emits one lesson_group agenda event in SQL', () => {
+	it('emits one scheduled class in SQL', () => {
 		prepareGroupCourseContext();
 		let nextId = 0;
-		const ids = ['agreement-uuid-1', 'agreement-uuid-2', 'lesson-group-uuid'];
+		const ids = ['agreement-uuid-1', 'agreement-uuid-2', 'class-uuid'];
 		const batch = agreementsCoursesConverter.buildBatch?.(
 			groupAgreementDocs,
 			emptyImportExtraDocs('agreements_courses'),
@@ -173,9 +193,8 @@ describe('agreementsCoursesConverter group coalescing', () => {
 		);
 
 		const sql = agreementsCoursesConverter.buildSql(batch?.sqlRows ?? []);
-		expect(sql).toContain('INSERT INTO public.lesson_groups');
-		expect(sql).toContain("'lesson_group'::public.agenda_event_source_type");
-		expect(sql.split("'lesson_group'::public.agenda_event_source_type")).toHaveLength(3);
-		expect(sql).toContain("'lesson-group-uuid'::uuid");
+		expect(sql).toContain('INSERT INTO public.scheduled_classes');
+		expect(sql).toContain("'class-uuid'::uuid");
+		expect(sql).not.toContain('lesson_groups');
 	});
 });

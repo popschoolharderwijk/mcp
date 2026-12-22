@@ -19,8 +19,7 @@ import {
 	formatAgreementLessonTypeLabel,
 	formatAgreementPeriodLabel,
 } from '@/lib/agreements/agreementOverviewHelpers';
-import { mapConfirmSelectedLessonTypeValues } from '@/lib/agreements/confirmStepSummaryRowsHelpers';
-import { AGE_TARIFF_LABELS, pickAgeTariff } from '@/lib/billing/ageTariff';
+import { AGE_TARIFF_LABELS, pickAgeTariff, pickPriceCents } from '@/lib/billing/ageTariff';
 import { formatRecurringLessonSlotLabel } from '@/lib/lessons/lessonScheduleSummaryHelpers';
 import type { AgreementAgendaFocus } from '@/pages/agreementWizardLoaders';
 import type { AgreementTableRow, WizardLessonTypeInfo } from '@/types/lesson-agreements';
@@ -45,7 +44,8 @@ function mapAgreementLessonType(agreement: AgreementTableRow): WizardLessonTypeI
 		color: agreement.lesson_type.color,
 		frequency: agreement.frequency,
 		duration_minutes: agreement.duration_minutes,
-		price_per_lesson: agreement.price_per_lesson,
+		price_youth_cents: agreement.price_youth_cents,
+		price_adult_cents: agreement.price_adult_cents,
 	};
 }
 
@@ -106,7 +106,7 @@ function overviewEditAction(canEdit: boolean, onClick: () => void) {
 
 function overviewLessonOptionEditAction(
 	isPrivileged: boolean,
-	agreement: Pick<AgreementTableRow, 'duo_pair_id' | 'lesson_group_id' | 'stripe_schedule_id'>,
+	agreement: Pick<AgreementTableRow, 'max_participants' | 'stripe_schedule_id'>,
 	onClick: () => void,
 ) {
 	if (!isPrivileged) return undefined;
@@ -187,14 +187,14 @@ export function AgreementOverviewPanel({
 	const lessonType = mapAgreementLessonType(agreement);
 	const teacher = mapAgreementTeacherProfile(agreement);
 	const scheduleLabel = formatRecurringLessonSlotLabel(agreement.day_of_week, agreement.start_time);
-	const lessonTypeValues = mapConfirmSelectedLessonTypeValues(lessonType);
-	const canEditFields = canInlineEditAgreementFields(agreement, isPrivileged);
-	const canEditPeriod = canInlineEditAgreementPeriod(agreement, isPrivileged);
 	const ageTariff = pickAgeTariff(
 		agreement.student.date_of_birth,
 		agreement.start_date,
 		settings.vat.age_threshold_years,
 	);
+	const priceCents = pickPriceCents(agreement, ageTariff);
+	const canEditFields = canInlineEditAgreementFields(agreement, isPrivileged);
+	const canEditPeriod = canInlineEditAgreementPeriod(agreement, isPrivileged);
 	const cancellationLabel = formatAgreementCancellationLabel(agreement.cancellation_effective_date);
 
 	return (
@@ -210,7 +210,7 @@ export function AgreementOverviewPanel({
 				lessonTypeActions={overviewLessonOptionEditAction(isPrivileged, agreement, () =>
 					setOptionDialogOpen(true),
 				)}
-				pricePerLessonEuros={lessonTypeValues.pricePerLesson}
+				pricePerLessonEuros={priceCents == null ? null : priceCents / 100}
 				ageTariffLabel={AGE_TARIFF_LABELS[ageTariff]}
 				periodLabel={
 					cancellationLabel

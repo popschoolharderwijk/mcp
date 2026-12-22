@@ -1,8 +1,16 @@
-import { classifyCourseFlags } from '../courses/courseFlagsHelpers';
 import type { ScheduleFrequencyEntry } from '../courses/types';
 import { readPositiveLessonCount, resolveAgreementEndDate } from '../shared/agreementEndDateHelpers';
+import {
+	type CourseCatalogEntry,
+	getOfferingKnobs,
+	offeringOptionMapKey,
+	resolveCourseCatalog,
+	resolveOfferingMaxParticipants,
+} from '../shared/courseCatalogHelpers';
 import { normalizeIsoDate } from '../shared/dateHelpers';
 import { getMappedId, type MongoIdMap } from '../shared/idMapHelpers';
+import { getImportSettings } from '../shared/importRuntimeSettingsHelpers';
+import { invertLessonTypeAliases } from '../shared/lessonTypeAliasHelpers';
 import { asFiniteNumber } from '../shared/numberHelpers';
 import { extractMongoOid } from '../shared/parseMongoExportHelpers';
 import { pickLatestScheduleSlot } from '../shared/scheduleSlotHelpers';
@@ -44,11 +52,14 @@ export const IGNORED_KEYS = new Set([
 	'teacher_notes',
 ]);
 
+type CourseCatalogContext = {
+	entry: CourseCatalogEntry;
+	maxParticipants: number;
+};
+
 let scheduleFrequencyMap: Map<string, ScheduleFrequencyEntry> = new Map();
 let coursePriceIndex: CoursePriceIndex = new Map();
-let duoCourseOids: Set<string> = new Set();
-let groupCourseOids: Set<string> = new Set();
-let courseNameByOid: Map<string, string> = new Map();
+let courseCatalogByOid: Map<string, CourseCatalogContext> = new Map();
 
 export function setAgreementScheduleFrequencyMap(map: Map<string, ScheduleFrequencyEntry>): void {
 	scheduleFrequencyMap = map;
@@ -58,27 +69,24 @@ export function setAgreementCoursePriceIndex(index: CoursePriceIndex): void {
 	coursePriceIndex = index;
 }
 
-export function setAgreementDuoCourseOids(oids: Set<string>): void {
-	duoCourseOids = oids;
-}
-
-export function setAgreementGroupCourseOids(oids: Set<string>): void {
-	groupCourseOids = oids;
-}
-
-export function setAgreementCourseNameByOid(names: Map<string, string>): void {
-	courseNameByOid = names;
+export function setAgreementCourseCatalogByOid(index: Map<string, CourseCatalogContext>): void {
+	courseCatalogByOid = index;
 }
 
 function readCourseName(record: Record<string, unknown>): string {
 	return typeof record.name === 'string' ? record.name.trim() : '';
 }
 
-/** Visit named course docs (oid + trimmed name); skips invalid / nameless rows. */
-function forEachNamedCourse(
-	courseDocs: unknown[],
-	visit: (oid: string, name: string, record: Record<string, unknown>) => void,
-): void {
+/** Build courseOid → catalog entry and offering max_participants from Mongo course docs. */
+export function buildCourseCatalogByOid(courseDocs: unknown[]): Map<string, CourseCatalogContext> {
+	const settings = getImportSettings();
+	let sourceToCanonical = new Map<string, string>();
+	if (settings.useLessonTypeAliases) {
+		const inverted = invertLessonTypeAliases(settings.lessonTypeAliases);
+		if (inverted.ok) sourceToCanonical = inverted.sourceToCanonical;
+	}
+
+	const index = new Map<string, CourseCatalogContext>();
 	for (const doc of courseDocs) {
 		if (doc === null || typeof doc !== 'object' || Array.isArray(doc)) continue;
 		const record = doc as Record<string, unknown>;
@@ -86,42 +94,21 @@ function forEachNamedCourse(
 		if (!oid) continue;
 		const name = readCourseName(record);
 		if (!name) continue;
-		visit(oid, name, record);
+		const resolved = resolveCourseCatalog({
+			courseName: name,
+			useLessonTypeAliases: settings.useLessonTypeAliases,
+			sourceToCanonical,
+			courseCatalog: settings.courseCatalog,
+		});
+		if (!resolved.ok) continue;
+		const knobs = getOfferingKnobs(resolved.entry.lessonType, resolved.entry.offering);
+		if (knobs == null) continue;
+		index.set(oid, {
+			entry: resolved.entry,
+			maxParticipants: resolveOfferingMaxParticipants(asFiniteNumber(record.maxparticipants), knobs),
+		});
 	}
-}
-
-/** Course Mongo oids whose name classifies as DUO (same rules as courses import). */
-export function buildDuoCourseOidSet(courseDocs: unknown[]): Set<string> {
-	const oids = new Set<string>();
-	forEachNamedCourse(courseDocs, (oid, name, record) => {
-		if (classifyCourseFlags(name, asFiniteNumber(record.maxparticipants)).isDuoLesson) {
-			oids.add(oid);
-		}
-	});
-	return oids;
-}
-
-/** Course Mongo oids classified as group lessons (same rules as courses import). */
-export function buildGroupCourseOidSet(courseDocs: unknown[]): Set<string> {
-	const oids = new Set<string>();
-	forEachNamedCourse(courseDocs, (oid, name, record) => {
-		if (classifyCourseFlags(name, asFiniteNumber(record.maxparticipants)).isGroupLesson) {
-			oids.add(oid);
-		}
-	});
-	return oids;
-}
-
-/** Mongo course oid → lesson-type name (`sourceToCanonical` when listed, otherwise trimmed source name). */
-export function buildCourseNameByOid(
-	courseDocs: unknown[],
-	sourceToCanonical: ReadonlyMap<string, string>,
-): Map<string, string> {
-	const names = new Map<string, string>();
-	forEachNamedCourse(courseDocs, (oid, name) => {
-		names.set(oid, sourceToCanonical.get(name) ?? name);
-	});
-	return names;
+	return index;
 }
 
 function asOptionalString(value: unknown): string | null {
@@ -165,6 +152,7 @@ type MappedParties = {
 	studentMongoOid: string;
 	teacherMongoOid: string;
 	lessonTypeId: string;
+	offeringId: string;
 	courseOid: string;
 };
 
@@ -177,8 +165,11 @@ function resolveMappedParties(
 	if (!student.ok) return student;
 	const teacher = requireMappedId(idMap, 'teacher', extractMongoOid(record.teacher), agreementOid);
 	if (!teacher.ok) return teacher;
-	const lessonType = requireMappedId(idMap, 'lesson_type', extractMongoOid(record.course), agreementOid);
+	const courseOid = extractMongoOid(record.course);
+	const lessonType = requireMappedId(idMap, 'lesson_type', courseOid, agreementOid);
 	if (!lessonType.ok) return lessonType;
+	const offering = requireMappedId(idMap, 'offering', courseOid, agreementOid);
+	if (!offering.ok) return offering;
 
 	return {
 		ok: true,
@@ -188,6 +179,7 @@ function resolveMappedParties(
 			studentMongoOid: student.mongoOid,
 			teacherMongoOid: teacher.mongoOid,
 			lessonTypeId: lessonType.id,
+			offeringId: offering.id,
 			courseOid: lessonType.mongoOid,
 		},
 	};
@@ -196,8 +188,9 @@ function resolveMappedParties(
 type DurationPriceResolved = {
 	durationMinutes: number;
 	frequency: ScheduleFrequencyEntry['frequency'];
-	pricePerLesson: number;
-	synthesizeLessonTypeOption: boolean;
+	priceYouthCents: number;
+	priceAdultCents: number;
+	synthesizeOfferingOption: boolean;
 	optionWarning: string | null;
 };
 
@@ -226,15 +219,17 @@ function resolveDurationAndPrice(
 		};
 	}
 
+	const priceCents = Math.round(resolvedPrice.price * 100);
 	return {
 		ok: true,
 		value: {
 			durationMinutes: scheduleEntry.durationMinutes,
 			frequency: scheduleEntry.frequency,
-			pricePerLesson: resolvedPrice.price,
-			synthesizeLessonTypeOption: resolvedPrice.synthesizeLessonTypeOption,
-			optionWarning: resolvedPrice.synthesizeLessonTypeOption
-				? `Missing frequency_mnd_prices for durationfreq ${durationFreqOid}; synthesizing lesson_type_option at ${resolvedPrice.price}`
+			priceYouthCents: priceCents,
+			priceAdultCents: priceCents,
+			synthesizeOfferingOption: resolvedPrice.synthesizeOfferingOption,
+			optionWarning: resolvedPrice.synthesizeOfferingOption
+				? `Missing frequency_mnd_prices for durationfreq ${durationFreqOid}; synthesizing offering_option at ${resolvedPrice.price}`
 				: null,
 		},
 	};
@@ -285,6 +280,25 @@ function resolveScheduleAndStart(
 	};
 }
 
+function resolveOfferingOptionId(
+	idMap: MongoIdMap,
+	courseOid: string,
+	durationMinutes: number,
+	frequency: string,
+	synthesize: boolean,
+): string | null {
+	const composite = getMappedId(
+		idMap,
+		'offering_option',
+		offeringOptionMapKey(courseOid, durationMinutes, frequency),
+	);
+	if (composite != null) return composite;
+	if (!synthesize) {
+		return getMappedId(idMap, 'offering_option', courseOid) ?? null;
+	}
+	return null;
+}
+
 /** Convert a Mongo agreements_course document into a mapped lesson_agreements row. */
 export function mapAgreementCourseDoc(doc: unknown, idMap: MongoIdMap): AgreementCourseMapResult {
 	if (doc === null || typeof doc !== 'object' || Array.isArray(doc)) {
@@ -300,6 +314,11 @@ export function mapAgreementCourseDoc(doc: unknown, idMap: MongoIdMap): Agreemen
 	const parties = resolveMappedParties(idMap, record, mongoOid);
 	if (!parties.ok) return parties.result;
 
+	const catalog = courseCatalogByOid.get(parties.parties.courseOid);
+	if (catalog == null) {
+		return mapFail(mongoOid, `Missing catalog mapping for course ${parties.parties.courseOid}`);
+	}
+
 	const durationPrice = resolveDurationAndPrice(record, parties.parties.courseOid, mongoOid);
 	if (!durationPrice.ok) return durationPrice.result;
 
@@ -307,7 +326,6 @@ export function mapAgreementCourseDoc(doc: unknown, idMap: MongoIdMap): Agreemen
 	if (!scheduleStart.ok) return scheduleStart.result;
 
 	const courseOid = parties.parties.courseOid;
-	const isGroupLesson = groupCourseOids.has(courseOid);
 	const numberOfLessons = readPositiveLessonCount(record.numberoflessons);
 	const endDate = resolveAgreementEndDate(
 		record,
@@ -316,6 +334,15 @@ export function mapAgreementCourseDoc(doc: unknown, idMap: MongoIdMap): Agreemen
 		scheduleStart.dayOfWeek,
 		durationPrice.value.frequency,
 	);
+	const offeringOptionId = resolveOfferingOptionId(
+		idMap,
+		courseOid,
+		durationPrice.value.durationMinutes,
+		durationPrice.value.frequency,
+		durationPrice.value.synthesizeOfferingOption,
+	);
+	const synthesizeOfferingOption = durationPrice.value.synthesizeOfferingOption || offeringOptionId == null;
+
 	const row: MappedAgreementCourseRow = {
 		mongoOid,
 		studentUserId: parties.parties.studentUserId,
@@ -323,11 +350,16 @@ export function mapAgreementCourseDoc(doc: unknown, idMap: MongoIdMap): Agreemen
 		studentMongoOid: parties.parties.studentMongoOid,
 		teacherMongoOid: parties.parties.teacherMongoOid,
 		lessonTypeId: parties.parties.lessonTypeId,
+		offeringId: parties.parties.offeringId,
+		offeringOptionId,
+		offeringMaxParticipants: catalog.maxParticipants,
+		classMinAge: catalog.entry.classMinAge,
+		classMaxAge: catalog.entry.classMaxAge,
 		courseOid,
-		courseName: isGroupLesson ? (courseNameByOid.get(courseOid) ?? null) : null,
 		durationMinutes: durationPrice.value.durationMinutes,
 		frequency: durationPrice.value.frequency,
-		pricePerLesson: durationPrice.value.pricePerLesson,
+		priceYouthCents: durationPrice.value.priceYouthCents,
+		priceAdultCents: durationPrice.value.priceAdultCents,
 		dayOfWeek: scheduleStart.dayOfWeek,
 		startTime: scheduleStart.startTime,
 		startDate: scheduleStart.startDate,
@@ -340,10 +372,11 @@ export function mapAgreementCourseDoc(doc: unknown, idMap: MongoIdMap): Agreemen
 			asOptionalString(record.comments),
 		),
 		signupSource: 'staff',
-		duoPairId: !isGroupLesson && duoCourseOids.has(courseOid) ? crypto.randomUUID() : null,
-		isGroupLesson,
-		synthesizeLessonTypeOption: durationPrice.value.synthesizeLessonTypeOption,
-		optionWarning: durationPrice.value.optionWarning,
+		synthesizeOfferingOption,
+		optionWarning: synthesizeOfferingOption
+			? (durationPrice.value.optionWarning ??
+				`Missing offering_option for course ${courseOid} ${durationPrice.value.durationMinutes}min/${durationPrice.value.frequency}; synthesizing offering_option`)
+			: null,
 		eventsMismatchWarning: eventsLessonCountMismatchWarning(record.events, numberOfLessons),
 	};
 

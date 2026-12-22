@@ -1,22 +1,33 @@
 import { describe, expect, it } from 'bun:test';
-import { resolvePublicSignupRenderStep } from '../../../src/pages/public-signup/publicSignupStepSwitchHelpers';
+import {
+	publicSignupHasOfferingStep,
+	resolvePublicSignupRenderStep,
+} from '../../../src/pages/public-signup/publicSignupStepSwitchHelpers';
+
+describe('publicSignupHasOfferingStep', () => {
+	it('skips the offering step when the subject has a single active offering', () => {
+		expect(publicSignupHasOfferingStep(1)).toBe(false);
+	});
+
+	it('shows the offering step when the subject has more than one active offering', () => {
+		expect(publicSignupHasOfferingStep(2)).toBe(true);
+	});
+});
 
 describe('resolvePublicSignupRenderStep', () => {
-	it('returns step 1 for the first signup step', () => {
-		expect(resolvePublicSignupRenderStep(1, false)).toBe(1);
+	it('returns the lesson-type step first', () => {
+		expect(resolvePublicSignupRenderStep(1, false, false)).toBe('lesson-type');
 	});
 
-	it('returns step 2 only when a lesson type is selected', () => {
-		expect(resolvePublicSignupRenderStep(2, true)).toBe(2);
-		expect(resolvePublicSignupRenderStep(2, false)).toBeNull();
+	it('returns null for later steps when no lesson type is selected', () => {
+		expect(resolvePublicSignupRenderStep(2, false, false)).toBeNull();
 	});
 
-	it('returns step 3 for the details step', () => {
-		expect(resolvePublicSignupRenderStep(3, false)).toBe(3);
+	it('uses choice as step 2 when the offering step is skipped', () => {
+		expect(resolvePublicSignupRenderStep(2, true, false)).toBe('choice');
 	});
 
-	it('returns step 4 overview only when a lesson type is selected', () => {
-		expect(resolvePublicSignupRenderStep(4, true)).toBe(4);
-		expect(resolvePublicSignupRenderStep(4, false)).toBeNull();
+	it('uses offering as step 2 when more than one offering exists', () => {
+		expect(resolvePublicSignupRenderStep(2, true, true)).toBe('offering');
 	});
 });

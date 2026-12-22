@@ -25,8 +25,22 @@ interface Props {
 
 function findOptionId(options: LessonTypeOptionSelectRow[], snap: OptionSnapshot | null): string {
 	if (!snap) return '';
+	const byId = optionIdIfPresent(options, snap.id);
+	if (byId) return byId;
+	return optionIdByDurationFrequency(options, snap);
+}
+
+function optionIdIfPresent(options: LessonTypeOptionSelectRow[], id: string | undefined): string {
+	if (!id) return '';
+	if (!options.some((option) => option.id === id)) return '';
+	return id;
+}
+
+function optionIdByDurationFrequency(options: LessonTypeOptionSelectRow[], snap: OptionSnapshot): string {
 	return (
-		options.find((o) => o.duration_minutes === snap.duration_minutes && o.frequency === snap.frequency)?.id ?? ''
+		options.find(
+			(option) => option.duration_minutes === snap.duration_minutes && option.frequency === snap.frequency,
+		)?.id ?? ''
 	);
 }
 

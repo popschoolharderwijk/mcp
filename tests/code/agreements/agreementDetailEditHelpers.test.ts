@@ -31,14 +31,14 @@ describe('agreementDetailEditHelpers', () => {
 	it('detects when the lesson option differs from the agreement', () => {
 		expect(
 			hasAgreementLessonOptionChanged(
-				{ duration_minutes: 45, frequency: 'weekly', price_per_lesson: 45 },
-				{ duration_minutes: 45, frequency: 'weekly', price_per_lesson: 45 },
+				{ duration_minutes: 45, frequency: 'weekly' },
+				{ duration_minutes: 45, frequency: 'weekly', price_euros: 45 },
 			),
 		).toBe(false);
 		expect(
 			hasAgreementLessonOptionChanged(
-				{ duration_minutes: 45, frequency: 'weekly', price_per_lesson: 45 },
-				{ duration_minutes: 60, frequency: 'weekly', price_per_lesson: 60 },
+				{ duration_minutes: 45, frequency: 'weekly' },
+				{ duration_minutes: 60, frequency: 'weekly', price_euros: 60 },
 			),
 		).toBe(true);
 	});
@@ -175,8 +175,7 @@ describe('agreementDetailEditHelpers', () => {
 
 	it('blocks period edits after cancellation is requested', () => {
 		const agreement = {
-			duo_pair_id: null,
-			lesson_group_id: null,
+			max_participants: 1,
 			cancellation_requested_at: '2026-12-01T00:00:00Z',
 			start_date: '2026-09-01',
 			end_date: '2027-02-28',
@@ -207,25 +206,22 @@ describe('agreementDetailEditHelpers', () => {
 		).toBe(true);
 	});
 
-	it('allows inline edits only for privileged non-duo non-group agreements', () => {
-		const solo = { duo_pair_id: null, lesson_group_id: null, stripe_schedule_id: null };
+	it('allows inline edits only for privileged one-seat classes', () => {
+		const solo = { max_participants: 1, stripe_schedule_id: null };
 		expect(canInlineEditAgreementFields(solo, true)).toBe(true);
 		expect(canInlineEditAgreementFields(solo, false)).toBe(false);
-		expect(canInlineEditAgreementFields({ ...solo, duo_pair_id: 'duo-1' }, true)).toBe(false);
-		expect(canInlineEditAgreementFields({ ...solo, lesson_group_id: 'group-1' }, true)).toBe(false);
+		expect(canInlineEditAgreementFields({ ...solo, max_participants: 2 }, true)).toBe(false);
+		expect(canInlineEditAgreementFields({ ...solo, max_participants: 8 }, true)).toBe(false);
 		expect(canInlineEditAgreementLessonOption(solo, true)).toBe(true);
 		expect(canInlineEditAgreementLessonOption(solo, false)).toBe(false);
 		expect(canInlineEditAgreementLessonOption({ ...solo, stripe_schedule_id: 'sub_sched_1' }, true)).toBe(false);
 	});
 
 	it('explains why lesson option edits are blocked', () => {
-		const solo = { duo_pair_id: null, lesson_group_id: null, stripe_schedule_id: null };
+		const solo = { max_participants: 1, stripe_schedule_id: null };
 		expect(agreementLessonOptionEditBlockedReason(solo)).toBeNull();
-		expect(agreementLessonOptionEditBlockedReason({ ...solo, duo_pair_id: 'duo-1' })).toBe(
-			'Lestype kan niet worden gewijzigd bij een duo-overeenkomst.',
-		);
-		expect(agreementLessonOptionEditBlockedReason({ ...solo, lesson_group_id: 'group-1' })).toBe(
-			'Lestype kan niet worden gewijzigd bij een groepsles.',
+		expect(agreementLessonOptionEditBlockedReason({ ...solo, max_participants: 2 })).toBe(
+			'Lestype kan niet worden gewijzigd bij een klas met meerdere plaatsen.',
 		);
 		expect(agreementLessonOptionEditBlockedReason({ ...solo, stripe_schedule_id: 'sub_sched_1' })).toBe(
 			'Lestype kan niet worden gewijzigd door de gekoppelde Stripe-facturering.',

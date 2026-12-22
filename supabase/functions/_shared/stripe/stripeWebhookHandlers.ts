@@ -11,6 +11,7 @@ import {
 	buildSubscriptionInvoiceUpsertRow,
 	extractCheckoutSubscriptionId,
 	extractInvoiceSubscriptionId,
+	isOneOffPaymentCheckoutSession,
 	isScheduleSetupIntent,
 	isStripeWebhookCheckoutAction,
 	isStripeWebhookDataAction,
@@ -192,6 +193,71 @@ async function resolveSetupCheckoutPaymentMethodId(
 	return getReusablePaymentMethodIdFromSetupIntent(expandedSetupIntent);
 }
 
+async function handleOneOffPaymentCheckoutCompleted(
+	admin: SupabaseClient,
+	session: Stripe.Checkout.Session,
+): Promise<void> {
+	const paid = oneOffCheckoutPaidDetails(session);
+	if (!paid) return;
+	await persistPaidOneOffPayment(admin, paid);
+}
+
+function oneOffCheckoutPaidDetails(
+	session: Stripe.Checkout.Session,
+): { agreementId: string; amountCents: number; providerId: string } | null {
+	if (!isOneOffPaymentCheckoutSession(session)) return null;
+	const agreementId = oneOffCheckoutAgreementId(session);
+	if (!agreementId) return null;
+	return {
+		agreementId,
+		amountCents: oneOffCheckoutAmountCents(session),
+		providerId: oneOffCheckoutProviderId(session),
+	};
+}
+
+function oneOffCheckoutAgreementId(session: Stripe.Checkout.Session): string | null {
+	const metadata = session.metadata;
+	if (!metadata) return null;
+	if (!metadata.lesson_agreement_id) return null;
+	return metadata.lesson_agreement_id;
+}
+
+function oneOffCheckoutAmountCents(session: Stripe.Checkout.Session): number {
+	if (session.amount_total == null) return 0;
+	return session.amount_total;
+}
+
+function oneOffCheckoutProviderId(session: Stripe.Checkout.Session): string {
+	if (typeof session.payment_intent === 'string') return session.payment_intent;
+	return session.payment_intent?.id ?? session.id;
+}
+
+async function persistPaidOneOffPayment(
+	admin: SupabaseClient,
+	paid: { agreementId: string; amountCents: number; providerId: string },
+): Promise<void> {
+	const { data: existing } = await admin
+		.from('agreement_one_off_payments')
+		.select('id, status')
+		.eq('agreement_id', paid.agreementId)
+		.eq('provider_id', paid.providerId)
+		.maybeSingle();
+	if (existing?.status === 'paid') return;
+	if (existing) {
+		await admin
+			.from('agreement_one_off_payments')
+			.update({ status: 'paid', amount_cents: paid.amountCents })
+			.eq('id', existing.id);
+		return;
+	}
+	await admin.from('agreement_one_off_payments').insert({
+		agreement_id: paid.agreementId,
+		amount_cents: paid.amountCents,
+		status: 'paid',
+		provider_id: paid.providerId,
+	});
+}
+
 async function handleCheckoutSessionCompleted(
 	admin: SupabaseClient,
 	stripe: Stripe,
@@ -199,6 +265,10 @@ async function handleCheckoutSessionCompleted(
 ): Promise<void> {
 	if (shouldHandleSubscriptionCheckout(session)) {
 		await handleSubscriptionCheckoutCompleted(admin, stripe, session);
+		return;
+	}
+	if (isOneOffPaymentCheckoutSession(session)) {
+		await handleOneOffPaymentCheckoutCompleted(admin, session);
 		return;
 	}
 	await handleSetupCheckoutCompleted(admin, stripe, session);

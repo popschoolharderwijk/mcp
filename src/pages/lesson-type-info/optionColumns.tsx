@@ -22,20 +22,20 @@ export function createLessonTypeOptionColumns(): DataTableColumn<OptionRowWithKe
 			render: (opt) => frequencyLabels[opt.frequency],
 		},
 		{
-			key: 'price_per_lesson_youth',
+			key: 'price_youth',
 			label: 'Prijs jongeren (€)',
 			sortable: true,
-			sortValue: (opt) => parseFloat(opt.price_per_lesson_youth) || 0,
+			sortValue: (opt) => parseFloat(opt.price_youth) || 0,
 			className: 'w-[8rem] min-w-0',
-			render: (opt) => formatOptionPrice(opt.price_per_lesson_youth),
+			render: (opt) => formatOptionPrice(opt.price_youth),
 		},
 		{
-			key: 'price_per_lesson_adult',
+			key: 'price_adult',
 			label: 'Prijs volwassenen (€)',
 			sortable: true,
-			sortValue: (opt) => parseFloat(opt.price_per_lesson_adult) || 0,
+			sortValue: (opt) => parseFloat(opt.price_adult) || 0,
 			className: 'w-[8rem] min-w-0',
-			render: (opt) => formatOptionPrice(opt.price_per_lesson_adult),
+			render: (opt) => formatOptionPrice(opt.price_adult),
 		},
 	];
 }

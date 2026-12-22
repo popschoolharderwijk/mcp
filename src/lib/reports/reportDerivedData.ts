@@ -56,7 +56,6 @@ export function computeReportSummary(dataVisibleInTable: ReportRow[]): ReportSum
 	let adultMinutes = 0;
 	let projectMinutes = 0;
 	for (const row of dataVisibleInTable) {
-		if (row.duo_perspective === 'student_lesson') continue;
 		totalMinutes += row.total_minutes;
 		if (row.source_type === 'lesson') totalLessons += row.lesson_count;
 		if (row.age_category === 'youth') youthMinutes += row.total_minutes;

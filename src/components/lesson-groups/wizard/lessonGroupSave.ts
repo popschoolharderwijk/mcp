@@ -1,14 +1,15 @@
 import { applyGroupMemberSync } from '@/components/lesson-groups/wizard/lessonGroupMemberSyncHelpers';
 import {
-	approveSelectedSignupRequests,
-	buildLessonGroupDbPayload,
+	activateClassWhenMinReached,
 	normalizeLessonGroupStartTime,
-	persistLessonGroupRecord,
-	scheduleLessonGroupInAgenda,
+	persistScheduledClassRecord,
 } from '@/components/lesson-groups/wizard/lessonGroupSaveHelpers';
 import type { LessonGroupFormState } from '@/components/lesson-groups/wizard/lessonGroupWizardTypes';
 import { supabase } from '@/integrations/supabase/client';
 import type { SlotWithStatus } from '@/lib/agreementSlots';
+import { loadOpenClassSeatRanges } from '@/lib/agreements/createScheduledClass';
+import { classRoomSaveErrorForOffering } from '@/lib/classes/classRoomLoad';
+import { sendAgreementCreatedMails } from '@/lib/email/sendAgreementCreatedMails';
 
 interface SaveLessonGroupParams {
 	form: LessonGroupFormState;
@@ -17,35 +18,49 @@ interface SaveLessonGroupParams {
 	groupId: string | undefined;
 }
 
-async function syncLessonGroupMembers(groupId: string, memberIds: string[], requestIds: string[]): Promise<void> {
-	await applyGroupMemberSync(supabase, groupId, memberIds);
-	await approveSelectedSignupRequests(supabase, groupId, requestIds);
-}
-
-async function maybeScheduleNewLessonGroup(
-	isEditMode: boolean,
-	scheduleInAgenda: boolean,
-	groupId: string,
-	form: LessonGroupFormState,
-	slot: SlotWithStatus,
-	startTime: string,
-): Promise<void> {
-	if (isEditMode || !scheduleInAgenda || !form.teacherUserId) return;
-	await scheduleLessonGroupInAgenda(supabase, groupId, form, slot, startTime, form.teacherUserId);
-}
-
 export async function saveLessonGroup(params: SaveLessonGroupParams): Promise<string> {
 	const { form, slot, isEditMode, groupId } = params;
-	if (!form.lessonTypeId || !form.teacherUserId) {
-		throw new Error('Missing required lesson group fields');
+	if (!form.lessonTypeId || !form.teacherUserId || !form.offeringId || !form.offeringOptionId) {
+		throw new Error('Missing required class fields');
 	}
 
 	const startTime = normalizeLessonGroupStartTime(slot.start_time);
-	const payload = buildLessonGroupDbPayload(form, slot, startTime);
-	const savedGroupId = await persistLessonGroupRecord(supabase, isEditMode, groupId, payload);
+	const roomError = await classRoomSaveErrorForOffering({
+		offeringId: form.offeringId,
+		roomId: form.roomId,
+		dayOfWeek: slot.day_of_week,
+		startTime,
+		durationMinutes: form.durationMinutes,
+		startDate: form.startDate,
+		endDate: form.endDate || null,
+		excludeClassId: groupId ?? null,
+	});
+	if (roomError) throw new Error(roomError);
 
-	await syncLessonGroupMembers(savedGroupId, form.memberIds, form.selectedRequestIds);
-	await maybeScheduleNewLessonGroup(isEditMode, form.scheduleInAgenda, savedGroupId, form, slot, startTime);
+	const { data: existingClass } = groupId
+		? await supabase.from('scheduled_classes').select('class_status').eq('id', groupId).maybeSingle()
+		: { data: null };
+	const wasActive = existingClass?.class_status === 'active';
+	const previousSeatIds = new Set(groupId ? (await loadOpenClassSeatRanges(groupId)).map((row) => row.id) : []);
 
-	return savedGroupId;
+	const savedClassId = await persistScheduledClassRecord(supabase, isEditMode, groupId, form, slot, startTime);
+
+	await applyGroupMemberSync(supabase, savedClassId, form.memberIds, {
+		startDate: form.startDate,
+		endDate: form.endDate || null,
+		lessonTypeId: form.lessonTypeId,
+		offeringOptionId: form.offeringOptionId,
+	});
+	const classActive = await activateClassWhenMinReached(supabase, savedClassId);
+	if (classActive) {
+		const seated = await loadOpenClassSeatRanges(savedClassId);
+		const mailIds = wasActive
+			? seated.filter((row) => !previousSeatIds.has(row.id)).map((row) => row.id)
+			: seated.map((row) => row.id);
+		for (const agreementId of mailIds) {
+			await sendAgreementCreatedMails(agreementId);
+		}
+	}
+
+	return savedClassId;
 }

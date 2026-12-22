@@ -22,8 +22,7 @@ function resolveAgendaEventTypeFlags(
 ) {
 	return {
 		isManualEvent: (event?.source_type ?? selectedSourceType) === 'manual',
-		isLessonEvent: event?.source_type === 'lesson_agreement',
-		isLessonGroupEvent: event?.source_type === 'lesson_group',
+		isLessonEvent: event?.source_type === 'scheduled_class',
 		isProjectEvent: effectiveSourceType === 'project',
 		isRecurringEvent: !!event?.recurring,
 		isTrialEvent: event?.source_type === 'trial_lesson',
@@ -44,15 +43,13 @@ function canDeleteAgendaEvent(input: {
 
 function canCancelAgendaLesson(input: {
 	isLessonEvent: boolean;
-	isLessonGroupEvent: boolean;
 	isTrialEvent: boolean;
 	canCancelTrialLesson: boolean;
 	eventId: string | undefined;
 	onCancelLesson?: GetAgendaEventFormPermissionsParams['onCancelLesson'];
 	onOpenCancelConfirm?: GetAgendaEventFormPermissionsParams['onOpenCancelConfirm'];
 }): boolean {
-	const isCancellableSource =
-		input.isLessonEvent || input.isLessonGroupEvent || (input.isTrialEvent && input.canCancelTrialLesson);
+	const isCancellableSource = input.isLessonEvent || (input.isTrialEvent && input.canCancelTrialLesson);
 	return isCancellableSource && !!input.eventId && !!(input.onCancelLesson || input.onOpenCancelConfirm);
 }
 
@@ -76,7 +73,7 @@ function resolveAgendaEventActionFlags(input: {
 	canCancelTrialLesson: boolean;
 }) {
 	const isCancelledEvent = !!input.deviationInfo?.isCancelled;
-	const { isManualEvent, isProjectEvent, isLessonEvent, isLessonGroupEvent, isTrialEvent } = input.typeFlags;
+	const { isManualEvent, isProjectEvent, isLessonEvent, isTrialEvent } = input.typeFlags;
 	return {
 		isCancelledEvent,
 		canDelete: canDeleteAgendaEvent({
@@ -89,7 +86,6 @@ function resolveAgendaEventActionFlags(input: {
 		canRevert: !!input.deviationInfo && !!input.onRevert,
 		canCancelLesson: canCancelAgendaLesson({
 			isLessonEvent,
-			isLessonGroupEvent,
 			isTrialEvent,
 			canCancelTrialLesson: input.canCancelTrialLesson,
 			eventId: input.event?.id,

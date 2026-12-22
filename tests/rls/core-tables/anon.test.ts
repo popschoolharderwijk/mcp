@@ -150,14 +150,12 @@ describe('RLS: anonymous user – lesson_agreements', () => {
 		const db = createClientAnon();
 		const row: LessonAgreementInsert = {
 			student_user_id: fakeId,
-			teacher_user_id: fakeId,
+			scheduled_class_id: fakeId,
 			lesson_type_id: fakeId,
-			day_of_week: 1,
-			start_time: '10:00:00',
+			offering_option_id: fakeId,
+			price_youth_cents: 0,
+			price_adult_cents: 0,
 			start_date: '2026-01-01',
-			duration_minutes: 60,
-			frequency: 'weekly',
-			price_per_lesson: 0,
 		};
 		expectInsufficientPrivilege(unwrapError(await db.from('lesson_agreements').insert(row).select()));
 	});

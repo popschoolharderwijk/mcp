@@ -5,7 +5,6 @@ import { resolveAgendaEventFormLeftActionVisibility } from '../../../src/lib/age
 const basePermissions: AgendaEventFormPermissions = {
 	isManualEvent: false,
 	isLessonEvent: true,
-	isLessonGroupEvent: false,
 	isProjectEvent: false,
 	isRecurringEvent: true,
 	isCancelledEvent: false,

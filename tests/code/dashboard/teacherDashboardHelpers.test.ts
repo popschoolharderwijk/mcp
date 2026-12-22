@@ -10,8 +10,8 @@ describe('assembleTeacherDashboardData', () => {
 		expect(
 			assembleTeacherDashboardData({
 				agreements: [
-					{ student_user_id: 's1', lesson_types: { is_group_lesson: false } },
-					{ student_user_id: 's2', lesson_types: { is_group_lesson: true } },
+					{ student_user_id: 's1', scheduled_classes: { max_participants: 1 } },
+					{ student_user_id: 's2', scheduled_classes: { max_participants: 8 } },
 				],
 				recentStudentsData: null,
 				availableSlots: 4,

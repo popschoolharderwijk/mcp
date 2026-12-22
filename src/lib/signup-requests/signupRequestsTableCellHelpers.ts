@@ -15,8 +15,11 @@ export function buildSignupLessonTypeCellLines(content: SignupLessonTypeCellCont
 		lines.push({ kind: 'lesson-type', lessonType: content.lessonType });
 	}
 
-	if (content.groupLabel) {
-		lines.push({ kind: 'text', text: content.groupLabel, muted: true });
+	if (content.offeringLabel) {
+		lines.push({ kind: 'text', text: content.offeringLabel, muted: true });
+	}
+	if (content.classLabel) {
+		lines.push({ kind: 'text', text: content.classLabel, muted: true });
 	}
 	if (content.showWaitlistBadge) {
 		lines.push({ kind: 'waitlist-badge' });

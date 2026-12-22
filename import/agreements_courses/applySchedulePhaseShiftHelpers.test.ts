@@ -12,11 +12,16 @@ function baseRow(overrides: Partial<AgreementCourseSqlRow> = {}): AgreementCours
 		studentMongoOid: 'student-oid',
 		teacherMongoOid: 'teacher-oid',
 		lessonTypeId: 'dddddddd-dddd-dddd-dddd-dddddddddddd',
+		offeringId: '12121212-1212-1212-1212-121212121212',
+		offeringOptionId: '34343434-3434-3434-3434-343434343434',
+		offeringMaxParticipants: 1,
+		classMinAge: null,
+		classMaxAge: null,
 		courseOid: 'course-oid',
-		courseName: null,
 		durationMinutes: 30,
 		frequency: 'biweekly',
-		pricePerLesson: 50,
+		priceYouthCents: 5000,
+		priceAdultCents: 5000,
 		dayOfWeek: 3,
 		startTime: '14:00:00',
 		startDate: '2026-03-11',
@@ -25,13 +30,11 @@ function baseRow(overrides: Partial<AgreementCourseSqlRow> = {}): AgreementCours
 		isActive: true,
 		notes: null,
 		signupSource: 'staff',
-		duoPairId: null,
-		isGroupLesson: false,
-		synthesizeLessonTypeOption: false,
+		synthesizeOfferingOption: false,
 		optionWarning: null,
 		eventsMismatchWarning: null,
-		lessonGroupId: null,
-		groupSlotKey: null,
+		scheduledClassId: 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa',
+		classSlotKey: 'solo|agreement-oid',
 		phaseShiftDeviation: null,
 		...overrides,
 	};
@@ -64,7 +67,7 @@ describe('applySchedulePhaseShiftsToAgreementRows', () => {
 		});
 
 		expect(rows[0]?.phaseShiftDeviation).toEqual({
-			sourceType: 'lesson_agreement',
+			sourceType: 'scheduled_class',
 			sourceId: 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa',
 			originalDate: '2026-10-21',
 			actualDate: '2026-10-28',
@@ -78,18 +81,17 @@ describe('applySchedulePhaseShiftsToAgreementRows', () => {
 		]);
 	});
 
-	it('attaches one lesson_group deviation for a group slot using unioned member events', () => {
+	it('attaches one scheduled_class deviation for a shared slot using unioned member events', () => {
 		const report = createEmptyReport();
-		const groupId = 'gggggggg-gggg-gggg-gggg-gggggggggggg';
+		const classId = 'gggggggg-gggg-gggg-gggg-gggggggggggg';
 		const rows = applySchedulePhaseShiftsToAgreementRows(
 			[
 				baseRow({
 					mongoOid: 'member-a',
 					agreementId: 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa',
 					studentMongoOid: 'student-a',
-					isGroupLesson: true,
-					lessonGroupId: groupId,
-					courseName: 'Band',
+					offeringMaxParticipants: 8,
+					scheduledClassId: classId,
 					startTime: '20:00:00',
 					startDate: '2025-10-14',
 					dayOfWeek: 2,
@@ -99,9 +101,8 @@ describe('applySchedulePhaseShiftsToAgreementRows', () => {
 					agreementId: 'bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb',
 					studentUserId: 'bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbb2',
 					studentMongoOid: 'student-b',
-					isGroupLesson: true,
-					lessonGroupId: groupId,
-					courseName: 'Band',
+					offeringMaxParticipants: 8,
+					scheduledClassId: classId,
 					startTime: '20:00:00',
 					startDate: '2025-10-14',
 					dayOfWeek: 2,
@@ -136,8 +137,8 @@ describe('applySchedulePhaseShiftsToAgreementRows', () => {
 		);
 
 		const deviation = {
-			sourceType: 'lesson_group' as const,
-			sourceId: groupId,
+			sourceType: 'scheduled_class' as const,
+			sourceId: classId,
 			originalDate: '2025-10-28',
 			actualDate: '2025-11-04',
 			startTime: '20:00:00',

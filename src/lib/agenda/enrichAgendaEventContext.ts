@@ -3,16 +3,20 @@ import type { AgendaLessonAgreement } from '@/types/lesson-agreements';
 import type { ProjectInfo } from '@/types/projects';
 import type { User } from '@/types/users';
 
-export interface LessonGroupInfo {
+export interface ScheduledClassInfo {
 	id: string;
 	name: string;
 	lessonTypeId: string | null;
 	lessonTypeName: string | null;
 	lessonTypeIcon: string | null;
 	lessonTypeColor: string | null;
+	offeringId?: string | null;
+	offeringName?: string | null;
+	teacherUserId: string;
 	memberUserIds: string[];
 	/** Combined non-empty notes from active member agreements */
 	notes: string | null;
+	maxParticipants: number;
 }
 
 export interface TrialLessonInfo {
@@ -32,7 +36,7 @@ export interface EnrichAgendaEventContext {
 	participantCountByDeviationId: Map<string, number>;
 	participantNamesByDeviationId: Map<string, string[]>;
 	projectsMap: Map<string, ProjectInfo>;
-	lessonGroupsMap: Map<string, LessonGroupInfo>;
+	scheduledClassesMap: Map<string, ScheduledClassInfo>;
 	trialsMap: Map<string, TrialLessonInfo>;
 	agreementsMap: Map<string, AgendaLessonAgreement>;
 	deviationsByEventId: Map<string, Map<string, AgendaEventDeviationRow>>;

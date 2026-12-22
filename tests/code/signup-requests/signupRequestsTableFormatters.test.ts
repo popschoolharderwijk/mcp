@@ -9,52 +9,61 @@ import {
 } from '../../../src/lib/signup-requests/signupRequestsTableFormatters';
 
 describe('getSignupLessonTypeCellContent', () => {
-	it('builds group lesson cell content with group label', () => {
+	it('builds class cell content with the scheduled class label', () => {
 		expect(
 			getSignupLessonTypeCellContent({
 				lesson_type_id: 'lt-1',
 				lesson_type_name: 'Piano',
-				lesson_group_name: 'Groep A',
-				is_group_lesson: true,
+				offering_name: 'Band',
+				signup_policy: 'join_class',
+				scheduled_class_id: 'cls-1',
+				scheduled_class_label: 'Maandag · 16:00',
 				option_label: '45 min',
 			} as never),
 		).toEqual({
 			lessonType: { id: 'lt-1', name: 'Piano' },
-			groupLabel: 'Groep: Groep A',
+			offeringLabel: 'Band',
+			classLabel: 'Klas: Maandag · 16:00',
 			showWaitlistBadge: false,
 			optionLabel: '45 min',
 		});
 	});
 
-	it('shows waitlist badge for group lessons without a group', () => {
+	it('shows waitlist badge for join-class signups without a class', () => {
 		expect(
 			getSignupLessonTypeCellContent({
 				lesson_type_id: 'lt-1',
 				lesson_type_name: 'Piano',
-				lesson_group_name: null,
-				is_group_lesson: true,
+				offering_name: 'Band',
+				signup_policy: 'join_class',
+				scheduled_class_id: null,
+				scheduled_class_label: null,
 				option_label: null,
 			} as never),
 		).toEqual({
 			lessonType: { id: 'lt-1', name: 'Piano' },
-			groupLabel: null,
+			offeringLabel: 'Band',
+			classLabel: null,
 			showWaitlistBadge: true,
 			optionLabel: null,
 		});
 	});
 
-	it('returns minimal content for individual lessons', () => {
+	it('returns offering content for staff-assigned signups', () => {
 		expect(
 			getSignupLessonTypeCellContent({
 				lesson_type_id: 'lt-2',
 				lesson_type_name: 'Gitaar',
-				lesson_group_name: null,
-				is_group_lesson: false,
+				offering_name: '1-op-1',
+				signup_policy: 'staff_assigned',
+				scheduled_class_id: null,
+				scheduled_class_label: null,
 				option_label: null,
 			} as never),
 		).toEqual({
 			lessonType: { id: 'lt-2', name: 'Gitaar' },
-			groupLabel: null,
+			offeringLabel: '1-op-1',
+			classLabel: null,
 			showWaitlistBadge: false,
 			optionLabel: null,
 		});

@@ -1,4 +1,10 @@
 import type { MappedImportRow } from '../shared/converterTypes';
+import type {
+	EmptyClassPolicy,
+	OfferingEventMode,
+	OfferingPaymentMode,
+	OfferingSignupPolicy,
+} from '../shared/courseCatalogHelpers';
 
 export type LessonFrequency = 'weekly' | 'biweekly' | 'monthly';
 
@@ -10,11 +16,8 @@ export type ScheduleFrequencyEntry = {
 export type MappedCourseOption = {
 	durationMinutes: number;
 	frequency: LessonFrequency;
-	/** Euro amount stored in legacy `price_per_lesson`. */
-	pricePerLesson: number;
-	/** Same catalog price in cents for both age bands. */
-	pricePerLessonYouthCents: number;
-	pricePerLessonAdultCents: number;
+	priceYouthCents: number;
+	priceAdultCents: number;
 	startDate: string | null;
 	skippedUnknownOid: string | null;
 };
@@ -22,14 +25,35 @@ export type MappedCourseOption = {
 export type MappedCourseRow = MappedImportRow & {
 	name: string;
 	costCenter: string | null;
-	isDuoLesson: boolean;
-	isGroupLesson: boolean;
-	icon: string;
-	color: string;
+	maxParticipants: number | null;
 	options: MappedCourseOption[];
 	optionWarnings: string[];
 };
 
-export type CourseSqlRow = MappedCourseRow & { lessonTypeId: string };
+export type OfferingOptionSqlRow = MappedCourseOption & {
+	optionId: string;
+};
+
+export type CourseSqlRow = {
+	lessonTypeId: string;
+	lessonTypeName: string;
+	description: string | null;
+	icon: string;
+	color: string;
+	costCenter: string | null;
+	offeringId: string;
+	offeringName: string;
+	paymentMode: OfferingPaymentMode;
+	minParticipants: number;
+	maxParticipants: number;
+	eventMode: OfferingEventMode;
+	seriesLessonCount: number | null;
+	emptyClassPolicy: EmptyClassPolicy;
+	signupPolicy: OfferingSignupPolicy;
+	minAge: number | null;
+	maxAge: number | null;
+	options: OfferingOptionSqlRow[];
+	optionWarnings: string[];
+};
 
 export type CourseMapResult = { ok: true; row: MappedCourseRow } | { ok: false; oid: string | null; reason: string };

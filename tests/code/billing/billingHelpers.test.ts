@@ -9,7 +9,7 @@ import {
 	buildLessonPhasePriceRecoveryIdempotencyKey,
 	buildLessonProductIdempotencyKey,
 	buildLessonProductRecoveryIdempotencyKey,
-	buildLessonTypeOptionProductSearchQuery,
+	buildOfferingOptionProductSearchQuery,
 	buildPhases,
 	buildSetupScheduleIdempotencyKey,
 	buildStripeTuitionProductName,
@@ -277,18 +277,8 @@ describe('billing pure helpers', () => {
 	it('resolves reference dates, prices, and stripe ids', () => {
 		expect(resolveBillingReferenceDate('2026-10-01', '2026-09-01')).toBe('2026-10-01');
 		expect(resolveBillingReferenceDate('2026-08-01', '2026-09-01')).toBe('2026-09-01');
-		expect(
-			pickPriceCentsForTariff(
-				{ price_per_lesson_youth_cents: 1900, price_per_lesson_adult_cents: 2400 },
-				'youth',
-			),
-		).toBe(1900);
-		expect(
-			pickPriceCentsForTariff(
-				{ price_per_lesson_youth_cents: 1900, price_per_lesson_adult_cents: 2400 },
-				'adult',
-			),
-		).toBe(2400);
+		expect(pickPriceCentsForTariff({ price_youth_cents: 1900, price_adult_cents: 2400 }, 'youth')).toBe(1900);
+		expect(pickPriceCentsForTariff({ price_youth_cents: 1900, price_adult_cents: 2400 }, 'adult')).toBe(2400);
 		expect(resolveStripeSubscriptionId('sub_1')).toBe('sub_1');
 		expect(resolveStripeSubscriptionId({ id: 'sub_2' })).toBe('sub_2');
 		expect(resolveStripeSubscriptionId(null)).toBeNull();
@@ -323,9 +313,7 @@ describe('billing pure helpers', () => {
 		expect(buildLessonPhasePriceRecoveryIdempotencyKey(optionId, 7338, 'nonce-2')).toBe(
 			`mcp_lesson_price_${optionId}_7338_recreate_nonce-2`,
 		);
-		expect(buildLessonTypeOptionProductSearchQuery(optionId)).toBe(
-			`metadata['lesson_type_option_id']:'${optionId}'`,
-		);
+		expect(buildOfferingOptionProductSearchQuery(optionId)).toBe(`metadata['offering_option_id']:'${optionId}'`);
 	});
 });
 
@@ -345,7 +333,7 @@ describe('buildBillingComputationFromLoadedData', () => {
 	it('builds a computation for an active agreement', () => {
 		const result = buildBillingComputationFromLoadedData({
 			agreement: baseAgreement,
-			option: { price_per_lesson_youth_cents: 2000, price_per_lesson_adult_cents: 2500 },
+			option: { price_youth_cents: 2000, price_adult_cents: 2500 },
 			dateOfBirth: '2010-01-01',
 			today: '2026-09-15',
 		});
@@ -359,7 +347,7 @@ describe('buildBillingComputationFromLoadedData', () => {
 	it('uses first-phase tariff when birthday falls in the start month', () => {
 		const result = buildBillingComputationFromLoadedData({
 			agreement: { ...baseAgreement, start_date: '2026-09-15' },
-			option: { price_per_lesson_youth_cents: 2000, price_per_lesson_adult_cents: 2500 },
+			option: { price_youth_cents: 2000, price_adult_cents: 2500 },
 			dateOfBirth: '2005-09-05',
 			today: '2026-09-15',
 		});
@@ -372,7 +360,7 @@ describe('buildBillingComputationFromLoadedData', () => {
 		expect(() =>
 			buildBillingComputationFromLoadedData({
 				agreement: { ...baseAgreement, is_active: false },
-				option: { price_per_lesson_youth_cents: 2000, price_per_lesson_adult_cents: 2500 },
+				option: { price_youth_cents: 2000, price_adult_cents: 2500 },
 				dateOfBirth: null,
 				today: '2026-09-15',
 			}),
@@ -381,7 +369,7 @@ describe('buildBillingComputationFromLoadedData', () => {
 		expect(() =>
 			buildBillingComputationFromLoadedData({
 				agreement: baseAgreement,
-				option: { price_per_lesson_youth_cents: null, price_per_lesson_adult_cents: null },
+				option: { price_youth_cents: null, price_adult_cents: null },
 				dateOfBirth: null,
 				today: '2026-09-15',
 			}),
@@ -392,7 +380,7 @@ describe('buildBillingComputationFromLoadedData', () => {
 		expect(() =>
 			buildBillingComputationFromLoadedData({
 				agreement: { ...baseAgreement, start_date: '2030-08-01', end_date: '2030-08-15' },
-				option: { price_per_lesson_youth_cents: 2000, price_per_lesson_adult_cents: 2500 },
+				option: { price_youth_cents: 2000, price_adult_cents: 2500 },
 				dateOfBirth: null,
 				today: '2026-09-15',
 			}),
@@ -418,14 +406,14 @@ describe('assembleBillingContextFromLoadedRows', () => {
 			agreement: baseAgreement,
 			option: {
 				id: 'opt-1',
-				price_per_lesson_youth_cents: 2000,
-				price_per_lesson_adult_cents: 2500,
+				price_youth_cents: 2000,
+				price_adult_cents: 2500,
 			},
 			student: { date_of_birth: '2010-01-01' },
 			lessonType: { name: '  Piano  ' },
 			today: '2026-09-15',
 		});
-		expect(result.lessonTypeOptionId).toBe('opt-1');
+		expect(result.offeringOptionId).toBe('opt-1');
 		expect(result.lessonTypeName).toBe('Piano');
 		expect(result.billing.tariff).toBe('youth');
 		expect(result.billing.pricePerLessonCents).toBe(2000);
@@ -436,14 +424,14 @@ describe('assembleBillingContextFromLoadedRows', () => {
 			agreement: baseAgreement,
 			option: {
 				id: 'opt-2',
-				price_per_lesson_youth_cents: 2000,
-				price_per_lesson_adult_cents: 2500,
+				price_youth_cents: 2000,
+				price_adult_cents: 2500,
 			},
 			student: undefined,
 			lessonType: { name: '   ' },
 			today: '2026-09-15',
 		});
-		expect(result.lessonTypeOptionId).toBe('opt-2');
+		expect(result.offeringOptionId).toBe('opt-2');
 		expect(result.lessonTypeName).toBeNull();
 		expect(result.billing.tariff).toBe('adult');
 	});
@@ -656,8 +644,8 @@ describe('nextSchoolYearWindow and anchored period-update phases', () => {
 				is_active: true,
 			},
 			option: {
-				price_per_lesson_youth_cents: 2000,
-				price_per_lesson_adult_cents: 2500,
+				price_youth_cents: 2000,
+				price_adult_cents: 2500,
 			},
 			dateOfBirth: '2010-01-01',
 			today: '2027-08-15',
@@ -682,8 +670,8 @@ describe('nextSchoolYearWindow and anchored period-update phases', () => {
 					is_active: true,
 				},
 				option: {
-					price_per_lesson_youth_cents: 2000,
-					price_per_lesson_adult_cents: 2500,
+					price_youth_cents: 2000,
+					price_adult_cents: 2500,
 				},
 				dateOfBirth: '2010-01-01',
 				today: '2027-07-10',

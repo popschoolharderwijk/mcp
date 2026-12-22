@@ -1,21 +1,5 @@
 import type { LessonTypeFormState } from '@/types/lesson-agreements';
 
-export function applyGroupLessonToggle(form: LessonTypeFormState, checked: boolean): LessonTypeFormState {
-	return {
-		...form,
-		is_group_lesson: checked,
-		is_duo_lesson: checked ? false : form.is_duo_lesson,
-	};
-}
-
-export function applyDuoLessonToggle(form: LessonTypeFormState, checked: boolean): LessonTypeFormState {
-	return {
-		...form,
-		is_duo_lesson: checked,
-		is_group_lesson: checked ? false : form.is_group_lesson,
-	};
-}
-
 export function updateLessonTypeFormName(form: LessonTypeFormState, name: string): LessonTypeFormState {
 	return { ...form, name };
 }

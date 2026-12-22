@@ -4,8 +4,9 @@ import type { SignupRequest } from '../../../supabase/functions/submit-signup-re
 import { validateBasicFields } from '../../../supabase/functions/submit-signup-request/validation';
 
 const LESSON_TYPE_ID = '11111111-1111-1111-1111-111111111111';
-const LESSON_GROUP_ID = '22222222-2222-2222-2222-222222222222';
+const OFFERING_ID = '22222222-2222-2222-2222-222222222222';
 const LESSON_OPTION_ID = '33333333-3333-3333-3333-333333333333';
+const CLASS_ID = '44444444-4444-4444-4444-444444444444';
 
 async function readError(response: Response): Promise<string> {
 	const body = (await response.json()) as { error: string };
@@ -14,6 +15,7 @@ async function readError(response: Response): Promise<string> {
 
 const baseBody = {
 	lesson_type_id: LESSON_TYPE_ID,
+	offering_id: OFFERING_ID,
 	first_name: 'Anna',
 	last_name: 'Bakker',
 	email: 'anna@example.com',
@@ -31,10 +33,10 @@ describe('validateBasicFields', () => {
 		expect(await readError(response as Response)).toBe('Ongeldig lestype');
 	});
 
-	it('rejects an invalid lesson group id', async () => {
-		const response = validateBasicFields({ ...baseBody, lesson_group_id: 'bad' });
+	it('rejects an invalid offering id', async () => {
+		const response = validateBasicFields({ ...baseBody, offering_id: 'bad' });
 		expect(response?.status).toBe(400);
-		expect(await readError(response as Response)).toBe('Ongeldige groep');
+		expect(await readError(response as Response)).toBe('Ongeldig aanbod');
 	});
 
 	it('rejects missing names and invalid email', async () => {
@@ -72,20 +74,21 @@ describe('buildInsertPayload', () => {
 		const payload = buildInsertPayload(
 			{
 				...baseBody,
-				lesson_group_id: LESSON_GROUP_ID,
-				lesson_type_option_id: LESSON_OPTION_ID,
+				offering_option_id: LESSON_OPTION_ID,
+				scheduled_class_id: CLASS_ID,
 				email: 'Anna@Example.com ',
 				phone_number: ' 0612345678 ',
 				parent_email: 'Ouder@Example.com ',
 				notes: '  Voorkeur maandag  ',
 				date_of_birth: '2010-05-01',
 			} as SignupRequest,
-			LESSON_OPTION_ID,
+			{ offeringOptionId: LESSON_OPTION_ID, scheduledClassId: CLASS_ID },
 		);
 		expect(payload).toEqual({
 			lesson_type_id: LESSON_TYPE_ID,
-			lesson_group_id: LESSON_GROUP_ID,
-			lesson_type_option_id: LESSON_OPTION_ID,
+			offering_id: OFFERING_ID,
+			offering_option_id: LESSON_OPTION_ID,
+			scheduled_class_id: CLASS_ID,
 			first_name: 'Anna',
 			last_name: 'Bakker',
 			email: 'anna@example.com',
@@ -103,10 +106,17 @@ describe('buildInsertPayload', () => {
 	});
 
 	it('stores confirmation token fields for double opt-in', () => {
-		const payload = buildInsertPayload(baseBody as SignupRequest, null, {
-			tokenHash: 'abc',
-			expiresAt: '2026-01-02T00:00:00.000Z',
-		});
+		const payload = buildInsertPayload(
+			baseBody as SignupRequest,
+			{
+				offeringOptionId: null,
+				scheduledClassId: null,
+			},
+			{
+				tokenHash: 'abc',
+				expiresAt: '2026-01-02T00:00:00.000Z',
+			},
+		);
 		expect(payload.status).toBe('awaiting_confirmation');
 		expect(payload.confirmation_token_hash).toBe('abc');
 		expect(payload.confirmation_expires_at).toBe('2026-01-02T00:00:00.000Z');

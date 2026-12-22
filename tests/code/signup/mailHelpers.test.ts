@@ -5,7 +5,8 @@ import {
 	buildSignupConfirmUrl,
 	buildSignupMailBaseVars,
 	buildSignupMailFullName,
-	formatSignupOptionPrice,
+	formatSignupOptionPriceFromCents,
+	pickSignupOptionPriceCents,
 	resolveSignupMailRecipientEmail,
 } from '../../../supabase/functions/_shared/signup/mailHelpers';
 
@@ -23,15 +24,34 @@ describe('signup mail helpers', () => {
 		expect(resolveSignupMailRecipientEmail({ ...body, parent_email: null })).toBe('anna@example.com');
 	});
 
-	it('formats option details and base vars', () => {
-		expect(formatSignupOptionPrice(null)).toBe('');
-		expect(formatSignupOptionPrice(25.5)).toBe('€ 25,50');
+	it('formats option details and base vars from age tariffs', () => {
+		expect(formatSignupOptionPriceFromCents(null)).toBe('');
+		expect(formatSignupOptionPriceFromCents(2550)).toBe('€ 25,50');
 		expect(buildSignupConfirmationOptionDetails(null)).toEqual({ frequentie: '', prijs: '' });
 		expect(
-			buildSignupConfirmationOptionDetails({
-				frequency: 'weekly',
-				price_per_lesson: 20,
-			}),
+			pickSignupOptionPriceCents(
+				{ price_youth_cents: 2000, price_adult_cents: 2500 },
+				'2010-01-01',
+				'2026-09-01',
+			),
+		).toBe(2000);
+		expect(
+			pickSignupOptionPriceCents(
+				{ price_youth_cents: 2000, price_adult_cents: 2500 },
+				'2000-01-01',
+				'2026-09-01',
+			),
+		).toBe(2500);
+		expect(
+			buildSignupConfirmationOptionDetails(
+				{
+					frequency: 'weekly',
+					price_youth_cents: 2000,
+					price_adult_cents: 2500,
+				},
+				'2010-01-01',
+				'2026-09-01',
+			),
 		).toEqual({ frequentie: 'Wekelijks', prijs: '€ 20,00' });
 		expect(
 			buildSignupMailBaseVars({

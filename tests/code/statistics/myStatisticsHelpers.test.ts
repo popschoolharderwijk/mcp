@@ -2,12 +2,12 @@ import { describe, expect, it } from 'bun:test';
 import { computeTeacherStatistics } from '../../../src/lib/statistics/myStatisticsHelpers';
 
 describe('computeTeacherStatistics', () => {
-	it('counts unique students and group lessons', () => {
+	it('counts unique students and classes with more than two seats', () => {
 		expect(
 			computeTeacherStatistics([
-				{ student_user_id: 'student-1', lesson_types: { is_group_lesson: false } },
-				{ student_user_id: 'student-1', lesson_types: { is_group_lesson: true } },
-				{ student_user_id: 'student-2', lesson_types: [{ is_group_lesson: false }] },
+				{ student_user_id: 'student-1', scheduled_classes: { max_participants: 1 } },
+				{ student_user_id: 'student-1', scheduled_classes: { max_participants: 8 } },
+				{ student_user_id: 'student-2', scheduled_classes: [{ max_participants: 2 }] },
 			]),
 		).toEqual({
 			studentCount: 2,
@@ -26,22 +26,11 @@ describe('computeTeacherStatistics', () => {
 		});
 	});
 
-	it('treats missing lesson types as non-group lessons', () => {
-		expect(computeTeacherStatistics([{ student_user_id: 'student-1', lesson_types: null }])).toEqual({
+	it('treats missing class joins as one-seat classes', () => {
+		expect(computeTeacherStatistics([{ student_user_id: 'student-1', scheduled_classes: null }])).toEqual({
 			studentCount: 1,
 			lessonsPerWeek: 1,
 			groupLessons: 0,
-			upcomingLessons: 1,
-		});
-	});
-
-	it('reads group flag from array lesson types', () => {
-		expect(
-			computeTeacherStatistics([{ student_user_id: 'student-1', lesson_types: [{ is_group_lesson: true }] }]),
-		).toEqual({
-			studentCount: 1,
-			lessonsPerWeek: 1,
-			groupLessons: 1,
 			upcomingLessons: 1,
 		});
 	});

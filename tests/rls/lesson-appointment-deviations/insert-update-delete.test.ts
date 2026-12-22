@@ -1,14 +1,14 @@
 /**
  * RLS and RPC authorization for agenda_event_deviations.
  *
- * Lesson appointments from lesson_agreements can be modified via deviations:
- * - Teachers CAN reschedule/cancel lessons for their own lesson agreements
+ * Lesson appointments from scheduled classes can be modified via deviations:
+ * - Teachers CAN reschedule/cancel lessons for their own scheduled classes
  * - Students CANNOT reschedule/cancel lessons
  * - Staff/admin/site_admin CAN reschedule/cancel any lessons
  *
  * Deviation-modifying RPCs (shift_recurring_deviation_to_next_week,
  * end_recurring_deviation_from_week, ensure_week_shows_original_slot) may only be
- * called by the owner of the agenda event (teacher for lesson_agreement-backed events) or by privileged users.
+ * called by the owner of the agenda event (teacher for scheduled_class-backed events) or by privileged users.
  */
 
 import { afterAll, beforeAll, describe, expect, it } from 'bun:test';
@@ -17,33 +17,52 @@ import { createClientAs, createClientBypassRLS } from '../../db';
 import type { AgendaEventDeviationInsert } from '../../types';
 import { unwrap, unwrapError } from '../../utils';
 import { type DatabaseState, setupDatabaseStateVerification } from '../db-state';
-import { fixtures } from '../fixtures';
+import { deleteTempScheduledClass, fixtures, insertTempClassAndAgreement } from '../fixtures';
 import { TestUsers } from '../test-users';
 
 let initialState: DatabaseState;
 const { setupState, verifyState } = setupDatabaseStateVerification();
 
+const dbNoRLS = createClientBypassRLS();
+
+const studentUserId = fixtures.requireUserId(TestUsers.STUDENT_009);
+const teacherUserId = fixtures.requireTeacherId(TestUsers.TEACHER_ALICE);
+
+let fixtureClassId = '';
+
 beforeAll(async () => {
 	initialState = await setupState();
+	const created = await insertTempClassAndAgreement({
+		studentUserId,
+		slot: {
+			teacherUserId,
+			lessonTypeName: 'Gitaar',
+			offeringName: '1-op-1',
+			durationMinutes: 30,
+			frequency: 'weekly',
+			dayOfWeek: 1,
+			startTime: '19:00',
+			startDate: '2025-09-01',
+		},
+		startDate: '2025-09-01',
+	});
+	fixtureClassId = created.classId;
 });
 
 afterAll(async () => {
+	await deleteTempScheduledClass(fixtureClassId);
 	await verifyState(initialState);
 });
 
-const dbNoRLS = createClientBypassRLS();
-
-const agreementId = fixtures.requireAgreementId(TestUsers.STUDENT_009, TestUsers.TEACHER_ALICE);
-
-/** Get agenda_event id for a lesson_agreement (created by trigger). */
-async function getAgendaEventIdForAgreement(agreementId: string): Promise<string> {
+/** Get agenda_event id for the fixture scheduled class (created by trigger). */
+async function getAgendaEventIdForClass(): Promise<string> {
 	const { data: row } = await dbNoRLS
 		.from('agenda_events')
 		.select('id')
-		.eq('source_type', 'lesson_agreement')
-		.eq('source_id', agreementId)
+		.eq('source_type', 'scheduled_class')
+		.eq('source_id', fixtureClassId)
 		.single();
-	if (!row?.id) throw new Error(`No agenda_event found for agreement ${agreementId}`);
+	if (!row?.id) throw new Error(`No agenda_event found for scheduled class ${fixtureClassId}`);
 	return row.id;
 }
 
@@ -76,11 +95,11 @@ function requireAgendaEventTime(value: unknown): AgendaEventTimeRow {
 	return value as AgendaEventTimeRow;
 }
 
-describe('Teacher CAN create deviations for their own lesson agreements', () => {
+describe('Teacher CAN create deviations for their own scheduled classes', () => {
 	it('teacher can insert deviation to reschedule a lesson', async () => {
 		const teacherDb = await createClientAs(TestUsers.TEACHER_ALICE);
 
-		const eventId = await getAgendaEventIdForAgreement(agreementId);
+		const eventId = await getAgendaEventIdForClass();
 		const evRow = requireAgendaEventTime(
 			unwrap(await dbNoRLS.from('agenda_events').select('id, start_time').eq('id', eventId).single()),
 		);
@@ -106,7 +125,7 @@ describe('Teacher CAN create deviations for their own lesson agreements', () => 
 	it('teacher can insert deviation to cancel a single lesson', async () => {
 		const teacherDb = await createClientAs(TestUsers.TEACHER_ALICE);
 
-		const eventId = await getAgendaEventIdForAgreement(agreementId);
+		const eventId = await getAgendaEventIdForClass();
 		const evRow = requireAgendaEventTime(
 			unwrap(await dbNoRLS.from('agenda_events').select('id, start_time').eq('id', eventId).single()),
 		);
@@ -132,7 +151,7 @@ describe('Teacher CAN create deviations for their own lesson agreements', () => 
 	it('teacher can update their own deviation', async () => {
 		const teacherDb = await createClientAs(TestUsers.TEACHER_ALICE);
 
-		const eventId = await getAgendaEventIdForAgreement(agreementId);
+		const eventId = await getAgendaEventIdForClass();
 		const evRow = requireAgendaEventTime(
 			unwrap(await dbNoRLS.from('agenda_events').select('id, start_time').eq('id', eventId).single()),
 		);
@@ -167,7 +186,7 @@ describe('Teacher CAN create deviations for their own lesson agreements', () => 
 	it('teacher can delete their own deviation', async () => {
 		const teacherDb = await createClientAs(TestUsers.TEACHER_ALICE);
 
-		const eventId = await getAgendaEventIdForAgreement(agreementId);
+		const eventId = await getAgendaEventIdForClass();
 		const evRow = requireAgendaEventTime(
 			unwrap(await dbNoRLS.from('agenda_events').select('id, start_time').eq('id', eventId).single()),
 		);
@@ -192,11 +211,11 @@ describe('Teacher CAN create deviations for their own lesson agreements', () => 
 	});
 });
 
-describe('Student CANNOT create deviations for lesson agreements', () => {
+describe('Student CANNOT create deviations for scheduled classes', () => {
 	it('student cannot insert deviation to reschedule their own lesson', async () => {
 		const studentDb = await createClientAs(TestUsers.STUDENT_009);
 
-		const eventId = await getAgendaEventIdForAgreement(agreementId);
+		const eventId = await getAgendaEventIdForClass();
 		const evRow = requireAgendaEventTime(
 			unwrap(await dbNoRLS.from('agenda_events').select('id, start_time').eq('id', eventId).single()),
 		);
@@ -219,7 +238,7 @@ describe('Student CANNOT create deviations for lesson agreements', () => {
 	it('student cannot insert deviation to cancel their own lesson', async () => {
 		const studentDb = await createClientAs(TestUsers.STUDENT_009);
 
-		const eventId = await getAgendaEventIdForAgreement(agreementId);
+		const eventId = await getAgendaEventIdForClass();
 		const evRow = requireAgendaEventTime(
 			unwrap(await dbNoRLS.from('agenda_events').select('id, start_time').eq('id', eventId).single()),
 		);
@@ -244,7 +263,7 @@ describe('Student CANNOT create deviations for lesson agreements', () => {
 		const teacherDb = await createClientAs(TestUsers.TEACHER_ALICE);
 		const studentDb = await createClientAs(TestUsers.STUDENT_009);
 
-		const eventId = await getAgendaEventIdForAgreement(agreementId);
+		const eventId = await getAgendaEventIdForClass();
 		const evRow = requireAgendaEventTime(
 			unwrap(await dbNoRLS.from('agenda_events').select('id, start_time').eq('id', eventId).single()),
 		);
@@ -278,7 +297,7 @@ describe('Student CANNOT create deviations for lesson agreements', () => {
 		const teacherDb = await createClientAs(TestUsers.TEACHER_ALICE);
 		const studentDb = await createClientAs(TestUsers.STUDENT_009);
 
-		const eventId = await getAgendaEventIdForAgreement(agreementId);
+		const eventId = await getAgendaEventIdForClass();
 		const evRow = requireAgendaEventTime(
 			unwrap(await dbNoRLS.from('agenda_events').select('id, start_time').eq('id', eventId).single()),
 		);
@@ -307,11 +326,11 @@ describe('Student CANNOT create deviations for lesson agreements', () => {
 	});
 });
 
-describe('Staff/admin CAN manage deviations for any lesson agreement', () => {
-	it('staff can insert deviation for any lesson agreement', async () => {
+describe('Staff/admin CAN manage deviations for any scheduled class', () => {
+	it('staff can insert deviation for any scheduled class', async () => {
 		const staffDb = await createClientAs(TestUsers.STAFF_ONE);
 
-		const eventId = await getAgendaEventIdForAgreement(agreementId);
+		const eventId = await getAgendaEventIdForClass();
 		const evRow = requireAgendaEventTime(
 			unwrap(await dbNoRLS.from('agenda_events').select('id, start_time').eq('id', eventId).single()),
 		);
@@ -337,7 +356,7 @@ describe('Staff/admin CAN manage deviations for any lesson agreement', () => {
 		const teacherDb = await createClientAs(TestUsers.TEACHER_ALICE);
 		const adminDb = await createClientAs(TestUsers.ADMIN_ONE);
 
-		const eventId = await getAgendaEventIdForAgreement(agreementId);
+		const eventId = await getAgendaEventIdForClass();
 		const evRow = requireAgendaEventTime(
 			unwrap(await dbNoRLS.from('agenda_events').select('id, start_time').eq('id', eventId).single()),
 		);
@@ -372,7 +391,7 @@ describe('Staff/admin CAN manage deviations for any lesson agreement', () => {
 		const teacherDb = await createClientAs(TestUsers.TEACHER_ALICE);
 		const siteAdminDb = await createClientAs(TestUsers.SITE_ADMIN);
 
-		const eventId = await getAgendaEventIdForAgreement(agreementId);
+		const eventId = await getAgendaEventIdForClass();
 		const evRow = requireAgendaEventTime(
 			unwrap(await dbNoRLS.from('agenda_events').select('id, start_time').eq('id', eventId).single()),
 		);
@@ -402,7 +421,7 @@ describe('agenda_event_deviations RPCs require authorization', () => {
 		const staffDb = await createClientAs(TestUsers.STAFF_ONE);
 		const studentDb = await createClientAs(TestUsers.STUDENT_001);
 
-		const eventId = await getAgendaEventIdForAgreement(agreementId);
+		const eventId = await getAgendaEventIdForClass();
 		const evRow = requireAgendaEventTime(
 			unwrap(await dbNoRLS.from('agenda_events').select('id, start_time').eq('id', eventId).single()),
 		);
@@ -438,7 +457,7 @@ describe('agenda_event_deviations RPCs require authorization', () => {
 		const staffDb = await createClientAs(TestUsers.STAFF_ONE);
 		const studentDb = await createClientAs(TestUsers.STUDENT_001);
 
-		const eventId = await getAgendaEventIdForAgreement(agreementId);
+		const eventId = await getAgendaEventIdForClass();
 		const evRow = requireAgendaEventTime(
 			unwrap(await dbNoRLS.from('agenda_events').select('id, start_time').eq('id', eventId).single()),
 		);
@@ -470,7 +489,7 @@ describe('agenda_event_deviations RPCs require authorization', () => {
 
 	it("unprivileged user (student) cannot call ensure_week_shows_original_slot for another teacher's event", async () => {
 		const studentDb = await createClientAs(TestUsers.STUDENT_001);
-		const eventId = await getAgendaEventIdForAgreement(agreementId);
+		const eventId = await getAgendaEventIdForClass();
 		const weekDate = nextMonday();
 
 		const error = unwrapError(
@@ -485,7 +504,7 @@ describe('agenda_event_deviations RPCs require authorization', () => {
 
 	it('teacher CAN call ensure_week_shows_original_slot for their own event', async () => {
 		const teacherDb = await createClientAs(TestUsers.TEACHER_ALICE);
-		const eventId = await getAgendaEventIdForAgreement(agreementId);
+		const eventId = await getAgendaEventIdForClass();
 		const weekDate = nextMonday();
 
 		const result = await teacherDb.rpc('ensure_week_shows_original_slot', {

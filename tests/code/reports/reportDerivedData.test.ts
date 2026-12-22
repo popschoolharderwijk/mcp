@@ -21,7 +21,6 @@ function makeReportRow(overrides: Partial<ReportRow> = {}): ReportRow {
 		age_category: 'youth',
 		total_minutes: 60,
 		lesson_count: 2,
-		duo_perspective: null,
 		project_id: null,
 		project_name: null,
 		...overrides,
@@ -141,7 +140,7 @@ describe('buildReportLessonTypeOptions', () => {
 });
 
 describe('computeReportSummary', () => {
-	it('aggregates minutes and lesson counts while skipping student duo rows', () => {
+	it('aggregates minutes and lesson counts from the visible rows', () => {
 		const rows = [
 			makeReportRow({
 				total_minutes: 60,
@@ -162,11 +161,6 @@ describe('computeReportSummary', () => {
 				project_id: 'proj-1',
 				project_name: 'Bandproject',
 				age_category: 'unknown',
-			}),
-			makeReportRow({
-				total_minutes: 999,
-				lesson_count: 99,
-				duo_perspective: 'student_lesson',
 			}),
 		];
 

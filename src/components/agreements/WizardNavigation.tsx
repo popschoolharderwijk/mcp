@@ -6,8 +6,11 @@ export function isWizardSaveDisabled(params: {
 	slot: SlotWithStatus | null;
 	saving: boolean;
 	isTeacherOwnStudent: boolean;
+	scheduledClassId?: string | null;
 }): boolean {
-	return !params.slot || params.slot.status === 'occupied' || params.saving || params.isTeacherOwnStudent;
+	if (params.saving || params.isTeacherOwnStudent) return true;
+	if (params.scheduledClassId) return false;
+	return !params.slot || params.slot.status === 'occupied';
 }
 
 export function isWizardNextEnabled(stepIndex: number, highestStep: number, stepCanProceed: boolean): boolean {
@@ -29,6 +32,7 @@ export function WizardNavigation({ wizard }: WizardNavigationProps) {
 		slot: wizard.form.slot,
 		saving: wizard.saving,
 		isTeacherOwnStudent: wizard.isTeacherOwnStudent,
+		scheduledClassId: wizard.form.scheduledClassId,
 	});
 	const nextEnabled = isWizardNextEnabled(wizard.stepIndex, wizard.highestStep, wizard.stepCanProceed);
 	const primaryLabel = getWizardPrimaryButtonLabel(wizard.isLastStep, wizard.saving);

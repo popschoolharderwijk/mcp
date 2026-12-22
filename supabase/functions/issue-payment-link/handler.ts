@@ -1,4 +1,5 @@
 import type { SupabaseClient } from 'https://esm.sh/@supabase/supabase-js@2';
+import { loadAgreementClassContext } from '../_shared/classes/loadAgreementClassContext.ts';
 import { sendTemplateEmail } from '../_shared/email/sendTemplateEmail.ts';
 import {
 	beginAuthenticatedPostWithUuidField,
@@ -29,6 +30,17 @@ type Body = {
 };
 type Authorized = Extract<Awaited<ReturnType<typeof authorizeIssue>>, { ok: true }>;
 
+function issueAgreementAccessRow(loaded: Awaited<ReturnType<typeof loadAgreementClassContext>>) {
+	if (!loaded) return null;
+	return {
+		id: loaded.id,
+		student_user_id: loaded.student_user_id,
+		teacher_user_id: loaded.teacher_user_id,
+		is_active: loaded.is_active,
+		class_status: loaded.class_status,
+	};
+}
+
 function shouldSendIssueMail(sendMail: boolean | undefined): boolean {
 	return sendMail !== false;
 }
@@ -38,12 +50,9 @@ async function authorizeIssue(authHeader: string, agreementId: string) {
 	if (!auth.ok) return auth;
 	const role = await fetchUserRole(auth.userClient, auth.user.id);
 	const isAdmin = isAdminRole(role);
-	const { data: agreement, error: agErr } = await auth.admin
-		.from('lesson_agreements')
-		.select('id, student_user_id, teacher_user_id, is_active')
-		.eq('id', agreementId)
-		.maybeSingle();
-	const access = resolveStripeCheckoutAgreementAccessError(agreement, agErr, isAdmin, auth.user.id);
+	const loaded = await loadAgreementClassContext(auth.admin, agreementId);
+	const agreement = issueAgreementAccessRow(loaded);
+	const access = resolveStripeCheckoutAgreementAccessError(agreement, loaded ? null : true, isAdmin, auth.user.id);
 	if (!access.ok) return { ok: false as const, response: jsonResponse(access.status, { error: access.error }) };
 	return { ok: true as const, auth, agreement: access.agreement, canOverrideRecipient: isAdmin };
 }

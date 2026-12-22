@@ -135,7 +135,7 @@ describe('createScheduleTrialLessonSubmitHandler', () => {
 			() => ({
 				signupRequestId: 'req-1',
 				lessonTypeId: 'lt-1',
-				lessonTypeOptionId: null,
+				offeringOptionId: null,
 				duration: 30,
 				notes: 'Notitie',
 				studentEmail: 'anna@example.com',
@@ -161,7 +161,7 @@ describe('createScheduleTrialLessonSubmitHandler', () => {
 			signup_request_id: 'req-1',
 			teacher_user_id: 'teacher-1',
 			lesson_type_id: 'lt-1',
-			lesson_type_option_id: null,
+			offering_option_id: null,
 			scheduled_date: '2026-09-07',
 			scheduled_start_time: '09:00:00',
 			duration_minutes: 30,

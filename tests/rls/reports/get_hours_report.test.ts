@@ -2,7 +2,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'bun:test';
 import { createClientAs } from '../../db';
 import { unwrap } from '../../utils';
 import { type DatabaseState, setupDatabaseStateVerification } from '../db-state';
-import { fixtures } from '../fixtures';
+import { fixtures, type ScheduledClassRow } from '../fixtures';
 import { APP_SETTINGS } from '../seed-data-constants';
 import { TestUsers } from '../test-users';
 
@@ -31,28 +31,21 @@ function minIsoDate(a: string, b: string): string {
 	return a <= b ? a : b;
 }
 
-/** Count calendar days in [start, end] whose Sunday=0 … Saturday=6 matches `targetDow` (PostgreSQL EXTRACT(DOW)). */
-function countDaysOfWeekInInclusiveRange(start: string, end: string, targetDow: number): number {
-	let n = 0;
-	const d = new Date(`${start}T12:00:00.000Z`);
-	const endD = new Date(`${end}T12:00:00.000Z`);
-	while (d <= endD) {
-		if (d.getUTCDay() === targetDow) n++;
-		d.setUTCDate(d.getUTCDate() + 1);
-	}
-	return n;
+function utcDayOfWeek(iso: string): number {
+	return new Date(`${iso}T12:00:00.000Z`).getUTCDay();
 }
 
-function firstDayOfWeekInInclusiveRange(start: string, end: string, targetDow: number): string | null {
-	const d = new Date(`${start}T12:00:00.000Z`);
-	const endD = new Date(`${end}T12:00:00.000Z`);
-	while (d <= endD) {
-		if (d.getUTCDay() === targetDow) {
-			return d.toISOString().slice(0, 10);
-		}
-		d.setUTCDate(d.getUTCDate() + 1);
-	}
-	return null;
+/** Calendar days between two ISO dates (matches PostgreSQL `date - date` for whole dates). */
+function calendarDaysBetween(startIso: string, endIso: string): number {
+	const a = new Date(`${startIso}T12:00:00.000Z`);
+	const b = new Date(`${endIso}T12:00:00.000Z`);
+	return Math.round((b.getTime() - a.getTime()) / 86400000);
+}
+
+function matchesFrequencyOnDate(frequency: string, startDate: string, occurrenceIso: string): boolean {
+	if (frequency === 'biweekly') return calendarDaysBetween(startDate, occurrenceIso) % 14 === 0;
+	if (frequency === 'monthly') return calendarDaysBetween(startDate, occurrenceIso) % 28 === 0;
+	return true;
 }
 
 /** Age bucket used by get_hours_report (PostgreSQL AGE(occurrence_date, date_of_birth)). */
@@ -70,10 +63,16 @@ function ageCategoryOnOccurrenceDate(studentUserId: string, occurrenceIso: strin
 type HoursReportRow = {
 	source_type: string;
 	teacher_user_id: string | null;
-	lesson_type_id?: string;
+	teacher_name?: string | null;
+	lesson_type_id?: string | null;
+	lesson_type_name?: string | null;
+	lesson_type_color?: string | null;
+	lesson_type_icon?: string | null;
 	lesson_count?: number;
 	total_minutes?: number;
 	age_category?: string;
+	project_id?: string | null;
+	project_name?: string | null;
 };
 
 function rowsFromReport(raw: unknown): HoursReportRow[] {
@@ -82,11 +81,28 @@ function rowsFromReport(raw: unknown): HoursReportRow[] {
 	return body.data as HoursReportRow[];
 }
 
-/** Calendar days between two ISO dates (matches PostgreSQL `date - date` for whole dates). */
-function calendarDaysBetween(startIso: string, endIso: string): number {
-	const a = new Date(`${startIso}T12:00:00.000Z`);
-	const b = new Date(`${endIso}T12:00:00.000Z`);
-	return Math.round((b.getTime() - a.getTime()) / 86400000);
+function classOccursOnDate(scheduledClass: ScheduledClassRow, occurrenceIso: string): boolean {
+	if (scheduledClass.class_status !== 'active') return false;
+	if (occurrenceIso < scheduledClass.start_date) return false;
+	if (scheduledClass.end_date != null && occurrenceIso > scheduledClass.end_date) return false;
+	if (scheduledClass.day_of_week !== utcDayOfWeek(occurrenceIso)) return false;
+	return matchesFrequencyOnDate(scheduledClass.frequency, scheduledClass.start_date, occurrenceIso);
+}
+
+function agreementCoversDate(agreement: (typeof fixtures.allLessonAgreements)[number], occurrenceIso: string): boolean {
+	if (occurrenceIso < agreement.start_date) return false;
+	if (agreement.end_date != null && occurrenceIso > agreement.end_date) return false;
+	return true;
+}
+
+function attendingAgreementsOnClass(
+	scheduledClass: ScheduledClassRow,
+	occurrenceIso: string,
+): (typeof fixtures.allLessonAgreements)[number][] {
+	return fixtures.allLessonAgreements.filter(
+		(agreement) =>
+			agreement.scheduled_class_id === scheduledClass.id && agreementCoversDate(agreement, occurrenceIso),
+	);
 }
 
 type LessonAgg = {
@@ -96,47 +112,116 @@ type LessonAgg = {
 	total_minutes: number;
 };
 
-function matchesFrequencyOnDate(frequency: string, startDate: string, occurrenceIso: string): boolean {
-	if (frequency === 'biweekly') return calendarDaysBetween(startDate, occurrenceIso) % 14 === 0;
-	if (frequency === 'monthly') return calendarDaysBetween(startDate, occurrenceIso) % 28 === 0;
-	return true;
-}
-
-function agreementOccursForTeacherOnDate(
-	la: (typeof fixtures.allLessonAgreements)[number],
-	teacherUserId: string,
-	occurrenceIso: string,
-	dow: number,
-): boolean {
-	if (la.teacher_user_id !== teacherUserId) return false;
-	if (la.day_of_week !== dow) return false;
-	if (occurrenceIso < la.start_date) return false;
-	if (la.end_date != null && occurrenceIso > la.end_date) return false;
-	return matchesFrequencyOnDate(la.frequency, la.start_date, occurrenceIso);
-}
-
-/** Mirrors get_hours_report agreement_occurrences + aggregation for one calendar day (same frequency rules as SQL). */
-function expectedLessonAggregatesForTeacherOnDate(teacherUserId: string, occurrenceIso: string): LessonAgg[] {
-	const dow = new Date(`${occurrenceIso}T12:00:00.000Z`).getUTCDay();
-	const map = new Map<string, LessonAgg>();
-	for (const la of fixtures.allLessonAgreements) {
-		if (!agreementOccursForTeacherOnDate(la, teacherUserId, occurrenceIso, dow)) continue;
-		const age = ageCategoryOnOccurrenceDate(la.student_user_id, occurrenceIso);
-		const key = `${la.lesson_type_id}:${age}`;
-		const cur = map.get(key) ?? {
-			lesson_type_id: la.lesson_type_id,
-			age_category: age,
-			lesson_count: 0,
-			total_minutes: 0,
-		};
-		cur.lesson_count += 1;
-		cur.total_minutes += la.duration_minutes;
-		map.set(key, cur);
-	}
-	return [...map.values()].sort((a, b) => {
+function sortLessonAggs(rows: LessonAgg[]): LessonAgg[] {
+	return [...rows].sort((a, b) => {
 		const c = a.lesson_type_id.localeCompare(b.lesson_type_id);
 		if (c !== 0) return c;
 		return a.age_category.localeCompare(b.age_category);
+	});
+}
+
+function addWeightedLesson(
+	map: Map<string, LessonAgg>,
+	lessonTypeId: string,
+	ageCategory: string,
+	lessonCount: number,
+	totalMinutes: number,
+): void {
+	const key = `${lessonTypeId}:${ageCategory}`;
+	const cur = map.get(key) ?? {
+		lesson_type_id: lessonTypeId,
+		age_category: ageCategory,
+		lesson_count: 0,
+		total_minutes: 0,
+	};
+	cur.lesson_count += lessonCount;
+	cur.total_minutes += totalMinutes;
+	map.set(key, cur);
+}
+
+/**
+ * Mirrors get_hours_report class_occurrences + attending split for one calendar day.
+ * One class occurrence with attending students is one teaching unit.
+ */
+function expectedLessonAggregatesForTeacherOnDate(teacherUserId: string, occurrenceIso: string): LessonAgg[] {
+	const map = new Map<string, LessonAgg>();
+	for (const scheduledClass of fixtures.allScheduledClasses) {
+		if (scheduledClass.teacher_user_id !== teacherUserId) continue;
+		if (!classOccursOnDate(scheduledClass, occurrenceIso)) continue;
+		const attending = attendingAgreementsOnClass(scheduledClass, occurrenceIso);
+		if (attending.length === 0) continue;
+		const countWeight = 1;
+		const minutesWeight = scheduledClass.duration_minutes / attending.length;
+		for (const agreement of attending) {
+			addWeightedLesson(
+				map,
+				scheduledClass.lesson_type_id,
+				ageCategoryOnOccurrenceDate(agreement.student_user_id, occurrenceIso),
+				countWeight,
+				minutesWeight,
+			);
+		}
+	}
+	return sortLessonAggs([...map.values()]);
+}
+
+function eachIsoDateInclusive(start: string, end: string): string[] {
+	const dates: string[] = [];
+	const d = new Date(`${start}T12:00:00.000Z`);
+	const endD = new Date(`${end}T12:00:00.000Z`);
+	while (d <= endD) {
+		dates.push(d.toISOString().slice(0, 10));
+		d.setUTCDate(d.getUTCDate() + 1);
+	}
+	return dates;
+}
+
+function expectedLessonAggregatesForStudent(studentUserId: string, rangeStart: string, rangeEnd: string): LessonAgg[] {
+	const map = new Map<string, LessonAgg>();
+	for (const agreement of fixtures.allLessonAgreements) {
+		if (agreement.student_user_id !== studentUserId) continue;
+		const scheduledClass = fixtures.requireClassForAgreement(agreement);
+		const start = maxIsoDate(rangeStart, maxIsoDate(scheduledClass.start_date, agreement.start_date));
+		const classEnd = scheduledClass.end_date ?? rangeEnd;
+		const agreementEnd = agreement.end_date ?? rangeEnd;
+		const end = minIsoDate(rangeEnd, minIsoDate(classEnd, agreementEnd));
+		for (const occurrenceIso of eachIsoDateInclusive(start, end)) {
+			if (!classOccursOnDate(scheduledClass, occurrenceIso)) continue;
+			if (!agreementCoversDate(agreement, occurrenceIso)) continue;
+			const attending = attendingAgreementsOnClass(scheduledClass, occurrenceIso);
+			addWeightedLesson(
+				map,
+				scheduledClass.lesson_type_id,
+				ageCategoryOnOccurrenceDate(studentUserId, occurrenceIso),
+				1 / attending.length,
+				scheduledClass.duration_minutes / attending.length,
+			);
+		}
+	}
+	return sortLessonAggs([...map.values()]);
+}
+
+function requireFirstClassOccurrence(
+	agreement: (typeof fixtures.allLessonAgreements)[number],
+	rangeEnd: string,
+): string {
+	const scheduledClass = fixtures.requireClassForAgreement(agreement);
+	const start = maxIsoDate(scheduledClass.start_date, agreement.start_date);
+	const classEnd = scheduledClass.end_date ?? rangeEnd;
+	const agreementEnd = agreement.end_date ?? rangeEnd;
+	const end = minIsoDate(rangeEnd, minIsoDate(classEnd, agreementEnd));
+	const match = eachIsoDateInclusive(start, end).find((iso) => classOccursOnDate(scheduledClass, iso));
+	if (match == null) {
+		throw new Error('seed: expected a class occurrence in the agreement window');
+	}
+	return match;
+}
+
+function sortLessonRows(rows: HoursReportRow[]): HoursReportRow[] {
+	return [...rows].sort((a, b) => {
+		const c = (a.lesson_type_id ?? '').localeCompare(b.lesson_type_id ?? '');
+		if (c !== 0) return c;
+		return (a.age_category ?? '').localeCompare(b.age_category ?? '');
 	});
 }
 
@@ -169,36 +254,33 @@ describe('RPC: get_hours_report', () => {
 		expect(Array.isArray(body.data)).toBe(true);
 	});
 
-	it('student 020: one aggregated lesson row for weekly Drumles with Alice (wide range ∩ agreement dates)', async () => {
+	it('student 020: aggregated lesson rows for weekly Drums with Alice (wide range ∩ class dates)', async () => {
 		const db = await createClientAs(TestUsers.STUDENT_020);
 		const studentId = fixtures.requireUserId(TestUsers.STUDENT_020);
 		const aliceId = fixtures.requireTeacherId(TestUsers.TEACHER_ALICE);
-		const drumlesId = fixtures.requireLessonTypeId('Drumles');
-
-		const agreement = fixtures.allLessonAgreements.find(
-			(la) => la.student_user_id === studentId && la.teacher_user_id === aliceId,
-		);
-		if (!agreement?.start_date) throw new Error('seed: expected student-020 ↔ Alice Drumles agreement');
-
-		const endCap = agreement.end_date ?? wideRange.p_end_date;
-		const s = maxIsoDate(wideRange.p_start_date, agreement.start_date);
-		const e = minIsoDate(wideRange.p_end_date, endCap);
-		const mondaysInWindow = countDaysOfWeekInInclusiveRange(s, e, 1);
-		const ageCat = ageCategoryOnOccurrenceDate(studentId, s);
+		const drumsId = fixtures.requireLessonTypeId('Drums');
+		const agreement = fixtures.requireAgreement(TestUsers.STUDENT_020, TestUsers.TEACHER_ALICE);
+		const expected = expectedLessonAggregatesForStudent(studentId, wideRange.p_start_date, wideRange.p_end_date);
 
 		const raw = unwrap(await db.rpc('get_hours_report', wideRange));
-		const lessonRows = rowsFromReport(raw).filter((r) => r.source_type === 'lesson');
+		const lessonRows = sortLessonRows(rowsFromReport(raw).filter((r) => r.source_type === 'lesson'));
 
-		expect(lessonRows).toEqual([
-			expect.objectContaining({
-				source_type: 'lesson',
-				teacher_user_id: aliceId,
-				lesson_type_id: drumlesId,
-				lesson_count: mondaysInWindow,
-				total_minutes: 30 * mondaysInWindow,
-				age_category: ageCat,
-			}),
-		]);
+		expect(lessonRows).toHaveLength(expected.length);
+		expect(lessonRows).toEqual(
+			expected.map((row) =>
+				expect.objectContaining({
+					source_type: 'lesson',
+					teacher_user_id: aliceId,
+					lesson_type_id: drumsId,
+					lesson_count: row.lesson_count,
+					total_minutes: row.total_minutes,
+					age_category: row.age_category,
+					project_id: null,
+					project_name: null,
+				}),
+			),
+		);
+		expect(agreement.lesson_type_id).toBe(drumsId);
 	});
 
 	it('student 020: no lesson rows reference teachers they have no agreement with', async () => {
@@ -209,52 +291,38 @@ describe('RPC: get_hours_report', () => {
 		const raw = unwrap(await db.rpc('get_hours_report', wideRange));
 		const lessonRows = rowsFromReport(raw).filter((r) => r.source_type === 'lesson');
 
-		expect(lessonRows.map((r) => r.teacher_user_id)).toEqual([aliceId]);
-		expect(lessonRows.some((r) => r.teacher_user_id === bobId)).toBe(false);
+		expect([...new Set(lessonRows.map((r) => r.teacher_user_id))]).toEqual([aliceId]);
+		expect(lessonRows.filter((r) => r.teacher_user_id === bobId)).toHaveLength(0);
 	});
 
-	it('teacher Alice on one Monday: lesson rows match seed (aggregated by type + age)', async () => {
+	it('teacher Alice on one class day: lesson rows match seed (one occurrence is one teaching unit)', async () => {
 		const db = await createClientAs(TestUsers.TEACHER_ALICE);
 		const aliceId = fixtures.requireTeacherId(TestUsers.TEACHER_ALICE);
-		const studentId = fixtures.requireUserId(TestUsers.STUDENT_020);
-		const agreement = fixtures.allLessonAgreements.find(
-			(la) => la.student_user_id === studentId && la.teacher_user_id === aliceId,
-		);
-		if (!agreement?.start_date) throw new Error('seed: student-020 ↔ Alice agreement');
-		const endCap = agreement.end_date ?? '2099-12-31';
-		const monday = firstDayOfWeekInInclusiveRange(agreement.start_date, endCap, 1);
-		if (monday == null) throw new Error('seed: Monday in student-020 agreement window');
-
-		const expected = expectedLessonAggregatesForTeacherOnDate(aliceId, monday);
+		const agreement = fixtures.requireAgreement(TestUsers.STUDENT_020, TestUsers.TEACHER_ALICE);
+		const occurrence = requireFirstClassOccurrence(agreement, '2099-12-31');
+		const expected = expectedLessonAggregatesForTeacherOnDate(aliceId, occurrence);
 
 		const raw = unwrap(
 			await db.rpc('get_hours_report', {
-				p_start_date: monday,
-				p_end_date: monday,
+				p_start_date: occurrence,
+				p_end_date: occurrence,
 				p_teacher_user_id: aliceId,
 			}),
 		);
-		const lessonRows = rowsFromReport(raw)
-			.filter((r) => r.source_type === 'lesson')
-			.sort((a, b) => {
-				const c = (a.lesson_type_id ?? '').localeCompare(b.lesson_type_id ?? '');
-				if (c !== 0) return c;
-				return (a.age_category ?? '').localeCompare(b.age_category ?? '');
-			});
+		const lessonRows = sortLessonRows(rowsFromReport(raw).filter((r) => r.source_type === 'lesson'));
 
-		expect(lessonRows.length).toBe(expected.length);
-		for (let i = 0; i < expected.length; i++) {
-			expect(lessonRows[i]).toEqual(
+		expect(lessonRows).toEqual(
+			expected.map((row) =>
 				expect.objectContaining({
 					source_type: 'lesson',
 					teacher_user_id: aliceId,
-					lesson_type_id: expected[i].lesson_type_id,
-					age_category: expected[i].age_category,
-					lesson_count: expected[i].lesson_count,
-					total_minutes: expected[i].total_minutes,
+					lesson_type_id: row.lesson_type_id,
+					age_category: row.age_category,
+					lesson_count: row.lesson_count,
+					total_minutes: row.total_minutes,
 				}),
-			);
-		}
+			),
+		);
 	});
 
 	it('teacher Alice filtering by Bob teacher id yields no lesson rows', async () => {
@@ -270,50 +338,44 @@ describe('RPC: get_hours_report', () => {
 		expect(lessonRows).toHaveLength(0);
 	});
 
-	it('staff report includes Alice and Bob as lesson teachers (seed has weekly agreements for both)', async () => {
+	it('staff report includes Alice and Bob as lesson teachers (seed has weekly classes for both)', async () => {
 		const db = await createClientAs(TestUsers.STAFF_ONE);
 		const aliceId = fixtures.requireTeacherId(TestUsers.TEACHER_ALICE);
 		const bobId = fixtures.requireTeacherId(TestUsers.TEACHER_BOB);
 
 		const raw = unwrap(await db.rpc('get_hours_report', wideRange));
 		const lessonRows = rowsFromReport(raw).filter((r) => r.source_type === 'lesson');
-		const teacherIds = new Set(lessonRows.map((r) => r.teacher_user_id).filter((id): id is string => id != null));
+		const teacherIds = new Set(lessonRows.map((r) => r.teacher_user_id));
 
 		expect(teacherIds.has(aliceId)).toBe(true);
 		expect(teacherIds.has(bobId)).toBe(true);
 	});
 
-	it('single Monday: student 020 sees exactly one occurrence (weekly Drumles)', async () => {
+	it('single class day: student 020 sees exactly one occurrence (weekly Drums)', async () => {
 		const db = await createClientAs(TestUsers.STUDENT_020);
 		const studentId = fixtures.requireUserId(TestUsers.STUDENT_020);
 		const aliceId = fixtures.requireTeacherId(TestUsers.TEACHER_ALICE);
-		const drumlesId = fixtures.requireLessonTypeId('Drumles');
-
-		const agreement = fixtures.allLessonAgreements.find(
-			(la) => la.student_user_id === studentId && la.teacher_user_id === aliceId,
-		);
-		if (!agreement?.start_date) throw new Error('seed: expected student-020 ↔ Alice agreement');
-
-		const endCap = agreement.end_date ?? '2099-12-31';
-		const monday = firstDayOfWeekInInclusiveRange(agreement.start_date, endCap, 1);
-		if (monday == null) throw new Error('seed: expected a Monday in student-020 Drumles agreement window');
+		const drumsId = fixtures.requireLessonTypeId('Drums');
+		const agreement = fixtures.requireAgreement(TestUsers.STUDENT_020, TestUsers.TEACHER_ALICE);
+		const scheduledClass = fixtures.requireClassForAgreement(agreement);
+		const occurrence = requireFirstClassOccurrence(agreement, '2099-12-31');
+		const ageCat = ageCategoryOnOccurrenceDate(studentId, occurrence);
 
 		const raw = unwrap(
 			await db.rpc('get_hours_report', {
-				p_start_date: monday,
-				p_end_date: monday,
+				p_start_date: occurrence,
+				p_end_date: occurrence,
 			}),
 		);
 		const lessonRows = rowsFromReport(raw).filter((r) => r.source_type === 'lesson');
-		const ageCat = ageCategoryOnOccurrenceDate(studentId, monday);
 
 		expect(lessonRows).toEqual([
 			expect.objectContaining({
 				source_type: 'lesson',
 				teacher_user_id: aliceId,
-				lesson_type_id: drumlesId,
+				lesson_type_id: drumsId,
 				lesson_count: 1,
-				total_minutes: 30,
+				total_minutes: scheduledClass.duration_minutes,
 				age_category: ageCat,
 			}),
 		]);

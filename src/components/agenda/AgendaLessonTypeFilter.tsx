@@ -34,6 +34,10 @@ function TriggerLabel({
 }) {
 	const fixedLabel = fixedSelectionLabel(selection);
 	if (fixedLabel) return <span className="truncate">{fixedLabel}</span>;
+	if (selection.kind === 'offering') {
+		const offering = options.flatMap((item) => item.offerings).find((item) => item.id === selection.offeringId);
+		return <span className="truncate">{offering?.name ?? 'Alle afspraken'}</span>;
+	}
 	if (selection.kind !== 'lesson-type') return <span className="truncate">Alle afspraken</span>;
 
 	const option = options.find((item) => item.id === selection.lessonTypeId);
@@ -41,7 +45,7 @@ function TriggerLabel({
 	return <LessonTypeBadge lessonType={option} size="sm" />;
 }
 
-/** Toolbar select: all appointments, non-lessons, trials, or a single lesson type. */
+/** Toolbar select: all appointments, non-lessons, trials, a lesson type, or an offering. */
 export function AgendaLessonTypeFilter() {
 	const filter = useAgendaLessonTypeFilter();
 	const [open, setOpen] = useState(false);
@@ -129,21 +133,47 @@ export function AgendaLessonTypeFilter() {
 								{options.map((option) => {
 									const isSelected = value === option.id;
 									return (
-										<CommandItem
-											key={option.id}
-											value={option.id}
-											onSelect={() =>
-												selectAndClose({ kind: 'lesson-type', lessonTypeId: option.id })
-											}
-										>
-											<LuCheck
-												className={cn(
-													'mr-2 h-4 w-4 shrink-0',
-													isSelected ? 'opacity-100' : 'opacity-0',
-												)}
-											/>
-											<LessonTypeBadge lessonType={option} size="sm" className="flex-1" />
-										</CommandItem>
+										<div key={option.id}>
+											<CommandItem
+												value={option.id}
+												onSelect={() =>
+													selectAndClose({ kind: 'lesson-type', lessonTypeId: option.id })
+												}
+											>
+												<LuCheck
+													className={cn(
+														'mr-2 h-4 w-4 shrink-0',
+														isSelected ? 'opacity-100' : 'opacity-0',
+													)}
+												/>
+												<LessonTypeBadge lessonType={option} size="sm" className="flex-1" />
+											</CommandItem>
+											{option.offerings.map((offering) => {
+												const offeringValue = `offering:${offering.id}`;
+												const offeringSelected = value === offeringValue;
+												return (
+													<CommandItem
+														key={offering.id}
+														value={offeringValue}
+														onSelect={() =>
+															selectAndClose({
+																kind: 'offering',
+																offeringId: offering.id,
+															})
+														}
+														className="pl-8"
+													>
+														<LuCheck
+															className={cn(
+																'mr-2 h-4 w-4 shrink-0',
+																offeringSelected ? 'opacity-100' : 'opacity-0',
+															)}
+														/>
+														{offering.name}
+													</CommandItem>
+												);
+											})}
+										</div>
 									);
 								})}
 							</CommandGroup>

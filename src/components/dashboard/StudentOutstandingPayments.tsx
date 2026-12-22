@@ -27,8 +27,9 @@ async function fetchStudentOutstandingPayments(studentUserId: string): Promise<S
 		.from('lesson_agreements')
 		.select(
 			`
-			id, is_active, start_date, end_date, duration_minutes, frequency, stripe_schedule_id,
+			id, is_active, start_date, end_date, stripe_schedule_id,
 			lesson_types ( name ),
+			scheduled_classes ( duration_minutes, frequency ),
 			subscriptions ( status, stripe_schedule_id, stripe_subscription_id )
 		`,
 		)

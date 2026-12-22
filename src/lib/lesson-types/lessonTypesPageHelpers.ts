@@ -8,11 +8,10 @@ export interface LessonTypeListItem {
 	icon: string;
 	color: string;
 	cost_center: string | null;
-	is_group_lesson: boolean;
 	is_active: boolean;
 	created_at: string;
 	updated_at: string;
-	options_count?: number;
+	offerings_count?: number;
 }
 
 export async function fetchLessonTypesWithOptionCounts(
@@ -28,22 +27,22 @@ export async function fetchLessonTypesWithOptionCounts(
 		return { lessonTypes: [], error: null };
 	}
 
-	const { data: optionRows, error: optionsError } = await client
-		.from('lesson_type_options')
+	const { data: offeringRows, error: offeringsError } = await client
+		.from('offerings')
 		.select('lesson_type_id')
 		.in(
 			'lesson_type_id',
 			types.map((type) => type.id),
 		);
-	if (optionsError) {
-		return { lessonTypes: [], error: optionsError.message };
+	if (offeringsError) {
+		return { lessonTypes: [], error: offeringsError.message };
 	}
 
-	const countMap = buildOptionsCountMap(optionRows ?? []);
+	const countMap = buildOptionsCountMap(offeringRows ?? []);
 	return {
 		lessonTypes: types.map((type) => ({
 			...type,
-			options_count: countMap.get(type.id) ?? 0,
+			offerings_count: countMap.get(type.id) ?? 0,
 		})),
 		error: null,
 	};

@@ -29,8 +29,10 @@ export function resolveOccurrenceParticipantIds(
 	if (deviationParticipantIds && deviationParticipantIds.length > 0) {
 		return deviationParticipantIds;
 	}
-	const mergedParticipants = selectedEvent?.resource.participants;
-	if (!selectedEvent?.resource.isDuoLesson || !mergedParticipants?.length) {
+	if (!selectedEvent) return null;
+	const mergedParticipants = selectedEvent.resource.participants;
+	const isMultiStudentClass = Boolean(selectedEvent.resource.isDuoLesson || selectedEvent.resource.isGroupLesson);
+	if (!isMultiStudentClass || !mergedParticipants?.length) {
 		return null;
 	}
 	const teacherUserId = selectedEvent.resource.teacherUserId ?? editingAgreement?.teacherUserId;
@@ -42,7 +44,9 @@ export function buildOccurrenceParticipantProfiles(
 	editingAgreement: AgendaLessonAgreement | undefined,
 	occurrenceParticipantIds: string[] | null,
 ): Record<string, OccurrenceParticipantProfile> | null {
-	if (!occurrenceParticipantIds?.length || !selectedEvent?.resource.isDuoLesson) return null;
+	if (!selectedEvent) return null;
+	const isMultiStudentClass = Boolean(selectedEvent.resource.isDuoLesson || selectedEvent.resource.isGroupLesson);
+	if (!occurrenceParticipantIds?.length || !isMultiStudentClass) return null;
 
 	const profiles: Record<string, OccurrenceParticipantProfile> = {};
 	for (const user of selectedEvent.resource.users ?? []) {

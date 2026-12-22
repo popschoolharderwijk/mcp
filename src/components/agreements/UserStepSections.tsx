@@ -1,145 +1,435 @@
-import { LuUsers } from 'react-icons/lu';
 import { useAppSettingsContext } from '@/components/AppSettingsProvider';
-import { LessonTypeOptionSelect, type OptionSnapshot } from '@/components/lesson-type-options/LessonTypeOptionSelect';
-import { ExistingOrNewUserSelect } from '@/components/ui/existing-or-new-user-select';
+import { optionSnapshotFromOfferingOption } from '@/components/agreements/wizard/useWizardOptionPrefill';
+import type { WizardJoinableClass, WizardOffering } from '@/components/agreements/wizard/wizardDataHooks';
+import type { WizardOptionSnapshot } from '@/components/agreements/wizard/wizardFormTypes';
+import { LessonTypeOptionSelect } from '@/components/lesson-type-options/LessonTypeOptionSelect';
 import { Label } from '@/components/ui/label';
 import { type LessonTypeOption, LessonTypeSelect } from '@/components/ui/lesson-type-select';
-import { hasDuplicateDuoPartner, mapSelectedUserIds } from '@/lib/agreements/userStepSectionsHelpers';
-import type { LessonTypeOptionSnapshot } from '@/types/lesson-agreements';
+import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { UserSelectMultiple, UserSelectSingle } from '@/components/ui/user-select';
+import { buildLessonOptionPriceSnapshot, type LessonOptionPriceSnapshot } from '@/lib/billing/ageTariff';
+import { DAY_NAMES } from '@/lib/date/day-index';
+import { getFrequencyLabel } from '@/lib/frequencies';
+import { formatTime } from '@/lib/time/time-format';
+import type { OfferingOptionSnapshot } from '@/types/lesson-agreements';
 import type { User } from '@/types/users';
 
-interface UserStepDuoPartnerSectionProps {
-	partnerStudentUserId: string | null;
-	selectedStudentUserId: string | null;
-	partnerUser: User | null;
-	onPartnerStudentUserIdChange?: (userId: string | null) => void;
-	onPartnerUserChange?: (user: User | null) => void;
+function formatJoinableClassLabel(row: WizardJoinableClass): string {
+	const seatsLeft = row.max_participants - row.seatsTaken;
+	return `${DAY_NAMES[row.day_of_week]} ${formatTime(row.start_time)} · ${row.teacherName} · ${row.duration_minutes} min · ${getFrequencyLabel(row.frequency)} · ${seatsLeft} plaats${seatsLeft === 1 ? '' : 'en'} vrij`;
 }
 
-function UserStepDuoPartnerSection({
-	partnerStudentUserId,
-	selectedStudentUserId,
-	partnerUser,
-	onPartnerStudentUserIdChange,
-	onPartnerUserChange,
-}: UserStepDuoPartnerSectionProps) {
-	const hasDuplicatePartner = hasDuplicateDuoPartner(partnerStudentUserId, selectedStudentUserId, partnerUser);
+function WizardStudentPicker({
+	maxParticipants,
+	studentUserId,
+	studentUserIds,
+	onStudentUserIdChange,
+	onUserChange,
+	onStudentsChange,
+}: {
+	maxParticipants: number;
+	studentUserId: string | null;
+	studentUserIds: string[];
+	onStudentUserIdChange: (userId: string | null) => void;
+	onUserChange: (user: User | null) => void;
+	onStudentsChange: (students: User[]) => void;
+}) {
+	if (maxParticipants <= 1) {
+		return (
+			<div className="space-y-2">
+				<Label className="text-base">Leerling</Label>
+				<UserSelectSingle
+					value={studentUserId}
+					onChange={(user) => {
+						onStudentUserIdChange(user?.user_id ?? null);
+						onUserChange(user);
+						onStudentsChange(user ? [user] : []);
+					}}
+					filter="all"
+					placeholder="Selecteer leerling..."
+				/>
+			</div>
+		);
+	}
 
 	return (
-		<div className="space-y-3 rounded-md border border-dashed border-primary/40 bg-primary/5 p-4">
-			<div className="flex items-center gap-2 text-sm font-medium text-primary">
-				<LuUsers className="h-4 w-4" />
-				Duo-les: kies een tweede leerling
-			</div>
-			<p className="text-xs text-muted-foreground">
-				Beide leerlingen krijgen een eigen overeenkomst en betaaluitnodiging, maar volgen samen één les op
-				hetzelfde tijdslot.
-			</p>
-			<ExistingOrNewUserSelect
-				value={partnerStudentUserId}
-				onChange={(user) => {
-					const selected = mapSelectedUserIds(user);
-					onPartnerStudentUserIdChange?.(selected.userId);
-					onPartnerUserChange?.(selected.user);
-				}}
+		<div className="space-y-2">
+			<Label className="text-base">Leerlingen (max. {maxParticipants})</Label>
+			<UserSelectMultiple
+				value={studentUserIds}
+				onChange={onStudentsChange}
+				max={maxParticipants}
 				filter="all"
-				excludeUserIds={selectedStudentUserId ? [selectedStudentUserId] : []}
-				placeholder="Selecteer duo-partner..."
-				label="Duo-partner"
+				placeholder="Selecteer leerlingen..."
 			/>
-			{hasDuplicatePartner && (
-				<p className="text-xs text-destructive">
-					De duo-partner moet een andere leerling zijn dan de hoofdleerling.
-				</p>
-			)}
+			<p className="text-xs text-muted-foreground">
+				Elke leerling krijgt een eigen overeenkomst op dezelfde klas. Minimaal één leerling; tot{' '}
+				{maxParticipants} plaatsen.
+			</p>
+		</div>
+	);
+}
+
+function formatWizardOfferingAgeHint(offering: WizardOffering): string {
+	if (!wizardOfferingHasAge(offering)) return '';
+	return ` · ${offering.min_age ?? '…'}–${offering.max_age ?? '…'} jaar`;
+}
+
+function wizardOfferingHasAge(offering: WizardOffering): boolean {
+	if (offering.min_age != null) return true;
+	return offering.max_age != null;
+}
+
+function WizardOfferingRadioList({
+	offerings,
+	offeringId,
+	onOfferingChange,
+}: {
+	offerings: WizardOffering[];
+	offeringId: string | null;
+	onOfferingChange: (offeringId: string | null) => void;
+}) {
+	return (
+		<RadioGroup
+			value={offeringId ?? ''}
+			onValueChange={(value) => onOfferingChange(value || null)}
+			className="gap-3"
+		>
+			{offerings.map((offering) => (
+				<div key={offering.id} className="flex items-start gap-2">
+					<RadioGroupItem value={offering.id} id={`wizard-offering-${offering.id}`} />
+					<Label htmlFor={`wizard-offering-${offering.id}`} className="font-normal leading-snug">
+						{offering.name}
+						<span className="block text-xs text-muted-foreground">
+							{offering.min_participants}–{offering.max_participants} deelnemers
+							{formatWizardOfferingAgeHint(offering)}
+						</span>
+					</Label>
+				</div>
+			))}
+		</RadioGroup>
+	);
+}
+
+function WizardOfferingPicker({
+	offerings,
+	offeringId,
+	onOfferingChange,
+}: {
+	offerings: WizardOffering[];
+	offeringId: string | null;
+	onOfferingChange: (offeringId: string | null) => void;
+}) {
+	if (offerings.length === 0) {
+		return <p className="text-sm text-muted-foreground">Geen aanbod voor dit lestype.</p>;
+	}
+
+	if (offerings.length <= 5) {
+		return (
+			<WizardOfferingRadioList
+				offerings={offerings}
+				offeringId={offeringId}
+				onOfferingChange={onOfferingChange}
+			/>
+		);
+	}
+
+	return (
+		<Select value={offeringId ?? ''} onValueChange={(value) => onOfferingChange(value || null)}>
+			<SelectTrigger id="wizard-offering">
+				<SelectValue placeholder="Selecteer aanbod..." />
+			</SelectTrigger>
+			<SelectContent>
+				{offerings.map((offering) => (
+					<SelectItem key={offering.id} value={offering.id}>
+						{offering.name}
+					</SelectItem>
+				))}
+			</SelectContent>
+		</Select>
+	);
+}
+
+function classSnapshot(row: WizardJoinableClass, offeringId: string | null): WizardOptionSnapshot {
+	return {
+		id: row.offering_option_id,
+		offering_id: offeringId ?? '',
+		duration_minutes: row.duration_minutes,
+		frequency: row.frequency,
+		price_youth_cents: row.price_youth_cents,
+		price_adult_cents: row.price_adult_cents,
+	};
+}
+
+function WizardJoinableClassPicker({
+	classes,
+	scheduledClassId,
+	offeringId,
+	onJoinableClassChange,
+}: {
+	classes: WizardJoinableClass[];
+	scheduledClassId: string | null;
+	offeringId: string | null;
+	onJoinableClassChange: (scheduledClass: WizardJoinableClass | null, snapshot: WizardOptionSnapshot | null) => void;
+}) {
+	return (
+		<RadioGroup
+			value={scheduledClassId ?? ''}
+			onValueChange={(value) => {
+				const selected = classes.find((row) => row.id === value) ?? null;
+				onJoinableClassChange(selected, selected ? classSnapshot(selected, offeringId) : null);
+			}}
+			className="gap-3"
+		>
+			{classes.map((row) => (
+				<div key={row.id} className="flex items-start gap-2">
+					<RadioGroupItem value={row.id} id={`wizard-class-${row.id}`} />
+					<Label htmlFor={`wizard-class-${row.id}`} className="font-normal leading-snug">
+						{formatJoinableClassLabel(row)}
+					</Label>
+				</div>
+			))}
+		</RadioGroup>
+	);
+}
+
+function WizardJoinableClassSection({
+	selectedOfferingId,
+	joinExistingClass,
+	joinableClasses,
+	scheduledClassId,
+	onJoinableClassChange,
+}: {
+	selectedOfferingId: string | null;
+	joinExistingClass: boolean;
+	joinableClasses: WizardJoinableClass[];
+	scheduledClassId: string | null;
+	onJoinableClassChange: (scheduledClass: WizardJoinableClass | null, snapshot: WizardOptionSnapshot | null) => void;
+}) {
+	if (!selectedOfferingId || !joinExistingClass || joinableClasses.length === 0) return null;
+	return (
+		<div className="space-y-3">
+			<Label className="text-base">Bestaande klas</Label>
+			<p className="text-xs text-muted-foreground">
+				Kies een bestaande klas. Duur, frequentie en tijdslot liggen vast op de klas.
+			</p>
+			<WizardJoinableClassPicker
+				classes={joinableClasses}
+				scheduledClassId={scheduledClassId}
+				offeringId={selectedOfferingId}
+				onJoinableClassChange={onJoinableClassChange}
+			/>
+		</div>
+	);
+}
+
+function resolveWizardOptionFromSnapshot(
+	lessonTypeOptions: OfferingOptionSnapshot[],
+	snap: LessonOptionPriceSnapshot,
+): OfferingOptionSnapshot | undefined {
+	return (
+		(snap.id ? lessonTypeOptions.find((row) => row.id === snap.id) : undefined) ??
+		lessonTypeOptions.find(
+			(row) => row.duration_minutes === snap.duration_minutes && row.frequency === snap.frequency,
+		)
+	);
+}
+
+function wizardOptionSectionHidden(
+	selectedOfferingId: string | null,
+	joinExistingClass: boolean,
+	optionCount: number,
+): boolean {
+	if (!selectedOfferingId) return true;
+	if (joinExistingClass) return true;
+	return optionCount === 0;
+}
+
+function WizardOptionSection({
+	selectedOfferingId,
+	joinExistingClass,
+	lessonTypeOptions,
+	selectedOptionSnapshot,
+	dateOfBirth,
+	startDate,
+	ageThresholdYears,
+	onOptionSnapshotChange,
+}: {
+	selectedOfferingId: string | null;
+	joinExistingClass: boolean;
+	lessonTypeOptions: OfferingOptionSnapshot[];
+	selectedOptionSnapshot: WizardOptionSnapshot | null;
+	dateOfBirth: string | null | undefined;
+	startDate: string;
+	ageThresholdYears: number;
+	onOptionSnapshotChange: (snap: WizardOptionSnapshot | null, option?: OfferingOptionSnapshot | null) => void;
+}) {
+	if (wizardOptionSectionHidden(selectedOfferingId, joinExistingClass, lessonTypeOptions.length)) return null;
+	return (
+		<div className="space-y-3">
+			<Label className="text-base" htmlFor="wizard-offering-option">
+				Optie (duur, frequentie, prijs)
+			</Label>
+			<LessonTypeOptionSelect
+				id="wizard-offering-option"
+				options={lessonTypeOptions}
+				value={
+					selectedOptionSnapshot
+						? buildLessonOptionPriceSnapshot(
+								selectedOptionSnapshot,
+								dateOfBirth,
+								startDate,
+								ageThresholdYears,
+							)
+						: null
+				}
+				onChange={(snap) => {
+					if (!snap) {
+						onOptionSnapshotChange(null, null);
+						return;
+					}
+					const option = resolveWizardOptionFromSnapshot(lessonTypeOptions, snap);
+					onOptionSnapshotChange(option ? optionSnapshotFromOfferingOption(option) : null, option ?? null);
+				}}
+				dateOfBirth={dateOfBirth}
+				onDate={startDate}
+				ageThresholdYears={ageThresholdYears}
+			/>
 		</div>
 	);
 }
 
 export interface UserStepCreateContentProps {
 	selectedStudentUserId: string | null;
+	studentUserIds: string[];
 	selectedLessonTypeId: string | null;
+	selectedOfferingId: string | null;
+	scheduledClassId: string | null;
 	lessonTypes: LessonTypeOption[];
-	lessonTypeOptions: LessonTypeOptionSnapshot[];
-	selectedOptionSnapshot: OptionSnapshot | null;
-	/** Student DOB for age-tariff option prices. */
+	offerings: WizardOffering[];
+	lessonTypeOptions: OfferingOptionSnapshot[];
+	joinableClasses: WizardJoinableClass[];
+	joinExistingClass: boolean;
+	maxParticipants: number;
+	selectedOptionSnapshot: WizardOptionSnapshot | null;
 	dateOfBirth: string | null | undefined;
-	/** Agreement start date used as tariff reference. */
 	startDate: string;
 	onStudentUserIdChange: (userId: string | null) => void;
 	onUserChange: (user: User | null) => void;
+	onStudentsChange: (students: User[]) => void;
 	onLessonTypeChange: (lessonTypeId: string | null) => void;
-	onOptionSnapshotChange: (snap: OptionSnapshot | null) => void;
-	isDuoLesson: boolean;
-	partnerStudentUserId: string | null;
-	partnerUser: User | null;
-	onPartnerStudentUserIdChange?: (userId: string | null) => void;
-	onPartnerUserChange?: (user: User | null) => void;
+	onOfferingChange: (offeringId: string | null) => void;
+	onOptionSnapshotChange: (snap: WizardOptionSnapshot | null, option?: OfferingOptionSnapshot | null) => void;
+	onJoinableClassChange: (scheduledClass: WizardJoinableClass | null, snapshot: WizardOptionSnapshot | null) => void;
 }
 
-export function UserStepCreateContent({
-	selectedStudentUserId,
-	selectedLessonTypeId,
-	lessonTypes,
-	lessonTypeOptions,
-	selectedOptionSnapshot,
-	dateOfBirth,
-	startDate,
-	onStudentUserIdChange,
-	onUserChange,
-	onLessonTypeChange,
-	onOptionSnapshotChange,
-	isDuoLesson,
-	partnerStudentUserId,
-	partnerUser,
-	onPartnerStudentUserIdChange,
-	onPartnerUserChange,
-}: UserStepCreateContentProps) {
+function UserStepOfferingBlock(props: {
+	selectedLessonTypeId: string | null;
+	offerings: WizardOffering[];
+	selectedOfferingId: string | null;
+	onOfferingChange: (offeringId: string | null) => void;
+}) {
+	if (!props.selectedLessonTypeId) return null;
+	return (
+		<div className="space-y-3">
+			<Label className="text-base" htmlFor="wizard-offering">
+				Aanbod
+			</Label>
+			<WizardOfferingPicker
+				offerings={props.offerings}
+				offeringId={props.selectedOfferingId}
+				onOfferingChange={props.onOfferingChange}
+			/>
+		</div>
+	);
+}
+
+function UserStepStudentBlock(props: {
+	selectedOfferingId: string | null;
+	maxParticipants: number;
+	selectedStudentUserId: string | null;
+	studentUserIds: string[];
+	onStudentUserIdChange: (value: string | null) => void;
+	onUserChange: (value: User | null) => void;
+	onStudentsChange: (students: User[]) => void;
+}) {
+	if (!props.selectedOfferingId) return null;
+	return (
+		<WizardStudentPicker
+			maxParticipants={props.maxParticipants}
+			studentUserId={props.selectedStudentUserId}
+			studentUserIds={props.studentUserIds}
+			onStudentUserIdChange={props.onStudentUserIdChange}
+			onUserChange={props.onUserChange}
+			onStudentsChange={props.onStudentsChange}
+		/>
+	);
+}
+
+export function UserStepCreateContent(props: UserStepCreateContentProps) {
 	const { settings } = useAppSettingsContext();
+	return <UserStepCreateFields {...props} ageThresholdYears={settings.vat.age_threshold_years} />;
+}
+
+function UserStepCreateFields(props: UserStepCreateContentProps & { ageThresholdYears: number }) {
 	return (
 		<div id="wizard-step-user" className="space-y-6 py-6">
-			<ExistingOrNewUserSelect
-				value={selectedStudentUserId}
-				onChange={(user) => {
-					const selected = mapSelectedUserIds(user);
-					onStudentUserIdChange(selected.userId);
-					onUserChange(selected.user);
-				}}
-				filter="all"
-				placeholder="Selecteer bestaande gebruiker..."
-				label="Leerling"
+			<UserStepLessonTypeBlock
+				lessonTypes={props.lessonTypes}
+				selectedLessonTypeId={props.selectedLessonTypeId}
+				onLessonTypeChange={props.onLessonTypeChange}
 			/>
-			<div className="space-y-3">
-				<Label className="text-base">Lestype</Label>
-				<LessonTypeSelect
-					options={lessonTypes}
-					value={selectedLessonTypeId}
-					onChange={onLessonTypeChange}
-					placeholder="Selecteer lestype..."
-				/>
-			</div>
-			{selectedLessonTypeId && lessonTypeOptions.length > 0 && (
-				<div className="space-y-3">
-					<Label className="text-base">Optie (duur, frequentie, prijs)</Label>
-					<LessonTypeOptionSelect
-						options={lessonTypeOptions}
-						value={selectedOptionSnapshot}
-						onChange={onOptionSnapshotChange}
-						dateOfBirth={dateOfBirth}
-						onDate={startDate}
-						ageThresholdYears={settings.vat.age_threshold_years}
-					/>
-				</div>
-			)}
-			{isDuoLesson && (
-				<UserStepDuoPartnerSection
-					partnerStudentUserId={partnerStudentUserId}
-					selectedStudentUserId={selectedStudentUserId}
-					partnerUser={partnerUser}
-					onPartnerStudentUserIdChange={onPartnerStudentUserIdChange}
-					onPartnerUserChange={onPartnerUserChange}
-				/>
-			)}
+			<UserStepOfferingBlock
+				selectedLessonTypeId={props.selectedLessonTypeId}
+				offerings={props.offerings}
+				selectedOfferingId={props.selectedOfferingId}
+				onOfferingChange={props.onOfferingChange}
+			/>
+			<UserStepStudentBlock
+				selectedOfferingId={props.selectedOfferingId}
+				maxParticipants={props.maxParticipants}
+				selectedStudentUserId={props.selectedStudentUserId}
+				studentUserIds={props.studentUserIds}
+				onStudentUserIdChange={props.onStudentUserIdChange}
+				onUserChange={props.onUserChange}
+				onStudentsChange={props.onStudentsChange}
+			/>
+			<WizardJoinableClassSection
+				selectedOfferingId={props.selectedOfferingId}
+				joinExistingClass={props.joinExistingClass}
+				joinableClasses={props.joinableClasses}
+				scheduledClassId={props.scheduledClassId}
+				onJoinableClassChange={props.onJoinableClassChange}
+			/>
+			<WizardOptionSection
+				selectedOfferingId={props.selectedOfferingId}
+				joinExistingClass={props.joinExistingClass}
+				lessonTypeOptions={props.lessonTypeOptions}
+				selectedOptionSnapshot={props.selectedOptionSnapshot}
+				dateOfBirth={props.dateOfBirth}
+				startDate={props.startDate}
+				ageThresholdYears={props.ageThresholdYears}
+				onOptionSnapshotChange={props.onOptionSnapshotChange}
+			/>
+		</div>
+	);
+}
+
+function UserStepLessonTypeBlock(props: {
+	lessonTypes: UserStepCreateContentProps['lessonTypes'];
+	selectedLessonTypeId: string | null;
+	onLessonTypeChange: (lessonTypeId: string | null) => void;
+}) {
+	return (
+		<div className="space-y-3">
+			<Label className="text-base">Lestype</Label>
+			<LessonTypeSelect
+				options={props.lessonTypes}
+				value={props.selectedLessonTypeId}
+				onChange={props.onLessonTypeChange}
+				placeholder="Selecteer lestype..."
+			/>
 		</div>
 	);
 }

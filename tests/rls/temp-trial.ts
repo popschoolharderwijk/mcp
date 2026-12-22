@@ -1,6 +1,7 @@
 import { createClientBypassRLS } from '../db';
 import type { LessonSignupRequestInsert, TrialLessonInsert } from '../types';
 import { unwrap } from '../utils';
+import { fixtures } from './fixtures';
 
 const CLEANUP_SENTINEL_ID = '00000000-0000-0000-0000-000000000000';
 
@@ -26,12 +27,17 @@ export function createTempTrialKit() {
 	async function insertTempTrial(options: TempTrialInsertOptions): Promise<string> {
 		tempSignupCounter += 1;
 		const emailPrefix = options.emailPrefix ?? 'temp-trial';
+		const lessonType = fixtures.allLessonTypes.find((row) => row.id === options.lessonTypeId);
+		if (!lessonType) {
+			throw new Error(`Lesson type not found: ${options.lessonTypeId}`);
+		}
 		const signupPayload: LessonSignupRequestInsert = {
 			first_name: 'Temp',
 			last_name: 'Trial',
 			email: `${emailPrefix}-${tempSignupCounter}@student-001.test.nl`,
 			date_of_birth: '2010-05-01',
 			lesson_type_id: options.lessonTypeId,
+			offering_id: fixtures.requireDefaultOfferingId(lessonType.name),
 			status: options.signup_status ?? 'trial_scheduled',
 		};
 		const [signup] = unwrap(await dbNoRLS.from('lesson_signup_requests').insert(signupPayload).select('id'));
@@ -42,6 +48,7 @@ export function createTempTrialKit() {
 			student_user_id: options.studentUserId,
 			teacher_user_id: options.teacherUserId,
 			lesson_type_id: options.lessonTypeId,
+			offering_id: fixtures.requireDefaultOfferingId(lessonType.name),
 			scheduled_date: options.scheduled_date ?? '2031-01-10',
 			scheduled_start_time: options.scheduled_start_time ?? '10:00:00',
 			duration_minutes: options.duration_minutes ?? 30,

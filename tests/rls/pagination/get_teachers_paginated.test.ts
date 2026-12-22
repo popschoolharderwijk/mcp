@@ -10,7 +10,7 @@ import { TestUsers } from '../test-users';
 const { insertTempTrial, cancelTempTrial, cleanupTempTrials } = createTempTrialKit();
 const student001Id = () => fixtures.requireUserId(TestUsers.STUDENT_001);
 const jackId = () => fixtures.requireUserId(TestUsers.TEACHER_JACK);
-const gitaarId = () => fixtures.requireLessonTypeId('Gitaarles');
+const gitaarId = () => fixtures.requireLessonTypeId('Gitaar');
 
 async function insertTempTrialForJack(): Promise<string> {
 	return insertTempTrial({

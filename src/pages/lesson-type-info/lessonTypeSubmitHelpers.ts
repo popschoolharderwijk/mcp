@@ -1,6 +1,6 @@
 import type { OptionRowWithKey } from '@/pages/lesson-type-info/types';
 import { buildOptionDbPayloadFromForm } from '@/pages/lesson-type-info/utils';
-import type { LessonTypeFormState, LessonTypeOptionRow, LessonTypeRow } from '@/types/lesson-agreements';
+import type { LessonTypeFormState, LessonTypeRow, OfferingOptionRow } from '@/types/lesson-agreements';
 
 type LessonTypeSaveMode = { kind: 'update'; lessonTypeId: string } | { kind: 'create' };
 
@@ -17,18 +17,17 @@ export function resolveLessonTypeSaveMode(
 	return null;
 }
 
-export function buildLessonTypeOptionRowPayload(option: OptionRowWithKey) {
+export function buildOfferingOptionRowPayload(option: OptionRowWithKey) {
 	return buildOptionDbPayloadFromForm(
 		option.duration_minutes,
 		option.frequency,
-		option.price_per_lesson_youth,
-		option.price_per_lesson_adult,
-		parseFloat(option.price_per_lesson_adult),
+		option.price_youth,
+		option.price_adult,
 	);
 }
 
 export function collectRemovedLessonTypeOptionIds(
-	options: LessonTypeOptionRow[],
+	options: OfferingOptionRow[],
 	optionsForm: OptionRowWithKey[],
 ): string[] {
 	const existingIds = new Set(optionsForm.filter((option) => option.id).map((option) => option.id as string));

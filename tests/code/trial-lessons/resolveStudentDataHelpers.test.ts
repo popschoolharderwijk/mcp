@@ -9,6 +9,8 @@ import type { Body, SignupRequestRow } from '../../../supabase/functions/schedul
 const LESSON_TYPE_ID = '11111111-1111-1111-1111-111111111111';
 const OPTION_ID = '22222222-2222-2222-2222-222222222222';
 const REQUEST_ID = '33333333-3333-3333-3333-333333333333';
+const OFFERING_ID = 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa';
+const CLASS_ID = 'bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb';
 
 const baseBody = {
 	teacher_user_id: '44444444-4444-4444-4444-444444444444',
@@ -47,7 +49,9 @@ describe('fromSignupRequest', () => {
 					parent_email: 'ouder@example.com',
 					parent_phone_number: '0687654321',
 					lesson_type_id: LESSON_TYPE_ID,
-					lesson_type_option_id: OPTION_ID,
+					offering_id: OFFERING_ID,
+					offering_option_id: OPTION_ID,
+					scheduled_class_id: CLASS_ID,
 				} as SignupRequestRow,
 				{ ...baseBody, lesson_type_id: '44444444-4444-4444-4444-444444444444' },
 			),
@@ -61,13 +65,15 @@ describe('fromSignupRequest', () => {
 			parentEmail: 'ouder@example.com',
 			parentPhone: '0687654321',
 			lessonTypeId: '44444444-4444-4444-4444-444444444444',
-			lessonTypeOptionId: OPTION_ID,
+			offeringId: OFFERING_ID,
+			offeringOptionId: OPTION_ID,
+			scheduledClassId: CLASS_ID,
 			notes: null,
 			signupReq: { id: REQUEST_ID, status: 'pending' },
 		});
 	});
 
-	it('clears lesson type option when body explicitly sends null', () => {
+	it('clears offering option when body explicitly sends null', () => {
 		expect(
 			fromSignupRequest(
 				{
@@ -82,14 +88,16 @@ describe('fromSignupRequest', () => {
 					parent_email: null,
 					parent_phone_number: null,
 					lesson_type_id: LESSON_TYPE_ID,
-					lesson_type_option_id: OPTION_ID,
+					offering_id: OFFERING_ID,
+					offering_option_id: OPTION_ID,
+					scheduled_class_id: null,
 				} as SignupRequestRow,
 				{
 					...baseBody,
 					lesson_type_id: '55555555-5555-5555-5555-555555555555',
-					lesson_type_option_id: null,
+					offering_option_id: null,
 				},
-			).lessonTypeOptionId,
+			).offeringOptionId,
 		).toBeNull();
 	});
 });
@@ -108,7 +116,9 @@ describe('fromRequestBody', () => {
 				parent_email: ' Ouder@Example.com ',
 				parent_phone_number: ' 0687654321 ',
 				lesson_type_id: LESSON_TYPE_ID,
-				lesson_type_option_id: OPTION_ID,
+				offering_id: OFFERING_ID,
+				offering_option_id: OPTION_ID,
+				scheduled_class_id: CLASS_ID,
 			}),
 		).toEqual({
 			studentEmail: 'anna@example.com',
@@ -120,7 +130,9 @@ describe('fromRequestBody', () => {
 			parentEmail: 'ouder@example.com',
 			parentPhone: '0687654321',
 			lessonTypeId: LESSON_TYPE_ID,
-			lessonTypeOptionId: OPTION_ID,
+			offeringId: OFFERING_ID,
+			offeringOptionId: OPTION_ID,
+			scheduledClassId: CLASS_ID,
 			notes: null,
 			signupReq: null,
 		});
@@ -137,7 +149,9 @@ describe('fromRequestBody', () => {
 			parentEmail: null,
 			parentPhone: null,
 			lessonTypeId: null,
-			lessonTypeOptionId: null,
+			offeringId: null,
+			offeringOptionId: null,
+			scheduledClassId: null,
 			notes: null,
 			signupReq: null,
 		});

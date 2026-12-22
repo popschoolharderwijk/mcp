@@ -1,21 +1,16 @@
-export function getLessonGroupMembersPlaceholder(eligibleStudentCount: number): string {
-	return eligibleStudentCount === 0 ? 'Geen leerlingen aangemeld voor dit lestype' : 'Voeg leerlingen toe...';
+export function getLessonGroupMembersPlaceholder(maxParticipants: number): string {
+	if (maxParticipants <= 1) return 'Selecteer een leerling...';
+	return `Voeg leerlingen toe (max. ${maxParticipants})...`;
 }
 
-export function formatLessonGroupMemberCount(count: number): string {
-	const noun = count === 1 ? 'leerling' : 'leerlingen';
-	return `Geselecteerd: ${count} ${noun}`;
+export function formatLessonGroupMemberCount(count: number, maxParticipants: number): string {
+	return `Geselecteerd: ${count} van ${maxParticipants}`;
 }
 
-export function formatIndicativeLessonRevenue(memberCount: number, pricePerLesson: number): string | null {
-	if (memberCount === 0 || pricePerLesson <= 0) return null;
-	return (memberCount * pricePerLesson).toLocaleString('nl-NL', {
+export function formatIndicativeLessonRevenue(memberCount: number, priceYouthCents: number): string | null {
+	if (memberCount === 0 || priceYouthCents <= 0) return null;
+	return ((memberCount * priceYouthCents) / 100).toLocaleString('nl-NL', {
 		minimumFractionDigits: 2,
 		maximumFractionDigits: 2,
 	});
-}
-
-export function toggleSelectedRequestId(selectedIds: string[], requestId: string, checked: boolean): string[] {
-	if (checked) return [...selectedIds, requestId];
-	return selectedIds.filter((id) => id !== requestId);
 }

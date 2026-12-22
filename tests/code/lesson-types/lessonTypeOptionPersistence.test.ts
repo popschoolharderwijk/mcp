@@ -15,17 +15,16 @@ const optionsForm: OptionRowWithKey[] = [
 		id: 'opt-1',
 		duration_minutes: '45',
 		frequency: 'weekly',
-		price_per_lesson: '30.00',
-		price_per_lesson_youth: '25.00',
-		price_per_lesson_adult: '30.00',
+		price_youth: '25.00',
+		price_adult: '30.00',
 	},
 ];
 
 const modalForm: OptionModalFormState = {
 	duration_minutes: '45',
 	frequency: 'weekly',
-	price_per_lesson_youth: '25.00',
-	price_per_lesson_adult: '30.00',
+	price_youth: '25.00',
+	price_adult: '30.00',
 };
 
 describe('isDuplicateOption', () => {
@@ -59,14 +58,13 @@ describe('isDuplicateOption', () => {
 	});
 
 	it('builds updated option row from modal form', () => {
-		expect(buildOptionFormRow(optionsForm[0], modalForm, 30)).toEqual({
+		expect(buildOptionFormRow(optionsForm[0], modalForm)).toEqual({
 			_newId: 'new-1',
 			id: 'opt-1',
 			duration_minutes: '45',
 			frequency: 'weekly',
-			price_per_lesson: '30',
-			price_per_lesson_youth: '25.00',
-			price_per_lesson_adult: '30.00',
+			price_youth: '25.00',
+			price_adult: '30.00',
 		});
 	});
 });

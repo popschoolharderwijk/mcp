@@ -1,11 +1,11 @@
-import type { LessonFrequency, LessonTypeOptionFormRow } from '@/types/lesson-agreements';
+import type { LessonFrequency, OfferingOptionFormRow } from '@/types/lesson-agreements';
 
 export const centsToInput = (cents: number | null | undefined): string =>
 	cents == null ? '' : (cents / 100).toFixed(2);
 
 const inputToCents = (input: string): number => Math.round((parseFloat(input) || 0) * 100);
 
-export function optionSort(a: LessonTypeOptionFormRow, b: LessonTypeOptionFormRow): number {
+export function optionSort(a: OfferingOptionFormRow, b: OfferingOptionFormRow): number {
 	const durA = parseInt(a.duration_minutes, 10) || 0;
 	const durB = parseInt(b.duration_minutes, 10) || 0;
 	if (durA !== durB) return durA - durB;
@@ -18,14 +18,12 @@ export function buildOptionDbPayloadFromForm(
 	frequency: LessonFrequency,
 	priceYouthInput: string,
 	priceAdultInput: string,
-	priceAdult: number,
 ) {
 	return {
 		duration_minutes: parseInt(durationMinutes, 10),
 		frequency,
-		price_per_lesson: priceAdult,
-		price_per_lesson_youth_cents: inputToCents(priceYouthInput),
-		price_per_lesson_adult_cents: inputToCents(priceAdultInput),
+		price_youth_cents: inputToCents(priceYouthInput),
+		price_adult_cents: inputToCents(priceAdultInput),
 	};
 }
 

@@ -1,12 +1,11 @@
 import { WizardStep } from '@/components/agreements/WizardStepIndicator';
-import type { WizardFormState } from '@/components/agreements/wizard/wizardFormTypes';
+import type { WizardOffering } from '@/components/agreements/wizard/wizardDataHooks';
+import { type WizardFormState, wizardSeatedStudentIds } from '@/components/agreements/wizard/wizardFormTypes';
 import { isWizardPeriodStepValid } from '@/lib/agreements/commitmentHelpers';
-import type { WizardLessonTypeInfo, WizardTeacherInfo } from '@/types/lesson-agreements';
-
-type LessonTypeListItem = { id: string; name: string; icon: string; color: string; is_duo_lesson: boolean };
+import type { LessonTypeDisplayFields, WizardLessonTypeInfo, WizardTeacherInfo } from '@/types/lesson-agreements';
 
 export function buildSelectedLessonType(
-	matchedLessonType: LessonTypeListItem | undefined,
+	matchedLessonType: LessonTypeDisplayFields | undefined,
 	selectedOptionSnapshot: WizardFormState['selectedOptionSnapshot'],
 ): WizardLessonTypeInfo | undefined {
 	if (!matchedLessonType || !selectedOptionSnapshot) return undefined;
@@ -18,7 +17,8 @@ export function buildSelectedLessonType(
 		color: matchedLessonType.color,
 		duration_minutes: selectedOptionSnapshot.duration_minutes,
 		frequency: selectedOptionSnapshot.frequency,
-		price_per_lesson: selectedOptionSnapshot.price_per_lesson,
+		price_youth_cents: selectedOptionSnapshot.price_youth_cents,
+		price_adult_cents: selectedOptionSnapshot.price_adult_cents,
 	};
 }
 
@@ -29,28 +29,47 @@ export function buildSelectedTeacher(
 	return teachers.find((t) => t.id === teacherUserId);
 }
 
-export function isDuoLessonType(lessonTypes: LessonTypeListItem[], lessonTypeId: string | null): boolean {
-	return Boolean(lessonTypes.find((t) => t.id === lessonTypeId)?.is_duo_lesson);
+export function offeringMaxParticipants(offering: WizardOffering | undefined): number {
+	return offering?.max_participants ?? 1;
+}
+
+export function shouldJoinExistingClass(
+	offering: WizardOffering | undefined,
+	joinableClassCount: number,
+	scheduledClassId: string | null,
+): boolean {
+	if (scheduledClassId) return true;
+	return offering?.signup_policy === 'join_class' && joinableClassCount > 0;
+}
+
+function seatedStudentCountIsValid(form: WizardFormState, maxParticipants: number): boolean {
+	const ids = wizardSeatedStudentIds(form);
+	if (ids.length < 1) return false;
+	if (new Set(ids).size !== ids.length) return false;
+	if (maxParticipants <= 1) return ids.length === 1;
+	return ids.length <= maxParticipants;
 }
 
 export function canProceedFromStep(
 	step: WizardStep,
 	form: WizardFormState,
-	isDuoLesson: boolean,
+	maxParticipants: number,
+	joinExistingClass: boolean,
 	isTeacherOwnStudent: boolean | null | undefined,
 	minCommitmentMonths?: number,
 ): boolean {
 	switch (step) {
 		case WizardStep.User:
 			return Boolean(
-				form.studentUserId &&
+				seatedStudentCountIsValid(form, maxParticipants) &&
 					form.lessonTypeId &&
-					form.selectedOptionSnapshot &&
-					(!isDuoLesson || (form.partnerStudentUserId && form.partnerStudentUserId !== form.studentUserId)),
+					form.offeringId &&
+					(joinExistingClass ? form.scheduledClassId : form.selectedOptionSnapshot && form.offeringOptionId),
 			);
 		case WizardStep.Period:
 			return isWizardPeriodStepValid(form.startDate, form.endDate, minCommitmentMonths);
 		case WizardStep.TeacherSlot:
+			if (joinExistingClass) return Boolean(form.scheduledClassId);
 			return Boolean(form.slot && form.slot.status !== 'occupied' && !isTeacherOwnStudent);
 		case WizardStep.Confirm:
 			return true;

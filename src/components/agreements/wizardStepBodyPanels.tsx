@@ -4,6 +4,7 @@ import { PeriodStepContent } from '@/components/agreements/PeriodStepContent';
 import { TeacherSlotStepContent } from '@/components/agreements/TeacherSlotStepContent';
 import { UserStepContent } from '@/components/agreements/UserStepContent';
 import type { AgreementWizardState, createWizardFormUpdaters } from '@/components/agreements/wizard/useAgreementWizard';
+import { wizardSeatedStudentIds } from '@/components/agreements/wizard/wizardFormTypes';
 import type { WizardStepPanelKind } from '@/components/agreements/wizardStepBodyHelpers';
 
 type CurrentAgreementSlot = { day_of_week: number; start_time: string };
@@ -20,26 +21,31 @@ function WizardUserStepPanel({ wizard, updaters }: WizardStepPanelProps) {
 	return (
 		<UserStepContent
 			selectedStudentUserId={wizard.form.studentUserId}
+			studentUserIds={wizard.form.studentUserIds}
 			selectedLessonTypeId={wizard.form.lessonTypeId}
+			selectedOfferingId={wizard.form.offeringId}
+			scheduledClassId={wizard.form.scheduledClassId}
 			lessonTypes={wizard.lessonTypes.map((lt) => ({
 				id: lt.id,
 				name: lt.name,
 				icon: lt.icon,
 				color: lt.color,
 			}))}
+			offerings={wizard.offerings}
 			lessonTypeOptions={wizard.lessonTypeOptions}
+			joinableClasses={wizard.joinableClasses}
+			joinExistingClass={wizard.joinExistingClass}
+			maxParticipants={wizard.maxParticipants}
 			selectedOptionSnapshot={wizard.form.selectedOptionSnapshot}
 			dateOfBirth={wizard.form.user?.date_of_birth}
 			startDate={wizard.form.startDate}
 			onStudentUserIdChange={updaters.onStudentUserIdChange}
 			onUserChange={updaters.onUserChange}
+			onStudentsChange={updaters.onStudentsChange}
 			onLessonTypeChange={updaters.onLessonTypeChange}
+			onOfferingChange={updaters.onOfferingChange}
 			onOptionSnapshotChange={updaters.onOptionSnapshotChange}
-			isDuoLesson={wizard.isDuoLesson}
-			partnerStudentUserId={wizard.form.partnerStudentUserId}
-			partnerUser={wizard.form.partnerUser}
-			onPartnerStudentUserIdChange={updaters.onPartnerStudentUserIdChange}
-			onPartnerUserChange={updaters.onPartnerUserChange}
+			onJoinableClassChange={updaters.onJoinableClassChange}
 		/>
 	);
 }
@@ -59,11 +65,12 @@ function WizardPeriodStepPanel({ wizard, updaters }: WizardStepPanelProps) {
 }
 
 function WizardTeacherSlotStepPanel({ wizard, updaters, currentAgreementSlot }: WizardStepPanelProps) {
+	const seatedIds = wizardSeatedStudentIds(wizard.form);
 	return (
 		<TeacherSlotStepContent
 			teachers={wizard.teachers}
 			selectedTeacher={wizard.selectedTeacher}
-			excludeUserIds={wizard.form.studentUserId ? [wizard.form.studentUserId] : []}
+			excludeUserIds={seatedIds}
 			includeUserIds={wizard.teachers.map((t) => t.userId)}
 			slotsWithStatus={wizard.slotsWithStatus}
 			selectedSlot={wizard.form.slot}
@@ -75,19 +82,32 @@ function WizardTeacherSlotStepPanel({ wizard, updaters, currentAgreementSlot }: 
 			onReloadSlots={() => {
 				void wizard.reloadSlots({ feedback: true });
 			}}
+			rooms={wizard.joinExistingClass ? undefined : wizard.rooms}
+			maxParticipants={wizard.maxParticipants}
+			roomId={wizard.form.roomId}
+			onRoomIdChange={wizard.joinExistingClass ? undefined : updaters.onRoomIdChange}
 		/>
 	);
+}
+
+function wizardConfirmRoomName(wizard: AgreementWizardState): string | null | undefined {
+	const selected = wizard.rooms.find((room) => room.id === wizard.form.roomId);
+	if (selected) return selected.name;
+	return wizard.effectiveSlot?.roomName;
 }
 
 function WizardConfirmStepPanel({ wizard }: WizardStepPanelProps) {
 	return (
 		<ConfirmStepPanel
 			selectedUser={wizard.form.user}
+			selectedStudents={wizard.form.students}
+			selectedOfferingName={wizard.selectedOffering?.name}
 			selectedLessonType={wizard.selectedLessonType}
 			startDate={wizard.form.startDate}
 			endDate={wizard.form.endDate}
 			selectedTeacher={wizard.selectedTeacher}
 			effectiveSlot={wizard.effectiveSlot}
+			roomName={wizardConfirmRoomName(wizard)}
 		/>
 	);
 }

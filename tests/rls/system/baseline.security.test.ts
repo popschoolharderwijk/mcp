@@ -23,10 +23,12 @@ const EXPECTED_RLS_TABLES = [
 	'profiles',
 	'user_roles',
 	'lesson_types',
+	'offerings',
+	'offering_options',
 	'teachers',
 	'teacher_availability',
 	'teacher_lesson_types',
-	'lesson_type_options',
+	'scheduled_classes',
 	'lesson_agreements',
 	'students',
 	'agenda_events',
@@ -99,12 +101,25 @@ const EXPECTED_POLICIES: Record<string, string[]> = {
 		// DELETE policy
 		'teacher_lesson_types_delete_admin',
 	],
-	lesson_type_options: [
-		'lesson_type_options_select_all',
-		'lesson_type_options_select_active_public',
-		'lesson_type_options_insert_admin',
-		'lesson_type_options_update_admin',
-		'lesson_type_options_delete_admin',
+	offerings: [
+		'offerings_select_all',
+		'offerings_select_active_public',
+		'offerings_insert_admin',
+		'offerings_update_admin',
+		'offerings_delete_admin',
+	],
+	offering_options: [
+		'offering_options_select_all',
+		'offering_options_select_active_public',
+		'offering_options_insert_admin',
+		'offering_options_update_admin',
+		'offering_options_delete_admin',
+	],
+	scheduled_classes: [
+		'scheduled_classes_select',
+		'scheduled_classes_insert_staff',
+		'scheduled_classes_update_staff',
+		'scheduled_classes_delete_staff',
 	],
 	lesson_agreements: [
 		// SELECT policy - combined: students, teachers, and privileged users can view agreements
@@ -186,12 +201,13 @@ const EXPECTED_FUNCTIONS = [
 	'ensure_student_exists',
 	'ensure_week_shows_original_slot',
 	'function_exists',
-	'get_duo_partner_display_name',
+	'get_class_roster_display_names',
 	'get_hours_report',
 	'get_lesson_agreements_paginated',
 	'get_mandates_paginated',
 	'get_mandates_tab_counts',
 	'get_public_function_pronames',
+	'get_public_signup_joinable_classes',
 	'get_public_table_names',
 	'get_public_views_security_mode',
 	'get_student_status',
@@ -211,10 +227,11 @@ const EXPECTED_FUNCTIONS = [
 	'normalize_compact_text',
 	'normalize_trim_text',
 	'policy_exists',
+	'recompute_fixed_series_end_dates',
 	'shift_recurring_deviation_to_next_week',
 	'slugify',
 	'submit_trial_decision',
-	'sync_lesson_group_event_participants',
+	'sync_scheduled_class_event_participants',
 ];
 
 // Views that are INTENTIONALLY using SECURITY DEFINER semantics (security_invoker = false)

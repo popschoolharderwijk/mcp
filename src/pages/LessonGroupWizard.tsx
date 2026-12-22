@@ -9,17 +9,23 @@ import {
 } from '@/components/lesson-groups/wizard/LessonGroupWizardPageParts';
 import { LG_STEPS, type LGStep } from '@/components/lesson-groups/wizard/lessonGroupWizardTypes';
 import { PageHeader } from '@/components/ui/page-header';
+import { PageSkeleton } from '@/components/ui/page-skeleton';
 import { useLessonGroupWizardPage } from '@/hooks/useLessonGroupWizardPage';
 import {
 	shouldRedirectLessonGroupWizard,
 	shouldShowLessonGroupWizardLoading,
 } from '@/lib/lesson-groups/lessonGroupWizardShellHelpers';
 
+function lessonGroupWizardOfferingName(offering: { name: string } | undefined): string {
+	if (!offering) return '';
+	return offering.name;
+}
+
 export default function LessonGroupWizard() {
 	const { wizard, pageGate, partialSlotHandlers } = useLessonGroupWizardPage();
 
 	if (shouldShowLessonGroupWizardLoading(pageGate)) {
-		return <div className="flex items-center justify-center p-8 text-muted-foreground">Laden...</div>;
+		return <PageSkeleton variant="header-and-tabs" />;
 	}
 
 	if (shouldRedirectLessonGroupWizard(pageGate)) {
@@ -30,7 +36,10 @@ export default function LessonGroupWizard() {
 		<>
 			<div className="mb-6">
 				<PageHeader
-					title={resolveLessonGroupWizardTitle(wizard.isEditMode, wizard.form.name)}
+					title={resolveLessonGroupWizardTitle(
+						wizard.isEditMode,
+						lessonGroupWizardOfferingName(wizard.selectedOffering),
+					)}
 					subtitle={resolveLessonGroupWizardSubtitle(wizard.isEditMode)}
 				/>
 			</div>

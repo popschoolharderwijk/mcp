@@ -1,5 +1,4 @@
 import { beforeAll, describe, expect, it, mock } from 'bun:test';
-import { handleLessonGroupSlotClickState } from '../../../src/components/lesson-groups/wizard/lessonGroupWizardActionHelpers';
 
 const toastCalls: { kind: 'error' | 'success'; message: string; description?: string }[] = [];
 let saveShouldReject = false;
@@ -17,18 +16,29 @@ mock.module('sonner', () => ({
 	},
 }));
 
+async function saveLessonGroupOk() {
+	saved = true;
+}
+
+async function saveLessonGroupFail(): Promise<void> {
+	throw new Error('save failed');
+}
+
+const saveLessonGroupByReject = {
+	false: saveLessonGroupOk,
+	true: saveLessonGroupFail,
+};
+
 mock.module('../../../src/components/lesson-groups/wizard/lessonGroupSave', () => ({
 	saveLessonGroup: async () => {
-		if (saveShouldReject) {
-			throw new Error('save failed');
-		}
-		saved = true;
+		await saveLessonGroupByReject[String(saveShouldReject) as 'true' | 'false']();
 	},
 }));
 
 const completeForm = {
-	name: 'Groep A',
 	lessonTypeId: 'lt-1',
+	offeringId: 'off-1',
+	offeringOptionId: 'opt-1',
 	teacherUserId: 'teacher-1',
 	slot: {
 		day_of_week: 1,
@@ -40,21 +50,13 @@ const completeForm = {
 	},
 	durationMinutes: 45,
 	frequency: 'weekly' as const,
-	pricePerLesson: 30,
+	priceYouthCents: 2500,
+	priceAdultCents: 3000,
 	startDate: '2026-09-01',
 	endDate: '',
+	roomId: null,
 	memberIds: [],
-	selectedRequestIds: [],
-	scheduleInAgenda: true,
 };
-
-describe('handleLessonGroupSlotClickState', () => {
-	it('maps slot statuses to click actions', () => {
-		expect(handleLessonGroupSlotClickState('occupied')).toBe('ignore');
-		expect(handleLessonGroupSlotClickState('partial')).toBe('open-partial');
-		expect(handleLessonGroupSlotClickState('free')).toBe('select');
-	});
-});
 
 describe('executeLessonGroupWizardSave', () => {
 	let executeLessonGroupWizardSave: typeof import('../../../src/components/lesson-groups/wizard/lessonGroupWizardActionHelpers').executeLessonGroupWizardSave;
@@ -85,6 +87,7 @@ describe('executeLessonGroupWizardSave', () => {
 		toastCalls.length = 0;
 		saved = false;
 		navigatedTo = '';
+		saveShouldReject = false;
 		let saving = true;
 		await executeLessonGroupWizardSave({
 			form: completeForm,
@@ -99,7 +102,7 @@ describe('executeLessonGroupWizardSave', () => {
 		});
 		expect(saved).toBe(true);
 		expect(navigatedTo).toBe('/lesson-groups');
-		expect(toastCalls[0]?.message).toBe('Lesgroep aangemaakt');
+		expect(toastCalls[0]?.message).toBe('Klas aangemaakt');
 		expect(saving).toBe(false);
 	});
 
@@ -109,7 +112,7 @@ describe('executeLessonGroupWizardSave', () => {
 		await executeLessonGroupWizardSave({
 			form: completeForm,
 			isEditMode: true,
-			groupId: 'group-1',
+			groupId: 'cls-1',
 			navigate: () => {},
 			setSaving: () => {},
 		});

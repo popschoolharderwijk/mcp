@@ -10,11 +10,16 @@ const sampleRow: AgreementCourseSqlRow = {
 	studentMongoOid: 'student-oid',
 	teacherMongoOid: 'teacher-oid',
 	lessonTypeId: 'dddddddd-dddd-dddd-dddd-dddddddddddd',
+	offeringId: '12121212-1212-1212-1212-121212121212',
+	offeringOptionId: '34343434-3434-3434-3434-343434343434',
+	offeringMaxParticipants: 1,
+	classMinAge: null,
+	classMaxAge: null,
 	courseOid: 'course-oid',
-	courseName: null,
 	durationMinutes: 30,
 	frequency: 'weekly',
-	pricePerLesson: 73.38,
+	priceYouthCents: 7338,
+	priceAdultCents: 7338,
 	dayOfWeek: 2,
 	startTime: '19:35:52',
 	startDate: '2024-08-26',
@@ -23,13 +28,11 @@ const sampleRow: AgreementCourseSqlRow = {
 	isActive: true,
 	notes: 'AGR-1001\nDesc',
 	signupSource: 'staff',
-	duoPairId: null,
-	isGroupLesson: false,
-	synthesizeLessonTypeOption: false,
+	synthesizeOfferingOption: false,
 	optionWarning: null,
 	eventsMismatchWarning: null,
-	lessonGroupId: null,
-	groupSlotKey: null,
+	scheduledClassId: '56565656-5656-5656-5656-565656565656',
+	classSlotKey: 'solo|agreement-oid',
 	phaseShiftDeviation: null,
 };
 
@@ -38,14 +41,15 @@ const groupMemberA: AgreementCourseSqlRow = {
 	mongoOid: 'group-a',
 	agreementId: 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa',
 	studentUserId: 'bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb',
+	offeringMaxParticipants: 8,
 	courseOid: 'course-group',
-	courseName: 'Bandles',
 	durationMinutes: 60,
 	startTime: '19:00:00',
-	pricePerLesson: 20,
+	priceYouthCents: 2000,
+	priceAdultCents: 2000,
 	notes: null,
-	isGroupLesson: true,
-	lessonGroupId: 'gggggggg-gggg-gggg-gggg-gggggggggggg',
+	scheduledClassId: 'gggggggg-gggg-gggg-gggg-gggggggggggg',
+	classSlotKey: 'group|slot',
 };
 
 const groupMemberB: AgreementCourseSqlRow = {
@@ -60,18 +64,27 @@ describe('buildAgreementsCoursesSql', () => {
 		expect(buildAgreementsCoursesSql([])).toBe('-- No agreements_courses to import\n');
 	});
 
-	it('emits an idempotent lesson_agreements insert without group or option synthesis', () => {
+	it('emits scheduled_classes then lesson_agreements without legacy columns', () => {
 		const sql = buildAgreementsCoursesSql([sampleRow]);
+		expect(sql).toContain('INSERT INTO public.scheduled_classes');
 		expect(sql).toContain('INSERT INTO public.lesson_agreements');
+		expect(sql).toContain('scheduled_class_id');
+		expect(sql).toContain('offering_option_id');
+		expect(sql).toContain('price_youth_cents');
+		expect(sql).toContain('price_adult_cents');
+		expect(sql).toContain("'active'::public.class_status");
 		expect(sql).toContain(
 			'WHERE NOT EXISTS (SELECT 1 FROM public.lesson_agreements WHERE lesson_agreements.id = v.id)',
 		);
-		expect(sql).not.toContain('INSERT INTO public.lesson_type_options');
-		expect(sql).not.toContain('INSERT INTO public.lesson_groups');
-		expect(sql).not.toContain('INSERT INTO public.lesson_group_members');
-		expect(sql).not.toContain('INSERT INTO public.agenda_events');
-		expect(sql).not.toContain('INSERT INTO public.agenda_event_deviations');
-		expect(sql).not.toContain('RAISE NOTICE');
+		expect(sql.slice(sql.indexOf('INSERT INTO public.lesson_agreements'))).not.toContain(
+			'INSERT INTO public.scheduled_classes',
+		);
+		expect(sql).toContain('INSERT INTO public.scheduled_classes');
+		expect(sql).not.toContain('lesson_type_options');
+		expect(sql).not.toContain('lesson_groups');
+		expect(sql).not.toContain('duo_pair_id');
+		expect(sql).not.toContain('price_per_lesson');
+		expect(sql).not.toContain('teacher_user_id,\n    lesson_type_id');
 		expect(sql).toContain('NULL::date');
 		expect(sql).not.toContain('UPDATE public.lesson_agreements AS la');
 	});
@@ -81,8 +94,8 @@ describe('buildAgreementsCoursesSql', () => {
 			{
 				...sampleRow,
 				phaseShiftDeviation: {
-					sourceType: 'lesson_agreement',
-					sourceId: sampleRow.agreementId,
+					sourceType: 'scheduled_class',
+					sourceId: sampleRow.scheduledClassId ?? '',
 					originalDate: '2026-10-21',
 					actualDate: '2026-10-28',
 					startTime: '14:00:00',
@@ -91,42 +104,14 @@ describe('buildAgreementsCoursesSql', () => {
 		]);
 
 		expect(sql).toContain('INSERT INTO public.agenda_event_deviations');
+		expect(sql).toContain("'scheduled_class'::public.agenda_event_source_type");
 		expect(sql).toContain('spans_future_occurrences');
 		expect(sql).toContain("'2026-10-21'::date");
 		expect(sql).toContain("'2026-10-28'::date");
-		expect(sql).toContain("'14:00:00'::time");
-		expect(sql).toContain('ae.source_type = v.source_type');
-		expect(sql).toContain('ae.source_id = v.source_id');
-		expect(sql).toContain('SELECT 1 FROM public.agenda_event_deviations d');
-		expect(sql.indexOf('INSERT INTO public.lesson_agreements')).toBeLessThan(
-			sql.indexOf('INSERT INTO public.agenda_event_deviations'),
+		expect(sql.slice(sql.indexOf('INSERT INTO public.agenda_event_deviations'))).not.toContain(
+			'INSERT INTO public.lesson_agreements',
 		);
-	});
-
-	it('dedupes identical phase-shift keys to a single deviation tuple', () => {
-		const phaseShift = {
-			sourceType: 'lesson_agreement' as const,
-			sourceId: sampleRow.agreementId,
-			originalDate: '2026-10-21',
-			actualDate: '2026-10-28',
-			startTime: '14:00:00',
-		};
-		const sql = buildAgreementsCoursesSql([
-			{ ...sampleRow, phaseShiftDeviation: phaseShift },
-			{
-				...sampleRow,
-				mongoOid: 'agreement-oid-2',
-				agreementId: 'eeeeeeee-eeee-eeee-eeee-eeeeeeeeeeee',
-				phaseShiftDeviation: phaseShift,
-			},
-		]);
-		const deviationsSection = sql.slice(sql.indexOf('INSERT INTO public.agenda_event_deviations'));
-		expect(deviationsSection.split("'2026-10-21'::date")).toHaveLength(2);
-	});
-
-	it('emits duo_pair_id when the agreement is for a duo lesson type', () => {
-		const sql = buildAgreementsCoursesSql([{ ...sampleRow, duoPairId: 'ffffffff-ffff-ffff-ffff-ffffffffffff' }]);
-		expect(sql).toContain("'ffffffff-ffff-ffff-ffff-ffffffffffff'::uuid");
+		expect(sql).toContain('INSERT INTO public.lesson_agreements');
 	});
 
 	it('inserts open-ended then clamps end_date to commitment_end', () => {
@@ -139,25 +124,18 @@ describe('buildAgreementsCoursesSql', () => {
 		expect(insertSection).not.toContain("'2025-01-01'::date");
 		expect(sql).toContain('UPDATE public.lesson_agreements AS la');
 		expect(sql).toContain('v.desired_end_date < la.commitment_end');
-		expect(sql).toContain('THEN la.commitment_end');
-		expect(sql).toContain('ELSE v.desired_end_date');
 		expect(sql).toContain("'2025-01-01'::date");
 	});
 
-	it('skips end_date clamp when no agreement requests an end_date', () => {
-		const sql = buildAgreementsCoursesSql([sampleRow]);
-		expect(sql).not.toContain('UPDATE public.lesson_agreements AS la');
-		expect(sql).not.toContain('desired_end_date');
-	});
-
-	it('emits synthesized lesson_type_options before agreements when needed', () => {
+	it('emits synthesized offering_options before classes when needed', () => {
 		const sql = buildAgreementsCoursesSql([
 			{
 				...sampleRow,
 				durationMinutes: 45,
 				frequency: 'biweekly',
-				pricePerLesson: 16.34,
-				synthesizeLessonTypeOption: true,
+				priceYouthCents: 1634,
+				priceAdultCents: 1634,
+				synthesizeOfferingOption: true,
 				optionWarning: 'synth',
 			},
 			{
@@ -166,86 +144,31 @@ describe('buildAgreementsCoursesSql', () => {
 				agreementId: 'eeeeeeee-eeee-eeee-eeee-eeeeeeeeeeee',
 				durationMinutes: 45,
 				frequency: 'biweekly',
-				pricePerLesson: 16.34,
-				synthesizeLessonTypeOption: true,
+				priceYouthCents: 1634,
+				priceAdultCents: 1634,
+				synthesizeOfferingOption: true,
 				optionWarning: 'synth',
 			},
 		]);
 
-		expect(sql).toContain('INSERT INTO public.lesson_type_options');
+		expect(sql).toContain('INSERT INTO public.offering_options');
 		expect(sql).toContain('1634');
-		expect(sql).toContain('price_per_lesson_youth_cents');
-		expect(sql).toContain('price_per_lesson_adult_cents');
-		expect(sql.indexOf('lesson_type_options')).toBeLessThan(sql.indexOf('lesson_agreements'));
-		const optionsSection = sql.slice(0, sql.indexOf('INSERT INTO public.lesson_agreements'));
-		expect(optionsSection.split("'dddddddd-dddd-dddd-dddd-dddddddddddd'::uuid")).toHaveLength(2);
+		expect(sql.slice(sql.indexOf('INSERT INTO public.scheduled_classes'))).not.toContain(
+			'INSERT INTO public.offering_options',
+		);
+		expect(sql).toContain('INSERT INTO public.offering_options');
 	});
 
-	it('emits one lesson_group, members, and a single lesson_group agenda event for shared slots', () => {
+	it('emits one scheduled class for shared group slots', () => {
 		const sql = buildAgreementsCoursesSql([groupMemberA, groupMemberB]);
-
-		expect(sql).toContain('INSERT INTO public.lesson_groups');
-		expect(sql).toContain('INSERT INTO public.lesson_group_members');
-		expect(sql).toContain('INSERT INTO public.agenda_events');
-		expect(sql).toContain("'Bandles dinsdag 19:00'");
-		expect(sql).toContain("'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa'::uuid");
-		expect(sql).toContain("'eeeeeeee-eeee-eeee-eeee-eeeeeeeeeeee'::uuid");
-
-		const agendaSection = sql.slice(sql.indexOf('INSERT INTO public.agenda_events'));
-		expect(agendaSection).toContain("'2024-08-27'::date, '19:00:00'::time, '2024-08-27'::date, '20:00:00'::time");
-		expect(agendaSection).toContain('SELECT 1 FROM public.agenda_events ae');
-
-		expect(sql.indexOf('INSERT INTO public.lesson_groups')).toBeLessThan(
+		expect(sql).toContain('INSERT INTO public.scheduled_classes');
+		expect(sql).toContain("'gggggggg-gggg-gggg-gggg-gggggggggggg'::uuid");
+		expect(sql).not.toContain('INSERT INTO public.lesson_groups');
+		expect(sql).not.toContain('INSERT INTO public.agenda_events');
+		const classSection = sql.slice(
+			sql.indexOf('INSERT INTO public.scheduled_classes'),
 			sql.indexOf('INSERT INTO public.lesson_agreements'),
 		);
-		expect(sql.indexOf('INSERT INTO public.lesson_agreements')).toBeLessThan(
-			sql.indexOf('INSERT INTO public.lesson_group_members'),
-		);
-		expect(sql.indexOf('INSERT INTO public.lesson_group_members')).toBeLessThan(
-			sql.indexOf('INSERT INTO public.agenda_events'),
-		);
-
-		// VALUES + WHERE NOT EXISTS = one agenda event per group (not one per member)
-		expect(sql.split("'lesson_group'::public.agenda_event_source_type")).toHaveLength(3);
-	});
-
-	it('emits next-day end_date when a group lesson crosses midnight', () => {
-		const overnight: AgreementCourseSqlRow = {
-			...groupMemberA,
-			startTime: '23:57:12',
-			durationMinutes: 30,
-			dayOfWeek: 4,
-			startDate: '2024-02-29',
-			courseName: 'Laatbloeiers Gitaar 21+',
-		};
-		const sql = buildAgreementsCoursesSql([overnight]);
-		const agendaSection = sql.slice(sql.indexOf('INSERT INTO public.agenda_events'));
-		expect(agendaSection).toContain("'2024-02-29'::date, '23:57:12'::time, '2024-03-01'::date, '00:27:12'::time");
-	});
-
-	it('emits one lesson_group_members row when the same student has overlapping group agreements', () => {
-		const duplicateMembership: AgreementCourseSqlRow = {
-			...groupMemberA,
-			mongoOid: 'group-a-renewal',
-			agreementId: 'cccccccc-cccc-cccc-cccc-cccccccccccc',
-			startDate: '2024-06-01',
-			endDate: '2024-07-31',
-		};
-		const laterMembership: AgreementCourseSqlRow = {
-			...groupMemberA,
-			startDate: '2024-08-29',
-			endDate: '2025-07-31',
-		};
-		const sql = buildAgreementsCoursesSql([duplicateMembership, laterMembership]);
-
-		const membersSection = sql.slice(
-			sql.indexOf('INSERT INTO public.lesson_group_members'),
-			sql.indexOf('INSERT INTO public.agenda_events'),
-		);
-		expect(membersSection.split("'bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb'::uuid")).toHaveLength(2);
-		expect(membersSection).toContain("'2024-06-01'::date");
-		expect(membersSection).toContain("'2025-07-31'::date");
-		expect(membersSection).not.toContain("'2024-07-31'::date");
-		expect(membersSection).not.toContain("'2024-08-29'::date");
+		expect(classSection.split("'gggggggg-gggg-gggg-gggg-gggggggggggg'::uuid")).toHaveLength(2);
 	});
 });

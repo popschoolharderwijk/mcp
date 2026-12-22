@@ -5,7 +5,6 @@ import { hasLeftFooterActions, isSubmitDisabled } from '../../../src/lib/agenda/
 const basePermissions: AgendaEventFormPermissions = {
 	isManualEvent: false,
 	isLessonEvent: true,
-	isLessonGroupEvent: false,
 	isProjectEvent: false,
 	isRecurringEvent: true,
 	isCancelledEvent: false,

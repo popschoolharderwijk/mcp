@@ -14,7 +14,6 @@ function makeReportRow(overrides: Partial<ReportRow> = {}): ReportRow {
 		age_category: 'youth',
 		total_minutes: 60,
 		lesson_count: 2,
-		duo_perspective: null,
 		project_id: null,
 		project_name: null,
 		...overrides,

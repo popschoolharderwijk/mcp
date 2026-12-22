@@ -4,10 +4,21 @@ import { resolveSignupChoiceStepLabel } from '@/lib/signup/publicSignupHelpers';
 import { PublicSignupSteps } from './PublicSignupSteps';
 import type { PublicSignupFlowProps } from './types';
 
+function publicSignupOfferingStepItem(hasOfferingStep: boolean): Array<{ id: string; label: string }> {
+	if (!hasOfferingStep) return [];
+	return [{ id: 'offering', label: 'Aanbod' }];
+}
+
+function publicSignupLayoutSrLabel(signupPolicy: string | undefined): string {
+	if (signupPolicy === 'join_class') return 'Aanmelding voor een bestaande klas';
+	return 'Aanmelding voor lessen';
+}
+
 export function PublicSignupLayout(props: PublicSignupFlowProps) {
 	const steps = [
 		{ id: 'lesson-type', label: 'Lestype' },
-		{ id: 'choice', label: resolveSignupChoiceStepLabel(props.selectedType?.is_group_lesson) },
+		...publicSignupOfferingStepItem(props.hasOfferingStep),
+		{ id: 'choice', label: resolveSignupChoiceStepLabel(props.selectedOffering?.signup_policy) },
 		{ id: 'details', label: 'Gegevens' },
 		{ id: 'overview', label: 'Overzicht' },
 	];
@@ -20,9 +31,7 @@ export function PublicSignupLayout(props: PublicSignupFlowProps) {
 						<BrandLockup />
 					</div>
 					<h1 className="text-3xl font-bold">Aanmelden voor lessen</h1>
-					<p className="sr-only">
-						{props.selectedType?.is_group_lesson ? 'Groepsles aanmelding' : 'Individuele les aanmelding'}
-					</p>
+					<p className="sr-only">{publicSignupLayoutSrLabel(props.selectedOffering?.signup_policy)}</p>
 					<Stepper
 						className="mt-6"
 						steps={steps}
@@ -32,9 +41,9 @@ export function PublicSignupLayout(props: PublicSignupFlowProps) {
 					/>
 				</header>
 
-				<div className="rounded-lg border bg-card p-6">
+				<main className="rounded-lg border bg-card p-6">
 					<PublicSignupSteps {...props} />
-				</div>
+				</main>
 			</div>
 		</div>
 	);

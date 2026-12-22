@@ -69,9 +69,10 @@ export async function loadTrialLessonSchedulingData(
 			.select('teacher_user_id, day_of_week, start_time, end_time, rooms(name)')
 			.in('teacher_user_id', teacherIds),
 		supabase
-			.from('lesson_agreements')
+			.from('scheduled_classes')
 			.select('teacher_user_id, day_of_week, start_time, start_date, end_date, duration_minutes, frequency')
 			.in('teacher_user_id', teacherIds)
+			.in('class_status', ['forming', 'active', 'underfilled'])
 			.lte('start_date', toDate),
 		supabase
 			.from('trial_lessons')

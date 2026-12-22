@@ -1,5 +1,7 @@
 // Public (token): start Stripe Checkout setup for a payment link.
 // Fulfillment (schedule + catch-up) is webhook-only; /pay polls payment-link-info after return.
+
+import { loadAgreementClassContext } from '../_shared/classes/loadAgreementClassContext.ts';
 import { jsonResponse, missingSiteBaseUrlResponse, resolveSiteBaseUrl } from '../_shared/http/http.ts';
 import { buildPaymentLinkUrl, verifyAgreementPaymentLink } from '../_shared/payment-link/paymentLink.ts';
 import { beginPublicPaymentLinkTokenRequest } from '../_shared/payment-link/paymentLinkHttpHelpers.ts';
@@ -30,18 +32,25 @@ async function loadActiveAgreementRow(
 	admin: ReturnType<typeof createPaymentLinkAdminClient>,
 	agreementId: string,
 ): Promise<{ ok: false; response: Response } | { ok: true; agreement: AgreementRow }> {
-	const { data: agreement } = await admin
-		.from('lesson_agreements')
-		.select('id, student_user_id, is_active')
-		.eq('id', agreementId)
-		.maybeSingle();
-	if (!agreement) {
+	const loaded = await loadAgreementClassContext(admin, agreementId);
+	if (!loaded?.is_active) {
 		return { ok: false, response: jsonResponse(409, { error: 'Overeenkomst is niet actief' }) };
 	}
-	if (!agreement.is_active) {
-		return { ok: false, response: jsonResponse(409, { error: 'Overeenkomst is niet actief' }) };
+	if (loaded.class_status !== 'active') {
+		return { ok: false, response: jsonResponse(409, { error: 'Betaling is pas mogelijk als de klas actief is' }) };
 	}
-	return { ok: true, agreement: agreement as AgreementRow };
+	const agreement: AgreementRow = {
+		id: loaded.id,
+		student_user_id: loaded.student_user_id,
+		is_active: loaded.is_active,
+		payment_mode: loaded.payment_mode,
+		class_status: loaded.class_status,
+		price_youth_cents: loaded.price_youth_cents,
+		price_adult_cents: loaded.price_adult_cents,
+		start_date: loaded.start_date,
+		lesson_type_id: loaded.lesson_type_id,
+	};
+	return { ok: true, agreement };
 }
 
 async function loadCheckoutProfile(
@@ -89,7 +98,7 @@ async function startCheckoutSession(
 	const siteUrl = resolveSiteBaseUrl(req);
 	if (!siteUrl) return missingSiteBaseUrlResponse();
 	const payUrl = buildPaymentLinkUrl(siteUrl, agreementId, token);
-	return handleCheckoutMode(stripe, req, loaded.agreement, customerId, {
+	return handleCheckoutMode(loaded.admin, stripe, req, loaded.agreement, customerId, {
 		success_url: `${payUrl}&session_id={CHECKOUT_SESSION_ID}`,
 		cancel_url: payUrl,
 	});

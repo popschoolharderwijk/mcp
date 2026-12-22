@@ -57,7 +57,7 @@ describe('loadTrialLessonSchedulingData', () => {
 			data: [{ teacher_user_id: 't-1', day_of_week: 1, start_time: '09:00', end_time: '12:00' }],
 			error: null,
 		};
-		tableResults.lesson_agreements = {
+		tableResults.scheduled_classes = {
 			data: [
 				{
 					teacher_user_id: 't-1',
@@ -121,7 +121,7 @@ describe('loadTrialLessonSchedulingData', () => {
 			error: null,
 		};
 		tableResults.teacher_availability = { data: [], error: null };
-		tableResults.lesson_agreements = { data: [], error: null };
+		tableResults.scheduled_classes = { data: [], error: null };
 		tableResults.trial_lessons = { data: [], error: null };
 
 		const result = await loadTrialLessonSchedulingData(null, '2026-09-01', '2026-09-30');

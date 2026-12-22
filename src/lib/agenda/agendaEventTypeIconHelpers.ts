@@ -13,7 +13,7 @@ type AgendaEventTypeIconMeta = {
 const AGENDA_EVENT_TYPE_ICON_MAP: Record<Exclude<AgendaEventIconType, null>, AgendaEventTypeIconMeta> = {
 	trial: { Icon: FaFlask, title: 'Proefles' },
 	project: { Icon: LuFolderOpen, title: 'Project' },
-	lesson_group: { Icon: LuUsers, title: 'Groepsles' },
+	group: { Icon: LuUsers, title: 'Groepsles' },
 	duo: { Icon: LuUsers, title: 'Duo-les' },
 	lesson: { Icon: LuMusic, title: 'Les' },
 	multi_participant: { Icon: LuUsers, title: 'Meerdere deelnemers' },

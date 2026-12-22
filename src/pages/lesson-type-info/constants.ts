@@ -6,8 +6,6 @@ export const emptyLessonTypeForm: LessonTypeFormState = {
 	icon: '',
 	color: '',
 	cost_center: '',
-	is_group_lesson: false,
-	is_duo_lesson: false,
 	is_active: true,
 };
 

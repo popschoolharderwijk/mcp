@@ -1,7 +1,9 @@
 import type { SupabaseClient } from 'https://esm.sh/@supabase/supabase-js@2';
 import type Stripe from 'npm:stripe@23.3.0';
 import { buildSetupScheduleIdempotencyKey, createScheduleForAgreement } from '../_shared/billing/billing.ts';
+import { resolveOneOffAmountCents } from '../_shared/billing/billingHelpers.ts';
 import { jsonResponse, missingSiteBaseUrlResponse, resolveSiteBaseUrl } from '../_shared/http/http.ts';
+import { hasPaidOneOffPayment } from '../_shared/payment-link/paymentLink.ts';
 import {
 	buildCheckoutSessionUrls,
 	buildCompleteModeArrangementResponse,
@@ -65,8 +67,19 @@ export async function handleCompleteMode(
 	const sessionMatchError = validateCompleteCheckoutSessionMatch(session, agreement.id);
 	if (sessionMatchError) return sessionMatchError;
 
-	const scheduleId = await loadExistingScheduleId(admin, agreement.id);
-	return buildCompleteModeArrangementResponse(resolveCompleteModeArrangement(session.status, scheduleId), scheduleId);
+	const arrangementId = await completeModeArrangementId(admin, agreement);
+	return buildCompleteModeArrangementResponse(
+		resolveCompleteModeArrangement(session.status, arrangementId),
+		arrangementId,
+	);
+}
+
+async function completeModeArrangementId(admin: SupabaseClient, agreement: AgreementRow): Promise<string | null> {
+	if (agreement.payment_mode === 'one_off') {
+		const paid = await hasPaidOneOffPayment(admin, agreement.id);
+		return paid ? 'paid' : null;
+	}
+	return loadExistingScheduleId(admin, agreement.id);
 }
 
 export async function handleDirectMode(
@@ -75,9 +88,15 @@ export async function handleDirectMode(
 	agreement: AgreementRow,
 	customerId: string,
 ): Promise<Response> {
+	if (agreement.payment_mode === 'one_off') {
+		return jsonResponse(409, {
+			error: 'Eenmalige betalingen lopen via checkout, niet via een opgeslagen betaalmethode.',
+		});
+	}
+
 	const customer = await stripe.customers.retrieve(customerId);
 	if (customer.deleted) return jsonResponse(400, { error: 'Stripe customer is verwijderd' });
-	const defaultPmId = resolveDirectModePaymentMethodId(customer.invoice_settings?.default_payment_method);
+	const defaultPmId = resolveDirectModePaymentMethodId(customerInvoiceDefaultPaymentMethod(customer));
 	if (!defaultPmId) {
 		return jsonResponse(409, {
 			error: 'Geen standaard betaalmethode op deze klant. Start eerst een checkout om een betaalmethode te koppelen.',
@@ -96,7 +115,66 @@ export async function handleDirectMode(
 	return buildDirectModeSuccessResponse(built);
 }
 
+function customerInvoiceDefaultPaymentMethod(customer: Stripe.Customer | Stripe.DeletedCustomer): unknown {
+	if (customer.deleted) return null;
+	return customer.invoice_settings?.default_payment_method ?? null;
+}
+
+async function loadStudentDateOfBirth(admin: SupabaseClient, studentUserId: string): Promise<string | null> {
+	const { data } = await admin.from('profiles').select('date_of_birth').eq('user_id', studentUserId).maybeSingle();
+	return data?.date_of_birth ?? null;
+}
+
+async function createOneOffCheckoutSession(
+	admin: SupabaseClient,
+	stripe: Stripe,
+	agreement: AgreementRow,
+	customerId: string,
+	successUrl: string,
+	cancelUrl: string,
+): Promise<Response> {
+	const amountCents = resolveOneOffAmountCents({
+		priceYouthCents: agreement.price_youth_cents,
+		priceAdultCents: agreement.price_adult_cents,
+		dateOfBirth: await loadStudentDateOfBirth(admin, agreement.student_user_id),
+		today: new Date().toISOString().slice(0, 10),
+	});
+	if (amountCents <= 0) {
+		return jsonResponse(400, { error: 'Geen prijs ingesteld voor deze overeenkomst' });
+	}
+	const session = await stripe.checkout.sessions.create({
+		mode: 'payment',
+		customer: customerId,
+		allowed_payment_method_types: ['ideal'],
+		locale: 'nl',
+		line_items: [
+			{
+				quantity: 1,
+				price_data: {
+					currency: 'eur',
+					unit_amount: amountCents,
+					product_data: { name: 'Lesgeld' },
+				},
+			},
+		],
+		payment_intent_data: {
+			metadata: {
+				lesson_agreement_id: agreement.id,
+				flow: 'one_off_payment',
+			},
+		},
+		metadata: {
+			lesson_agreement_id: agreement.id,
+			flow: 'one_off_payment',
+		},
+		success_url: successUrl,
+		cancel_url: cancelUrl,
+	});
+	return jsonResponse(200, { mode: 'checkout', url: session.url, session_id: session.id });
+}
+
 export async function handleCheckoutMode(
+	admin: SupabaseClient,
 	stripe: Stripe,
 	req: Request,
 	agreement: AgreementRow,
@@ -108,6 +186,10 @@ export async function handleCheckoutMode(
 	const urls = buildCheckoutSessionUrls(origin, agreement.id, body);
 	if (!urls.ok) return jsonResponse(400, { error: urls.error });
 	const { successUrl, cancelUrl } = urls;
+
+	if (agreement.payment_mode === 'one_off') {
+		return createOneOffCheckoutSession(admin, stripe, agreement, customerId, successUrl, cancelUrl);
+	}
 
 	const session = await stripe.checkout.sessions.create({
 		mode: 'setup',

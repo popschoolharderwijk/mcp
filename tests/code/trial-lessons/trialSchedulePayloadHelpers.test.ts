@@ -15,6 +15,8 @@ const LESSON_TYPE_ID = '44444444-4444-4444-4444-444444444444';
 const LESSON_OPTION_ID = '55555555-5555-5555-5555-555555555555';
 const TRIAL_ID = '66666666-6666-6666-6666-666666666666';
 const CREATED_BY_ID = '77777777-7777-7777-7777-777777777777';
+const OFFERING_ID = '88888888-8888-8888-8888-888888888888';
+const CLASS_ID = '99999999-9999-9999-9999-999999999999';
 
 const baseBody: Body = {
 	signup_request_id: SIGNUP_REQUEST_ID,
@@ -42,7 +44,9 @@ describe('buildTrialLessonInsertRow', () => {
 				signupRequestId: SIGNUP_REQUEST_ID,
 				studentUserId: STUDENT_ID,
 				lessonTypeId: LESSON_TYPE_ID,
-				lessonTypeOptionId: LESSON_OPTION_ID,
+				offeringId: OFFERING_ID,
+				offeringOptionId: LESSON_OPTION_ID,
+				scheduledClassId: CLASS_ID,
 				createdByUserId: CREATED_BY_ID,
 			}),
 		).toEqual({
@@ -50,7 +54,9 @@ describe('buildTrialLessonInsertRow', () => {
 			student_user_id: STUDENT_ID,
 			teacher_user_id: TEACHER_ID,
 			lesson_type_id: LESSON_TYPE_ID,
-			lesson_type_option_id: LESSON_OPTION_ID,
+			offering_id: OFFERING_ID,
+			offering_option_id: LESSON_OPTION_ID,
+			scheduled_class_id: CLASS_ID,
 			scheduled_date: '2026-09-01',
 			scheduled_start_time: '14:00:00',
 			duration_minutes: 45,

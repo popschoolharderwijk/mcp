@@ -54,8 +54,8 @@ export function buildOptionModalFormFromEditing(editingOption: OptionRowWithKey)
 	return {
 		duration_minutes: editingOption.duration_minutes,
 		frequency: editingOption.frequency,
-		price_per_lesson_youth: editingOption.price_per_lesson_youth,
-		price_per_lesson_adult: editingOption.price_per_lesson_adult,
+		price_youth: editingOption.price_youth,
+		price_adult: editingOption.price_adult,
 	};
 }
 
@@ -162,11 +162,7 @@ interface RunSaveOptionInModalParams {
 	editingOption: OptionRowWithKey;
 	optionModalForm: OptionModalFormState;
 	priceAdult: number;
-	updateExistingOptionInForm: (
-		editing: OptionRowWithKey,
-		modalForm: OptionModalFormState,
-		priceAdult: number,
-	) => boolean;
+	updateExistingOptionInForm: (editing: OptionRowWithKey, modalForm: OptionModalFormState) => boolean;
 	persistExistingOption: (
 		editing: OptionRowWithKey,
 		modalForm: OptionModalFormState,
@@ -188,7 +184,7 @@ export async function runSaveOptionInModal(params: RunSaveOptionInModalParams): 
 	}
 
 	if (params.flow.kind === 'update-existing') {
-		if (!params.updateExistingOptionInForm(params.editingOption, params.optionModalForm, params.priceAdult)) {
+		if (!params.updateExistingOptionInForm(params.editingOption, params.optionModalForm)) {
 			return;
 		}
 		let persisted = true;

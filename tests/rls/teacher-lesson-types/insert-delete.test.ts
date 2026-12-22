@@ -10,13 +10,13 @@ const dbNoRLS = createClientBypassRLS();
 
 const aliceTeacherUserId = fixtures.requireTeacherId(TestUsers.TEACHER_ALICE);
 const bobTeacherUserId = fixtures.requireTeacherId(TestUsers.TEACHER_BOB);
-const guitarLessonTypeId = fixtures.requireLessonTypeId('Gitaarles');
+const guitarLessonTypeId = fixtures.requireLessonTypeId('Gitaar');
 // Alice already has Gitaar, Drums, and Zang in seeds/test.sql
 // Bob already has Bas and Keyboard in seeds/test.sql
 // Use Sax for tests - Alice doesn't have it
-const saxLessonTypeId = fixtures.requireLessonTypeId('Saxofoonles');
+const saxLessonTypeId = fixtures.requireLessonTypeId('Saxofoon');
 // Use Drums for Bob - Bob doesn't have it
-const drumsLessonTypeId = fixtures.requireLessonTypeId('Drumles');
+const drumsLessonTypeId = fixtures.requireLessonTypeId('Drums');
 
 let initialState: DatabaseState;
 const { setupState, verifyState } = setupDatabaseStateVerification();
@@ -229,7 +229,7 @@ describe('RLS: teacher_lesson_types DELETE - admin permissions', () => {
  */
 describe('TRIGGER: teacher_lesson_types DELETE - blocked when agreements exist', () => {
 	const teacherUserId = fixtures.requireTeacherId(TestUsers.TEACHER_ALICE);
-	const gitaarLessonTypeId = fixtures.requireLessonTypeId('Gitaarles');
+	const gitaarLessonTypeId = fixtures.requireLessonTypeId('Gitaar');
 
 	it('admin cannot delete teacher_lesson_type when agreement exists for that combination', async () => {
 		const db = await createClientAs(TestUsers.ADMIN_ONE);

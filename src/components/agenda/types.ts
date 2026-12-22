@@ -14,15 +14,19 @@ export interface CalendarEventResource {
 	lessonTypeName: string;
 	lessonTypeColor: string | null;
 	lessonTypeIcon: string | null;
-	/** Lesson type id when the event is linked to a lesson_agreement or lesson_group */
+	/** Lesson type id when the event is linked to a scheduled_class */
 	lessonTypeId?: string | null;
+	offeringId?: string | null;
 	isDeviation: boolean;
 	/** True when deviation changed date/time (not only title/description/color/participants). Used for "Gewijzigde afspraak" icon and banner. */
 	hasTimeOrDateChange?: boolean;
 	isCancelled: boolean;
+	/** Derived from class max_participants > 2 */
 	isGroupLesson: boolean;
-	/** True when this lesson_agreement event is part of a duo (two students share one event) */
+	/** True when class max_participants is 2 */
 	isDuoLesson?: boolean;
+	/** Class seat count; 1-op-1 / duo / group labels come from classCapacityLabel */
+	maxParticipants?: number;
 	studentCount?: number;
 	originalDate?: string;
 	originalStartTime?: string;
@@ -34,11 +38,11 @@ export interface CalendarEventResource {
 	participantCount?: number;
 	/** Participant display names for tooltip (when multiple participants) */
 	participantNames?: string[];
-	/** When type is agenda: manual events can be edited/deleted; lesson_agreement cannot */
+	/** When type is agenda: manual events can be edited/deleted; scheduled_class cannot */
 	sourceType?: AgendaEventSourceType;
 	/** Custom color for the event (hex) */
 	color?: string | null;
-	/** True when this event is linked to a lesson_agreement */
+	/** True when this event is linked to a scheduled_class */
 	isLesson?: boolean;
 	/** Teacher name for lesson events (used in tooltip for student view) */
 	teacherName?: string;
@@ -50,10 +54,10 @@ export interface CalendarEventResource {
 	projectId?: string;
 	/** Project name when source_type is 'project' */
 	projectName?: string;
-	/** Lesson group id when source_type is 'lesson_group' */
-	lessonGroupId?: string;
-	/** Lesson group name when source_type is 'lesson_group' */
-	lessonGroupName?: string;
+	/** Scheduled class id when source_type is 'scheduled_class' */
+	scheduledClassId?: string;
+	/** Scheduled class name when source_type is 'scheduled_class' */
+	scheduledClassName?: string;
 	/** Who cancelled: student or teacher */
 	cancellationType?: CancellationType;
 	/** True when teacher cancelled and lesson needs rescheduling */
@@ -61,11 +65,11 @@ export interface CalendarEventResource {
 	/** For group lessons: ids of participants whose attendance is cancelled for this occurrence */
 	cancelledParticipantIds?: string[];
 	/**
-	 * When multiple lesson_agreement events share one calendar slot, members keep their own
+	 * When multiple scheduled_class events share one calendar slot, members keep their own
 	 * event/deviation identity so Terugzetten can restore each original lesson.
 	 */
 	mergedSlotMembers?: MergedSlotMember[];
-	/** True when this card is a same-slot merge of separate lesson_agreement events */
+	/** True when this card is a same-slot merge of separate scheduled_class events */
 	isSameSlotMerge?: boolean;
 	/** Agreement notes (e.g. imported agreementnumber); omitted from tooltip when null/empty */
 	notes?: string | null;

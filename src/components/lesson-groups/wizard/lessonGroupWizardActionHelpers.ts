@@ -5,7 +5,7 @@ import type { LessonGroupFormState } from '@/components/lesson-groups/wizard/les
 import type { SlotWithStatus } from '@/lib/agreementSlots';
 
 function isLessonGroupWizardFormComplete(form: LessonGroupFormState): boolean {
-	return Boolean(form.name.trim() && form.lessonTypeId && form.teacherUserId && form.slot);
+	return Boolean(form.lessonTypeId && form.offeringId && form.offeringOptionId && form.teacherUserId && form.slot);
 }
 
 export function handleLessonGroupSlotClickState(
@@ -37,7 +37,7 @@ export async function executeLessonGroupWizardSave(params: ExecuteLessonGroupWiz
 			isEditMode: params.isEditMode,
 			groupId: params.groupId,
 		});
-		toast.success(params.isEditMode ? 'Lesgroep bijgewerkt' : 'Lesgroep aangemaakt');
+		toast.success(params.isEditMode ? 'Klas bijgewerkt' : 'Klas aangemaakt');
 		params.navigate('/lesson-groups');
 	} catch (err) {
 		const msg = err instanceof Error ? err.message : 'Onbekende fout';

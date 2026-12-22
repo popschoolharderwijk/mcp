@@ -5,15 +5,14 @@ import {
 	formatOptionPrice,
 	optionSort,
 } from '../../../src/pages/lesson-type-info/utils';
-import type { LessonTypeOptionFormRow } from '../../../src/types/lesson-agreements';
+import type { OfferingOptionFormRow } from '../../../src/types/lesson-agreements';
 
-function makeOptionRow(overrides: Partial<LessonTypeOptionFormRow> = {}): LessonTypeOptionFormRow {
+function makeOptionRow(overrides: Partial<OfferingOptionFormRow> = {}): OfferingOptionFormRow {
 	return {
 		duration_minutes: '45',
 		frequency: 'weekly',
-		price_per_lesson: '25.00',
-		price_per_lesson_youth: '20.00',
-		price_per_lesson_adult: '25.00',
+		price_youth: '20.00',
+		price_adult: '25.00',
 		...overrides,
 	};
 }
@@ -47,22 +46,20 @@ describe('optionSort', () => {
 
 describe('buildOptionDbPayloadFromForm', () => {
 	it('builds the database payload from form values', () => {
-		expect(buildOptionDbPayloadFromForm('45', 'weekly', '20.00', '25.50', 2500)).toEqual({
+		expect(buildOptionDbPayloadFromForm('45', 'weekly', '20.00', '25.50')).toEqual({
 			duration_minutes: 45,
 			frequency: 'weekly',
-			price_per_lesson: 2500,
-			price_per_lesson_youth_cents: 2000,
-			price_per_lesson_adult_cents: 2550,
+			price_youth_cents: 2000,
+			price_adult_cents: 2550,
 		});
 	});
 
 	it('converts invalid price input to zero cents', () => {
-		expect(buildOptionDbPayloadFromForm('45', 'weekly', '', 'abc', 0)).toEqual({
+		expect(buildOptionDbPayloadFromForm('45', 'weekly', '', 'abc')).toEqual({
 			duration_minutes: 45,
 			frequency: 'weekly',
-			price_per_lesson: 0,
-			price_per_lesson_youth_cents: 0,
-			price_per_lesson_adult_cents: 0,
+			price_youth_cents: 0,
+			price_adult_cents: 0,
 		});
 	});
 });

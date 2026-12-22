@@ -21,28 +21,32 @@ function freeSlot(overrides: Partial<SlotWithStatus> = {}): SlotWithStatus {
 function baseInput(overrides: Partial<Parameters<typeof canProceedFromLessonGroupStep>[0]> = {}) {
 	return {
 		step: LGStep.Basics,
-		name: 'Groep A',
 		lessonTypeId: 'lt-1',
+		offeringId: 'off-1',
+		offeringOptionId: 'opt-1',
 		durationMinutes: 45,
-		pricePerLesson: 25,
 		startDate: '2026-09-01',
 		endDate: '2027-07-31',
 		teacherUserId: 'teacher-1',
 		slot: freeSlot(),
+		memberIds: ['student-1'],
+		maxParticipants: 2,
+		emptyClassPolicy: 'close' as const,
+		isEditMode: false,
 		...overrides,
 	};
 }
 
 describe('canProceedFromLessonGroupStep', () => {
-	it('requires basics fields on the basics step', () => {
-		expect(canProceedFromLessonGroupStep(baseInput({ name: '  ' }))).toBe(false);
-		expect(canProceedFromLessonGroupStep(baseInput({ lessonTypeId: null }))).toBe(false);
-		expect(canProceedFromLessonGroupStep(baseInput({ durationMinutes: 0 }))).toBe(false);
+	it('requires offering and option on the basics step', () => {
+		expect(canProceedFromLessonGroupStep(baseInput({ offeringId: null }))).toBe(false);
+		expect(canProceedFromLessonGroupStep(baseInput({ offeringOptionId: null }))).toBe(false);
 		expect(canProceedFromLessonGroupStep(baseInput({ endDate: '2026-08-01' }))).toBe(false);
+		expect(canProceedFromLessonGroupStep(baseInput({ endDate: '' }))).toBe(true);
 		expect(canProceedFromLessonGroupStep(baseInput())).toBe(true);
 	});
 
-	it('requires teacher and free slot on the teacher step', () => {
+	it('requires teacher and a selectable slot on the teacher step', () => {
 		expect(
 			canProceedFromLessonGroupStep(
 				baseInput({
@@ -62,8 +66,40 @@ describe('canProceedFromLessonGroupStep', () => {
 		expect(canProceedFromLessonGroupStep(baseInput({ step: LGStep.Teacher }))).toBe(true);
 	});
 
-	it('allows proceeding on other steps', () => {
-		expect(canProceedFromLessonGroupStep(baseInput({ step: LGStep.Members }))).toBe(true);
+	it('blocks create when a close-policy class has no seats', () => {
+		expect(
+			canProceedFromLessonGroupStep(
+				baseInput({
+					step: LGStep.Members,
+					memberIds: [],
+					emptyClassPolicy: 'close',
+				}),
+			),
+		).toBe(false);
+	});
+
+	it('allows an empty keep-policy class', () => {
+		expect(
+			canProceedFromLessonGroupStep(
+				baseInput({
+					step: LGStep.Members,
+					memberIds: [],
+					emptyClassPolicy: 'keep',
+				}),
+			),
+		).toBe(true);
+	});
+
+	it('rejects more members than max seats', () => {
+		expect(
+			canProceedFromLessonGroupStep(
+				baseInput({
+					step: LGStep.Members,
+					memberIds: ['s1', 's2', 's3'],
+					maxParticipants: 2,
+				}),
+			),
+		).toBe(false);
 	});
 });
 

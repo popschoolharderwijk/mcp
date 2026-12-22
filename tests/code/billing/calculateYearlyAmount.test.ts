@@ -69,13 +69,13 @@ describe('pickAgeTariff', () => {
 		expect(pickAgeTariff(null, '2026-09-01', ageThreshold)).toBe('adult');
 	});
 	it('pickPriceCents selects the matching tariff price', () => {
-		const opt = { price_per_lesson_youth_cents: 1950, price_per_lesson_adult_cents: 2360 };
+		const opt = { price_youth_cents: 1950, price_adult_cents: 2360 };
 		expect(pickPriceCents(opt, 'youth')).toBe(1950);
 		expect(pickPriceCents(opt, 'adult')).toBe(2360);
 	});
 
 	it('resolveLessonOptionPriceEuros uses youth or adult cents for the reference date', () => {
-		const opt = { price_per_lesson_youth_cents: 4036, price_per_lesson_adult_cents: 4884 };
+		const opt = { price_youth_cents: 4036, price_adult_cents: 4884 };
 		expect(
 			resolveLessonOptionPriceEuros({
 				option: opt,
@@ -107,14 +107,14 @@ describe('pickAgeTariff', () => {
 			{
 				duration_minutes: 30,
 				frequency: 'weekly' as const,
-				price_per_lesson_youth_cents: 2018,
-				price_per_lesson_adult_cents: 2442,
+				price_youth_cents: 2018,
+				price_adult_cents: 2442,
 			},
 		];
 		expect(
 			resolveUpdatedOptionTariffSnapshot({
 				options,
-				current: { duration_minutes: 30, frequency: 'weekly', price_per_lesson: 20.18 },
+				current: { duration_minutes: 30, frequency: 'weekly', price_euros: 20.18 },
 				dateOfBirth: '2010-01-01',
 				onDate: '2026-09-01',
 				ageThresholdYears: ageThreshold,
@@ -127,19 +127,19 @@ describe('pickAgeTariff', () => {
 			{
 				duration_minutes: 30,
 				frequency: 'weekly' as const,
-				price_per_lesson_youth_cents: 2018,
-				price_per_lesson_adult_cents: 2442,
+				price_youth_cents: 2018,
+				price_adult_cents: 2442,
 			},
 		];
 		expect(
 			resolveUpdatedOptionTariffSnapshot({
 				options,
-				current: { duration_minutes: 30, frequency: 'weekly', price_per_lesson: 20.18 },
+				current: { duration_minutes: 30, frequency: 'weekly', price_euros: 20.18 },
 				dateOfBirth: '2000-01-01',
 				onDate: '2026-09-01',
 				ageThresholdYears: ageThreshold,
 			}),
-		).toEqual({ duration_minutes: 30, frequency: 'weekly', price_per_lesson: 24.42 });
+		).toEqual({ duration_minutes: 30, frequency: 'weekly', price_euros: 24.42 });
 	});
 
 	it('resolvePrefillOptionSnapshot skips when a snapshot already exists or the id is missing', () => {
@@ -148,8 +148,8 @@ describe('pickAgeTariff', () => {
 				id: 'opt-1',
 				duration_minutes: 30,
 				frequency: 'weekly' as const,
-				price_per_lesson_youth_cents: 2018,
-				price_per_lesson_adult_cents: 2442,
+				price_youth_cents: 2018,
+				price_adult_cents: 2442,
 			},
 		];
 		expect(
@@ -180,8 +180,8 @@ describe('pickAgeTariff', () => {
 				id: 'opt-1',
 				duration_minutes: 30,
 				frequency: 'weekly' as const,
-				price_per_lesson_youth_cents: 2018,
-				price_per_lesson_adult_cents: 2442,
+				price_youth_cents: 2018,
+				price_adult_cents: 2442,
 			},
 		];
 		expect(
@@ -193,6 +193,6 @@ describe('pickAgeTariff', () => {
 				onDate: '2026-09-01',
 				ageThresholdYears: ageThreshold,
 			}),
-		).toEqual({ duration_minutes: 30, frequency: 'weekly', price_per_lesson: 20.18 });
+		).toEqual({ id: 'opt-1', duration_minutes: 30, frequency: 'weekly', price_euros: 20.18 });
 	});
 });

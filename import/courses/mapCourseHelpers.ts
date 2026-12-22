@@ -1,9 +1,7 @@
 import { asFiniteNumber } from '../shared/numberHelpers';
 import { extractMongoOid } from '../shared/parseMongoExportHelpers';
-import { classifyCourseFlags } from './courseFlagsHelpers';
-import { resolveCourseIconColor } from './courseIconHelpers';
 import { pickLatestCourseOptions, readFrequencyPriceEntries } from './courseOptionHelpers';
-import type { CourseMapResult, MappedCourseRow, ScheduleFrequencyEntry } from './types';
+import type { CourseMapResult, ScheduleFrequencyEntry } from './types';
 
 /** Mongo keys that `mapCourseDoc` reads into the import. */
 export const MAPPED_KEYS = new Set([
@@ -34,7 +32,7 @@ function asOptionalString(value: unknown): string | null {
 	return trimmed.length > 0 ? trimmed : null;
 }
 
-/** Convert a Mongo course document into a mapped lesson-type row. */
+/** Convert a Mongo course document into a mapped catalog row. */
 export function mapCourseDoc(doc: unknown): CourseMapResult {
 	if (doc === null || typeof doc !== 'object' || Array.isArray(doc)) {
 		return { ok: false, oid: null, reason: 'Document is not an object' };
@@ -49,9 +47,6 @@ export function mapCourseDoc(doc: unknown): CourseMapResult {
 		return { ok: false, oid, reason: 'Missing name' };
 	}
 
-	const maxParticipants = asFiniteNumber(record.maxparticipants);
-	const { isDuoLesson, isGroupLesson } = classifyCourseFlags(name, maxParticipants);
-	const { icon, color } = resolveCourseIconColor(name);
 	const { options, warnings } = pickLatestCourseOptions(
 		readFrequencyPriceEntries(record.frequency_mnd_prices),
 		scheduleFrequencyMap,
@@ -63,16 +58,13 @@ export function mapCourseDoc(doc: unknown): CourseMapResult {
 			mongoOid: oid,
 			name,
 			costCenter: asOptionalString(record.ledgeraccount),
-			isDuoLesson,
-			isGroupLesson,
-			icon,
-			color,
+			maxParticipants: asFiniteNumber(record.maxparticipants),
 			options,
 			optionWarnings: warnings,
 		},
 	};
 }
 
-export function courseRowWarningReasons(row: MappedCourseRow): string[] {
+export function courseRowWarningReasons(row: { optionWarnings: string[] }): string[] {
 	return [...row.optionWarnings];
 }

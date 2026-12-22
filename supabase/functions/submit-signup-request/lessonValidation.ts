@@ -2,13 +2,14 @@ import type { SignupRequest } from './types.ts';
 
 export function buildInsertPayload(
 	body: SignupRequest,
-	optionId: string | null,
+	selection: { offeringOptionId: string | null; scheduledClassId: string | null },
 	confirmation?: { tokenHash: string; expiresAt: string },
 ) {
 	return {
 		lesson_type_id: body.lesson_type_id,
-		lesson_group_id: body.lesson_group_id ?? null,
-		lesson_type_option_id: optionId,
+		offering_id: body.offering_id,
+		offering_option_id: selection.offeringOptionId,
+		scheduled_class_id: selection.scheduledClassId,
 		first_name: body.first_name.trim(),
 		last_name: body.last_name.trim(),
 		email: body.email.trim().toLowerCase(),

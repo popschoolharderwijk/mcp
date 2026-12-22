@@ -36,8 +36,10 @@ const paginatedAgreement = {
 	lesson_type_id: 'lesson-1',
 	duration_minutes: 60,
 	frequency: 'weekly',
-	price_per_lesson: 2500,
-	duo_pair_id: null,
+	scheduled_class_id: 'cls-1',
+	offering_option_id: 'opt-1',
+	price_youth_cents: 2500,
+	price_adult_cents: 3000,
 	subscription_status: 'active',
 	student: {
 		user_id: 'student-1',

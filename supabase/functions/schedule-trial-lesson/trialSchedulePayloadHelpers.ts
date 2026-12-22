@@ -11,7 +11,9 @@ export function buildTrialLessonInsertRow(
 		signupRequestId: string;
 		studentUserId: string;
 		lessonTypeId: string;
-		lessonTypeOptionId: string | null;
+		offeringId: string | null;
+		offeringOptionId: string | null;
+		scheduledClassId: string | null;
 		createdByUserId: string;
 	},
 ) {
@@ -20,7 +22,9 @@ export function buildTrialLessonInsertRow(
 		student_user_id: args.studentUserId,
 		teacher_user_id: body.teacher_user_id,
 		lesson_type_id: args.lessonTypeId,
-		lesson_type_option_id: args.lessonTypeOptionId,
+		offering_id: args.offeringId,
+		offering_option_id: args.offeringOptionId,
+		scheduled_class_id: args.scheduledClassId,
 		scheduled_date: body.scheduled_date,
 		scheduled_start_time: body.scheduled_start_time,
 		duration_minutes: body.duration_minutes,

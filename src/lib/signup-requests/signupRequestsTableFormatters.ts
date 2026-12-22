@@ -10,32 +10,32 @@ import {
 } from '@/lib/signup-requests/signupRequestStatuses';
 import type { SignupRequestRowBase } from '@/lib/signup-requests/signupRequestsPageHelpers';
 
-type SignupLessonTypeSecondary = { kind: 'group'; groupName: string } | { kind: 'waitlist' } | null;
+type SignupLessonTypeSecondary = { kind: 'class'; classLabel: string } | { kind: 'waitlist' } | null;
 
 export interface SignupLessonTypeCellContent {
 	lessonType: {
 		id: string;
 		name: string;
 	} | null;
-	groupLabel: string | null;
+	offeringLabel: string | null;
+	classLabel: string | null;
 	showWaitlistBadge: boolean;
 	optionLabel: string | null;
 }
 
 function getSignupLessonTypeSecondary(
-	row: Pick<SignupRequestRowBase, 'lesson_group_name' | 'is_group_lesson'>,
+	row: Pick<SignupRequestRowBase, 'scheduled_class_id' | 'scheduled_class_label' | 'signup_policy'>,
 ): SignupLessonTypeSecondary {
-	if (row.lesson_group_name) {
-		return { kind: 'group', groupName: row.lesson_group_name };
+	if (row.scheduled_class_label) {
+		return { kind: 'class', classLabel: row.scheduled_class_label };
 	}
-	if (row.is_group_lesson) {
+	if (row.scheduled_class_id) {
+		return { kind: 'class', classLabel: 'Klas gekozen' };
+	}
+	if (row.signup_policy === 'join_class') {
 		return { kind: 'waitlist' };
 	}
 	return null;
-}
-
-function formatSignupGroupLabel(groupName: string): string {
-	return `Groep: ${groupName}`;
 }
 
 export function getSignupLessonTypeCellContent(row: SignupRequestRowBase): SignupLessonTypeCellContent {
@@ -47,7 +47,8 @@ export function getSignupLessonTypeCellContent(row: SignupRequestRowBase): Signu
 					name: row.lesson_type_name,
 				}
 			: null,
-		groupLabel: secondary?.kind === 'group' ? formatSignupGroupLabel(secondary.groupName) : null,
+		offeringLabel: row.offering_name,
+		classLabel: secondary?.kind === 'class' ? `Klas: ${secondary.classLabel}` : null,
 		showWaitlistBadge: secondary?.kind === 'waitlist',
 		optionLabel: row.option_label,
 	};

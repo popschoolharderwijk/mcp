@@ -35,7 +35,7 @@ describe('checkTeacherSlotConflictResponse', () => {
 	it('returns null when the slot is free', async () => {
 		tableResults.agenda_participants = { data: [], error: null };
 		tableResults.trial_lessons = { data: [], error: null };
-		tableResults.lesson_agreements = { data: [], error: null };
+		tableResults.scheduled_classes = { data: [], error: null };
 		const response = await checkTeacherSlotConflictResponse(admin, {
 			teacherUserId: 'tea-1',
 			scheduledDate: '2026-09-07',
@@ -59,7 +59,7 @@ describe('checkTeacherSlotConflictResponse', () => {
 			error: null,
 		};
 		tableResults.trial_lessons = { data: [], error: null };
-		tableResults.lesson_agreements = { data: [], error: null };
+		tableResults.scheduled_classes = { data: [], error: null };
 		const response = await checkTeacherSlotConflictResponse(admin, {
 			teacherUserId: 'tea-1',
 			scheduledDate: '2026-09-07',
@@ -76,7 +76,7 @@ describe('checkTeacherSlotConflictResponse', () => {
 	it('returns 500 when conflict lookup fails', async () => {
 		tableResults.agenda_participants = { data: null, error: { message: 'db error' } };
 		tableResults.trial_lessons = { data: [], error: null };
-		tableResults.lesson_agreements = { data: [], error: null };
+		tableResults.scheduled_classes = { data: [], error: null };
 		const response = await checkTeacherSlotConflictResponse(admin, {
 			teacherUserId: 'tea-1',
 			scheduledDate: '2026-09-07',

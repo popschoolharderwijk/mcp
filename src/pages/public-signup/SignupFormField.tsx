@@ -10,6 +10,7 @@ interface SignupFormFieldProps {
 	required?: boolean;
 	placeholder?: string;
 	autoComplete?: string;
+	name?: string;
 }
 
 export function SignupFormField({
@@ -21,12 +22,14 @@ export function SignupFormField({
 	required,
 	placeholder,
 	autoComplete,
+	name,
 }: SignupFormFieldProps) {
 	return (
 		<div className="space-y-1.5">
 			<Label htmlFor={id}>{label}</Label>
 			<Input
 				id={id}
+				name={name ?? id}
 				type={type}
 				value={value}
 				onChange={(event) => onChange(event.target.value)}

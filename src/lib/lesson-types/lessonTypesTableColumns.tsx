@@ -1,5 +1,4 @@
 import { ActiveStatusIndicator } from '@/components/ui/active-status-indicator';
-import { Badge } from '@/components/ui/badge';
 import type { DataTableColumn } from '@/components/ui/data-table';
 import { LessonTypeBadge } from '@/components/ui/lesson-type-badge';
 import type { LessonTypeListItem } from '@/lib/lesson-types/lessonTypesPageHelpers';
@@ -22,23 +21,12 @@ export function buildLessonTypesColumns(): DataTableColumn<LessonTypeListItem>[]
 			),
 		},
 		{
-			key: 'options_count',
-			label: 'Lesopties',
+			key: 'offerings_count',
+			label: 'Aanbod',
 			sortable: true,
-			sortValue: (lt) => lt.options_count ?? 0,
-			render: (lt) => <span className="text-muted-foreground">{lt.options_count ?? 0} opties</span>,
+			sortValue: (lt) => lt.offerings_count ?? 0,
+			render: (lt) => <span className="text-muted-foreground">{lt.offerings_count ?? 0} aanbiedingen</span>,
 			className: 'text-muted-foreground',
-		},
-		{
-			key: 'type',
-			label: 'Type',
-			sortable: true,
-			sortValue: (lt) => (lt.is_group_lesson ? 1 : 0),
-			render: (lt) => (
-				<Badge variant={lt.is_group_lesson ? 'default' : 'secondary'}>
-					{lt.is_group_lesson ? 'Groepsles' : 'Individueel'}
-				</Badge>
-			),
 		},
 		{
 			key: 'status',

@@ -1,126 +1,81 @@
 import { describe, expect, it } from 'bun:test';
-import { fetchPublicSignupGroupOptions } from '../../../src/lib/public-signup/publicSignupDataHelpers';
+import { fetchPublicSignupJoinableClasses } from '../../../src/lib/public-signup/publicSignupDataHelpers';
 
-const lessonGroups = [
-	{
-		id: 'group-1',
-		name: 'Piano ma',
-		day_of_week: 1,
-		start_time: '16:00',
-		duration_minutes: 45,
-		frequency: 'weekly',
-		price_per_lesson: 2500,
-		teacher_user_id: 'teacher-1',
-	},
-];
+const joinableRow = {
+	id: 'cls-1',
+	teacher_name: 'Tom Jansen',
+	day_of_week: 1,
+	start_time: '16:00',
+	duration_minutes: 45,
+	frequency: 'weekly' as const,
+	price_youth_cents: 2018,
+	price_adult_cents: 2442,
+	min_age: 8,
+	max_age: 12,
+	seats_left: 3,
+	start_date: '2026-09-01',
+};
 
-describe('fetchPublicSignupGroupOptions', () => {
-	it('returns empty array when no groups exist', async () => {
-		const outcome = await fetchPublicSignupGroupOptions(
+describe('fetchPublicSignupJoinableClasses', () => {
+	it('returns an empty array when the RPC fails', async () => {
+		const outcome = await fetchPublicSignupJoinableClasses(
 			{
-				from: () => ({
-					select: () => ({
-						eq: () => ({
-							eq: async () => ({ data: [] }),
-						}),
-					}),
-				}),
+				rpc: async () => ({ data: null, error: { message: 'rpc failed' } }),
 			} as never,
-			'lt-1',
+			'off-1',
+			'2014-01-01',
 		);
 		expect(outcome).toEqual([]);
 	});
 
-	it('maps groups with profiles and member counts', async () => {
-		const outcome = await fetchPublicSignupGroupOptions(
+	it('maps joinable class rows from the RPC', async () => {
+		const outcome = await fetchPublicSignupJoinableClasses(
 			{
-				from: (table: string) => {
-					if (table === 'lesson_groups') {
-						return {
-							select: () => ({
-								eq: () => ({
-									eq: async () => ({ data: lessonGroups }),
-								}),
-							}),
-						};
-					}
-					if (table === 'profiles') {
-						return {
-							select: () => ({
-								in: async () => ({
-									data: [{ user_id: 'teacher-1', first_name: 'Tom', last_name: 'Jansen' }],
-								}),
-							}),
-						};
-					}
-					return {
-						select: () => ({
-							in: () => ({
-								is: async () => ({ data: [{ lesson_group_id: 'group-1' }] }),
-							}),
-						}),
-					};
-				},
+				rpc: async () => ({ data: [joinableRow], error: null }),
 			} as never,
-			'lt-1',
+			'off-1',
+			'2014-01-01',
 		);
 		expect(outcome).toEqual([
 			{
-				id: 'group-1',
-				name: 'Piano ma',
+				id: 'cls-1',
+				teacher_name: 'Tom Jansen',
 				day_of_week: 1,
 				start_time: '16:00',
 				duration_minutes: 45,
 				frequency: 'weekly',
-				price_per_lesson: 2500,
-				teacher_name: 'Tom Jansen',
-				members_count: 1,
+				price_youth_cents: 2018,
+				price_adult_cents: 2442,
+				min_age: 8,
+				max_age: 12,
+				seats_left: 3,
+				start_date: '2026-09-01',
 			},
 		]);
 	});
 
-	it('returns null teacher name when profile is missing', async () => {
-		const outcome = await fetchPublicSignupGroupOptions(
+	it('maps an empty teacher name to null', async () => {
+		const outcome = await fetchPublicSignupJoinableClasses(
 			{
-				from: (table: string) => {
-					if (table === 'lesson_groups') {
-						return {
-							select: () => ({
-								eq: () => ({
-									eq: async () => ({ data: lessonGroups }),
-								}),
-							}),
-						};
-					}
-					if (table === 'profiles') {
-						return {
-							select: () => ({
-								in: async () => ({ data: [] }),
-							}),
-						};
-					}
-					return {
-						select: () => ({
-							in: () => ({
-								is: async () => ({ data: [] }),
-							}),
-						}),
-					};
-				},
+				rpc: async () => ({ data: [{ ...joinableRow, teacher_name: '' }], error: null }),
 			} as never,
-			'lt-1',
+			'off-1',
+			'2014-01-01',
 		);
 		expect(outcome).toEqual([
 			{
-				id: 'group-1',
-				name: 'Piano ma',
+				id: 'cls-1',
+				teacher_name: null,
 				day_of_week: 1,
 				start_time: '16:00',
 				duration_minutes: 45,
 				frequency: 'weekly',
-				price_per_lesson: 2500,
-				teacher_name: null,
-				members_count: 0,
+				price_youth_cents: 2018,
+				price_adult_cents: 2442,
+				min_age: 8,
+				max_age: 12,
+				seats_left: 3,
+				start_date: '2026-09-01',
 			},
 		]);
 	});

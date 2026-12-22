@@ -5,47 +5,68 @@ import {
 	shouldLoadLessonGroupTeacherSlots,
 } from '@/components/lesson-groups/wizard/lessonGroupDataHooksHelpers';
 import {
-	fetchEligibleStudentIds,
-	fetchGroupLessonTypes,
+	fetchClassLessonTypes,
 	fetchLessonGroupForEdit,
 	fetchLessonGroupTeacherSlots,
 	fetchLessonGroupTeachers,
-	fetchPendingSignupRequests,
+	fetchOfferingOptions,
+	fetchOfferingsForLessonType,
+	type LessonGroupEditInitial,
 } from '@/components/lesson-groups/wizard/lessonGroupDataLoadHelpers';
 import type {
 	LessonTypeOpt,
 	LGStep,
-	PendingSignupRequest,
+	OfferingOpt,
+	OfferingOptionSnapshot,
 	TeacherOpt,
 } from '@/components/lesson-groups/wizard/lessonGroupWizardTypes';
 import type { SlotWithStatus } from '@/lib/agreementSlots';
+import type { ClassRoomOption } from '@/lib/classes/classRoomHelpers';
+import { loadClassRooms } from '@/lib/classes/classRoomLoad';
 import type { LessonFrequency } from '@/types/lesson-agreements';
 
 export function useLessonGroupTypes() {
 	const [lessonTypes, setLessonTypes] = useState<LessonTypeOpt[]>([]);
 
 	useEffect(() => {
-		void fetchGroupLessonTypes().then(setLessonTypes);
+		void fetchClassLessonTypes().then(setLessonTypes);
 	}, []);
 
 	return lessonTypes;
 }
 
+export function useOfferings(lessonTypeId: string | null) {
+	const [offerings, setOfferings] = useState<OfferingOpt[]>([]);
+
+	useEffect(() => {
+		if (!lessonTypeId) {
+			setOfferings([]);
+			return;
+		}
+		void fetchOfferingsForLessonType(lessonTypeId).then(setOfferings);
+	}, [lessonTypeId]);
+
+	return offerings;
+}
+
+export function useOfferingOptions(offeringId: string | null) {
+	const [options, setOptions] = useState<OfferingOptionSnapshot[]>([]);
+
+	useEffect(() => {
+		if (!offeringId) {
+			setOptions([]);
+			return;
+		}
+		void fetchOfferingOptions(offeringId).then(setOptions);
+	}, [offeringId]);
+
+	return options;
+}
+
 export function useLessonGroupEditLoad(id: string | undefined, isEditMode: boolean, defaultEndDate: string) {
 	const navigate = useNavigate();
 	const [loading, setLoading] = useState(isEditMode);
-	const [initial, setInitial] = useState<{
-		name: string;
-		lessonTypeId: string;
-		durationMinutes: number;
-		frequency: LessonFrequency;
-		pricePerLesson: number;
-		startDate: string;
-		endDate: string;
-		teacherUserId: string;
-		slot: SlotWithStatus;
-		memberIds: string[];
-	} | null>(null);
+	const [initial, setInitial] = useState<LessonGroupEditInitial | null>(null);
 
 	useEffect(() => {
 		if (!shouldLoadLessonGroupEditData(isEditMode, id)) {
@@ -73,34 +94,6 @@ export function useLessonGroupTeachers(lessonTypeId: string | null) {
 	}, [lessonTypeId]);
 
 	return teachers;
-}
-
-export function useEligibleStudents(lessonTypeId: string | null) {
-	const [eligibleStudentIds, setEligibleStudentIds] = useState<string[]>([]);
-
-	useEffect(() => {
-		if (!lessonTypeId) {
-			setEligibleStudentIds([]);
-			return;
-		}
-		void fetchEligibleStudentIds(lessonTypeId).then(setEligibleStudentIds);
-	}, [lessonTypeId]);
-
-	return eligibleStudentIds;
-}
-
-export function usePendingSignupRequests(lessonTypeId: string | null) {
-	const [pendingRequests, setPendingRequests] = useState<PendingSignupRequest[]>([]);
-
-	useEffect(() => {
-		if (!lessonTypeId) {
-			setPendingRequests([]);
-			return;
-		}
-		void fetchPendingSignupRequests(lessonTypeId).then(setPendingRequests);
-	}, [lessonTypeId]);
-
-	return pendingRequests;
 }
 
 interface TeacherSlotsParams {
@@ -145,4 +138,14 @@ export function useLessonGroupTeacherSlots(params: TeacherSlotsParams) {
 	}, [step, teacherUserId, startDate, endDate, durationMinutes, frequency, groupId, isEditMode]);
 
 	return { slots, loadingSlots };
+}
+
+export function useLessonGroupClassRooms() {
+	const [rooms, setRooms] = useState<ClassRoomOption[]>([]);
+
+	useEffect(() => {
+		void loadClassRooms().then(setRooms);
+	}, []);
+
+	return rooms;
 }

@@ -59,7 +59,7 @@ describe('validateScheduleBody', () => {
 			duration_minutes: 45,
 			signup_request_id: 'bad',
 			lesson_type_id: 'bad',
-			lesson_type_option_id: 'bad',
+			offering_option_id: 'bad',
 		});
 		expect(await readError(response as Response)).toBe('Ongeldig request id');
 	});

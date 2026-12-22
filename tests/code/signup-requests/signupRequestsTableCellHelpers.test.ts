@@ -2,40 +2,51 @@ import { describe, expect, it } from 'bun:test';
 import { buildSignupLessonTypeCellLines } from '../../../src/lib/signup-requests/signupRequestsTableCellHelpers';
 
 describe('buildSignupLessonTypeCellLines', () => {
-	it('builds lines for a group lesson with all fields', () => {
+	it('builds lines for offering, class, and option', () => {
 		expect(
 			buildSignupLessonTypeCellLines({
 				lessonType: { id: 'lt-1', name: 'Piano' },
-				groupLabel: 'Groep: Groep A',
+				offeringLabel: 'Band',
+				classLabel: 'Klas: Maandag · 16:00',
 				showWaitlistBadge: false,
 				optionLabel: '45 min',
 			}),
 		).toEqual([
 			{ kind: 'lesson-type', lessonType: { id: 'lt-1', name: 'Piano' } },
-			{ kind: 'text', text: 'Groep: Groep A', muted: true },
+			{ kind: 'text', text: 'Band', muted: true },
+			{ kind: 'text', text: 'Klas: Maandag · 16:00', muted: true },
 			{ kind: 'text', text: '45 min', muted: true },
 		]);
 	});
 
-	it('includes waitlist badge when no group is selected', () => {
+	it('includes waitlist badge when no class is selected', () => {
 		expect(
 			buildSignupLessonTypeCellLines({
 				lessonType: { id: 'lt-1', name: 'Piano' },
-				groupLabel: null,
+				offeringLabel: 'Band',
+				classLabel: null,
 				showWaitlistBadge: true,
 				optionLabel: null,
 			}),
-		).toEqual([{ kind: 'lesson-type', lessonType: { id: 'lt-1', name: 'Piano' } }, { kind: 'waitlist-badge' }]);
+		).toEqual([
+			{ kind: 'lesson-type', lessonType: { id: 'lt-1', name: 'Piano' } },
+			{ kind: 'text', text: 'Band', muted: true },
+			{ kind: 'waitlist-badge' },
+		]);
 	});
 
-	it('returns only lesson type for minimal individual lessons', () => {
+	it('returns lesson type and offering when no class or option is set', () => {
 		expect(
 			buildSignupLessonTypeCellLines({
 				lessonType: { id: 'lt-2', name: 'Gitaar' },
-				groupLabel: null,
+				offeringLabel: '1-op-1',
+				classLabel: null,
 				showWaitlistBadge: false,
 				optionLabel: null,
 			}),
-		).toEqual([{ kind: 'lesson-type', lessonType: { id: 'lt-2', name: 'Gitaar' } }]);
+		).toEqual([
+			{ kind: 'lesson-type', lessonType: { id: 'lt-2', name: 'Gitaar' } },
+			{ kind: 'text', text: '1-op-1', muted: true },
+		]);
 	});
 });

@@ -2,7 +2,13 @@ import { afterEach, beforeAll, beforeEach, describe, expect, it, mock, spyOn } f
 import * as lessonTypeOptionPersistence from '../../../src/pages/lesson-type-info/lessonTypeOptionPersistence';
 
 let insertResult: { data: unknown; error: unknown } = {
-	data: { id: 'option-new', duration_minutes: 45, frequency: 'weekly', price_per_lesson: 25 },
+	data: {
+		id: 'option-new',
+		duration_minutes: 45,
+		frequency: 'weekly',
+		price_youth_cents: 2000,
+		price_adult_cents: 2500,
+	},
 	error: null,
 };
 
@@ -19,16 +25,23 @@ describe('lessonTypeOptionModalPersistHelpers', () => {
 
 	beforeEach(() => {
 		insertResult = {
-			data: { id: 'option-new', duration_minutes: 45, frequency: 'weekly', price_per_lesson: 25 },
+			data: {
+				id: 'option-new',
+				duration_minutes: 45,
+				frequency: 'weekly',
+				price_youth_cents: 2000,
+				price_adult_cents: 2500,
+			},
 			error: null,
 		};
 		spyOn(lessonTypeOptionPersistence, 'buildOptionFormRow').mockImplementation(
-			(editing, _modalForm, priceAdult) =>
+			(editing, modalForm) =>
 				({
 					_newId: editing._newId,
 					duration_minutes: '45',
 					frequency: 'weekly',
-					price_per_lesson: String(priceAdult),
+					price_youth: '20',
+					price_adult: modalForm.price_adult,
 				}) as never,
 		);
 		spyOn(lessonTypeOptionPersistence, 'persistNewOptionInsert').mockImplementation(
@@ -45,8 +58,8 @@ describe('lessonTypeOptionModalPersistHelpers', () => {
 	const modalForm = {
 		duration_minutes: '45',
 		frequency: 'weekly' as const,
-		price_per_lesson_youth: '20',
-		price_per_lesson_adult: '25',
+		price_youth: '20',
+		price_adult: '25',
 	};
 
 	describe('runPersistNewOptionFlow', () => {
@@ -58,6 +71,7 @@ describe('lessonTypeOptionModalPersistHelpers', () => {
 				priceAdult: 25,
 				isEditMode: false,
 				lessonType: null,
+				offeringId: null,
 				setOptionsForm: (updater) => {
 					const next = typeof updater === 'function' ? updater(optionsForm as never) : updater;
 					optionsForm.splice(0, optionsForm.length, ...next);
@@ -78,6 +92,7 @@ describe('lessonTypeOptionModalPersistHelpers', () => {
 				priceAdult: 25,
 				isEditMode: true,
 				lessonType: { id: 'lesson-type-1' } as never,
+				offeringId: 'off-1',
 				setOptionsForm: (updater) => {
 					const next = typeof updater === 'function' ? updater(optionsForm as never) : updater;
 					optionsForm.splice(0, optionsForm.length, ...next);
@@ -109,7 +124,15 @@ describe('lessonTypeOptionModalPersistHelpers', () => {
 		});
 
 		it('updates options after a successful persist in edit mode', async () => {
-			const options = [{ id: 'option-1', duration_minutes: 30, frequency: 'weekly', price_per_lesson: 20 }];
+			const options = [
+				{
+					id: 'option-1',
+					duration_minutes: 30,
+					frequency: 'weekly',
+					price_youth_cents: 2000,
+					price_adult_cents: 2000,
+				},
+			];
 			const ok = await helpers.runPersistExistingOptionFlow({
 				editing: { id: 'option-1' } as never,
 				modalForm,
@@ -124,7 +147,7 @@ describe('lessonTypeOptionModalPersistHelpers', () => {
 			});
 			expect(ok).toBe(true);
 			expect(options[0]?.duration_minutes).toBe(45);
-			expect(options[0]?.price_per_lesson).toBe(25);
+			expect(options[0]?.price_adult_cents).toBe(2500);
 		});
 	});
 });

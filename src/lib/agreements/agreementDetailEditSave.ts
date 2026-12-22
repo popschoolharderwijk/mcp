@@ -4,7 +4,6 @@ import { supabase } from '@/integrations/supabase/client';
 import type { SlotWithStatus } from '@/lib/agreementSlots';
 import {
 	type AgreementPeriodDraft,
-	buildAgreementLessonOptionUpdatePayload,
 	buildAgreementTeacherSlotUpdatePayload,
 } from '@/lib/agreements/agreementDetailEditHelpers';
 import { getInvokeErrorMessage } from '@/lib/auth/invokeError';
@@ -14,10 +13,20 @@ function resolveAgreementUpdateErrorMessage(message: string): string {
 }
 
 export async function updateAgreementLessonOption(agreementId: string, snapshot: OptionSnapshot): Promise<boolean> {
-	const { error } = await supabase
+	const { data: agreement } = await supabase
 		.from('lesson_agreements')
-		.update(buildAgreementLessonOptionUpdatePayload(snapshot))
-		.eq('id', agreementId);
+		.select('scheduled_class_id')
+		.eq('id', agreementId)
+		.maybeSingle();
+	if (!agreement || !snapshot.id) {
+		toast.error('Lesoptie kon niet worden bijgewerkt');
+		return false;
+	}
+
+	const { error } = await supabase
+		.from('scheduled_classes')
+		.update({ offering_option_id: snapshot.id })
+		.eq('id', agreement.scheduled_class_id);
 
 	if (error) {
 		toast.error(resolveAgreementUpdateErrorMessage(error.message));
@@ -32,10 +41,20 @@ export async function updateAgreementTeacherSlot(
 	agreementId: string,
 	input: { teacherUserId: string; slot: SlotWithStatus },
 ): Promise<boolean> {
-	const { error } = await supabase
+	const { data: agreement } = await supabase
 		.from('lesson_agreements')
+		.select('scheduled_class_id')
+		.eq('id', agreementId)
+		.maybeSingle();
+	if (!agreement) {
+		toast.error('Overeenkomst niet gevonden');
+		return false;
+	}
+
+	const { error } = await supabase
+		.from('scheduled_classes')
 		.update(buildAgreementTeacherSlotUpdatePayload(input))
-		.eq('id', agreementId);
+		.eq('id', agreement.scheduled_class_id);
 
 	if (error) {
 		toast.error(resolveAgreementUpdateErrorMessage(error.message));

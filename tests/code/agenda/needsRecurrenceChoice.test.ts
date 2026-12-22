@@ -53,8 +53,8 @@ describe('needsRecurrenceChoice', () => {
 		expect(needsRecurrenceChoice(event)).toBe(true);
 	});
 
-	it('returns true for lesson agreement events', () => {
-		const event = mockCalendarEvent({ sourceType: 'lesson_agreement', isRecurring: true });
+	it('returns true for scheduled class events', () => {
+		const event = mockCalendarEvent({ sourceType: 'scheduled_class', isRecurring: true });
 		expect(needsRecurrenceChoice(event)).toBe(true);
 	});
 });

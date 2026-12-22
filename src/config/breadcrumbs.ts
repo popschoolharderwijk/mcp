@@ -37,9 +37,9 @@ const ROUTE_BREADCRUMBS: RouteBreadcrumb[] = [
 			{ label: 'Nieuw lestype', href: '/lesson-types/new' },
 		],
 	},
-	// /lesson-types/:id – base only; page adds lesson type name via suffix
+	// /lesson-types/:id(/:tab) – base only; page adds lesson type name via suffix
 	{
-		pattern: /^\/lesson-types\/[^/]+$/,
+		pattern: /^\/lesson-types\/[^/]+(?:\/[^/]+)?$/,
 		items: [{ label: NAV_LABELS.lessonTypes, href: '/lesson-types' }],
 	},
 	{ pattern: '/lesson-types', items: [{ label: NAV_LABELS.lessonTypes, href: '/lesson-types' }] },
@@ -72,10 +72,10 @@ const ROUTE_BREADCRUMBS: RouteBreadcrumb[] = [
 		pattern: '/lesson-groups/new',
 		items: [
 			{ label: NAV_LABELS.lessonGroups, href: '/lesson-groups' },
-			{ label: 'Nieuwe lesgroep', href: '/lesson-groups/new' },
+			{ label: 'Nieuwe klas', href: '/lesson-groups/new' },
 		],
 	},
-	// /lesson-groups/:id – base only; page adds group name via suffix
+	// /lesson-groups/:id – base only; page adds class name via suffix
 	{
 		pattern: /^\/lesson-groups\/[^/]+$/,
 		items: [{ label: NAV_LABELS.lessonGroups, href: '/lesson-groups' }],

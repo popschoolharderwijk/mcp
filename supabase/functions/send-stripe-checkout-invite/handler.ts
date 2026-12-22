@@ -1,4 +1,5 @@
 import { createClient, type SupabaseClient } from 'https://esm.sh/@supabase/supabase-js@2';
+import { loadAgreementClassContext } from '../_shared/classes/loadAgreementClassContext.ts';
 import { jsonResponse, missingSiteBaseUrlResponse, resolveSiteBaseUrl } from '../_shared/http/http.ts';
 import type { LessonAgreementPostContext } from '../_shared/http/httpServe.ts';
 import { getSafeErrorMessage } from '../_shared/stripe/stripe.ts';
@@ -18,24 +19,42 @@ type StripeCheckoutInviteContext =
 			ok: true;
 			admin: SupabaseClient;
 			userId: string;
-			agreement: { id: string; student_user_id: string; teacher_user_id: string };
+			agreement: { id: string; student_user_id: string; teacher_user_id: string; class_status: string };
 			recipient: string;
 			redirectTo: string;
 	  };
 
 type AuthenticatedClients = Extract<Awaited<ReturnType<typeof requireAuthenticatedClients>>, { ok: true }>;
 
+function checkoutInviteAgreementMissing(loaded: Awaited<ReturnType<typeof loadAgreementClassContext>>): boolean {
+	if (loaded) return false;
+	return true;
+}
+
+function checkoutInviteAgreement(loaded: Awaited<ReturnType<typeof loadAgreementClassContext>>) {
+	if (!loaded) return null;
+	return {
+		id: loaded.id,
+		student_user_id: loaded.student_user_id,
+		teacher_user_id: loaded.teacher_user_id,
+		is_active: loaded.is_active,
+		class_status: loaded.class_status,
+	};
+}
+
 async function loadStripeCheckoutInviteAfterAuth(
 	auth: AuthenticatedClients,
 	ctx: LessonAgreementPostContext,
 ): Promise<StripeCheckoutInviteContext> {
 	const role = await fetchUserRole(auth.userClient, auth.user.id);
-	const { data: agreement, error: agErr } = await auth.admin
-		.from('lesson_agreements')
-		.select('id, student_user_id, teacher_user_id, is_active')
-		.eq('id', ctx.lessonAgreementId)
-		.maybeSingle();
-	const access = resolveStripeCheckoutAgreementAccessError(agreement, agErr, isAdminRole(role), auth.user.id);
+	const loaded = await loadAgreementClassContext(auth.admin, ctx.lessonAgreementId);
+	const agreement = checkoutInviteAgreement(loaded);
+	const access = resolveStripeCheckoutAgreementAccessError(
+		agreement,
+		checkoutInviteAgreementMissing(loaded),
+		isAdminRole(role),
+		auth.user.id,
+	);
 	if (!access.ok) {
 		return { ok: false, response: jsonResponse(access.status, { error: access.error }) };
 	}

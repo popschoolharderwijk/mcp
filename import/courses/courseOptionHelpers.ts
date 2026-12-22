@@ -63,9 +63,8 @@ export function pickLatestCourseOptions(
 			return {
 				durationMinutes: opt.durationMinutes,
 				frequency: opt.frequency,
-				pricePerLesson: opt.price,
-				pricePerLessonYouthCents: priceCents,
-				pricePerLessonAdultCents: priceCents,
+				priceYouthCents: priceCents,
+				priceAdultCents: priceCents,
 				startDate: opt.startDate || null,
 				skippedUnknownOid: null,
 			};

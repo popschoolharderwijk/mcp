@@ -2,6 +2,7 @@ import type { NavigateFunction } from 'react-router-dom';
 import { toast } from 'sonner';
 import { supabase } from '@/integrations/supabase/client';
 import { getSlotStatuses, type SlotWithStatus } from '@/lib/agreementSlots';
+import { unwrapJoin } from '@/lib/agreements/flattenAgreementClassJoin';
 import { loadWizardTeachers } from '@/lib/agreements/loadWizardTeachers';
 import type { RawAgreementRow } from '@/lib/agreements/mapAgreementTableRow';
 import {
@@ -51,7 +52,6 @@ type TeachersLoadParams = {
 
 type SaveParams = {
 	form: WizardSaveForm;
-	isDuoLesson: boolean;
 	fromRequestId: string | null;
 	returnTo: string | null;
 	navigate: NavigateFunction;
@@ -61,7 +61,7 @@ type WizardLoadPhase = 'agreement' | 'teacherSlots' | 'teachers' | 'save';
 
 type LinkedAgendaLookup = {
 	agreementId: string;
-	lessonGroupId: string | null;
+	scheduledClassId: string;
 	teacherUserId: string | undefined;
 	studentUserId: string;
 	startTime: string;
@@ -89,39 +89,8 @@ async function loadStudentTeacherRecurringAgendaEvent(
 	return pickAgendaSeriesByStartTime(events ?? [], startTime);
 }
 
-async function loadGroupScheduleAsAgendaSeries(lessonGroupId: string): Promise<AgreementAgendaFocusSeries | null> {
-	const { data: group } = await supabase
-		.from('lesson_groups')
-		.select('start_date, start_time, frequency, end_date')
-		.eq('id', lessonGroupId)
-		.maybeSingle();
-	if (!group) return null;
-	return {
-		id: '',
-		start_date: group.start_date,
-		start_time: group.start_time,
-		recurring_frequency: group.frequency,
-		recurring_end_date: group.end_date,
-	};
-}
-
-async function loadParticipantOrGroupAgendaSeries(
-	params: LinkedAgendaLookup,
-	lessonGroupId: string,
-): Promise<AgreementAgendaFocusSeries | null> {
-	if (params.teacherUserId) {
-		const participantEvent = await loadStudentTeacherRecurringAgendaEvent(
-			params.teacherUserId,
-			params.studentUserId,
-			params.startTime,
-		);
-		if (participantEvent) return participantEvent;
-	}
-	return loadGroupScheduleAsAgendaSeries(lessonGroupId);
-}
-
 async function loadSourceAgendaEvent(
-	sourceType: 'lesson_group' | 'lesson_agreement',
+	sourceType: 'scheduled_class',
 	sourceId: string,
 ): Promise<AgreementAgendaFocusSeries | null> {
 	const { data } = await supabase
@@ -141,13 +110,8 @@ async function loadFallbackParticipantAgendaEvent(
 }
 
 async function loadAgreementLinkedAgendaEvent(params: LinkedAgendaLookup): Promise<AgreementAgendaFocusSeries | null> {
-	if (params.lessonGroupId) {
-		const groupEvent = await loadSourceAgendaEvent('lesson_group', params.lessonGroupId);
-		return groupEvent ?? loadParticipantOrGroupAgendaSeries(params, params.lessonGroupId);
-	}
-
-	const agreementEvent = await loadSourceAgendaEvent('lesson_agreement', params.agreementId);
-	return agreementEvent ?? loadFallbackParticipantAgendaEvent(params);
+	const classEvent = await loadSourceAgendaEvent('scheduled_class', params.scheduledClassId);
+	return classEvent ?? loadFallbackParticipantAgendaEvent(params);
 }
 
 /** Loads agreement detail without route navigation (dialog peek / page share this). */
@@ -155,11 +119,11 @@ export async function loadAgreementDetail(id: string): Promise<AgreementLoadResu
 	const { data, error } = await supabase
 		.from('lesson_agreements')
 		.select(
-			`id, created_at, day_of_week, start_time, start_date, end_date, is_active, notes, duo_pair_id,
-			lesson_group_id, student_user_id, teacher_user_id, lesson_type_id, duration_minutes, frequency, price_per_lesson,
+			`id, created_at, start_date, end_date, is_active, notes, student_user_id, lesson_type_id,
+			scheduled_class_id, offering_option_id, price_youth_cents, price_adult_cents,
 			stripe_schedule_id, commitment_end, cancellation_requested_at, cancellation_effective_date,
-			lesson_types(id, name, icon, color), 
-			teachers(user_id)`,
+			lesson_types(id, name, icon, color),
+			scheduled_classes(id, teacher_user_id, day_of_week, start_time, duration_minutes, frequency, max_participants, class_status, offering_id)`,
 		)
 		.eq('id', id)
 		.single();
@@ -169,33 +133,56 @@ export async function loadAgreementDetail(id: string): Promise<AgreementLoadResu
 		return null;
 	}
 
-	const teacherUserId = getTeacherUserIdFromJoin(data.teachers);
+	const raw = data as RawAgreementRow;
+	const teacherUserId = getTeacherUserIdFromJoin(raw.scheduled_classes);
+	const classRow = unwrapJoin(raw.scheduled_classes);
+	const classSchedule = agreementClassSchedule(classRow);
 	const profileMap = await fetchAgreementProfiles(teacherUserId, data.student_user_id);
 	const [roomName, agendaEvent] = await Promise.all([
-		loadAgreementRoomName(teacherUserId, data.day_of_week, data.start_time),
+		loadAgreementRoomName(teacherUserId, classSchedule.dayOfWeek, classSchedule.startTime),
 		loadAgreementLinkedAgendaEvent({
 			agreementId: data.id,
-			lessonGroupId: data.lesson_group_id,
+			scheduledClassId: data.scheduled_class_id,
 			teacherUserId,
 			studentUserId: data.student_user_id,
-			startTime: data.start_time,
+			startTime: classSchedule.startTime,
 		}),
 	]);
 
 	return {
-		loadedPeriod: { start_date: data.start_date, end_date: data.end_date ?? null },
-		agreement: mapLoadedAgreementRow(data as RawAgreementRow, profileMap),
+		loadedPeriod: { start_date: data.start_date, end_date: agreementEndDate(data.end_date) },
+		agreement: mapLoadedAgreementRow(raw, profileMap),
 		roomName,
 		agendaFocus: buildAgreementLessonAgendaFocus({
-			dayOfWeek: data.day_of_week,
-			frequency: data.frequency,
+			dayOfWeek: classSchedule.dayOfWeek,
+			frequency: classSchedule.frequency,
 			startDate: data.start_date,
 			endDate: data.end_date,
-			startTime: data.start_time,
+			startTime: classSchedule.startTime,
 			fromDate: formatDateToDb(now()),
 			agendaEvent,
 		}),
 	};
+}
+
+function agreementClassSchedule(
+	classRow: {
+		day_of_week: number;
+		start_time: string;
+		frequency: LessonFrequency;
+	} | null,
+): { dayOfWeek: number; startTime: string; frequency: LessonFrequency } {
+	if (!classRow) return { dayOfWeek: 0, startTime: '', frequency: 'weekly' };
+	return {
+		dayOfWeek: classRow.day_of_week,
+		startTime: classRow.start_time,
+		frequency: classRow.frequency,
+	};
+}
+
+function agreementEndDate(endDate: string | null): string | null {
+	if (!endDate) return null;
+	return endDate;
 }
 
 async function loadAgreement(params: AgreementLoadParams): Promise<AgreementLoadResult | null> {
@@ -236,9 +223,10 @@ async function loadTeacherSlots(params: TeacherSlotsLoadParams): Promise<SlotWit
 			.select('day_of_week, start_time, end_time, rooms(name)')
 			.eq('teacher_user_id', params.teacherUserId),
 		supabase
-			.from('lesson_agreements')
+			.from('scheduled_classes')
 			.select('id, day_of_week, start_time, start_date, end_date, duration_minutes, frequency')
 			.eq('teacher_user_id', params.teacherUserId)
+			.in('class_status', ['forming', 'active', 'underfilled'])
 			.lte('start_date', params.endDate),
 	]);
 
@@ -249,7 +237,7 @@ async function loadTeacherSlots(params: TeacherSlotsLoadParams): Promise<SlotWit
 
 	const filteredAgreements = (agreements.data ?? [])
 		.filter((a) => a.start_date <= params.endDate && (a.end_date === null || a.end_date >= params.startDate))
-		.filter((a) => !params.initialAgreement || a.id !== params.initialAgreement.id)
+		.filter((a) => !params.initialAgreement || a.id !== params.initialAgreement.scheduled_class_id)
 		.map((a) => ({
 			day_of_week: a.day_of_week,
 			start_time: a.start_time,

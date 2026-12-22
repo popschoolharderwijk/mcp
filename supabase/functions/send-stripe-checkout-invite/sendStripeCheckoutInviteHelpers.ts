@@ -44,6 +44,7 @@ type StripeCheckoutInviteAgreement = {
 	student_user_id: string;
 	teacher_user_id: string;
 	is_active: boolean;
+	class_status: string;
 };
 
 export function hasStripeCheckoutAgreementRecord(
@@ -66,6 +67,9 @@ export function resolveStripeCheckoutAgreementAccessError(
 	if (!agreement.is_active) {
 		const inactive = resolveStripeCheckoutAgreementInactiveResponse();
 		return { ok: false, status: inactive.status, error: inactive.error };
+	}
+	if (agreement.class_status !== 'active') {
+		return { ok: false, status: 409, error: 'Betaling is pas mogelijk als de klas actief is' };
 	}
 	if (
 		!canAccessStripeCheckoutInviteAgreement({

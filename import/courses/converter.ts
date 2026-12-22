@@ -1,6 +1,4 @@
-import { buildImportBatch } from '../shared/buildImportBatchHelpers';
 import type { ImportConverter } from '../shared/converterTypes';
-import { getImportSettings } from '../shared/importRuntimeSettingsHelpers';
 import { buildCoursesBatch } from './buildCoursesBatchHelpers';
 import { buildCoursesSql } from './buildCoursesSqlHelpers';
 import {
@@ -22,13 +20,30 @@ export const coursesConverter: ImportConverter<MappedCourseRow, CourseSqlRow, 'c
 		setCourseScheduleFrequencyMap(buildScheduleFrequencyMap(extraFileDocs['schedule_frequencies.jsonl']));
 	},
 	buildBatch(primaryDocs, _extraFileDocs, idMap, createId) {
-		if (!getImportSettings().useLessonTypeAliases) {
-			return buildImportBatch(primaryDocs, coursesConverter, idMap, createId);
-		}
 		return buildCoursesBatch(primaryDocs, idMap, createId);
 	},
 	mapDoc: mapCourseDoc,
 	warningsForRow: courseRowWarningReasons,
-	assignId: (row, id) => ({ ...row, lessonTypeId: id }),
+	assignId: (row) => ({
+		lessonTypeId: '',
+		lessonTypeName: row.name,
+		description: null,
+		icon: 'LuMusic',
+		color: '#0EA5E9',
+		costCenter: row.costCenter,
+		offeringId: '',
+		offeringName: '',
+		paymentMode: 'subscription',
+		minParticipants: 1,
+		maxParticipants: 1,
+		eventMode: 'recurring',
+		seriesLessonCount: null,
+		emptyClassPolicy: 'close',
+		signupPolicy: 'staff_assigned',
+		minAge: null,
+		maxAge: null,
+		options: row.options.map((opt) => ({ ...opt, optionId: '' })),
+		optionWarnings: row.optionWarnings,
+	}),
 	buildSql: buildCoursesSql,
 };

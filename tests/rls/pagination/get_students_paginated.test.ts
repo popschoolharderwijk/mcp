@@ -10,7 +10,7 @@ import { TestUsers } from '../test-users';
 const { insertTempTrial, cancelTempTrial, cleanupTempTrials } = createTempTrialKit();
 const student001Id = () => fixtures.requireUserId(TestUsers.STUDENT_001);
 const jackId = () => fixtures.requireUserId(TestUsers.TEACHER_JACK);
-const gitaarId = () => fixtures.requireLessonTypeId('Gitaarles');
+const gitaarId = () => fixtures.requireLessonTypeId('Gitaar');
 
 async function insertTempTrialForJack(): Promise<string> {
 	return insertTempTrial({
@@ -161,7 +161,7 @@ describe('RLS: get_students_paginated', () => {
 		const aliceTeacherUserId = fixtures.requireTeacherId(TestUsers.TEACHER_ALICE);
 		const allowedStudentUserIds = new Set(
 			fixtures.allLessonAgreements
-				.filter((a) => a.teacher_user_id === aliceTeacherUserId)
+				.filter((a) => fixtures.requireClassForAgreement(a).teacher_user_id === aliceTeacherUserId)
 				.map((a) => a.student_user_id),
 		);
 		allowedStudentUserIds.add(trialOnlyStudentId);

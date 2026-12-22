@@ -30,8 +30,8 @@ export function MyStatisticsCards({ stats }: MyStatisticsCardsProps) {
 
 			<Card>
 				<CardHeader>
-					<CardTitle>Groepslessen</CardTitle>
-					<CardDescription>Actieve groepslessen</CardDescription>
+					<CardTitle>Klassen met meerdere leerlingen</CardTitle>
+					<CardDescription>Actieve klassen met meer dan twee plaatsen</CardDescription>
 				</CardHeader>
 				<CardContent>
 					<div className="text-3xl font-bold">{stats.groupLessons}</div>

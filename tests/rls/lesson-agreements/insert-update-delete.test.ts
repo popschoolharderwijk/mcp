@@ -1,9 +1,14 @@
 import { afterAll, beforeAll, describe, expect, it } from 'bun:test';
 import { createClientAs } from '../../db';
-import type { LessonAgreementInsert } from '../../types';
 import { unwrap, unwrapError, unwrapSingleRow } from '../../utils';
 import { type DatabaseState, setupDatabaseStateVerification } from '../db-state';
-import { fixtures } from '../fixtures';
+import {
+	agreementInsertFromClass,
+	deleteTempScheduledClass,
+	fixtures,
+	insertTempScheduledClass,
+	type TempClassSlot,
+} from '../fixtures';
 import { type TestUser, TestUsers } from '../test-users';
 
 let initialState: DatabaseState;
@@ -20,8 +25,23 @@ afterAll(async () => {
 // Use student-009 who has agreement with teacher-alice
 const studentAUserId = fixtures.requireUserId(TestUsers.STUDENT_009);
 const teacherAliceUserId = fixtures.requireTeacherId(TestUsers.TEACHER_ALICE);
-const lessonTypeId = fixtures.requireLessonTypeId('Gitaarles');
 const testAgreementId = fixtures.requireAgreementId(TestUsers.STUDENT_009, TestUsers.TEACHER_ALICE);
+const FUTURE_START = '2032-03-04';
+const FUTURE_FRIDAY = '2032-03-05';
+const FUTURE_MONDAY = '2032-03-01';
+
+function aliceGitaarSlot(dayOfWeek: number, startTime: string, startDate: string): TempClassSlot {
+	return {
+		teacherUserId: teacherAliceUserId,
+		lessonTypeName: 'Gitaar',
+		offeringName: '1-op-1',
+		durationMinutes: 30,
+		frequency: 'weekly',
+		dayOfWeek,
+		startTime,
+		startDate,
+	};
+}
 
 /**
  * Lesson agreements INSERT/UPDATE/DELETE permissions:
@@ -35,53 +55,52 @@ const testAgreementId = fixtures.requireAgreementId(TestUsers.STUDENT_009, TestU
  * - Cannot insert, update, or delete lesson agreements (even their own)
  */
 describe('RLS: lesson_agreements INSERT - blocked for students and teachers', () => {
-	const newAgreement: LessonAgreementInsert = {
-		student_user_id: studentAUserId,
-		teacher_user_id: teacherAliceUserId,
-		lesson_type_id: lessonTypeId,
-		day_of_week: 4,
-		start_time: '17:00',
-		start_date: '2024-01-01',
-		is_active: true,
-		duration_minutes: 30,
-		frequency: 'weekly',
-		price_per_lesson: 30,
-	};
-
 	it('student cannot insert lesson agreement', async () => {
-		const db = await createClientAs(TestUsers.STUDENT_001);
-		unwrapError(await db.from('lesson_agreements').insert(newAgreement).select());
+		const scheduledClass = await insertTempScheduledClass(aliceGitaarSlot(4, '19:00', FUTURE_START));
+		try {
+			const db = await createClientAs(TestUsers.STUDENT_001);
+			unwrapError(
+				await db
+					.from('lesson_agreements')
+					.insert(agreementInsertFromClass(studentAUserId, scheduledClass, FUTURE_START, { is_active: true }))
+					.select(),
+			);
+		} finally {
+			await deleteTempScheduledClass(scheduledClass.id);
+		}
 	});
 
 	it('teacher cannot insert lesson agreement', async () => {
-		const db = await createClientAs(TestUsers.TEACHER_ALICE);
-		unwrapError(await db.from('lesson_agreements').insert(newAgreement).select());
+		const scheduledClass = await insertTempScheduledClass(aliceGitaarSlot(4, '19:00', FUTURE_START));
+		try {
+			const db = await createClientAs(TestUsers.TEACHER_ALICE);
+			unwrapError(
+				await db
+					.from('lesson_agreements')
+					.insert(agreementInsertFromClass(studentAUserId, scheduledClass, FUTURE_START, { is_active: true }))
+					.select(),
+			);
+		} finally {
+			await deleteTempScheduledClass(scheduledClass.id);
+		}
 	});
 });
 
 describe('RLS: lesson_agreements INSERT - staff permissions', () => {
-	const newAgreement: LessonAgreementInsert = {
-		student_user_id: studentAUserId,
-		teacher_user_id: teacherAliceUserId,
-		lesson_type_id: lessonTypeId,
-		day_of_week: 4,
-		start_time: '17:00',
-		start_date: '2024-01-01',
-		is_active: true,
-		duration_minutes: 30,
-		frequency: 'weekly',
-		price_per_lesson: 30,
-	};
-
 	async function insert(user: TestUser) {
-		const db = await createClientAs(user);
-		const [data] = unwrap(await db.from('lesson_agreements').insert(newAgreement).select());
+		const scheduledClass = await insertTempScheduledClass(aliceGitaarSlot(4, '19:00', FUTURE_START));
+		try {
+			const db = await createClientAs(user);
+			const payload = agreementInsertFromClass(studentAUserId, scheduledClass, FUTURE_START, { is_active: true });
+			const [data] = unwrap(await db.from('lesson_agreements').insert(payload).select());
 
-		expect(data.student_user_id).toBe(newAgreement.student_user_id);
-		expect(data.teacher_user_id).toBe(newAgreement.teacher_user_id);
+			expect(data.student_user_id).toBe(payload.student_user_id);
+			expect(data.scheduled_class_id).toBe(payload.scheduled_class_id);
 
-		// Cleanup
-		unwrap(await db.from('lesson_agreements').delete().eq('id', data.id).select());
+			unwrap(await db.from('lesson_agreements').delete().eq('id', data.id).select());
+		} finally {
+			await deleteTempScheduledClass(scheduledClass.id);
+		}
 	}
 
 	it('staff can insert lesson agreement', async () => {
@@ -99,27 +118,22 @@ describe('RLS: lesson_agreements INSERT - staff permissions', () => {
 
 describe('RLS: lesson_agreements UPDATE - blocked for students and teachers', () => {
 	it('student cannot update lesson agreement', async () => {
-		// Use student-009 who has the agreement but cannot update it
 		const db = await createClientAs(TestUsers.STUDENT_009);
 
-		// Use agreement ID that student can see but cannot update
 		const data = unwrap(
 			await db.from('lesson_agreements').update({ notes: 'Hacked notes' }).eq('id', testAgreementId).select(),
 		);
 
-		// RLS blocks - 0 rows affected
 		expect(data).toHaveLength(0);
 	});
 
 	it('teacher cannot update lesson agreement', async () => {
 		const db = await createClientAs(TestUsers.TEACHER_ALICE);
 
-		// Use agreement ID that teacher can see but cannot update
 		const data = unwrap(
 			await db.from('lesson_agreements').update({ notes: 'Hacked notes' }).eq('id', testAgreementId).select(),
 		);
 
-		// RLS blocks - 0 rows affected
 		expect(data).toHaveLength(0);
 	});
 });
@@ -128,7 +142,6 @@ describe('RLS: lesson_agreements UPDATE - staff permissions', () => {
 	async function update(user: TestUser) {
 		const db = await createClientAs(user);
 
-		// Get first agreement to update
 		const agreement = unwrapSingleRow(await db.from('lesson_agreements').select('*').limit(1).single());
 
 		const newNotes = `Updated by ${user}`;
@@ -139,7 +152,6 @@ describe('RLS: lesson_agreements UPDATE - staff permissions', () => {
 		expect(data).toHaveLength(1);
 		expect(data[0].notes).toBe(newNotes);
 
-		// Restore original notes
 		unwrap(await db.from('lesson_agreements').update({ notes: agreement.notes }).eq('id', agreement.id));
 	}
 
@@ -158,20 +170,16 @@ describe('RLS: lesson_agreements UPDATE - staff permissions', () => {
 
 describe('RLS: lesson_agreements DELETE - blocked for students and teachers', () => {
 	it('student cannot delete lesson agreement', async () => {
-		// Use student-009 who has the agreement but cannot delete it
 		const db = await createClientAs(TestUsers.STUDENT_009);
 
-		// Use agreement ID that student can see but cannot delete
 		const data = unwrap(await db.from('lesson_agreements').delete().eq('id', testAgreementId).select());
 
-		// RLS blocks - 0 rows affected
 		expect(data).toHaveLength(0);
 	});
 
 	it('teacher cannot delete lesson agreement', async () => {
 		const db = await createClientAs(TestUsers.TEACHER_ALICE);
 
-		// Use agreement ID that teacher can see but cannot delete
 		const data = unwrap(await db.from('lesson_agreements').delete().eq('id', testAgreementId).select());
 
 		expect(data).toHaveLength(0);
@@ -180,28 +188,21 @@ describe('RLS: lesson_agreements DELETE - blocked for students and teachers', ()
 
 describe('RLS: lesson_agreements DELETE - staff permissions', () => {
 	async function remove(user: TestUser) {
-		const db = await createClientAs(user);
+		const scheduledClass = await insertTempScheduledClass(aliceGitaarSlot(5, '19:00', FUTURE_FRIDAY));
+		try {
+			const db = await createClientAs(user);
+			const payload = agreementInsertFromClass(studentAUserId, scheduledClass, FUTURE_FRIDAY, {
+				is_active: true,
+			});
+			const inserted = unwrapSingleRow(await db.from('lesson_agreements').insert(payload).select().single());
 
-		// Create an agreement to delete
-		const newAgreement: LessonAgreementInsert = {
-			student_user_id: studentAUserId,
-			teacher_user_id: teacherAliceUserId,
-			lesson_type_id: lessonTypeId,
-			day_of_week: 5,
-			start_time: '18:00',
-			start_date: '2024-01-01',
-			is_active: true,
-			duration_minutes: 30,
-			frequency: 'weekly',
-			price_per_lesson: 30,
-		};
+			const data = unwrap(await db.from('lesson_agreements').delete().eq('id', inserted.id).select());
 
-		const inserted = unwrapSingleRow(await db.from('lesson_agreements').insert(newAgreement).select().single());
-
-		const data = unwrap(await db.from('lesson_agreements').delete().eq('id', inserted.id).select());
-
-		expect(data).toHaveLength(1);
-		expect(data[0].id).toBe(inserted.id);
+			expect(data).toHaveLength(1);
+			expect(data[0].id).toBe(inserted.id);
+		} finally {
+			await deleteTempScheduledClass(scheduledClass.id);
+		}
 	}
 
 	it('staff can delete lesson agreement', async () => {
@@ -218,62 +219,56 @@ describe('RLS: lesson_agreements DELETE - staff permissions', () => {
 });
 
 describe('RLS: lesson_agreements - teacher cannot be their own student', () => {
-	// Teacher Alice's user_id - she cannot be a student in her own lesson
 	const teacherAliceUserId = fixtures.requireUserId(TestUsers.TEACHER_ALICE);
 
 	it('cannot insert lesson agreement where teacher is their own student', async () => {
-		const db = await createClientAs(TestUsers.ADMIN_ONE);
+		const scheduledClass = await insertTempScheduledClass(aliceGitaarSlot(1, '19:00', FUTURE_MONDAY));
+		try {
+			const db = await createClientAs(TestUsers.ADMIN_ONE);
+			const error = unwrapError(
+				await db
+					.from('lesson_agreements')
+					.insert(
+						agreementInsertFromClass(teacherAliceUserId, scheduledClass, FUTURE_MONDAY, {
+							is_active: true,
+						}),
+					)
+					.select(),
+			);
 
-		const selfAgreement: LessonAgreementInsert = {
-			student_user_id: teacherAliceUserId, // Teacher Alice as student
-			teacher_user_id: teacherAliceUserId, // Teacher Alice as teacher
-			lesson_type_id: lessonTypeId,
-			day_of_week: 1,
-			start_time: '10:00',
-			start_date: '2024-01-01',
-			is_active: true,
-			duration_minutes: 30,
-			frequency: 'weekly',
-			price_per_lesson: 30,
-		};
-
-		const error = unwrapError(await db.from('lesson_agreements').insert(selfAgreement).select());
-
-		// Should fail - teacher cannot be their own student
-		expect(error.message).toContain('teacher cannot be their own student');
+			expect(error.message).toContain('A teacher cannot be their own student');
+		} finally {
+			await deleteTempScheduledClass(scheduledClass.id);
+		}
 	});
 
 	it('cannot update lesson agreement to make teacher their own student', async () => {
-		const db = await createClientAs(TestUsers.ADMIN_ONE);
+		const scheduledClass = await insertTempScheduledClass(aliceGitaarSlot(1, '19:30', FUTURE_MONDAY));
+		try {
+			const db = await createClientAs(TestUsers.ADMIN_ONE);
+			const inserted = unwrapSingleRow(
+				await db
+					.from('lesson_agreements')
+					.insert(
+						agreementInsertFromClass(studentAUserId, scheduledClass, FUTURE_MONDAY, { is_active: true }),
+					)
+					.select()
+					.single(),
+			);
 
-		// First create a valid agreement
-		const validAgreement: LessonAgreementInsert = {
-			student_user_id: studentAUserId,
-			teacher_user_id: teacherAliceUserId,
-			lesson_type_id: lessonTypeId,
-			day_of_week: 1,
-			start_time: '11:00',
-			start_date: '2024-01-01',
-			is_active: true,
-			duration_minutes: 30,
-			frequency: 'weekly',
-			price_per_lesson: 30,
-		};
+			const error = unwrapError(
+				await db
+					.from('lesson_agreements')
+					.update({ student_user_id: teacherAliceUserId })
+					.eq('id', inserted.id)
+					.select(),
+			);
 
-		const inserted = unwrapSingleRow(await db.from('lesson_agreements').insert(validAgreement).select().single());
+			expect(error.message).toContain('A teacher cannot be their own student');
 
-		// Try to update student_user_id to be the teacher's user_id
-		const error = unwrapError(
-			await db
-				.from('lesson_agreements')
-				.update({ student_user_id: teacherAliceUserId })
-				.eq('id', inserted.id)
-				.select(),
-		);
-
-		// Should fail - teacher cannot be their own student
-		expect(error.message).toContain('teacher cannot be their own student');
-
-		unwrap(await db.from('lesson_agreements').delete().eq('id', inserted.id).select('id'));
+			unwrap(await db.from('lesson_agreements').delete().eq('id', inserted.id).select('id'));
+		} finally {
+			await deleteTempScheduledClass(scheduledClass.id);
+		}
 	});
 });

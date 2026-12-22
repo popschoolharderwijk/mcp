@@ -118,6 +118,7 @@ export function beginSignupRequestsPageLoad(input: {
 
 interface ApproveSignupInvokeResult {
 	student_user_id?: string;
+	created_agreement_id?: string | null;
 	error?: string;
 }
 
@@ -152,13 +153,14 @@ export async function processSignupRequest(params: ProcessSignupRequestParams): 
 		return;
 	}
 
-	if (shouldSkipAgreementWizard(params.row.is_group_lesson, params.row.lesson_group_id)) {
+	const approveResult = data as ApproveSignupInvokeResult | null;
+	if (shouldSkipAgreementWizard(approveResult?.created_agreement_id)) {
 		toast.success('Aanmelding verwerkt');
 		params.reload();
 		return;
 	}
 
-	const studentUserId = (data as ApproveSignupInvokeResult)?.student_user_id;
+	const studentUserId = approveResult?.student_user_id;
 	if (!studentUserId) {
 		toast.error('Fout bij verwerken');
 		return;
@@ -169,7 +171,9 @@ export async function processSignupRequest(params: ProcessSignupRequestParams): 
 			requestId: params.row.id,
 			studentUserId,
 			lessonTypeId: params.row.lesson_type_id,
-			lessonTypeOptionId: params.row.lesson_type_option_id,
+			offeringId: params.row.offering_id,
+			offeringOptionId: params.row.offering_option_id,
+			scheduledClassId: params.row.scheduled_class_id,
 			returnTo: params.returnTo,
 		}),
 	);

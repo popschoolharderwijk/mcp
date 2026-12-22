@@ -28,16 +28,18 @@ function isValidSignupDateOfBirth(value: string): boolean {
 
 export function validateBasicFields(body: {
 	lesson_type_id?: string;
-	lesson_group_id?: string | null;
-	lesson_type_option_id?: string | null;
+	offering_id?: string;
+	offering_option_id?: string | null;
+	scheduled_class_id?: string | null;
 	first_name?: string;
 	last_name?: string;
 	email?: string;
 	date_of_birth?: string | null;
 }): Response | null {
 	if (!body.lesson_type_id || !UUID_RE.test(body.lesson_type_id)) return bad('Ongeldig lestype');
-	if (body.lesson_group_id && !UUID_RE.test(body.lesson_group_id)) return bad('Ongeldige groep');
-	if (body.lesson_type_option_id && !UUID_RE.test(body.lesson_type_option_id)) return bad('Ongeldige optie');
+	if (!body.offering_id || !UUID_RE.test(body.offering_id)) return bad('Ongeldig aanbod');
+	if (body.offering_option_id && !UUID_RE.test(body.offering_option_id)) return bad('Ongeldige optie');
+	if (body.scheduled_class_id && !UUID_RE.test(body.scheduled_class_id)) return bad('Ongeldige klas');
 	if (!body.first_name?.trim() || !body.last_name?.trim()) return bad('Naam is verplicht');
 	if (!body.email || !EMAIL_RE.test(body.email)) return bad('Ongeldig e-mailadres');
 	const dateOfBirth = body.date_of_birth?.trim() ?? '';

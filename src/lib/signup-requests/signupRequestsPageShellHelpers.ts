@@ -55,7 +55,7 @@ export function buildScheduleTrialSignupRequestPayload(
 		student_user_id: trialFor.applicant?.user_id ?? null,
 		avatar_url: trialFor.applicant?.avatar_url ?? null,
 		lesson_type_id: trialFor.lesson_type_id,
-		lesson_type_option_id: trialFor.lesson_type_option_id,
+		offering_option_id: trialFor.offering_option_id,
 		lesson_type_name: trialFor.lesson_type_name,
 		notes: trialFor.notes,
 	};

@@ -82,7 +82,7 @@ export function lookupCoursePrice(index: CoursePriceIndex, courseOid: string, du
 type ResolvedAgreementCoursePrice = {
 	price: number;
 	/** True when durationfreq was missing from frequency_mnd_prices and fallback was used. */
-	synthesizeLessonTypeOption: boolean;
+	synthesizeOfferingOption: boolean;
 };
 
 /**
@@ -99,11 +99,11 @@ export function resolveAgreementCoursePrice(
 
 	const exact = catalog.byDurationFreq.get(durationFreqOid);
 	if (exact != null && exact > 0) {
-		return { price: exact, synthesizeLessonTypeOption: false };
+		return { price: exact, synthesizeOfferingOption: false };
 	}
 
 	if (catalog.fallbackPrice != null && catalog.fallbackPrice > 0) {
-		return { price: catalog.fallbackPrice, synthesizeLessonTypeOption: true };
+		return { price: catalog.fallbackPrice, synthesizeOfferingOption: true };
 	}
 
 	return null;

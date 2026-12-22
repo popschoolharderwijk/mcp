@@ -6,7 +6,17 @@ interface LessonGroupTeacherStepProps {
 }
 
 export function LessonGroupTeacherStep({ wizard }: LessonGroupTeacherStepProps) {
-	const { teachers, selectedTeacher, slots, loadingSlots, form, formUpdaters, handleSlotClick } = wizard;
+	const {
+		teachers,
+		selectedTeacher,
+		slots,
+		loadingSlots,
+		form,
+		formUpdaters,
+		handleSlotClick,
+		rooms,
+		selectedOffering,
+	} = wizard;
 
 	if (teachers.length === 0) {
 		return (
@@ -30,6 +40,10 @@ export function LessonGroupTeacherStep({ wizard }: LessonGroupTeacherStepProps) 
 				isTeacherOwnStudent={false}
 				onTeacherChange={formUpdaters.setTeacherUserId}
 				onSlotClick={handleSlotClick}
+				rooms={rooms}
+				maxParticipants={selectedOffering?.max_participants ?? 1}
+				roomId={form.roomId}
+				onRoomIdChange={formUpdaters.setRoomId}
 			/>
 		</div>
 	);

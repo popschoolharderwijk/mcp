@@ -26,7 +26,6 @@ export interface ProjectOption {
 export interface AgendaEventFormPermissions {
 	isManualEvent: boolean;
 	isLessonEvent: boolean;
-	isLessonGroupEvent: boolean;
 	isProjectEvent: boolean;
 	isRecurringEvent: boolean;
 	isCancelledEvent: boolean;

@@ -69,14 +69,16 @@ export function PageShell({
 	const card = (
 		<Card className={className}>
 			<CardHeader>
-				<div className="flex items-center justify-between gap-4">
-					<div>
+				<div className="flex flex-col items-stretch gap-3 sm:flex-row sm:items-start sm:justify-between sm:gap-4">
+					<div className="min-w-0">
 						<CardTitle>{title}</CardTitle>
 						{description != null && description !== '' && (
 							<CardDescription className="mt-1">{description}</CardDescription>
 						)}
 					</div>
-					{actions != null && !loading && <div className="flex shrink-0 items-center gap-2">{actions}</div>}
+					{actions != null && !loading && (
+						<div className="flex shrink-0 flex-wrap items-center gap-2">{actions}</div>
+					)}
 				</div>
 			</CardHeader>
 			<CardContent className={cn(contentClassName)}>{loading ? <PageShellBodySkeleton /> : children}</CardContent>

@@ -11,7 +11,6 @@ import { runWizardLoad } from '@/pages/agreementWizardLoaders';
 
 function createWizardSaveHandler(
 	form: WizardFormState,
-	isDuoLesson: boolean,
 	fromRequestId: string | null,
 	returnTo: string | null,
 	navigate: NavigateFunction,
@@ -21,7 +20,6 @@ function createWizardSaveHandler(
 		setSaving(true);
 		void runWizardLoad('save', {
 			form,
-			isDuoLesson,
 			fromRequestId,
 			returnTo,
 			navigate,
@@ -35,39 +33,53 @@ interface UseAgreementWizardNavigationParams {
 	setStep: (step: WizardStep) => void;
 	setHighestStep: (step: number) => void;
 	form: WizardFormState;
-	isDuoLesson: boolean;
+	joinExistingClass: boolean;
 	fromRequestId: string | null;
 	returnTo: string | null;
 	navigate: NavigateFunction;
 	setSaving: (saving: boolean) => void;
 	setForm: Dispatch<SetStateAction<WizardFormState>>;
 	setPartialConfirmOpen: (open: boolean) => void;
+	rooms: readonly { id: string; name: string; max_capacity: number; is_active: boolean }[];
+	maxParticipants: number;
 }
 
 export function useAgreementWizardNavigation(params: UseAgreementWizardNavigationParams) {
 	const nextStep = useMemo(
-		() => createWizardNextStepHandler(params.step, params.highestStep, params.setStep, params.setHighestStep),
-		[params.step, params.highestStep, params.setStep, params.setHighestStep],
+		() =>
+			createWizardNextStepHandler(
+				params.step,
+				params.highestStep,
+				params.setStep,
+				params.setHighestStep,
+				params.joinExistingClass,
+			),
+		[params.step, params.highestStep, params.setStep, params.setHighestStep, params.joinExistingClass],
 	);
 	const prevStep = useMemo(
-		() => createWizardPrevStepHandler(params.step, params.setStep),
-		[params.step, params.setStep],
+		() => createWizardPrevStepHandler(params.step, params.setStep, params.joinExistingClass),
+		[params.step, params.setStep, params.joinExistingClass],
 	);
 	const handleSave = useMemo(
 		() =>
 			createWizardSaveHandler(
 				params.form,
-				params.isDuoLesson,
 				params.fromRequestId,
 				params.returnTo,
 				params.navigate,
 				params.setSaving,
 			),
-		[params.form, params.isDuoLesson, params.fromRequestId, params.returnTo, params.navigate, params.setSaving],
+		[params.form, params.fromRequestId, params.returnTo, params.navigate, params.setSaving],
 	);
 	const handleSlotClick = useMemo(
-		() => createWizardSlotClickHandler(params.setForm, params.setPartialConfirmOpen),
-		[params.setForm, params.setPartialConfirmOpen],
+		() =>
+			createWizardSlotClickHandler(
+				params.setForm,
+				params.setPartialConfirmOpen,
+				params.rooms,
+				params.maxParticipants,
+			),
+		[params.setForm, params.setPartialConfirmOpen, params.rooms, params.maxParticipants],
 	);
 
 	return { nextStep, prevStep, handleSave, handleSlotClick };

@@ -16,6 +16,7 @@ import type { AgendaEventDeviationRow, AgendaEventRow } from '@/types/agenda-eve
 /** Minimal agreement shape needed for move logic (start_time). */
 export interface AgendaAgreementLike {
 	start_time: string;
+	scheduled_class_id?: string;
 }
 
 export interface MoveAgendaEventParams {

@@ -3,12 +3,14 @@
  */
 
 import { type FrequencyKey, getFrequencyLabel } from '../../../../src/lib/frequenciesHelpers.ts';
+import { pickAgeTariffForBillingMonth } from '../billing/billingHelpers.ts';
 
 export interface SignupMailPersonFields {
 	first_name: string;
 	last_name: string;
 	email: string;
 	parent_email?: string | null;
+	date_of_birth?: string | null;
 }
 
 interface SignupConfirmationOptionDetails {
@@ -26,23 +28,35 @@ export function resolveSignupMailRecipientEmail(body: SignupMailPersonFields): s
 	return recipient.toLowerCase();
 }
 
-export function formatSignupOptionPrice(pricePerLesson: number | null | undefined): string {
-	if (pricePerLesson == null) return '';
-	return `€ ${Number(pricePerLesson).toFixed(2).replace('.', ',')}`;
+export function formatSignupOptionPriceFromCents(priceCents: number | null | undefined): string {
+	if (priceCents == null) return '';
+	return `€ ${(priceCents / 100).toFixed(2).replace('.', ',')}`;
+}
+
+export function pickSignupOptionPriceCents(
+	option: { price_youth_cents: number; price_adult_cents: number },
+	dateOfBirth: string | null | undefined,
+	today: string,
+): number {
+	const tariff = pickAgeTariffForBillingMonth(dateOfBirth, `${today.slice(0, 7)}-01`);
+	return tariff === 'youth' ? option.price_youth_cents : option.price_adult_cents;
 }
 
 export function buildSignupConfirmationOptionDetails(
 	option: {
 		frequency: FrequencyKey;
-		price_per_lesson: number | null;
+		price_youth_cents: number;
+		price_adult_cents: number;
 	} | null,
+	dateOfBirth?: string | null,
+	today = new Date().toISOString().slice(0, 10),
 ): SignupConfirmationOptionDetails {
 	if (!option) {
 		return { frequentie: '', prijs: '' };
 	}
 	return {
 		frequentie: getFrequencyLabel(option.frequency),
-		prijs: formatSignupOptionPrice(option.price_per_lesson),
+		prijs: formatSignupOptionPriceFromCents(pickSignupOptionPriceCents(option, dateOfBirth, today)),
 	};
 }
 

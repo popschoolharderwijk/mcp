@@ -165,7 +165,7 @@ describe('agreement_created payment mail vars', () => {
 					start_time: '16:30:00',
 					start_date: '2026-11-10',
 					frequency: 'weekly',
-					price_per_lesson: 27.5,
+					price_cents: 2750,
 				},
 				student: { first_name: 'Sam', last_name: 'Student' },
 				teacher: { first_name: 'Tess', last_name: 'Teacher' },

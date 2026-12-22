@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'bun:test';
 import {
-	resolveDuoPerspectiveTitle,
 	resolveReportCategorySortValue,
 	shouldRenderReportLessonCategory,
 } from '../../../src/lib/reports/reportCategoryCellHelpers';
@@ -23,18 +22,6 @@ describe('resolveReportCategorySortValue', () => {
 
 	it('sorts by lesson type name for lesson rows', () => {
 		expect(resolveReportCategorySortValue(lessonRow)).toBe('piano');
-	});
-});
-
-describe('resolveDuoPerspectiveTitle', () => {
-	it('returns teacher block title', () => {
-		expect(resolveDuoPerspectiveTitle('teacher_block')).toBe(
-			'Duo: 1 lesblok per duo-paar, BTW gesplitst per leerling',
-		);
-	});
-
-	it('returns student pair title', () => {
-		expect(resolveDuoPerspectiveTitle('student_lesson')).toBe('Duo: 2 leerling-lessen per duo-paar');
 	});
 });
 

@@ -96,6 +96,7 @@ describe('resolveStripeCheckoutAgreementAccessError', () => {
 		student_user_id: STUDENT_ID,
 		teacher_user_id: TEACHER_ID,
 		is_active: true,
+		class_status: 'active',
 	};
 
 	it('returns ok when admin access is allowed', () => {
@@ -127,6 +128,21 @@ describe('resolveStripeCheckoutAgreementAccessError', () => {
 			ok: false,
 			status: 409,
 			error: 'Overeenkomst is niet actief',
+		});
+	});
+
+	it('returns conflict when the class is not active', () => {
+		expect(
+			resolveStripeCheckoutAgreementAccessError(
+				{ ...agreement, class_status: 'forming' },
+				null,
+				true,
+				OTHER_USER_ID,
+			),
+		).toEqual({
+			ok: false,
+			status: 409,
+			error: 'Betaling is pas mogelijk als de klas actief is',
 		});
 	});
 
@@ -181,6 +197,7 @@ describe('hasStripeCheckoutAgreementRecord', () => {
 					student_user_id: STUDENT_ID,
 					teacher_user_id: TEACHER_ID,
 					is_active: true,
+					class_status: 'active',
 				},
 				null,
 			),

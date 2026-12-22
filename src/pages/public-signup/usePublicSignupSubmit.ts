@@ -5,16 +5,17 @@ import { getInvokeErrorMessage } from '@/lib/auth/invokeError';
 import {
 	applyPublicSignupSubmitOutcome,
 	executePublicSignupSubmit,
+	publicSignupToday,
 	type SignupFormFields,
 } from '@/lib/signup/publicSignupHelpers';
-import type { LessonTypeOptionRow } from '@/types/lesson-agreements';
-import type { LessonType } from './types';
+import type { LessonType, PublicSignupOffering, PublicSignupOfferingOption } from './types';
 
 interface UsePublicSignupSubmitParams {
 	selectedType: LessonType | null;
-	selectedGroupId: string | 'waitlist' | null;
+	selectedOffering: PublicSignupOffering | null;
+	selectedClassId: string | 'waitlist' | null;
 	selectedOption: OptionSnapshot | null;
-	lessonTypeOptions: LessonTypeOptionRow[];
+	offeringOptions: PublicSignupOfferingOption[];
 	form: SignupFormFields;
 	captchaToken: string | null;
 	onCaptchaReset: () => void;
@@ -25,9 +26,10 @@ interface UsePublicSignupSubmitParams {
 
 export function usePublicSignupSubmit({
 	selectedType,
-	selectedGroupId,
+	selectedOffering,
+	selectedClassId,
 	selectedOption,
-	lessonTypeOptions,
+	offeringOptions,
 	form,
 	captchaToken,
 	onCaptchaReset,
@@ -38,18 +40,21 @@ export function usePublicSignupSubmit({
 	return useCallback(
 		async (event: FormEvent) => {
 			event.preventDefault();
-			if (!selectedType) return;
+			if (!selectedType || !selectedOffering) return;
 
 			setSubmitting(true);
 			setError(null);
 
 			const outcome = await executePublicSignupSubmit({
-				selectedType,
-				selectedGroupId,
+				lessonTypeId: selectedType.id,
+				offering: selectedOffering,
+				selectedClassId,
 				selectedOption,
-				lessonTypeOptions,
+				offeringOptions,
+				optionCount: offeringOptions.length,
 				form,
 				captchaToken,
+				onDate: publicSignupToday(),
 				invoke: (body) => supabase.functions.invoke('submit-signup-request', { body }),
 				getInvokeErrorMessage,
 			});
@@ -62,9 +67,10 @@ export function usePublicSignupSubmit({
 		},
 		[
 			selectedType,
-			selectedGroupId,
+			selectedOffering,
+			selectedClassId,
 			selectedOption,
-			lessonTypeOptions,
+			offeringOptions,
 			form,
 			captchaToken,
 			onCaptchaReset,

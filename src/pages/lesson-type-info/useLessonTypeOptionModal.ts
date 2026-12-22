@@ -26,14 +26,15 @@ import {
 	getOptionModalValidationError,
 	parseOptionModalValues,
 } from '@/pages/lesson-type-info/validateLessonTypeOption';
-import type { LessonTypeOptionRow, LessonTypeRow } from '@/types/lesson-agreements';
+import type { LessonTypeRow, OfferingOptionRow } from '@/types/lesson-agreements';
 
 interface UseLessonTypeOptionModalParams {
 	isEditMode: boolean;
 	lessonType: LessonTypeRow | null;
+	offeringId: string | null;
 	optionsForm: OptionRowWithKey[];
 	setOptionsForm: Dispatch<SetStateAction<OptionRowWithKey[]>>;
-	setOptions: Dispatch<SetStateAction<LessonTypeOptionRow[]>>;
+	setOptions: Dispatch<SetStateAction<OfferingOptionRow[]>>;
 	findOptionIndex: (opt: OptionRowWithKey) => number;
 	removeOption: (index: number) => void;
 	setSaving: (saving: boolean) => void;
@@ -42,6 +43,7 @@ interface UseLessonTypeOptionModalParams {
 export function useLessonTypeOptionModal({
 	isEditMode,
 	lessonType,
+	offeringId,
 	optionsForm,
 	setOptionsForm,
 	setOptions,
@@ -64,7 +66,7 @@ export function useLessonTypeOptionModal({
 	}, []);
 
 	const updateExistingOptionInForm = useCallback(
-		(editing: OptionRowWithKey, modalForm: OptionModalFormState, priceAdult: number) => {
+		(editing: OptionRowWithKey, modalForm: OptionModalFormState) => {
 			const index = findOptionIndex(editing);
 			if (index < 0) {
 				toast.error('Optie niet gevonden');
@@ -73,7 +75,7 @@ export function useLessonTypeOptionModal({
 
 			setOptionsForm((prev) => {
 				const next = [...prev];
-				next[index] = buildOptionFormRow(editing, modalForm, priceAdult);
+				next[index] = buildOptionFormRow(editing, modalForm);
 				return next;
 			});
 			return true;
@@ -103,11 +105,12 @@ export function useLessonTypeOptionModal({
 				priceAdult,
 				isEditMode,
 				lessonType,
+				offeringId,
 				setOptionsForm,
 				setOptions,
 				setSaving,
 			}),
-		[isEditMode, lessonType, setOptions, setOptionsForm, setSaving],
+		[isEditMode, lessonType, offeringId, setOptions, setOptionsForm, setSaving],
 	);
 
 	const saveOptionInModal = useCallback(async () => {

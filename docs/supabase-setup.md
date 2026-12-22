@@ -25,7 +25,7 @@ supabase db push --remote=<project-ref> --yes
 # or: bun run db:push:migrations <development|test|production>
 ```
 
-Migrations live in `supabase/migrations/` as domain files (e.g. `_lesson_groups`, `_projects`, `_stripe_billing`). Storage buckets (`avatars`, `announcement-images`, …) are created in those migrations via `INSERT INTO storage.buckets`. Iterative GRANT/DROP patches are folded into those domain migrations. After schema changes: reset the DB (`supabase db reset` locally, or `bun run db:reset <env>` / `supabase db reset --remote=<ref> --yes` on remote) and regenerate types (`bun run db:types` / `bun run db:types <env>`).
+Migrations live in `supabase/migrations/` as domain files (e.g. `_lesson_types`, `_lesson_agreements`, `_projects`, `_stripe_billing`). Storage buckets (`avatars`, `announcement-images`, …) are created in those migrations via `INSERT INTO storage.buckets`. Iterative GRANT/DROP patches are folded into those domain migrations. After schema changes: reset the DB (`supabase db reset` locally, or `bun run db:reset <env>` / `supabase db reset --remote=<ref> --yes` on remote) and regenerate types (`bun run db:types` / `bun run db:types <env>`).
 
 ---
 

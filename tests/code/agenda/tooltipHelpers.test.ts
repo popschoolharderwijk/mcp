@@ -19,7 +19,7 @@ const baseResource: CalendarEventResource = {
 	isLesson: true,
 	teacherName: 'Jan Docent',
 	viewerIsTeacher: false,
-	sourceType: 'lesson_agreement',
+	sourceType: 'scheduled_class',
 };
 
 describe('buildTooltipFirstLine', () => {

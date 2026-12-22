@@ -31,25 +31,22 @@ describe('mapCourseDoc', () => {
 		});
 		expect(result.ok).toBe(true);
 		if (!result.ok) return;
-		expect(result.row.isDuoLesson).toBe(false);
-		expect(result.row.isGroupLesson).toBe(false);
+		expect(result.row.maxParticipants).toBe(1);
 		expect(result.row.costCenter).toBe('8310');
 		expect(result.row.options).toEqual([
 			{
 				durationMinutes: 30,
 				frequency: 'biweekly',
-				pricePerLesson: 38.67,
-				pricePerLessonYouthCents: 3867,
-				pricePerLessonAdultCents: 3867,
+				priceYouthCents: 3867,
+				priceAdultCents: 3867,
 				startDate: '2026-09-01',
 				skippedUnknownOid: null,
 			},
 			{
 				durationMinutes: 30,
 				frequency: 'weekly',
-				pricePerLesson: 73.38,
-				pricePerLessonYouthCents: 7338,
-				pricePerLessonAdultCents: 7338,
+				priceYouthCents: 7338,
+				priceAdultCents: 7338,
 				startDate: '2026-09-01',
 				skippedUnknownOid: null,
 			},

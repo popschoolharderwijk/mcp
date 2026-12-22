@@ -1,13 +1,19 @@
 import type { Dispatch, SetStateAction } from 'react';
-import { useAppSettingsContext } from '@/components/AppSettingsProvider';
+import { useEffect } from 'react';
 import type { WizardStep } from '@/components/agreements/WizardStepIndicator';
 import type { AgreementWizardUrlParams } from '@/components/agreements/wizard/useAgreementWizardSetup';
+import { useWizardOptionPrefill } from '@/components/agreements/wizard/useWizardOptionPrefill';
 import {
-	useWizardOptionPrefill,
-	useWizardOptionTariffSync,
-} from '@/components/agreements/wizard/useWizardOptionPrefill';
-import { useWizardStudentPrefill } from '@/components/agreements/wizard/useWizardStudentPrefill';
-import { useWizardLessonTypeOptions, useWizardTeachers } from '@/components/agreements/wizard/wizardDataHooks';
+	useWizardScheduledClassPrefill,
+	useWizardSignupRequestPrefill,
+	useWizardStudentPrefill,
+	useWizardUrlCatalogPrefill,
+} from '@/components/agreements/wizard/useWizardStudentPrefill';
+import {
+	useWizardOfferingOptions,
+	useWizardOfferings,
+	useWizardTeachers,
+} from '@/components/agreements/wizard/wizardDataHooks';
 import type { WizardFormState } from '@/components/agreements/wizard/wizardFormTypes';
 
 interface UseAgreementWizardPrefillParams {
@@ -18,23 +24,30 @@ interface UseAgreementWizardPrefillParams {
 }
 
 export function useAgreementWizardPrefill(params: UseAgreementWizardPrefillParams) {
-	const { settings } = useAppSettingsContext();
-	const ageThresholdYears = settings.vat.age_threshold_years;
 	useWizardStudentPrefill(
 		params.urlParams.prefillStudentUserId,
 		params.urlParams.prefillLessonTypeId,
 		params.setForm,
 	);
-	const teachers = useWizardTeachers(params.step, params.form.lessonTypeId);
-	const lessonTypeOptions = useWizardLessonTypeOptions(params.form.lessonTypeId);
-	useWizardOptionPrefill(params.urlParams.prefillOptionId, lessonTypeOptions, params.setForm, ageThresholdYears);
-	useWizardOptionTariffSync(
-		lessonTypeOptions,
-		params.form.user?.date_of_birth,
-		params.form.startDate,
+	useWizardSignupRequestPrefill(params.urlParams.fromRequestId, params.setForm);
+	useWizardUrlCatalogPrefill(params.urlParams, params.setForm);
+	useWizardScheduledClassPrefill(
+		params.form.scheduledClassId ?? params.urlParams.prefillScheduledClassId,
 		params.setForm,
-		ageThresholdYears,
+	);
+	const teachers = useWizardTeachers(params.step, params.form.lessonTypeId, params.form.scheduledClassId);
+	const offerings = useWizardOfferings(params.form.lessonTypeId);
+	const lessonTypeOptions = useWizardOfferingOptions(params.form.offeringId);
+	useWizardOptionPrefill(
+		params.form.offeringOptionId ?? params.urlParams.prefillOptionId,
+		lessonTypeOptions,
+		params.setForm,
 	);
 
-	return { teachers, lessonTypeOptions };
+	useEffect(() => {
+		if (params.form.offeringId || offerings.length !== 1) return;
+		params.setForm((f) => (f.offeringId ? f : { ...f, offeringId: offerings[0].id }));
+	}, [offerings, params.form.offeringId, params.setForm]);
+
+	return { teachers, offerings, lessonTypeOptions };
 }

@@ -2,7 +2,7 @@ import { supabase } from '@/integrations/supabase/client';
 
 export async function countLessonAgreementsByTeacherUserId(teacherUserId: string): Promise<number> {
 	const { count, error } = await supabase
-		.from('lesson_agreements')
+		.from('scheduled_classes')
 		.select('*', { count: 'exact', head: true })
 		.eq('teacher_user_id', teacherUserId);
 

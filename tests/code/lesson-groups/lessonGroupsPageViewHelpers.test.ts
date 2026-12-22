@@ -5,7 +5,7 @@ import {
 } from '../../../src/lib/lesson-groups/lessonGroupsPageViewHelpers';
 
 describe('resolveLessonGroupsPageAccess', () => {
-	it('grants view to teachers and admins', () => {
+	it('grants view to teachers and edit to admins', () => {
 		expect(resolveLessonGroupsPageAccess(false, false, false, true)).toEqual({
 			canView: true,
 			canEdit: false,
@@ -18,11 +18,11 @@ describe('resolveLessonGroupsPageAccess', () => {
 });
 
 describe('resolveLessonGroupsPageView', () => {
-	it('returns redirect when user cannot view lesson groups', () => {
+	it('returns redirect when the loaded user cannot view classes', () => {
 		expect(resolveLessonGroupsPageView(false, false)).toBe('redirect');
 	});
 
-	it('returns content when user can view lesson groups', () => {
+	it('returns content when the loaded user can view classes', () => {
 		expect(resolveLessonGroupsPageView(false, true)).toBe('content');
 	});
 });

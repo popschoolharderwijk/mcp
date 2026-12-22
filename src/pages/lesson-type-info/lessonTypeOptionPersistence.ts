@@ -3,7 +3,7 @@ import { supabase } from '@/integrations/supabase/client';
 import { DUPLICATE_OPTION_MESSAGE } from '@/pages/lesson-type-info/constants';
 import type { OptionModalFormState, OptionRowWithKey } from '@/pages/lesson-type-info/types';
 import { buildOptionDbPayloadFromForm } from '@/pages/lesson-type-info/utils';
-import type { LessonTypeOptionRow, LessonTypeRow } from '@/types/lesson-agreements';
+import type { OfferingOptionRow } from '@/types/lesson-agreements';
 
 function isOptionDuplicateCandidate(
 	option: OptionRowWithKey,
@@ -26,38 +26,31 @@ export function isDuplicateOption(
 	return optionsForm.some((option) => isOptionDuplicateCandidate(option, modalForm, editingOption, isEditExisting));
 }
 
-export function buildOptionFormRow(
-	editingOption: OptionRowWithKey,
-	modalForm: OptionModalFormState,
-	priceAdult: number,
-): OptionRowWithKey {
+export function buildOptionFormRow(editingOption: OptionRowWithKey, modalForm: OptionModalFormState): OptionRowWithKey {
 	return {
 		_newId: editingOption._newId,
 		id: editingOption.id,
 		duration_minutes: modalForm.duration_minutes,
 		frequency: modalForm.frequency,
-		price_per_lesson: priceAdult.toString(),
-		price_per_lesson_youth: modalForm.price_per_lesson_youth,
-		price_per_lesson_adult: modalForm.price_per_lesson_adult,
+		price_youth: modalForm.price_youth,
+		price_adult: modalForm.price_adult,
 	};
 }
 
 export async function persistExistingOptionUpdate(
 	editingOption: OptionRowWithKey,
 	modalForm: OptionModalFormState,
-	priceAdult: number,
 ): Promise<boolean> {
 	if (!editingOption.id) return false;
 
 	const dbPayload = buildOptionDbPayloadFromForm(
 		modalForm.duration_minutes,
 		modalForm.frequency,
-		modalForm.price_per_lesson_youth,
-		modalForm.price_per_lesson_adult,
-		priceAdult,
+		modalForm.price_youth,
+		modalForm.price_adult,
 	);
 
-	const { error } = await supabase.from('lesson_type_options').update(dbPayload).eq('id', editingOption.id);
+	const { error } = await supabase.from('offering_options').update(dbPayload).eq('id', editingOption.id);
 
 	if (error) {
 		if (error.code === '23505') {
@@ -72,21 +65,19 @@ export async function persistExistingOptionUpdate(
 }
 
 export async function persistNewOptionInsert(
-	lessonType: LessonTypeRow,
+	offeringId: string,
 	modalForm: OptionModalFormState,
-	priceAdult: number,
-): Promise<LessonTypeOptionRow | null> {
+): Promise<OfferingOptionRow | null> {
 	const dbPayload = buildOptionDbPayloadFromForm(
 		modalForm.duration_minutes,
 		modalForm.frequency,
-		modalForm.price_per_lesson_youth,
-		modalForm.price_per_lesson_adult,
-		priceAdult,
+		modalForm.price_youth,
+		modalForm.price_adult,
 	);
 
 	const { data: inserted, error } = await supabase
-		.from('lesson_type_options')
-		.insert({ lesson_type_id: lessonType.id, ...dbPayload })
+		.from('offering_options')
+		.insert({ offering_id: offeringId, ...dbPayload })
 		.select()
 		.single();
 
@@ -99,11 +90,11 @@ export async function persistNewOptionInsert(
 		return null;
 	}
 
-	return inserted as LessonTypeOptionRow;
+	return inserted as OfferingOptionRow;
 }
 
 export async function deletePersistedOption(optionId: string): Promise<boolean> {
-	const { error } = await supabase.from('lesson_type_options').delete().eq('id', optionId);
+	const { error } = await supabase.from('offering_options').delete().eq('id', optionId);
 	if (error) {
 		toast.error('Fout bij verwijderen optie', { description: error.message });
 		return false;

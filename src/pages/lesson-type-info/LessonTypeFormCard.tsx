@@ -7,8 +7,6 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { MUSIC_ICONS } from '@/constants/icons';
 import {
-	applyDuoLessonToggle,
-	applyGroupLessonToggle,
 	shouldDisableLessonTypeSubmit,
 	updateLessonTypeFormActive,
 	updateLessonTypeFormColor,
@@ -42,7 +40,7 @@ export function LessonTypeFormCard({
 		<Card>
 			<CardHeader>
 				<CardTitle>Lestype</CardTitle>
-				<CardDescription></CardDescription>
+				<CardDescription>Het vak zelf: naam, icoon, kleur en status.</CardDescription>
 			</CardHeader>
 			<CardContent className="space-y-4">
 				<div className="space-y-2">
@@ -100,24 +98,6 @@ export function LessonTypeFormCard({
 				</div>
 
 				<div className="flex flex-wrap items-center gap-6">
-					<label className="flex cursor-pointer items-center gap-2">
-						<input
-							type="checkbox"
-							checked={form.is_group_lesson}
-							onChange={(e) => setForm(applyGroupLessonToggle(form, e.target.checked))}
-							className="h-4 w-4 rounded border-gray-300 text-primary focus:ring-primary"
-						/>
-						<span className="text-sm font-medium">Groepsles</span>
-					</label>
-					<label className="flex cursor-pointer items-center gap-2">
-						<input
-							type="checkbox"
-							checked={form.is_duo_lesson}
-							onChange={(e) => setForm(applyDuoLessonToggle(form, e.target.checked))}
-							className="h-4 w-4 rounded border-gray-300 text-primary focus:ring-primary"
-						/>
-						<span className="text-sm font-medium">Duo-les (2 leerlingen)</span>
-					</label>
 					<label className="flex cursor-pointer items-center gap-2">
 						<input
 							type="checkbox"

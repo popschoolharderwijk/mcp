@@ -22,8 +22,10 @@ export function useMyStatisticsPage(params: UseMyStatisticsPageParams) {
 	const queryAgreements = useCallback(async (teacherUserId: string) => {
 		return supabase
 			.from('lesson_agreements')
-			.select('student_user_id, lesson_type_id, is_active, lesson_types!inner(is_group_lesson)')
-			.eq('teacher_user_id', teacherUserId)
+			.select(
+				'student_user_id, lesson_type_id, is_active, scheduled_classes!inner(teacher_user_id, max_participants)',
+			)
+			.eq('scheduled_classes.teacher_user_id', teacherUserId)
 			.eq('is_active', true);
 	}, []);
 

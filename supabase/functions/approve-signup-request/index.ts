@@ -1,9 +1,8 @@
 // Approve a lesson signup request (staff only).
 // - Creates auth user + profile + student record (if no user exists yet for the email)
-// - For group requests: inserts lesson_group_members (trigger auto-creates lesson_agreement)
-// - For individual requests: marks request approved; staff completes via AgreementWizard
-//   (wizard prefills using fromRequest=<id>)
-// Marks the request as approved and links created_agreement_id when applicable.
+// - When the request names a scheduled class with a free seat: insert the agreement on that class
+// - Otherwise: leave the request for waitlist / AgreementWizard (fromRequest=<id>)
+// Marks the request as agreement_created and links created_agreement_id when seated.
 
 import { handleApproveSignupRequest } from './handler.ts';
 

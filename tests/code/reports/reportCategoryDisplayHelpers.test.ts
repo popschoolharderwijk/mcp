@@ -12,7 +12,6 @@ const lessonRow = {
 	lesson_type_name: 'Piano',
 	lesson_type_icon: 'piano',
 	lesson_type_color: '#FF5733',
-	duo_perspective: 'teacher_block',
 } as ReportRow;
 
 describe('resolveReportCategoryDisplay', () => {
@@ -29,15 +28,12 @@ describe('resolveReportCategoryDisplay', () => {
 		});
 	});
 
-	it('returns lesson display with duo perspective labels', () => {
+	it('returns lesson display for lesson rows', () => {
 		expect(resolveReportCategoryDisplay(lessonRow)).toEqual({
 			kind: 'lesson',
 			lessonTypeName: 'Piano',
 			lessonTypeIcon: 'piano',
 			lessonTypeColor: '#FF5733',
-			duoPerspective: 'teacher_block',
-			duoPerspectiveLabel: 'docent-blokken',
-			duoPerspectiveTitle: 'Duo: 1 lesblok per duo-paar, BTW gesplitst per leerling',
 		});
 	});
 });

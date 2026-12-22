@@ -4,19 +4,17 @@ import { Button } from '@/components/ui/button';
 import { ConfirmDeleteDialog } from '@/components/ui/confirm-delete-dialog';
 import { DataTable } from '@/components/ui/data-table';
 import { NavPageShell } from '@/components/ui/nav-page-shell';
-import type { LessonGroupTableRow } from '@/lib/lesson-groups/lessonGroupsPageHelpers';
-import { buildLessonGroupColumns, LessonGroupRowActions } from '@/lib/lesson-groups/lessonGroupsTableColumns';
-import type { LessonGroupRow } from '@/types/lesson-groups';
+import type { ScheduledClassTableRow } from '@/lib/lesson-groups/lessonGroupsPageHelpers';
+import { buildScheduledClassColumns, ScheduledClassRowActions } from '@/lib/lesson-groups/lessonGroupsTableColumns';
 
 interface LessonGroupsTableProps {
-	rows: LessonGroupTableRow[];
+	rows: ScheduledClassTableRow[];
 	loading: boolean;
 	search: string;
 	onSearchChange: (value: string) => void;
 	canEdit: boolean;
 	navigate: NavigateFunction;
-	onSchedule: (group: LessonGroupTableRow) => void;
-	onDeleteRequest: (group: LessonGroupRow) => void;
+	onCloseRequest: (scheduledClass: ScheduledClassTableRow) => void;
 }
 
 export function LessonGroupsTable({
@@ -26,10 +24,9 @@ export function LessonGroupsTable({
 	onSearchChange,
 	canEdit,
 	navigate,
-	onSchedule,
-	onDeleteRequest,
+	onCloseRequest,
 }: LessonGroupsTableProps) {
-	const columns = buildLessonGroupColumns(navigate);
+	const columns = buildScheduledClassColumns(navigate);
 
 	return (
 		<NavPageShell
@@ -38,7 +35,7 @@ export function LessonGroupsTable({
 				canEdit ? (
 					<Button onClick={() => navigate('/lesson-groups/new')}>
 						<LuPlus className="mr-2 h-4 w-4" />
-						Nieuwe lesgroep
+						Nieuwe klas
 					</Button>
 				) : undefined
 			}
@@ -48,21 +45,21 @@ export function LessonGroupsTable({
 				columns={columns}
 				searchQuery={search}
 				onSearchChange={onSearchChange}
-				searchFields={[(group) => group.name, (group) => group.lesson_type_name]}
+				searchFields={[
+					(scheduledClass) => scheduledClass.display_name,
+					(scheduledClass) => scheduledClass.lesson_type_name,
+					(scheduledClass) => scheduledClass.offering_name,
+				]}
 				loading={loading}
-				getRowKey={(group) => group.id}
-				emptyMessage="Geen lesgroepen gevonden"
-				initialSortColumn="name"
+				getRowKey={(scheduledClass) => scheduledClass.id}
+				emptyMessage="Geen klassen gevonden"
+				initialSortColumn="display_name"
 				initialSortDirection="asc"
 				rowActions={{
-					onEdit: canEdit ? (group) => navigate(`/lesson-groups/${group.id}`) : undefined,
+					onEdit: canEdit ? (scheduledClass) => navigate(`/lesson-groups/${scheduledClass.id}`) : undefined,
 					render: canEdit
-						? (group) => (
-								<LessonGroupRowActions
-									group={group}
-									onSchedule={onSchedule}
-									onDelete={onDeleteRequest}
-								/>
+						? (scheduledClass) => (
+								<ScheduledClassRowActions scheduledClass={scheduledClass} onClose={onCloseRequest} />
 							)
 						: undefined,
 					widthClassName: 'w-24',
@@ -72,23 +69,23 @@ export function LessonGroupsTable({
 	);
 }
 
-interface LessonGroupDeleteDialogProps {
-	group: LessonGroupRow | null;
+interface LessonGroupCloseDialogProps {
+	scheduledClass: ScheduledClassTableRow | null;
 	onOpenChange: (open: boolean) => void;
 	onConfirm: () => Promise<void>;
 }
 
-export function LessonGroupDeleteDialog({ group, onOpenChange, onConfirm }: LessonGroupDeleteDialogProps) {
-	if (!group) return null;
+export function LessonGroupCloseDialog({ scheduledClass, onOpenChange, onConfirm }: LessonGroupCloseDialogProps) {
+	if (!scheduledClass) return null;
 	return (
 		<ConfirmDeleteDialog
 			open
 			onOpenChange={onOpenChange}
-			title="Lesgroep verwijderen"
+			title="Klas sluiten"
 			description={
 				<>
-					Weet je zeker dat je <strong>{group.name}</strong> wilt verwijderen? Alle bijbehorende
-					agenda-afspraken worden ook verwijderd.
+					Weet je zeker dat je <strong>{scheduledClass.display_name}</strong> wilt sluiten? Toekomstige
+					agenda-afspraken van deze klas verdwijnen.
 				</>
 			}
 			onConfirm={onConfirm}

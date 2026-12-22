@@ -35,7 +35,8 @@ function formatSettingsLog(result: Extract<ApplyImportSettingsResult, { ok: true
 	const min = settings.minAgreementEndDate ?? 'null';
 	const aliasCanonical = Object.keys(settings.lessonTypeAliases).length;
 	const aliasSources = Object.values(settings.lessonTypeAliases).reduce((n, list) => n + list.length, 0);
-	return `Settings: minAgreementEndDate=${min}, removeOutdatedStudents=${settings.removeOutdatedStudents}, useLessonTypeAliases=${settings.useLessonTypeAliases}, lessonTypeAliases=${aliasCanonical}→${aliasSources} ← ${settingsPath}`;
+	const catalogEntries = Object.keys(settings.courseCatalog).length;
+	return `Settings: minAgreementEndDate=${min}, removeOutdatedStudents=${settings.removeOutdatedStudents}, useLessonTypeAliases=${settings.useLessonTypeAliases}, lessonTypeAliases=${aliasCanonical}→${aliasSources}, courseCatalog=${catalogEntries} ← ${settingsPath}`;
 }
 
 /** Run `bun import <source> <out> [--clean] [--upload]` (full pipeline) and return a process exit code. */

@@ -1,9 +1,14 @@
 import { afterAll, beforeAll, describe, expect, it } from 'bun:test';
 import { createClientAs, createClientBypassRLS } from '../../db';
-import type { LessonAgreementInsert } from '../../types';
 import { unwrap } from '../../utils';
 import { type DatabaseState, setupDatabaseStateVerification } from '../db-state';
-import { fixtures } from '../fixtures';
+import {
+	agreementInsertFromClass,
+	deleteTempScheduledClass,
+	fixtures,
+	insertTempScheduledClass,
+	type TempClassSlot,
+} from '../fixtures';
 import { TestUsers } from '../test-users';
 
 let initialState: DatabaseState;
@@ -23,7 +28,26 @@ const dbNoRLS = createClientBypassRLS();
 // Use USER_002 (no student in seed) - distinct from USER_001 used in insert-update-delete RPC tests
 const studentCUserId = fixtures.requireUserId(TestUsers.USER_002);
 const teacherAliceUserId = fixtures.requireTeacherId(TestUsers.TEACHER_ALICE);
-const lessonTypeId = fixtures.requireLessonTypeId('Gitaarles');
+
+function aliceGitaarSlot(dayOfWeek: number, startTime: string, startDate: string): TempClassSlot {
+	return {
+		teacherUserId: teacherAliceUserId,
+		lessonTypeName: 'Gitaar',
+		offeringName: '1-op-1',
+		durationMinutes: 30,
+		frequency: 'weekly',
+		dayOfWeek,
+		startTime,
+		startDate,
+	};
+}
+
+async function cleanupStudentCClasses(classIds: string[]): Promise<void> {
+	unwrap(await dbNoRLS.from('lesson_agreements').delete().eq('student_user_id', studentCUserId).select('id'));
+	for (const classId of classIds) {
+		await deleteTempScheduledClass(classId);
+	}
+}
 
 /**
  * Automatic student management via lesson agreements:
@@ -38,33 +62,29 @@ describe('RLS: students automatic management via lesson agreements', () => {
 
 		expect(unwrap(await dbNoRLS.from('students').select('*').eq('user_id', studentCUserId))).toHaveLength(0);
 
-		const newAgreement: LessonAgreementInsert = {
-			student_user_id: studentCUserId,
-			teacher_user_id: teacherAliceUserId,
-			lesson_type_id: lessonTypeId,
-			day_of_week: 1,
-			start_time: '10:00',
-			start_date: '2024-01-01',
-			is_active: true,
-			duration_minutes: 30,
-			frequency: 'weekly',
-			price_per_lesson: 30,
-		};
+		const scheduledClass = await insertTempScheduledClass(aliceGitaarSlot(1, '21:00', '2032-04-05'));
+		try {
+			const newAgreement = agreementInsertFromClass(studentCUserId, scheduledClass, '2032-04-05', {
+				is_active: true,
+			});
 
-		const [inserted] = unwrap(await db.from('lesson_agreements').insert(newAgreement).select());
-		expect(inserted.student_user_id).toBe(studentCUserId);
+			const [inserted] = unwrap(await db.from('lesson_agreements').insert(newAgreement).select());
+			expect(inserted.student_user_id).toBe(studentCUserId);
 
-		const studentsAfter = unwrap(await dbNoRLS.from('students').select('*').eq('user_id', studentCUserId));
-		expect(studentsAfter).toHaveLength(1);
-		expect(studentsAfter[0].user_id).toBe(studentCUserId);
+			const studentsAfter = unwrap(await dbNoRLS.from('students').select('*').eq('user_id', studentCUserId));
+			expect(studentsAfter).toHaveLength(1);
+			expect(studentsAfter[0].user_id).toBe(studentCUserId);
 
-		unwrap(await db.from('lesson_agreements').delete().eq('student_user_id', studentCUserId).select('id'));
+			unwrap(await db.from('lesson_agreements').delete().eq('student_user_id', studentCUserId).select('id'));
 
-		expect(
-			unwrap(await dbNoRLS.from('lesson_agreements').select('*').eq('student_user_id', studentCUserId)),
-		).toHaveLength(0);
+			expect(
+				unwrap(await dbNoRLS.from('lesson_agreements').select('*').eq('student_user_id', studentCUserId)),
+			).toHaveLength(0);
 
-		expect(unwrap(await dbNoRLS.from('students').select('*').eq('user_id', studentCUserId))).toHaveLength(0);
+			expect(unwrap(await dbNoRLS.from('students').select('*').eq('user_id', studentCUserId))).toHaveLength(0);
+		} finally {
+			await cleanupStudentCClasses([scheduledClass.id]);
+		}
 	});
 
 	it('student is created with 2 agreements and remains when 1 is deleted, but is deleted when the 2nd is removed', async () => {
@@ -72,170 +92,135 @@ describe('RLS: students automatic management via lesson agreements', () => {
 
 		expect(unwrap(await dbNoRLS.from('students').select('*').eq('user_id', studentCUserId))).toHaveLength(0);
 
-		const agreement1: LessonAgreementInsert = {
-			student_user_id: studentCUserId,
-			teacher_user_id: teacherAliceUserId,
-			lesson_type_id: lessonTypeId,
-			day_of_week: 3,
-			start_time: '12:00',
-			start_date: '2024-01-01',
-			is_active: true,
-			duration_minutes: 30,
-			frequency: 'weekly',
-			price_per_lesson: 30,
-		};
+		const class1 = await insertTempScheduledClass(aliceGitaarSlot(3, '21:00', '2032-04-07'));
+		const class2 = await insertTempScheduledClass(aliceGitaarSlot(4, '21:00', '2032-04-08'));
+		try {
+			const agreement1 = agreementInsertFromClass(studentCUserId, class1, '2032-04-07', { is_active: true });
+			const [inserted1] = unwrap(await db.from('lesson_agreements').insert(agreement1).select());
 
-		const [inserted1] = unwrap(await db.from('lesson_agreements').insert(agreement1).select());
+			const studentsAfterFirst = unwrap(await dbNoRLS.from('students').select('*').eq('user_id', studentCUserId));
+			expect(studentsAfterFirst).toHaveLength(1);
+			expect(studentsAfterFirst[0].user_id).toBe(studentCUserId);
 
-		const studentsAfterFirst = unwrap(await dbNoRLS.from('students').select('*').eq('user_id', studentCUserId));
-		expect(studentsAfterFirst).toHaveLength(1);
-		expect(studentsAfterFirst[0].user_id).toBe(studentCUserId);
+			const agreement2 = agreementInsertFromClass(studentCUserId, class2, '2032-04-08', { is_active: true });
+			const [inserted2] = unwrap(await db.from('lesson_agreements').insert(agreement2).select());
 
-		const agreement2: LessonAgreementInsert = {
-			student_user_id: studentCUserId,
-			teacher_user_id: teacherAliceUserId,
-			lesson_type_id: lessonTypeId,
-			day_of_week: 4,
-			start_time: '13:00',
-			start_date: '2024-01-01',
-			is_active: true,
-			duration_minutes: 30,
-			frequency: 'weekly',
-			price_per_lesson: 30,
-		};
+			expect(unwrap(await dbNoRLS.from('students').select('*').eq('user_id', studentCUserId))).toHaveLength(1);
 
-		const [inserted2] = unwrap(await db.from('lesson_agreements').insert(agreement2).select());
+			expect(
+				unwrap(await dbNoRLS.from('lesson_agreements').select('*').eq('student_user_id', studentCUserId)),
+			).toHaveLength(2);
 
-		expect(unwrap(await dbNoRLS.from('students').select('*').eq('user_id', studentCUserId))).toHaveLength(1);
+			unwrap(await db.from('lesson_agreements').delete().eq('id', inserted1.id).select('id'));
 
-		expect(
-			unwrap(await dbNoRLS.from('lesson_agreements').select('*').eq('student_user_id', studentCUserId)),
-		).toHaveLength(2);
+			expect(unwrap(await dbNoRLS.from('students').select('*').eq('user_id', studentCUserId))).toHaveLength(1);
 
-		unwrap(await db.from('lesson_agreements').delete().eq('id', inserted1.id).select('id'));
+			expect(
+				unwrap(await dbNoRLS.from('lesson_agreements').select('*').eq('student_user_id', studentCUserId)),
+			).toHaveLength(1);
 
-		expect(unwrap(await dbNoRLS.from('students').select('*').eq('user_id', studentCUserId))).toHaveLength(1);
+			unwrap(await db.from('lesson_agreements').delete().eq('id', inserted2.id).select('id'));
 
-		expect(
-			unwrap(await dbNoRLS.from('lesson_agreements').select('*').eq('student_user_id', studentCUserId)),
-		).toHaveLength(1);
+			expect(unwrap(await dbNoRLS.from('students').select('*').eq('user_id', studentCUserId))).toHaveLength(0);
 
-		unwrap(await db.from('lesson_agreements').delete().eq('id', inserted2.id).select('id'));
-
-		expect(unwrap(await dbNoRLS.from('students').select('*').eq('user_id', studentCUserId))).toHaveLength(0);
-
-		expect(
-			unwrap(await dbNoRLS.from('lesson_agreements').select('*').eq('student_user_id', studentCUserId)),
-		).toHaveLength(0);
+			expect(
+				unwrap(await dbNoRLS.from('lesson_agreements').select('*').eq('student_user_id', studentCUserId)),
+			).toHaveLength(0);
+		} finally {
+			await cleanupStudentCClasses([class1.id, class2.id]);
+		}
 	});
 
 	it('expired agreements still count - student remains even if all agreements are expired', async () => {
 		const db = await createClientAs(TestUsers.STAFF_ONE);
 
-		const expiredAgreement: LessonAgreementInsert = {
-			student_user_id: studentCUserId,
-			teacher_user_id: teacherAliceUserId,
-			lesson_type_id: lessonTypeId,
-			day_of_week: 5,
-			start_time: '14:00',
-			start_date: '2020-01-01',
-			end_date: '2020-12-31',
-			is_active: false,
-			duration_minutes: 30,
-			frequency: 'weekly',
-			price_per_lesson: 30,
-		};
+		const scheduledClass = await insertTempScheduledClass(aliceGitaarSlot(5, '14:00', '2020-01-01'));
+		try {
+			const expiredAgreement = agreementInsertFromClass(studentCUserId, scheduledClass, '2020-01-01', {
+				end_date: '2020-12-31',
+				is_active: false,
+			});
 
-		unwrap(await db.from('lesson_agreements').insert(expiredAgreement).select());
+			unwrap(await db.from('lesson_agreements').insert(expiredAgreement).select());
 
-		expect(unwrap(await dbNoRLS.from('students').select('*').eq('user_id', studentCUserId))).toHaveLength(1);
+			expect(unwrap(await dbNoRLS.from('students').select('*').eq('user_id', studentCUserId))).toHaveLength(1);
 
-		unwrap(await db.from('lesson_agreements').delete().eq('student_user_id', studentCUserId).select('id'));
+			unwrap(await db.from('lesson_agreements').delete().eq('student_user_id', studentCUserId).select('id'));
 
-		expect(
-			unwrap(await dbNoRLS.from('lesson_agreements').select('*').eq('student_user_id', studentCUserId)),
-		).toHaveLength(0);
+			expect(
+				unwrap(await dbNoRLS.from('lesson_agreements').select('*').eq('student_user_id', studentCUserId)),
+			).toHaveLength(0);
 
-		expect(unwrap(await dbNoRLS.from('students').select('*').eq('user_id', studentCUserId))).toHaveLength(0);
+			expect(unwrap(await dbNoRLS.from('students').select('*').eq('user_id', studentCUserId))).toHaveLength(0);
+		} finally {
+			await cleanupStudentCClasses([scheduledClass.id]);
+		}
 	});
 
 	it('multiple agreements deleted in one operation removes student automatically', async () => {
 		const db = await createClientAs(TestUsers.STAFF_ONE);
 
-		const agreement1: LessonAgreementInsert = {
-			student_user_id: studentCUserId,
-			teacher_user_id: teacherAliceUserId,
-			lesson_type_id: lessonTypeId,
-			day_of_week: 1,
-			start_time: '10:00',
-			start_date: '2024-01-01',
-			is_active: true,
-			duration_minutes: 30,
-			frequency: 'weekly',
-			price_per_lesson: 30,
-		};
+		const class1 = await insertTempScheduledClass(aliceGitaarSlot(1, '21:30', '2032-04-05'));
+		const class2 = await insertTempScheduledClass(aliceGitaarSlot(2, '21:30', '2032-04-06'));
+		try {
+			unwrap(
+				await db
+					.from('lesson_agreements')
+					.insert(agreementInsertFromClass(studentCUserId, class1, '2032-04-05', { is_active: true }))
+					.select(),
+			);
+			unwrap(
+				await db
+					.from('lesson_agreements')
+					.insert(agreementInsertFromClass(studentCUserId, class2, '2032-04-06', { is_active: true }))
+					.select(),
+			);
 
-		const agreement2: LessonAgreementInsert = {
-			student_user_id: studentCUserId,
-			teacher_user_id: teacherAliceUserId,
-			lesson_type_id: lessonTypeId,
-			day_of_week: 2,
-			start_time: '11:00',
-			start_date: '2024-01-01',
-			is_active: true,
-			duration_minutes: 30,
-			frequency: 'weekly',
-			price_per_lesson: 30,
-		};
+			expect(unwrap(await dbNoRLS.from('students').select('*').eq('user_id', studentCUserId))).toHaveLength(1);
 
-		unwrap(await db.from('lesson_agreements').insert(agreement1).select());
-		unwrap(await db.from('lesson_agreements').insert(agreement2).select());
+			unwrap(await db.from('lesson_agreements').delete().eq('student_user_id', studentCUserId).select('id'));
 
-		expect(unwrap(await dbNoRLS.from('students').select('*').eq('user_id', studentCUserId))).toHaveLength(1);
+			expect(
+				unwrap(await dbNoRLS.from('lesson_agreements').select('*').eq('student_user_id', studentCUserId)),
+			).toHaveLength(0);
 
-		unwrap(await db.from('lesson_agreements').delete().eq('student_user_id', studentCUserId).select('id'));
-
-		expect(
-			unwrap(await dbNoRLS.from('lesson_agreements').select('*').eq('student_user_id', studentCUserId)),
-		).toHaveLength(0);
-
-		expect(unwrap(await dbNoRLS.from('students').select('*').eq('user_id', studentCUserId))).toHaveLength(0);
+			expect(unwrap(await dbNoRLS.from('students').select('*').eq('user_id', studentCUserId))).toHaveLength(0);
+		} finally {
+			await cleanupStudentCClasses([class1.id, class2.id]);
+		}
 	});
 
 	it('student is not auto-deleted when a stripe customer remains after agreements are removed', async () => {
 		const db = await createClientAs(TestUsers.STAFF_ONE);
 		const stripeCustomerId = `cus_test_guard_${crypto.randomUUID().replace(/-/g, '')}`;
 
-		const agreement: LessonAgreementInsert = {
-			student_user_id: studentCUserId,
-			teacher_user_id: teacherAliceUserId,
-			lesson_type_id: lessonTypeId,
-			day_of_week: 2,
-			start_time: '09:00',
-			start_date: '2024-01-01',
-			is_active: true,
-			duration_minutes: 30,
-			frequency: 'weekly',
-			price_per_lesson: 30,
-		};
+		const scheduledClass = await insertTempScheduledClass(aliceGitaarSlot(2, '21:15', '2032-04-06'));
+		try {
+			unwrap(
+				await db
+					.from('lesson_agreements')
+					.insert(agreementInsertFromClass(studentCUserId, scheduledClass, '2032-04-06', { is_active: true }))
+					.select(),
+			);
 
-		unwrap(await db.from('lesson_agreements').insert(agreement).select());
+			unwrap(
+				await dbNoRLS.from('stripe_customers').insert({
+					user_id: studentCUserId,
+					stripe_customer_id: stripeCustomerId,
+				}),
+			);
 
-		unwrap(
-			await dbNoRLS.from('stripe_customers').insert({
-				user_id: studentCUserId,
-				stripe_customer_id: stripeCustomerId,
-			}),
-		);
+			unwrap(await db.from('lesson_agreements').delete().eq('student_user_id', studentCUserId).select('id'));
 
-		unwrap(await db.from('lesson_agreements').delete().eq('student_user_id', studentCUserId).select('id'));
+			expect(unwrap(await dbNoRLS.from('students').select('*').eq('user_id', studentCUserId))).toHaveLength(1);
 
-		expect(unwrap(await dbNoRLS.from('students').select('*').eq('user_id', studentCUserId))).toHaveLength(1);
+			unwrap(await dbNoRLS.from('stripe_customers').delete().eq('user_id', studentCUserId).select('user_id'));
 
-		unwrap(await dbNoRLS.from('stripe_customers').delete().eq('user_id', studentCUserId).select('user_id'));
+			unwrap(await dbNoRLS.rpc('cleanup_student_if_no_agreements', { _user_id: studentCUserId }));
 
-		unwrap(await dbNoRLS.rpc('cleanup_student_if_no_agreements', { _user_id: studentCUserId }));
-
-		expect(unwrap(await dbNoRLS.from('students').select('*').eq('user_id', studentCUserId))).toHaveLength(0);
+			expect(unwrap(await dbNoRLS.from('students').select('*').eq('user_id', studentCUserId))).toHaveLength(0);
+		} finally {
+			await cleanupStudentCClasses([scheduledClass.id]);
+		}
 	});
 });

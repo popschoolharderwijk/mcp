@@ -23,19 +23,10 @@ function phaseShiftDeviationForRow(
 	row: AgreementCourseSqlRow,
 	shift: { originalDate: string; actualDate: string },
 ): SchedulePhaseShiftDeviationSql | null {
-	if (row.isGroupLesson) {
-		if (row.lessonGroupId == null) return null;
-		return {
-			sourceType: 'lesson_group',
-			sourceId: row.lessonGroupId,
-			originalDate: shift.originalDate,
-			actualDate: shift.actualDate,
-			startTime: row.startTime,
-		};
-	}
+	if (row.scheduledClassId == null) return null;
 	return {
-		sourceType: 'lesson_agreement',
-		sourceId: row.agreementId,
+		sourceType: 'scheduled_class',
+		sourceId: row.scheduledClassId,
 		originalDate: shift.originalDate,
 		actualDate: shift.actualDate,
 		startTime: row.startTime,
@@ -50,20 +41,20 @@ function unionAgendaDates(datesByAgreement: ReadonlyMap<string, string[]>, mongo
 	return [...dates].sort();
 }
 
-function collectGroupMembersByLessonGroupId(
+function collectMembersByScheduledClassId(
 	rows: readonly AgreementCourseSqlRow[],
 ): Map<string, AgreementCourseSqlRow[]> {
-	const groupMembers = new Map<string, AgreementCourseSqlRow[]>();
+	const membersByClass = new Map<string, AgreementCourseSqlRow[]>();
 	for (const row of rows) {
-		if (!row.isGroupLesson || row.lessonGroupId == null) continue;
-		const existing = groupMembers.get(row.lessonGroupId);
+		if (row.scheduledClassId == null) continue;
+		const existing = membersByClass.get(row.scheduledClassId);
 		if (existing) existing.push(row);
-		else groupMembers.set(row.lessonGroupId, [row]);
+		else membersByClass.set(row.scheduledClassId, [row]);
 	}
-	return groupMembers;
+	return membersByClass;
 }
 
-function pickPrimaryGroupMember(members: readonly AgreementCourseSqlRow[]): AgreementCourseSqlRow | null {
+function pickPrimaryMember(members: readonly AgreementCourseSqlRow[]): AgreementCourseSqlRow | null {
 	return (
 		[...members].sort((left, right) => {
 			const byStart = left.startDate.localeCompare(right.startDate);
@@ -73,7 +64,7 @@ function pickPrimaryGroupMember(members: readonly AgreementCourseSqlRow[]): Agre
 	);
 }
 
-function resolveGroupScheduleEndDate(members: readonly AgreementCourseSqlRow[]): string | null {
+function resolveClassScheduleEndDate(members: readonly AgreementCourseSqlRow[]): string | null {
 	if (members.some((member) => member.endDate == null)) return null;
 	return (
 		[...members]
@@ -100,69 +91,45 @@ function pushPhaseShiftInfo(
 	});
 }
 
-function buildGroupPhaseShiftDeviations(
-	groupMembers: ReadonlyMap<string, AgreementCourseSqlRow[]>,
+function buildClassPhaseShiftDeviations(
+	membersByClass: ReadonlyMap<string, AgreementCourseSqlRow[]>,
 	datesByAgreement: ReadonlyMap<string, string[]>,
 	asOfYmd: string,
 	report: ImportReport,
 	teacherNames: PersonNameByOid,
 	studentNames: PersonNameByOid,
 ): Map<string, SchedulePhaseShiftDeviationSql> {
-	const groupDeviationById = new Map<string, SchedulePhaseShiftDeviationSql>();
-	for (const [lessonGroupId, members] of groupMembers) {
-		const primary = pickPrimaryGroupMember(members);
+	const deviationByClassId = new Map<string, SchedulePhaseShiftDeviationSql>();
+	for (const [scheduledClassId, members] of membersByClass) {
+		const primary = pickPrimaryMember(members);
 		if (!primary) continue;
 		const shift = detectSchedulePhaseShift({
 			startDate: primary.startDate,
 			dayOfWeek: primary.dayOfWeek,
 			frequency: primary.frequency,
-			endDate: resolveGroupScheduleEndDate(members),
-			actualDates: unionAgendaDates(
-				datesByAgreement,
-				members.map((member) => member.mongoOid),
-			),
+			endDate: members.length === 1 ? primary.endDate : resolveClassScheduleEndDate(members),
+			actualDates:
+				members.length === 1
+					? (datesByAgreement.get(primary.mongoOid) ?? [])
+					: unionAgendaDates(
+							datesByAgreement,
+							members.map((member) => member.mongoOid),
+						),
 			asOfYmd,
 		});
 		if (shift == null) continue;
 
 		const deviation = phaseShiftDeviationForRow(primary, shift);
 		if (deviation == null) continue;
-		groupDeviationById.set(lessonGroupId, deviation);
+		deviationByClassId.set(scheduledClassId, deviation);
 		pushPhaseShiftInfo(report, primary, shift, teacherNames, studentNames);
 	}
-	return groupDeviationById;
-}
-
-function applySoloPhaseShift(
-	row: AgreementCourseSqlRow,
-	datesByAgreement: ReadonlyMap<string, string[]>,
-	asOfYmd: string,
-	report: ImportReport,
-	teacherNames: PersonNameByOid,
-	studentNames: PersonNameByOid,
-): AgreementCourseSqlRow {
-	const shift = detectSchedulePhaseShift({
-		startDate: row.startDate,
-		dayOfWeek: row.dayOfWeek,
-		frequency: row.frequency,
-		endDate: row.endDate,
-		actualDates: datesByAgreement.get(row.mongoOid) ?? [],
-		asOfYmd,
-	});
-	if (shift == null) {
-		return { ...row, phaseShiftDeviation: null };
-	}
-	pushPhaseShiftInfo(report, row, shift, teacherNames, studentNames);
-	return {
-		...row,
-		phaseShiftDeviation: phaseShiftDeviationForRow(row, shift),
-	};
+	return deviationByClassId;
 }
 
 /**
  * Detect permanent Mongo agenda phase shifts and attach one spanning deviation
- * payload + INFO log line per hit. Group slots share one deviation on the lesson_group
- * agenda event (member event dates are unioned).
+ * payload + INFO log line per scheduled class.
  */
 export function applySchedulePhaseShiftsToAgreementRows(
 	rows: AgreementCourseSqlRow[],
@@ -177,8 +144,8 @@ export function applySchedulePhaseShiftsToAgreementRows(
 	const asOfYmd = context.asOfYmd ?? formatYmd(new Date());
 	const teacherNames = buildPersonDisplayNameByOid(context.teacherDocs);
 	const studentNames = buildPersonDisplayNameByOid(context.studentDocs);
-	const groupDeviationById = buildGroupPhaseShiftDeviations(
-		collectGroupMembersByLessonGroupId(rows),
+	const deviationByClassId = buildClassPhaseShiftDeviations(
+		collectMembersByScheduledClassId(rows),
 		datesByAgreement,
 		asOfYmd,
 		report,
@@ -187,10 +154,7 @@ export function applySchedulePhaseShiftsToAgreementRows(
 	);
 
 	return rows.map((row) => {
-		if (row.isGroupLesson) {
-			const deviation = row.lessonGroupId != null ? (groupDeviationById.get(row.lessonGroupId) ?? null) : null;
-			return { ...row, phaseShiftDeviation: deviation };
-		}
-		return applySoloPhaseShift(row, datesByAgreement, asOfYmd, report, teacherNames, studentNames);
+		const deviation = row.scheduledClassId != null ? (deviationByClassId.get(row.scheduledClassId) ?? null) : null;
+		return { ...row, phaseShiftDeviation: deviation };
 	});
 }

@@ -18,7 +18,7 @@ const { dbNoRLS, insertTempTrial, cleanupTempTrials } = createTempTrialKit();
 const student001Id = () => fixtures.requireUserId(TestUsers.STUDENT_001);
 const aliceId = () => fixtures.requireUserId(TestUsers.TEACHER_ALICE);
 const eveId = () => fixtures.requireUserId(TestUsers.TEACHER_EVE);
-const gitaarId = () => fixtures.requireLessonTypeId('Gitaarles');
+const gitaarId = () => fixtures.requireLessonTypeId('Gitaar');
 
 async function insertAliceStudent001Trial(
 	options: {

@@ -12,16 +12,16 @@ export function LessonGroupStepBody({ wizard }: { wizard: ReturnType<typeof useL
 	return <LessonGroupConfirmStep wizard={wizard} />;
 }
 
-export function resolveLessonGroupWizardTitle(isEditMode: boolean, formName: string): string {
+export function resolveLessonGroupWizardTitle(isEditMode: boolean, offeringName: string): string {
 	if (isEditMode) {
-		return formName || 'Lesgroep bewerken';
+		return offeringName || 'Klas bewerken';
 	}
-	return 'Nieuwe lesgroep';
+	return 'Nieuwe klas';
 }
 
 export function resolveLessonGroupWizardSubtitle(isEditMode: boolean): string {
 	if (isEditMode) {
-		return 'Wijzig de groepsinstellingen';
+		return 'Wijzig de klas en de deelnemers';
 	}
-	return 'Stap voor stap een groepsles inplannen';
+	return 'Stap voor stap een klas inplannen';
 }

@@ -11,7 +11,6 @@ export interface ReportRow {
 	age_category: 'youth' | 'adult' | 'unknown';
 	total_minutes: number;
 	lesson_count: number;
-	duo_perspective: 'teacher_block' | 'student_lesson' | null;
 	project_id: string | null;
 	project_name: string | null;
 }
@@ -36,11 +35,6 @@ export interface ReportTableFilters {
 	lessonTypeId: string | null;
 	ageCategory: string | null;
 }
-
-export const DUO_PERSPECTIVE_LABELS: Record<'teacher_block' | 'student_lesson', string> = {
-	teacher_block: 'docent-blokken',
-	student_lesson: 'per leerling',
-};
 
 export const AGE_LABELS: Record<string, string> = {
 	youth: 'Jongeren',

@@ -16,7 +16,9 @@ const baseRequest = {
 	created_at: '2026-01-01',
 	processed_at: null,
 	lesson_type_name: 'Piano',
-	lesson_group_name: null,
+	offering_name: '1-op-1',
+	scheduled_class_label: null,
+	option_label: null,
 };
 
 describe('hasSignupRequestParentInfo', () => {

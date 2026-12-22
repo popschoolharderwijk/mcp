@@ -14,6 +14,7 @@ describe('parseImportSettings', () => {
 				removeOutdatedStudents: true,
 				useLessonTypeAliases: false,
 				lessonTypeAliases: {},
+				courseCatalog: {},
 			},
 		});
 	});
@@ -26,6 +27,7 @@ describe('parseImportSettings', () => {
 				removeOutdatedStudents: false,
 				useLessonTypeAliases: false,
 				lessonTypeAliases: {},
+				courseCatalog: {},
 			},
 		});
 	});
@@ -44,6 +46,7 @@ describe('parseImportSettings', () => {
 				removeOutdatedStudents: false,
 				useLessonTypeAliases: true,
 				lessonTypeAliases: {},
+				courseCatalog: {},
 			},
 		});
 	});

@@ -34,6 +34,7 @@ describe('agreementDocPassesCutoff', () => {
 			removeOutdatedStudents: false,
 			useLessonTypeAliases: false,
 			lessonTypeAliases: {},
+			courseCatalog: {},
 		};
 		expect(agreementDocPassesCutoff(agreementDoc({ enddate: '2020-01-01' }), settings, scheduleMap())).toBe(true);
 	});
@@ -44,6 +45,7 @@ describe('agreementDocPassesCutoff', () => {
 			removeOutdatedStudents: false,
 			useLessonTypeAliases: false,
 			lessonTypeAliases: {},
+			courseCatalog: {},
 		};
 		const map = scheduleMap();
 		expect(agreementDocPassesCutoff(agreementDoc({ enddate: '2024-05-31' }), settings, map)).toBe(false);
@@ -59,6 +61,7 @@ describe('collectStudentOidsWithKeptAgreements', () => {
 			removeOutdatedStudents: true,
 			useLessonTypeAliases: false,
 			lessonTypeAliases: {},
+			courseCatalog: {},
 		};
 		const oids = collectStudentOidsWithKeptAgreements(
 			[

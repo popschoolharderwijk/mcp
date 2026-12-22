@@ -1,52 +1,99 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
-import type { SignupRequest } from './types.ts';
+import type { OfferingSignupRow, SignupRequest } from './types.ts';
 import {
+	isJoinableClassId,
+	resolveSignupSelectionRules,
 	validateActiveLessonType,
-	validateLessonGroupForSignup,
-	validateLessonTypeOptionForSignup,
+	validateActiveOffering,
+	validateOfferingAge,
+	validateOfferingOptionForSignup,
 } from './validateLessonSelectionHelpers.ts';
+import { bad } from './validation.ts';
+
+type ValidatedSignupSelection = {
+	ok: true;
+	offeringOptionId: string | null;
+	scheduledClassId: string | null;
+};
+
+async function loadJoinableClasses(
+	supabase: SupabaseClient,
+	offeringId: string,
+	dateOfBirth: string,
+): Promise<{ id: string }[]> {
+	const { data, error } = await supabase.rpc('get_public_signup_joinable_classes', {
+		p_offering_id: offeringId,
+		p_date_of_birth: dateOfBirth,
+	});
+	if (error) {
+		console.error('joinable classes lookup', error);
+		return [];
+	}
+	return (data ?? []) as { id: string }[];
+}
 
 export async function validateLessonSelection(
 	supabase: SupabaseClient,
 	body: SignupRequest,
-): Promise<
-	| { ok: true; lessonType: { id: string; is_active: boolean; is_group_lesson: boolean }; optionId: string | null }
-	| { ok: false; response: Response }
-> {
-	const { data: lt } = await supabase
+): Promise<ValidatedSignupSelection | { ok: false; response: Response }> {
+	const { data: lessonType } = await supabase
 		.from('lesson_types')
-		.select('id, is_active, is_group_lesson')
+		.select('id, is_active')
 		.eq('id', body.lesson_type_id)
 		.single();
 
-	const lessonTypeError = validateActiveLessonType(lt);
+	const lessonTypeError = validateActiveLessonType(lessonType);
 	if (lessonTypeError) return { ok: false, response: lessonTypeError };
 
-	if (body.lesson_group_id) {
-		const { data: lg } = await supabase
-			.from('lesson_groups')
-			.select('id, lesson_type_id, is_active')
-			.eq('id', body.lesson_group_id)
-			.single();
-		const groupError = validateLessonGroupForSignup(lg, body.lesson_type_id);
-		if (groupError) return { ok: false, response: groupError };
+	const { data: offering } = await supabase
+		.from('offerings')
+		.select('id, lesson_type_id, is_active, signup_policy, min_age, max_age')
+		.eq('id', body.offering_id)
+		.single();
+
+	const offeringRow = offering as OfferingSignupRow | null;
+	const offeringError = validateActiveOffering(offeringRow, body.lesson_type_id);
+	if (offeringError) return { ok: false, response: offeringError };
+
+	const today = new Date().toISOString().slice(0, 10);
+	const ageError = validateOfferingAge(body.date_of_birth, offeringRow as OfferingSignupRow, today);
+	if (ageError) return { ok: false, response: ageError };
+
+	const scheduledClassId = body.scheduled_class_id?.trim() || null;
+	let offeringOptionId = body.offering_option_id?.trim() || null;
+
+	const selectionError = resolveSignupSelectionRules({
+		signupPolicy: (offeringRow as OfferingSignupRow).signup_policy,
+		offeringOptionId,
+		scheduledClassId,
+	});
+	if (selectionError) return { ok: false, response: selectionError };
+
+	if (scheduledClassId) {
+		const joinable = await loadJoinableClasses(supabase, body.offering_id, body.date_of_birth);
+		if (!isJoinableClassId(joinable, scheduledClassId)) {
+			return { ok: false, response: bad('Klas niet beschikbaar', 404) };
+		}
+		const { data: scheduledClass } = await supabase
+			.from('scheduled_classes')
+			.select('id, offering_id, offering_option_id')
+			.eq('id', scheduledClassId)
+			.maybeSingle();
+		if (!scheduledClass || scheduledClass.offering_id !== body.offering_id) {
+			return { ok: false, response: bad('Klas niet beschikbaar', 404) };
+		}
+		offeringOptionId = scheduledClass.offering_option_id;
 	}
 
-	let optionId: string | null = null;
-	if (body.lesson_type_option_id) {
-		const { data: opt } = await supabase
-			.from('lesson_type_options')
-			.select('id, lesson_type_id')
-			.eq('id', body.lesson_type_option_id)
+	if (offeringOptionId) {
+		const { data: option } = await supabase
+			.from('offering_options')
+			.select('id, offering_id')
+			.eq('id', offeringOptionId)
 			.single();
-		const optionError = validateLessonTypeOptionForSignup(
-			lt as { is_group_lesson: boolean },
-			opt,
-			body.lesson_type_id,
-		);
+		const optionError = validateOfferingOptionForSignup(option, body.offering_id);
 		if (optionError) return { ok: false, response: optionError };
-		optionId = opt?.id ?? null;
 	}
 
-	return { ok: true, lessonType: lt as { id: string; is_active: boolean; is_group_lesson: boolean }, optionId };
+	return { ok: true, offeringOptionId, scheduledClassId };
 }

@@ -31,7 +31,7 @@ afterAll(async () => {
  */
 
 // Use a specific lesson type from fixtures for deterministic tests
-const TEST_LESSON_TYPE_ID = fixtures.requireLessonTypeId('Gitaarles');
+const TEST_LESSON_TYPE_ID = fixtures.requireLessonTypeId('Gitaar');
 
 // Helper for INSERT that should fail (blocked by RLS)
 async function expectInsertBlocked(user: TestUser, lessonType: LessonTypeInsert) {
@@ -105,7 +105,6 @@ describe('RLS: lesson_types INSERT - blocked for non-admin roles', () => {
 		description: 'Test description',
 		icon: 'test-icon',
 		color: '#FF0000',
-		is_group_lesson: false,
 		is_active: true,
 	};
 
@@ -128,7 +127,6 @@ describe('RLS: lesson_types INSERT - admin permissions', () => {
 		description: 'Test description',
 		icon: 'test-icon',
 		color: '#00FF00',
-		is_group_lesson: false,
 		is_active: true,
 	};
 
@@ -165,7 +163,6 @@ describe('RLS: lesson_types UPDATE - admin permissions', () => {
 			description: 'Will be updated',
 			icon: 'test-icon',
 			color: '#999999',
-			is_group_lesson: false,
 			is_active: true,
 		});
 
@@ -180,7 +177,6 @@ describe('RLS: lesson_types UPDATE - admin permissions', () => {
 			description: 'Will be updated',
 			icon: 'test-icon',
 			color: '#888888',
-			is_group_lesson: false,
 			is_active: true,
 		});
 
@@ -216,7 +212,6 @@ describe('RLS: lesson_types DELETE - admin permissions', () => {
 			description: 'Will be deleted',
 			icon: 'test-icon',
 			color: '#0000FF',
-			is_group_lesson: false,
 			is_active: true,
 		});
 	});
@@ -227,7 +222,6 @@ describe('RLS: lesson_types DELETE - admin permissions', () => {
 			description: 'Will be deleted',
 			icon: 'test-icon',
 			color: '#FFFF00',
-			is_group_lesson: false,
 			is_active: true,
 		});
 	});
@@ -239,7 +233,7 @@ describe('RLS: lesson_types DELETE - admin permissions', () => {
  * using that lesson type.
  */
 describe('TRIGGER: lesson_types DELETE - blocked when agreements exist', () => {
-	const lessonTypeId = fixtures.requireLessonTypeId('Gitaarles');
+	const lessonTypeId = fixtures.requireLessonTypeId('Gitaar');
 
 	it('admin cannot delete lesson_type when agreements exist for that lesson type', async () => {
 		const db = await createClientAs(TestUsers.ADMIN_ONE);
@@ -256,7 +250,6 @@ describe('TRIGGER: lesson_types DELETE - blocked when agreements exist', () => {
 			description: 'For delete test',
 			icon: 'test-icon',
 			color: '#123456',
-			is_group_lesson: false,
 			is_active: true,
 		});
 	});

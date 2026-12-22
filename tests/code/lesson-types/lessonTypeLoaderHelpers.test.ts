@@ -5,7 +5,7 @@ import {
 	resolveLessonTypeLoadFailure,
 	shouldSkipLessonTypeLoad,
 } from '../../../src/lib/lesson-types/lessonTypeLoaderHelpers';
-import type { LessonTypeOptionRow, LessonTypeRow } from '../../../src/types/lesson-agreements';
+import type { LessonTypeRow, OfferingOptionRow } from '../../../src/types/lesson-agreements';
 
 const lessonType: LessonTypeRow = {
 	id: 'lt-1',
@@ -14,8 +14,6 @@ const lessonType: LessonTypeRow = {
 	icon: 'piano',
 	color: '#112233',
 	cost_center: 'KP-1',
-	is_group_lesson: false,
-	is_duo_lesson: true,
 	is_active: true,
 	created_at: '2026-01-01T00:00:00Z',
 	updated_at: '2026-01-01T00:00:00Z',
@@ -23,14 +21,13 @@ const lessonType: LessonTypeRow = {
 	updated_by: null,
 };
 
-const option: LessonTypeOptionRow = {
+const option: OfferingOptionRow = {
 	id: 'opt-1',
-	lesson_type_id: 'lt-1',
+	offering_id: 'off-1',
 	duration_minutes: 45,
 	frequency: 'weekly',
-	price_per_lesson: 25,
-	price_per_lesson_youth_cents: 2000,
-	price_per_lesson_adult_cents: 2500,
+	price_youth_cents: 2000,
+	price_adult_cents: 2500,
 	created_at: '2026-01-01T00:00:00Z',
 	updated_at: '2026-01-01T00:00:00Z',
 	created_by: null,
@@ -56,8 +53,6 @@ describe('mapLessonTypeRowToForm', () => {
 			icon: 'piano',
 			color: '#112233',
 			cost_center: 'KP-1',
-			is_group_lesson: false,
-			is_duo_lesson: true,
 			is_active: true,
 		});
 	});
@@ -70,9 +65,8 @@ describe('mapLessonTypeOptionsToForm', () => {
 				id: 'opt-1',
 				duration_minutes: '45',
 				frequency: 'weekly',
-				price_per_lesson: '25',
-				price_per_lesson_youth: '20.00',
-				price_per_lesson_adult: '25.00',
+				price_youth: '20.00',
+				price_adult: '25.00',
 			},
 		]);
 	});

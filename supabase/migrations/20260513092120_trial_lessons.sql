@@ -8,7 +8,9 @@ CREATE TABLE public.trial_lessons (
   student_user_id uuid NOT NULL REFERENCES auth.users(id) ON DELETE CASCADE,
   teacher_user_id uuid NOT NULL REFERENCES public.teachers(user_id) ON DELETE RESTRICT,
   lesson_type_id uuid NOT NULL REFERENCES public.lesson_types(id) ON DELETE RESTRICT,
-  lesson_type_option_id uuid REFERENCES public.lesson_type_options(id) ON DELETE SET NULL,
+  offering_id uuid REFERENCES public.offerings(id) ON DELETE SET NULL,
+  offering_option_id uuid REFERENCES public.offering_options(id) ON DELETE SET NULL,
+  scheduled_class_id uuid REFERENCES public.scheduled_classes(id) ON DELETE SET NULL,
   scheduled_date date NOT NULL,
   scheduled_start_time time NOT NULL,
   duration_minutes integer NOT NULL CHECK (duration_minutes > 0),
@@ -93,7 +95,9 @@ BEGIN
   IF NEW.student_user_id IS DISTINCT FROM OLD.student_user_id
      OR NEW.teacher_user_id IS DISTINCT FROM OLD.teacher_user_id
      OR NEW.lesson_type_id IS DISTINCT FROM OLD.lesson_type_id
-     OR NEW.lesson_type_option_id IS DISTINCT FROM OLD.lesson_type_option_id
+     OR NEW.offering_option_id IS DISTINCT FROM OLD.offering_option_id
+     OR NEW.offering_id IS DISTINCT FROM OLD.offering_id
+     OR NEW.scheduled_class_id IS DISTINCT FROM OLD.scheduled_class_id
      OR NEW.notes IS DISTINCT FROM OLD.notes
      OR NEW.signup_request_id IS DISTINCT FROM OLD.signup_request_id
      OR NEW.agenda_event_id IS DISTINCT FROM OLD.agenda_event_id
@@ -241,17 +245,13 @@ LANGUAGE plpgsql SECURITY DEFINER
 SET search_path = public SET row_security = off
 AS $$
 BEGIN
-  IF NEW.source_type = 'lesson_agreement'::public.agenda_event_source_type THEN
-    IF NOT EXISTS (SELECT 1 FROM public.lesson_agreements WHERE id = NEW.source_id) THEN
-      RAISE EXCEPTION 'source_id % does not exist in lesson_agreements', NEW.source_id;
+  IF NEW.source_type = 'scheduled_class'::public.agenda_event_source_type THEN
+    IF NOT EXISTS (SELECT 1 FROM public.scheduled_classes WHERE id = NEW.source_id) THEN
+      RAISE EXCEPTION 'source_id % does not exist in scheduled_classes', NEW.source_id;
     END IF;
   ELSIF NEW.source_type = 'project'::public.agenda_event_source_type THEN
     IF NOT EXISTS (SELECT 1 FROM public.projects WHERE id = NEW.source_id) THEN
       RAISE EXCEPTION 'source_id % does not exist in projects', NEW.source_id;
-    END IF;
-  ELSIF NEW.source_type = 'lesson_group'::public.agenda_event_source_type THEN
-    IF NOT EXISTS (SELECT 1 FROM public.lesson_groups WHERE id = NEW.source_id) THEN
-      RAISE EXCEPTION 'source_id % does not exist in lesson_groups', NEW.source_id;
     END IF;
   ELSIF NEW.source_type = 'trial_lesson'::public.agenda_event_source_type THEN
     IF NOT EXISTS (SELECT 1 FROM public.trial_lessons WHERE id = NEW.source_id) THEN
@@ -376,14 +376,16 @@ BEGIN
   RETURN EXISTS (
     SELECT 1
     FROM public.lesson_agreements la
-    WHERE la.teacher_user_id = _teacher_user_id
+    JOIN public.scheduled_classes sc ON sc.id = la.scheduled_class_id
+    WHERE sc.teacher_user_id = _teacher_user_id
       AND la.student_user_id = _student_user_id
   ) OR EXISTS (
     SELECT 1
     FROM public.trial_lessons tl
-    WHERE tl.teacher_user_id = _teacher_user_id
-      AND tl.student_user_id = _student_user_id
+    LEFT JOIN public.scheduled_classes sc ON sc.id = tl.scheduled_class_id
+    WHERE tl.student_user_id = _student_user_id
       AND tl.cancelled_at IS NULL
+      AND COALESCE(sc.teacher_user_id, tl.teacher_user_id) = _teacher_user_id
   );
 END;
 $$;
@@ -561,7 +563,10 @@ BEGIN
         WHERE (
           $7 IS TRUE
           OR la.student_user_id = $8
-          OR ($9 IS NOT NULL AND la.teacher_user_id = $9)
+          OR ($9 IS NOT NULL AND EXISTS (
+                SELECT 1 FROM scheduled_classes cls_f
+                WHERE cls_f.id = la.scheduled_class_id AND cls_f.teacher_user_id = $9
+              ))
         )
         GROUP BY la.student_user_id
       ),
@@ -586,7 +591,10 @@ BEGIN
               AND (
                 $7 IS TRUE
                 OR la.student_user_id = $8
-                OR ($9 IS NOT NULL AND la.teacher_user_id = $9)
+                OR ($9 IS NOT NULL AND EXISTS (
+                SELECT 1 FROM scheduled_classes cls_f
+                WHERE cls_f.id = la.scheduled_class_id AND cls_f.teacher_user_id = $9
+              ))
               )
           )
           OR EXISTS (
@@ -613,9 +621,9 @@ BEGIN
       ),
       page_agreements AS (
         SELECT
-          la.student_user_id, la.id AS agreement_id, la.day_of_week, la.start_time,
-          la.start_date, la.end_date, la.is_active, la.notes, la.duration_minutes,
-          la.frequency, la.price_per_lesson,
+          la.student_user_id, la.id AS agreement_id, cls.day_of_week, cls.start_time,
+          la.start_date, la.end_date, la.is_active, la.notes, cls.duration_minutes,
+          cls.frequency, la.price_youth_cents, la.price_adult_cents,
           lt.id AS lesson_type_id, lt.name AS lesson_type_name,
           lt.icon AS lesson_type_icon, lt.color AS lesson_type_color,
           tp.first_name AS teacher_first_name, tp.last_name AS teacher_last_name,
@@ -623,14 +631,18 @@ BEGIN
           tp.email AS teacher_email, tp.phone_number AS teacher_phone_number
         FROM lesson_agreements la
         INNER JOIN paginated_students ps ON la.student_user_id = ps.user_id
-        INNER JOIN teachers t ON la.teacher_user_id = t.user_id
+        INNER JOIN scheduled_classes cls ON cls.id = la.scheduled_class_id
+        INNER JOIN teachers t ON cls.teacher_user_id = t.user_id
         INNER JOIN view_profiles_with_display_name tp ON t.user_id = tp.user_id
         INNER JOIN lesson_types lt ON la.lesson_type_id = lt.id
         WHERE $6 IS TRUE
           AND (
             $7 IS TRUE
             OR la.student_user_id = $8
-            OR ($9 IS NOT NULL AND la.teacher_user_id = $9)
+            OR ($9 IS NOT NULL AND EXISTS (
+                SELECT 1 FROM scheduled_classes cls_f
+                WHERE cls_f.id = la.scheduled_class_id AND cls_f.teacher_user_id = $9
+              ))
           )
       )
       SELECT private.pagination_envelope(
@@ -664,7 +676,8 @@ BEGIN
                         'id', pa.lesson_type_id, 'name', pa.lesson_type_name,
                         'icon', pa.lesson_type_icon, 'color', pa.lesson_type_color,
                         'duration_minutes', pa.duration_minutes, 'frequency', pa.frequency,
-                        'price_per_lesson', pa.price_per_lesson
+                        'price_youth_cents', pa.price_youth_cents,
+                        'price_adult_cents', pa.price_adult_cents
                       )
                     )
                     ORDER BY pa.day_of_week, pa.start_time
@@ -717,7 +730,10 @@ BEGIN
               AND (
                 $7 IS TRUE
                 OR la.student_user_id = $8
-                OR ($9 IS NOT NULL AND la.teacher_user_id = $9)
+                OR ($9 IS NOT NULL AND EXISTS (
+                SELECT 1 FROM scheduled_classes cls_f
+                WHERE cls_f.id = la.scheduled_class_id AND cls_f.teacher_user_id = $9
+              ))
               )
           )
           OR EXISTS (
@@ -752,15 +768,18 @@ BEGIN
         WHERE (
           $7 IS TRUE
           OR la.student_user_id = $8
-          OR ($9 IS NOT NULL AND la.teacher_user_id = $9)
+          OR ($9 IS NOT NULL AND EXISTS (
+                SELECT 1 FROM scheduled_classes cls_f
+                WHERE cls_f.id = la.scheduled_class_id AND cls_f.teacher_user_id = $9
+              ))
         )
         GROUP BY la.student_user_id
       ),
       page_agreements AS (
         SELECT
-          la.student_user_id, la.id AS agreement_id, la.day_of_week, la.start_time,
-          la.start_date, la.end_date, la.is_active, la.notes, la.duration_minutes,
-          la.frequency, la.price_per_lesson,
+          la.student_user_id, la.id AS agreement_id, cls.day_of_week, cls.start_time,
+          la.start_date, la.end_date, la.is_active, la.notes, cls.duration_minutes,
+          cls.frequency, la.price_youth_cents, la.price_adult_cents,
           lt.id AS lesson_type_id, lt.name AS lesson_type_name,
           lt.icon AS lesson_type_icon, lt.color AS lesson_type_color,
           tp.first_name AS teacher_first_name, tp.last_name AS teacher_last_name,
@@ -768,14 +787,18 @@ BEGIN
           tp.email AS teacher_email, tp.phone_number AS teacher_phone_number
         FROM lesson_agreements la
         INNER JOIN paginated_students ps ON la.student_user_id = ps.user_id
-        INNER JOIN teachers t ON la.teacher_user_id = t.user_id
+        INNER JOIN scheduled_classes cls ON cls.id = la.scheduled_class_id
+        INNER JOIN teachers t ON cls.teacher_user_id = t.user_id
         INNER JOIN view_profiles_with_display_name tp ON t.user_id = tp.user_id
         INNER JOIN lesson_types lt ON la.lesson_type_id = lt.id
         WHERE $6 IS TRUE
           AND (
             $7 IS TRUE
             OR la.student_user_id = $8
-            OR ($9 IS NOT NULL AND la.teacher_user_id = $9)
+            OR ($9 IS NOT NULL AND EXISTS (
+                SELECT 1 FROM scheduled_classes cls_f
+                WHERE cls_f.id = la.scheduled_class_id AND cls_f.teacher_user_id = $9
+              ))
           )
       )
       SELECT private.pagination_envelope(
@@ -809,7 +832,8 @@ BEGIN
                         'id', pa.lesson_type_id, 'name', pa.lesson_type_name,
                         'icon', pa.lesson_type_icon, 'color', pa.lesson_type_color,
                         'duration_minutes', pa.duration_minutes, 'frequency', pa.frequency,
-                        'price_per_lesson', pa.price_per_lesson
+                        'price_youth_cents', pa.price_youth_cents,
+                        'price_adult_cents', pa.price_adult_cents
                       )
                     )
                     ORDER BY pa.day_of_week, pa.start_time
@@ -1133,8 +1157,9 @@ BEGIN
       SELECT
         lsr.id,
         lsr.lesson_type_id,
-        lsr.lesson_type_option_id,
-        lsr.lesson_group_id,
+        lsr.offering_id,
+        lsr.offering_option_id,
+        lsr.scheduled_class_id,
         lsr.first_name,
         lsr.last_name,
         lsr.email,
@@ -1156,14 +1181,15 @@ BEGIN
         lsr.updated_by,
         lt.id AS lesson_type_rel_id,
         lt.name AS lesson_type_name,
-        lt.is_group_lesson,
-        lg.id AS lesson_group_rel_id,
-        lg.name AS lesson_group_name,
+        o.id AS offering_rel_id,
+        o.name AS offering_name,
+        sc.id AS scheduled_class_rel_id,
         tl.scheduled_date AS trial_scheduled_date,
         tl.scheduled_start_time AS trial_scheduled_start_time
       FROM public.lesson_signup_requests lsr
       INNER JOIN public.lesson_types lt ON lt.id = lsr.lesson_type_id
-      LEFT JOIN public.lesson_groups lg ON lg.id = lsr.lesson_group_id
+      LEFT JOIN public.offerings o ON o.id = lsr.offering_id
+      LEFT JOIN public.scheduled_classes sc ON sc.id = lsr.scheduled_class_id
       %s
       LEFT JOIN public.view_profiles_with_display_name tp ON tp.user_id = tl.teacher_user_id
       WHERE (%s)
@@ -1189,8 +1215,9 @@ BEGIN
               JSON_BUILD_OBJECT(
                 'id', p.id,
                 'lesson_type_id', p.lesson_type_id,
-                'lesson_type_option_id', p.lesson_type_option_id,
-                'lesson_group_id', p.lesson_group_id,
+                'offering_id', p.offering_id,
+                'offering_option_id', p.offering_option_id,
+                'scheduled_class_id', p.scheduled_class_id,
                 'first_name', p.first_name,
                 'last_name', p.last_name,
                 'email', p.email,
@@ -1215,14 +1242,13 @@ BEGIN
                   ELSE JSON_BUILD_OBJECT(
                     'id', p.lesson_type_rel_id,
                     'name', p.lesson_type_name,
-                    'is_group_lesson', p.is_group_lesson
+                    'offering_name', p.offering_name
                   )
                 END,
-                'lesson_groups', CASE
-                  WHEN p.lesson_group_rel_id IS NULL THEN NULL
+                'scheduled_classes', CASE
+                  WHEN p.scheduled_class_rel_id IS NULL THEN NULL
                   ELSE JSON_BUILD_OBJECT(
-                    'id', p.lesson_group_rel_id,
-                    'name', p.lesson_group_name
+                    'id', p.scheduled_class_rel_id
                   )
                 END
               ) AS row_json,

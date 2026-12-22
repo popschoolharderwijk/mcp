@@ -41,17 +41,19 @@ export function AgreementLessonOptionEditDialog({
 }: AgreementLessonOptionEditDialogProps) {
 	const { settings } = useAppSettingsContext();
 	const ageThresholdYears = settings.vat.age_threshold_years;
-	const options = useWizardLessonTypeOptions(open ? agreement.lesson_type_id : null);
+	const options = useWizardLessonTypeOptions(open ? agreement.scheduled_class_id : null);
 	const initialDob = studentDobFromAgreement(agreement);
 	const [dateOfBirth, setDateOfBirth] = useState<string | null>(initialDob.dateOfBirth);
 	const [dobLoaded, setDobLoaded] = useState(initialDob.dobLoaded);
-	const [snapshot, setSnapshot] = useState<OptionSnapshot>(() => agreementOptionSnapshotFromRow(agreement));
+	const [snapshot, setSnapshot] = useState<OptionSnapshot>(() =>
+		agreementOptionSnapshotFromRow(agreement, initialDob.dateOfBirth, ageThresholdYears),
+	);
 	const [saving, setSaving] = useState(false);
 
 	useEffect(() => {
 		if (!open) return;
-		setSnapshot(agreementOptionSnapshotFromRow(agreement));
 		const fromAgreement = studentDobFromAgreement(agreement);
+		setSnapshot(agreementOptionSnapshotFromRow(agreement, fromAgreement.dateOfBirth, ageThresholdYears));
 		if (fromAgreement.dobLoaded) {
 			setDateOfBirth(fromAgreement.dateOfBirth);
 			setDobLoaded(true);
@@ -72,7 +74,7 @@ export function AgreementLessonOptionEditDialog({
 		return () => {
 			cancelled = true;
 		};
-	}, [open, agreement]);
+	}, [open, agreement, ageThresholdYears]);
 
 	useEffect(() => {
 		if (!open || !dobLoaded || options.length === 0) return;

@@ -1,125 +1,152 @@
+import { offeringOptionMapKey } from '../shared/courseCatalogHelpers';
 import type { MongoIdMap } from '../shared/idMapHelpers';
 import { createEmptyIdMap, setMappedId } from '../shared/idMapHelpers';
 import { sqlBoolean, sqlDate, sqlInteger, sqlNumber, sqlString, sqlTime, sqlUuid } from '../shared/sqlEscapeHelpers';
 import {
-	attachLessonGroupsToAgreementRows,
-	coalesceLessonGroupMembers,
-	groupLessonSlotKey,
-	type ImportLessonGroupRow,
-} from './groupLessonImportHelpers';
+	attachScheduledClassesToAgreementRows,
+	type ImportScheduledClassRow,
+	scheduledClassSlotKey,
+} from './scheduledClassImportHelpers';
 import type { AgreementCourseSqlRow, SchedulePhaseShiftDeviationSql } from './types';
+
+function sqlAge(value: number | null): string {
+	if (value == null) return 'NULL::numeric';
+	return `${sqlNumber(value)}::numeric`;
+}
 
 function buildSynthesizedOptionsInsert(rows: AgreementCourseSqlRow[]): string {
 	const seen = new Set<string>();
 	const tuples: string[] = [];
 
 	for (const row of rows) {
-		if (!row.synthesizeLessonTypeOption) continue;
-		const key = `${row.lessonTypeId}:${row.durationMinutes}:${row.frequency}:${row.pricePerLesson}`;
+		if (!row.synthesizeOfferingOption || row.offeringOptionId == null) continue;
+		const key = `${row.offeringId}:${row.durationMinutes}:${row.frequency}`;
 		if (seen.has(key)) continue;
 		seen.add(key);
-		const priceCents = Math.round(row.pricePerLesson * 100);
 		tuples.push(
-			`  (${sqlUuid(row.lessonTypeId)}, ${sqlInteger(row.durationMinutes)}, '${row.frequency}'::public.lesson_frequency, ${sqlNumber(row.pricePerLesson)}, ${sqlInteger(priceCents)}, ${sqlInteger(priceCents)})`,
+			`  (${sqlUuid(row.offeringOptionId)}, ${sqlUuid(row.offeringId)}, ${sqlInteger(row.durationMinutes)}, '${row.frequency}'::public.lesson_frequency, ${sqlInteger(row.priceYouthCents)}, ${sqlInteger(row.priceAdultCents)})`,
 		);
 	}
 
 	if (tuples.length === 0) return '';
 
-	return `  -- Synthesized lesson_type_options (agreement duration/freq missing from course frequency_mnd_prices)
-  INSERT INTO public.lesson_type_options (
-    lesson_type_id,
+	return `  -- Synthesized offering_options (agreement duration/freq missing from course frequency_mnd_prices)
+  INSERT INTO public.offering_options (
+    id,
+    offering_id,
     duration_minutes,
     frequency,
-    price_per_lesson,
-    price_per_lesson_youth_cents,
-    price_per_lesson_adult_cents
+    price_youth_cents,
+    price_adult_cents
   )
   SELECT
-    v.lesson_type_id,
+    v.id,
+    v.offering_id,
     v.duration_minutes,
     v.frequency,
-    v.price_per_lesson,
-    v.price_per_lesson_youth_cents,
-    v.price_per_lesson_adult_cents
+    v.price_youth_cents,
+    v.price_adult_cents
   FROM (VALUES
 ${tuples.join(',\n')}
-  ) AS v(lesson_type_id, duration_minutes, frequency, price_per_lesson, price_per_lesson_youth_cents, price_per_lesson_adult_cents)
+  ) AS v(id, offering_id, duration_minutes, frequency, price_youth_cents, price_adult_cents)
   WHERE NOT EXISTS (
-    SELECT 1 FROM public.lesson_type_options lto
-    WHERE lto.lesson_type_id = v.lesson_type_id
-      AND lto.duration_minutes = v.duration_minutes
-      AND lto.frequency = v.frequency
-      AND lto.price_per_lesson = v.price_per_lesson
+    SELECT 1 FROM public.offering_options oo
+    WHERE oo.offering_id = v.offering_id
+      AND oo.duration_minutes = v.duration_minutes
+      AND oo.frequency = v.frequency
   );
 `;
 }
 
-function buildLessonGroupsInsert(groups: ImportLessonGroupRow[]): string {
-	if (groups.length === 0) return '';
+function buildScheduledClassesInsert(classes: ImportScheduledClassRow[]): string {
+	if (classes.length === 0) return '';
 
-	const tuples = groups
+	const tuples = classes
 		.map(
-			(group) =>
-				`  (${sqlUuid(group.lessonGroupId)}, ${sqlString(group.name)}, ${sqlUuid(group.lessonTypeId)}, ${sqlUuid(group.teacherUserId)}, ${sqlInteger(group.durationMinutes)}, '${group.frequency}'::public.lesson_frequency, ${sqlNumber(group.pricePerLesson)}, ${sqlInteger(group.dayOfWeek)}, ${sqlTime(group.startTime)}, ${sqlDate(group.startDate)}, ${sqlDate(group.endDate)}, TRUE)`,
+			(cls) =>
+				`  (${sqlUuid(cls.scheduledClassId)}, ${sqlUuid(cls.lessonTypeId)}, ${sqlUuid(cls.offeringId)}, ${sqlUuid(cls.offeringOptionId)}, ${sqlUuid(cls.teacherUserId)}, ${sqlInteger(cls.dayOfWeek)}, ${sqlTime(cls.startTime)}, ${sqlInteger(cls.durationMinutes)}, '${cls.frequency}'::public.lesson_frequency, ${sqlInteger(cls.priceYouthCents)}, ${sqlInteger(cls.priceAdultCents)}, ${sqlDate(cls.startDate)}, ${sqlDate(cls.endDate)}, 'active'::public.class_status, 'close'::public.empty_class_policy, 1, 1, ${sqlAge(cls.minAge)}, ${sqlAge(cls.maxAge)})`,
 		)
 		.join(',\n');
 
-	return `  INSERT INTO public.lesson_groups (
+	return `  -- Scheduled classes (trigger overwrites duration/prices/capacity from the frozen offering option)
+  INSERT INTO public.scheduled_classes (
     id,
-    name,
     lesson_type_id,
+    offering_id,
+    offering_option_id,
     teacher_user_id,
-    duration_minutes,
-    frequency,
-    price_per_lesson,
     day_of_week,
     start_time,
+    duration_minutes,
+    frequency,
+    price_youth_cents,
+    price_adult_cents,
     start_date,
     end_date,
-    is_active
+    class_status,
+    empty_class_policy,
+    min_participants,
+    max_participants,
+    min_age,
+    max_age
   )
   SELECT
     v.id,
-    v.name,
     v.lesson_type_id,
+    v.offering_id,
+    COALESCE(oo.id, v.offering_option_id),
     v.teacher_user_id,
-    v.duration_minutes,
-    v.frequency,
-    v.price_per_lesson,
     v.day_of_week,
     v.start_time,
+    v.duration_minutes,
+    v.frequency,
+    v.price_youth_cents,
+    v.price_adult_cents,
     v.start_date,
     v.end_date,
-    v.is_active
+    v.class_status,
+    v.empty_class_policy,
+    v.min_participants,
+    v.max_participants,
+    v.min_age,
+    v.max_age
   FROM (VALUES
 ${tuples}
   ) AS v(
     id,
-    name,
     lesson_type_id,
+    offering_id,
+    offering_option_id,
     teacher_user_id,
-    duration_minutes,
-    frequency,
-    price_per_lesson,
     day_of_week,
     start_time,
+    duration_minutes,
+    frequency,
+    price_youth_cents,
+    price_adult_cents,
     start_date,
     end_date,
-    is_active
+    class_status,
+    empty_class_policy,
+    min_participants,
+    max_participants,
+    min_age,
+    max_age
   )
-  WHERE NOT EXISTS (SELECT 1 FROM public.lesson_groups WHERE lesson_groups.id = v.id);
+  LEFT JOIN public.offering_options oo
+    ON oo.offering_id = v.offering_id
+   AND oo.duration_minutes = v.duration_minutes
+   AND oo.frequency = v.frequency
+  WHERE NOT EXISTS (SELECT 1 FROM public.scheduled_classes WHERE scheduled_classes.id = v.id);
 `;
 }
 
 function buildLessonAgreementsInsert(rows: AgreementCourseSqlRow[]): string {
-	// Insert open-ended so lesson_agreements_enforce_commitment can set commitment_end;
-	// then clamp any desired end_date to that floor (same pattern as group_sync).
 	const tuples = rows
 		.map((row) => {
-			const duoPairId = row.duoPairId != null ? sqlUuid(row.duoPairId) : 'NULL::uuid';
-			const lessonGroupId = row.lessonGroupId != null ? sqlUuid(row.lessonGroupId) : 'NULL::uuid';
-			return `  (${sqlUuid(row.agreementId)}, ${sqlUuid(row.studentUserId)}, ${sqlUuid(row.teacherUserId)}, ${sqlUuid(row.lessonTypeId)}, ${sqlInteger(row.durationMinutes)}, '${row.frequency}'::public.lesson_frequency, ${sqlNumber(row.pricePerLesson)}, ${sqlInteger(row.dayOfWeek)}, ${sqlTime(row.startTime)}, ${sqlDate(row.startDate)}, NULL::date, ${sqlBoolean(row.isActive)}, ${sqlString(row.notes)}, ${sqlString(row.signupSource)}, ${duoPairId}, ${lessonGroupId})`;
+			const classId = row.scheduledClassId != null ? sqlUuid(row.scheduledClassId) : 'NULL::uuid';
+			const optionId = row.offeringOptionId != null ? sqlUuid(row.offeringOptionId) : 'NULL::uuid';
+			return `  (${sqlUuid(row.agreementId)}, ${sqlUuid(row.studentUserId)}, ${classId}, ${sqlUuid(row.lessonTypeId)}, ${optionId}, ${sqlInteger(row.priceYouthCents)}, ${sqlInteger(row.priceAdultCents)}, ${sqlDate(row.startDate)}, NULL::date, ${sqlBoolean(row.isActive)}, ${sqlString(row.notes)}, ${sqlString(row.signupSource)})`;
 		})
 		.join(',\n');
 
@@ -145,157 +172,48 @@ ${endDateTuples}
 	return `  INSERT INTO public.lesson_agreements (
     id,
     student_user_id,
-    teacher_user_id,
+    scheduled_class_id,
     lesson_type_id,
-    duration_minutes,
-    frequency,
-    price_per_lesson,
-    day_of_week,
-    start_time,
+    offering_option_id,
+    price_youth_cents,
+    price_adult_cents,
     start_date,
     end_date,
     is_active,
     notes,
-    signup_source,
-    duo_pair_id,
-    lesson_group_id
+    signup_source
   )
   SELECT
     v.id,
     v.student_user_id,
-    v.teacher_user_id,
+    v.scheduled_class_id,
     v.lesson_type_id,
-    v.duration_minutes,
-    v.frequency,
-    v.price_per_lesson,
-    v.day_of_week,
-    v.start_time,
+    v.offering_option_id,
+    v.price_youth_cents,
+    v.price_adult_cents,
     v.start_date,
     v.end_date,
     v.is_active,
     v.notes,
-    v.signup_source,
-    v.duo_pair_id,
-    v.lesson_group_id
+    v.signup_source
   FROM (VALUES
 ${tuples}
   ) AS v(
     id,
     student_user_id,
-    teacher_user_id,
+    scheduled_class_id,
     lesson_type_id,
-    duration_minutes,
-    frequency,
-    price_per_lesson,
-    day_of_week,
-    start_time,
+    offering_option_id,
+    price_youth_cents,
+    price_adult_cents,
     start_date,
     end_date,
     is_active,
     notes,
-    signup_source,
-    duo_pair_id,
-    lesson_group_id
+    signup_source
   )
   WHERE NOT EXISTS (SELECT 1 FROM public.lesson_agreements WHERE lesson_agreements.id = v.id);
 ${endDateUpdate}`;
-}
-
-function buildLessonGroupMembersInsert(rows: AgreementCourseSqlRow[]): string {
-	const members = coalesceLessonGroupMembers(rows);
-	if (members.length === 0) return '';
-
-	const tuples = members
-		.map(
-			(member) =>
-				`  (${sqlUuid(member.lessonGroupId)}, ${sqlUuid(member.studentUserId)}, ${sqlDate(member.joinedDate)}, ${sqlDate(member.leftDate)})`,
-		)
-		.join(',\n');
-
-	return `  INSERT INTO public.lesson_group_members (
-    lesson_group_id,
-    student_user_id,
-    joined_date,
-    left_date
-  )
-  SELECT
-    v.lesson_group_id,
-    v.student_user_id,
-    v.joined_date,
-    v.left_date
-  FROM (VALUES
-${tuples}
-  ) AS v(lesson_group_id, student_user_id, joined_date, left_date)
-  WHERE NOT EXISTS (
-    SELECT 1 FROM public.lesson_group_members m
-    WHERE m.lesson_group_id = v.lesson_group_id
-      AND m.student_user_id = v.student_user_id
-  );
-`;
-}
-
-function buildLessonGroupAgendaEventsInsert(groups: ImportLessonGroupRow[]): string {
-	if (groups.length === 0) return '';
-
-	const tuples = groups
-		.map(
-			(group) =>
-				`  ('lesson_group'::public.agenda_event_source_type, ${sqlUuid(group.lessonGroupId)}, ${sqlUuid(group.teacherUserId)}, ${sqlString(group.name)}, ${sqlDate(group.agendaStartDate)}, ${sqlTime(group.startTime)}, ${sqlDate(group.agendaEndDate)}, ${sqlTime(group.agendaEndTime)}, FALSE, TRUE, '${group.frequency}'::public.lesson_frequency, ${sqlDate(group.endDate)}, ${sqlUuid(group.teacherUserId)})`,
-		)
-		.join(',\n');
-
-	return `  INSERT INTO public.agenda_events (
-    source_type,
-    source_id,
-    owner_user_id,
-    title,
-    start_date,
-    start_time,
-    end_date,
-    end_time,
-    is_all_day,
-    recurring,
-    recurring_frequency,
-    recurring_end_date,
-    created_by
-  )
-  SELECT
-    v.source_type,
-    v.source_id,
-    v.owner_user_id,
-    v.title,
-    v.start_date,
-    v.start_time,
-    v.end_date,
-    v.end_time,
-    v.is_all_day,
-    v.recurring,
-    v.recurring_frequency,
-    v.recurring_end_date,
-    v.created_by
-  FROM (VALUES
-${tuples}
-  ) AS v(
-    source_type,
-    source_id,
-    owner_user_id,
-    title,
-    start_date,
-    start_time,
-    end_date,
-    end_time,
-    is_all_day,
-    recurring,
-    recurring_frequency,
-    recurring_end_date,
-    created_by
-  )
-  WHERE NOT EXISTS (
-    SELECT 1 FROM public.agenda_events ae
-    WHERE ae.source_type = 'lesson_group'::public.agenda_event_source_type
-      AND ae.source_id = v.source_id
-  );
-`;
 }
 
 function buildPhaseShiftDeviationsInsert(deviations: SchedulePhaseShiftDeviationSql[]): string {
@@ -349,44 +267,47 @@ ${tuples.join(',\n')}
 
 type AgreementsCoursesSqlInput = {
 	rows: AgreementCourseSqlRow[];
-	groups: ImportLessonGroupRow[];
+	classes: ImportScheduledClassRow[];
 };
 
-/** Prepare agreement rows with shared lesson_group ids (updates id-map). */
 function prepareAgreementsCoursesSqlInput(
 	rows: AgreementCourseSqlRow[],
 	idMap: MongoIdMap = createEmptyIdMap(),
 	createId: () => string = () => crypto.randomUUID(),
 ): { input: AgreementsCoursesSqlInput; idMap: MongoIdMap } {
-	const attached = attachLessonGroupsToAgreementRows(rows, idMap, createId);
+	const attached = attachScheduledClassesToAgreementRows(rows, idMap, createId);
 	return {
-		input: { rows: attached.rows, groups: attached.groups },
+		input: { rows: attached.rows, classes: attached.classes },
 		idMap: attached.idMap,
 	};
 }
 
-/**
- * Rebuild id-map entries for groups already assigned on rows so SQL generation stays
- * idempotent with buildBatch (does not mint new lesson_group ids).
- */
-function idMapFromAssignedLessonGroups(rows: AgreementCourseSqlRow[]): MongoIdMap {
+function idMapFromAssignedClasses(rows: AgreementCourseSqlRow[]): MongoIdMap {
 	let idMap = createEmptyIdMap();
 	for (const row of rows) {
-		if (!row.isGroupLesson || row.lessonGroupId == null) continue;
-		const slotKey = row.groupSlotKey ?? groupLessonSlotKey(row);
-		idMap = setMappedId(idMap, 'lesson_group', slotKey, row.lessonGroupId);
+		if (row.scheduledClassId == null) continue;
+		const slotKey = row.classSlotKey ?? scheduledClassSlotKey(row);
+		idMap = setMappedId(idMap, 'scheduled_class', slotKey, row.scheduledClassId);
+		if (row.offeringOptionId != null) {
+			idMap = setMappedId(
+				idMap,
+				'offering_option',
+				offeringOptionMapKey(row.courseOid, row.durationMinutes, row.frequency),
+				row.offeringOptionId,
+			);
+		}
 	}
 	return idMap;
 }
 
-/** Build idempotent SQL for options + groups + agreements + members + group agenda + phase-shift deviations. */
+/** Build idempotent SQL for synthesized options + scheduled classes + agreements + phase-shift deviations. */
 export function buildAgreementsCoursesSql(rows: AgreementCourseSqlRow[]): string {
-	const { input } = prepareAgreementsCoursesSqlInput(rows, idMapFromAssignedLessonGroups(rows));
+	const { input } = prepareAgreementsCoursesSqlInput(rows, idMapFromAssignedClasses(rows));
 	return buildAgreementsCoursesSqlFromInput(input);
 }
 
 function buildAgreementsCoursesSqlFromInput(input: AgreementsCoursesSqlInput): string {
-	const { rows, groups } = input;
+	const { rows, classes } = input;
 	if (rows.length === 0) {
 		return '-- No agreements_courses to import\n';
 	}
@@ -398,6 +319,6 @@ function buildAgreementsCoursesSqlFromInput(input: AgreementsCoursesSqlInput): s
 	return `-- Generated by import/agreements_courses — apply manually to the target database.
 DO $$
 BEGIN
-${buildSynthesizedOptionsInsert(rows)}${buildLessonGroupsInsert(groups)}${buildLessonAgreementsInsert(rows)}${buildLessonGroupMembersInsert(rows)}${buildLessonGroupAgendaEventsInsert(groups)}${buildPhaseShiftDeviationsInsert(phaseShifts)}END $$;
+${buildSynthesizedOptionsInsert(rows)}${buildScheduledClassesInsert(classes)}${buildLessonAgreementsInsert(rows)}${buildPhaseShiftDeviationsInsert(phaseShifts)}END $$;
 `;
 }

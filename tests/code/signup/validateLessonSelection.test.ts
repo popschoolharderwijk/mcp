@@ -3,29 +3,43 @@ import type { SignupRequest } from '../../../supabase/functions/submit-signup-re
 import { validateLessonSelection } from '../../../supabase/functions/submit-signup-request/validateLessonSelection';
 
 const LESSON_TYPE_ID = '11111111-1111-1111-1111-111111111111';
-const LESSON_GROUP_ID = '22222222-2222-2222-2222-222222222222';
+const OFFERING_ID = '22222222-2222-2222-2222-222222222222';
 const LESSON_OPTION_ID = '33333333-3333-3333-3333-333333333333';
+const CLASS_ID = '44444444-4444-4444-4444-444444444444';
 
-type TableData = Record<string, { data: unknown; error: null }>;
+type TableRow = Record<string, unknown> | null;
 
-function createSupabaseMock(tables: TableData) {
+function createSupabaseMock(tables: Record<string, TableRow>, joinable: { id: string }[] = []) {
 	return {
 		from: (table: string) => ({
 			select: () => ({
 				eq: () => ({
-					single: () => Promise.resolve(tables[table] ?? { data: null, error: null }),
+					single: () => Promise.resolve({ data: tables[table] ?? null, error: null }),
+					maybeSingle: () => Promise.resolve({ data: tables[table] ?? null, error: null }),
 				}),
 			}),
 		}),
+		rpc: () => Promise.resolve({ data: joinable, error: null }),
 	} as unknown as Parameters<typeof validateLessonSelection>[0];
 }
 
 const baseBody: SignupRequest = {
 	lesson_type_id: LESSON_TYPE_ID,
+	offering_id: OFFERING_ID,
 	first_name: 'Anna',
 	last_name: 'Bakker',
 	email: 'anna@example.com',
 	date_of_birth: '2010-05-01',
+};
+
+const activeLessonType = { id: LESSON_TYPE_ID, is_active: true };
+const activeOffering = {
+	id: OFFERING_ID,
+	lesson_type_id: LESSON_TYPE_ID,
+	is_active: true,
+	signup_policy: 'join_class' as const,
+	min_age: null,
+	max_age: null,
 };
 
 async function readError(response: Response): Promise<string> {
@@ -34,28 +48,40 @@ async function readError(response: Response): Promise<string> {
 }
 
 describe('validateLessonSelection', () => {
-	it('accepts an active individual lesson type without option or group', async () => {
+	it('accepts a join-class signup that leaves class selection to staff', async () => {
 		const supabase = createSupabaseMock({
-			lesson_types: {
-				data: { id: LESSON_TYPE_ID, is_active: true, is_group_lesson: false },
-				error: null,
-			},
+			lesson_types: activeLessonType,
+			offerings: activeOffering,
 		});
 
 		const result = await validateLessonSelection(supabase, baseBody);
 		expect(result).toEqual({
 			ok: true,
-			lessonType: { id: LESSON_TYPE_ID, is_active: true, is_group_lesson: false },
-			optionId: null,
+			offeringOptionId: null,
+			scheduledClassId: null,
 		});
+	});
+
+	it('rejects a join-class signup that picks an option without a class', async () => {
+		const supabase = createSupabaseMock({
+			lesson_types: activeLessonType,
+			offerings: activeOffering,
+		});
+
+		const result = await validateLessonSelection(supabase, {
+			...baseBody,
+			offering_option_id: LESSON_OPTION_ID,
+		});
+		expect(result.ok).toBe(false);
+		expect(await readError((result as { ok: false; response: Response }).response)).toBe(
+			'Optie kiezen is niet mogelijk voor dit aanbod',
+		);
 	});
 
 	it('rejects inactive lesson types', async () => {
 		const supabase = createSupabaseMock({
-			lesson_types: {
-				data: { id: LESSON_TYPE_ID, is_active: false, is_group_lesson: false },
-				error: null,
-			},
+			lesson_types: { id: LESSON_TYPE_ID, is_active: false },
+			offerings: activeOffering,
 		});
 
 		const result = await validateLessonSelection(supabase, baseBody);
@@ -65,101 +91,73 @@ describe('validateLessonSelection', () => {
 		);
 	});
 
-	it('accepts an active matching lesson group', async () => {
+	it('accepts a matching offering option for a staff-assigned offering', async () => {
 		const supabase = createSupabaseMock({
-			lesson_types: {
-				data: { id: LESSON_TYPE_ID, is_active: true, is_group_lesson: true },
-				error: null,
-			},
-			lesson_groups: {
-				data: { id: LESSON_GROUP_ID, lesson_type_id: LESSON_TYPE_ID, is_active: true },
-				error: null,
-			},
+			lesson_types: activeLessonType,
+			offerings: { ...activeOffering, signup_policy: 'staff_assigned' },
+			offering_options: { id: LESSON_OPTION_ID, offering_id: OFFERING_ID },
 		});
 
 		const result = await validateLessonSelection(supabase, {
 			...baseBody,
-			lesson_group_id: LESSON_GROUP_ID,
-		});
-		expect(result.ok).toBe(true);
-	});
-
-	it('rejects inactive or mismatched lesson groups', async () => {
-		const supabase = createSupabaseMock({
-			lesson_types: {
-				data: { id: LESSON_TYPE_ID, is_active: true, is_group_lesson: true },
-				error: null,
-			},
-			lesson_groups: {
-				data: { id: LESSON_GROUP_ID, lesson_type_id: 'other-type', is_active: true },
-				error: null,
-			},
-		});
-
-		const result = await validateLessonSelection(supabase, {
-			...baseBody,
-			lesson_group_id: LESSON_GROUP_ID,
-		});
-		expect(result.ok).toBe(false);
-		expect(await readError((result as { ok: false; response: Response }).response)).toBe('Groep niet beschikbaar');
-	});
-
-	it('rejects lesson type options on group lessons', async () => {
-		const supabase = createSupabaseMock({
-			lesson_types: {
-				data: { id: LESSON_TYPE_ID, is_active: true, is_group_lesson: true },
-				error: null,
-			},
-		});
-
-		const result = await validateLessonSelection(supabase, {
-			...baseBody,
-			lesson_type_option_id: LESSON_OPTION_ID,
-		});
-		expect(result.ok).toBe(false);
-		expect(await readError((result as { ok: false; response: Response }).response)).toBe(
-			'Optie niet toegestaan voor groepsles',
-		);
-	});
-
-	it('accepts a matching lesson type option for individual lessons', async () => {
-		const supabase = createSupabaseMock({
-			lesson_types: {
-				data: { id: LESSON_TYPE_ID, is_active: true, is_group_lesson: false },
-				error: null,
-			},
-			lesson_type_options: {
-				data: { id: LESSON_OPTION_ID, lesson_type_id: LESSON_TYPE_ID },
-				error: null,
-			},
-		});
-
-		const result = await validateLessonSelection(supabase, {
-			...baseBody,
-			lesson_type_option_id: LESSON_OPTION_ID,
+			offering_option_id: LESSON_OPTION_ID,
 		});
 		expect(result).toEqual({
 			ok: true,
-			lessonType: { id: LESSON_TYPE_ID, is_active: true, is_group_lesson: false },
-			optionId: LESSON_OPTION_ID,
+			offeringOptionId: LESSON_OPTION_ID,
+			scheduledClassId: null,
 		});
 	});
 
-	it('rejects lesson type options that do not belong to the lesson type', async () => {
+	it('copies the class offering option when joining a joinable class', async () => {
+		const supabase = createSupabaseMock(
+			{
+				lesson_types: activeLessonType,
+				offerings: activeOffering,
+				scheduled_classes: { id: CLASS_ID, offering_id: OFFERING_ID, offering_option_id: LESSON_OPTION_ID },
+				offering_options: { id: LESSON_OPTION_ID, offering_id: OFFERING_ID },
+			},
+			[{ id: CLASS_ID }],
+		);
+
+		const result = await validateLessonSelection(supabase, {
+			...baseBody,
+			scheduled_class_id: CLASS_ID,
+		});
+		expect(result).toEqual({
+			ok: true,
+			offeringOptionId: LESSON_OPTION_ID,
+			scheduledClassId: CLASS_ID,
+		});
+	});
+
+	it('rejects a class that is not joinable', async () => {
+		const supabase = createSupabaseMock(
+			{
+				lesson_types: activeLessonType,
+				offerings: activeOffering,
+			},
+			[],
+		);
+
+		const result = await validateLessonSelection(supabase, {
+			...baseBody,
+			scheduled_class_id: CLASS_ID,
+		});
+		expect(result.ok).toBe(false);
+		expect(await readError((result as { ok: false; response: Response }).response)).toBe('Klas niet beschikbaar');
+	});
+
+	it('rejects offering options that do not belong to the offering', async () => {
 		const supabase = createSupabaseMock({
-			lesson_types: {
-				data: { id: LESSON_TYPE_ID, is_active: true, is_group_lesson: false },
-				error: null,
-			},
-			lesson_type_options: {
-				data: { id: LESSON_OPTION_ID, lesson_type_id: 'other-type' },
-				error: null,
-			},
+			lesson_types: activeLessonType,
+			offerings: { ...activeOffering, signup_policy: 'staff_assigned' },
+			offering_options: { id: LESSON_OPTION_ID, offering_id: 'other-offering' },
 		});
 
 		const result = await validateLessonSelection(supabase, {
 			...baseBody,
-			lesson_type_option_id: LESSON_OPTION_ID,
+			offering_option_id: LESSON_OPTION_ID,
 		});
 		expect(result.ok).toBe(false);
 		expect(await readError((result as { ok: false; response: Response }).response)).toBe('Optie niet beschikbaar');

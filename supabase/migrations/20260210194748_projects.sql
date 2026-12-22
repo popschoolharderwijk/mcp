@@ -6,9 +6,8 @@
 -- Enum for agenda_events.source_type (used by agenda_events table in next migration)
 CREATE TYPE public.agenda_event_source_type AS ENUM (
   'manual',
-  'lesson_agreement',
+  'scheduled_class',
   'project',
-  'lesson_group',
   'trial_lesson'
 );
 

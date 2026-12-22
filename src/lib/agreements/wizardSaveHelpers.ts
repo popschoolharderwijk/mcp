@@ -2,19 +2,33 @@ import type { NavigateFunction } from 'react-router-dom';
 import { toast } from 'sonner';
 import { supabase } from '@/integrations/supabase/client';
 import type { SlotWithStatus } from '@/lib/agreementSlots';
+import {
+	activateClassIfReady,
+	createScheduledClass,
+	insertAgreementOnClass,
+	loadOpenClassSeatRanges,
+} from '@/lib/agreements/createScheduledClass';
+import { classRoomSaveErrorForOffering } from '@/lib/classes/classRoomLoad';
 import { sendAgreementCreatedMails } from '@/lib/email/sendAgreementCreatedMails';
 import type { LessonFrequency } from '@/types/lesson-agreements';
 
 export type WizardSaveForm = {
 	studentUserId: string | null;
+	studentUserIds?: string[];
 	lessonTypeId: string | null;
+	offeringId: string | null;
+	offeringOptionId: string | null;
+	scheduledClassId: string | null;
 	teacherUserId: string | null;
 	slot: SlotWithStatus | null;
+	roomId: string | null;
 	partnerStudentUserId: string | null;
 	selectedOptionSnapshot: {
+		id?: string;
 		duration_minutes: number;
 		frequency: LessonFrequency;
-		price_per_lesson: number;
+		price_youth_cents?: number;
+		price_adult_cents?: number;
 	} | null;
 	startDate: string;
 	endDate: string;
@@ -23,66 +37,38 @@ export type WizardSaveForm = {
 type ValidatedWizardSaveForm = WizardSaveForm & {
 	studentUserId: string;
 	lessonTypeId: string;
+	offeringId: string;
 	teacherUserId: string;
 	slot: SlotWithStatus;
-};
-
-type ValidatedDuoSaveForm = ValidatedWizardSaveForm & {
-	partnerStudentUserId: string;
-	selectedOptionSnapshot: NonNullable<WizardSaveForm['selectedOptionSnapshot']>;
-};
-
-type AgreementUpsertPayload = {
-	teacher_user_id: string;
-	day_of_week: number;
-	start_time: string;
-	start_date: string;
-	end_date: string | null;
-};
-
-type AgreementUpsertResult = {
-	data: { id: string } | null;
-	error: { message: string } | null;
 };
 
 function normalizeSlotStartTime(startTime: string): string {
 	return startTime.includes(':') ? startTime : `${startTime}:00`;
 }
 
+function seatedStudentIds(form: WizardSaveForm): string[] {
+	if (form.studentUserIds && form.studentUserIds.length > 0) {
+		return [...new Set(form.studentUserIds)];
+	}
+	const ids: string[] = [];
+	if (form.studentUserId) ids.push(form.studentUserId);
+	if (form.partnerStudentUserId && form.partnerStudentUserId !== form.studentUserId) {
+		ids.push(form.partnerStudentUserId);
+	}
+	return ids;
+}
+
 function validateRequiredSaveFields(form: WizardSaveForm): form is ValidatedWizardSaveForm {
-	if (
-		!form.studentUserId ||
-		!form.lessonTypeId ||
-		!form.teacherUserId ||
-		!form.slot ||
-		form.slot.status === 'occupied'
-	) {
+	if (!form.studentUserId || !form.lessonTypeId || !form.offeringId) {
+		toast.error('Selecteer alle verplichte velden');
+		return false;
+	}
+	if (form.scheduledClassId) return true;
+	if (!form.teacherUserId || !form.slot || form.slot.status === 'occupied' || !form.offeringOptionId) {
 		toast.error('Selecteer alle verplichte velden');
 		return false;
 	}
 	return true;
-}
-
-function validateDuoSaveForm(form: ValidatedWizardSaveForm): form is ValidatedDuoSaveForm {
-	if (!form.partnerStudentUserId || form.partnerStudentUserId === form.studentUserId) {
-		toast.error('Kies een duo-partner (verschillende leerling)');
-		return false;
-	}
-	if (!form.selectedOptionSnapshot) {
-		toast.error('Selecteer een lesoptie');
-		return false;
-	}
-	return true;
-}
-
-function buildAgreementUpsertPayload(form: ValidatedWizardSaveForm, timeValue: string): AgreementUpsertPayload {
-	return {
-		teacher_user_id: form.teacherUserId,
-		day_of_week: form.slot.day_of_week,
-		start_time: timeValue,
-		start_date: form.startDate,
-		end_date: form.endDate || null,
-	};
 }
 
 async function resolveCurrentUserId(): Promise<string | null> {
@@ -116,90 +102,38 @@ async function markSignupAgreementCreated(fromRequestId: string, agreementId: st
 	}
 }
 
-async function createAndNotifyDuoAgreements(params: {
-	form: ValidatedDuoSaveForm;
-	fromRequestId: string | null;
-	returnTo: string | null;
-	navigate: NavigateFunction;
-}): Promise<boolean> {
-	const { form, fromRequestId, returnTo, navigate } = params;
-
-	const { data: duoData, error: duoErr } = await supabase.functions.invoke<{
-		agreement_ids: string[];
-		duo_pair_id: string;
-	}>('create-duo-agreements', {
-		body: await buildCreateDuoAgreementsBody(form, fromRequestId),
-	});
-
-	if (duoErr || !duoData?.agreement_ids?.length) {
-		toast.error(duoErr?.message ?? 'Fout bij aanmaken duo-overeenkomsten');
-		return false;
-	}
-
-	if (fromRequestId) {
-		try {
-			await markSignupAgreementCreated(fromRequestId, duoData.agreement_ids[0]);
-		} catch {
-			toast.error('Overeenkomst gemaakt, maar aanmelding kon niet worden bijgewerkt');
-			return false;
-		}
-	}
-
-	const mailResults = await Promise.all(
-		duoData.agreement_ids.map(async (aid) => {
-			const result = await sendAgreementCreatedMails(aid);
-			return { error: result.studentSent ? null : new Error('mail failed') };
-		}),
-	);
-	const failedInvites = countFailedFunctionInvokes(mailResults);
-	const notifyMessage = resolveDuoAgreementsNotifyMessage(failedInvites);
-	if (notifyMessage.type === 'warning') {
-		toast.warning(notifyMessage.message);
-	} else {
-		toast.success(notifyMessage.message);
-	}
-	navigate(getAgreementSavedNavigatePath(fromRequestId, returnTo));
-	return true;
-}
-
-async function insertWizardAgreement(
-	form: ValidatedWizardSaveForm,
-	payload: AgreementUpsertPayload,
-	fromRequestId: string | null,
-): Promise<AgreementUpsertResult> {
-	const signupSource = await resolveAgreementSignupSource(fromRequestId);
-	return supabase
-		.from('lesson_agreements')
-		.insert({
-			...payload,
-			student_user_id: form.studentUserId,
-			lesson_type_id: form.lessonTypeId,
-			duration_minutes: form.selectedOptionSnapshot?.duration_minutes ?? 30,
-			frequency: form.selectedOptionSnapshot?.frequency ?? 'weekly',
-			price_per_lesson: form.selectedOptionSnapshot?.price_per_lesson ?? 30,
-			is_active: true,
-			signup_source: signupSource,
-		})
+async function resolveOfferingOptionId(form: ValidatedWizardSaveForm): Promise<string | null> {
+	if (form.offeringOptionId) return form.offeringOptionId;
+	if (form.selectedOptionSnapshot?.id) return form.selectedOptionSnapshot.id;
+	if (!form.selectedOptionSnapshot) return null;
+	const { data } = await supabase
+		.from('offering_options')
 		.select('id')
-		.single();
+		.eq('offering_id', form.offeringId)
+		.eq('duration_minutes', form.selectedOptionSnapshot.duration_minutes)
+		.eq('frequency', form.selectedOptionSnapshot.frequency)
+		.maybeSingle();
+	return data?.id ?? null;
 }
 
 async function handleNewAgreementSideEffects(params: {
 	agreementId: string;
 	fromRequestId: string | null;
+	classActive: boolean;
 }): Promise<void> {
-	const { agreementId, fromRequestId } = params;
-
+	const { agreementId, fromRequestId, classActive } = params;
 	if (fromRequestId) {
 		await markSignupAgreementCreated(fromRequestId, agreementId);
 	}
-
-	// Confirmation emails to student and teacher (best-effort; does not block the flow).
-	await sendAgreementCreatedMails(agreementId);
+	if (classActive) {
+		await sendAgreementCreatedMails(agreementId);
+	}
 }
 
-function showAgreementSavedToast(): void {
-	toast.success('Overeenkomst toegevoegd');
+async function sendMailsForClassAgreements(agreementIds: string[]): Promise<void> {
+	for (const agreementId of agreementIds) {
+		await sendAgreementCreatedMails(agreementId);
+	}
 }
 
 function getAgreementSavedNavigatePath(fromRequestId: string | null, returnTo: string | null): string {
@@ -208,86 +142,165 @@ function getAgreementSavedNavigatePath(fromRequestId: string | null, returnTo: s
 	return '/agreements';
 }
 
-function resolveWizardAgreementUpsertErrorMessage(message: string): string {
-	return message.includes('unique') ? 'Deze combinatie bestaat al' : 'Fout bij opslagen';
-}
-
 type WizardAgreementSaveParams = {
 	form: WizardSaveForm;
-	isDuoLesson: boolean;
 	fromRequestId: string | null;
 	returnTo: string | null;
 	navigate: NavigateFunction;
 };
 
-export async function saveWizardAgreement(params: WizardAgreementSaveParams): Promise<boolean> {
-	const { form, isDuoLesson, fromRequestId, returnTo, navigate } = params;
+function wizardSaveEndDate(endDate: string): string | null {
+	if (!endDate) return null;
+	return endDate;
+}
 
-	if (!validateRequiredSaveFields(form)) return false;
+function wizardSaveDurationMinutes(form: ValidatedWizardSaveForm): number {
+	const duration = form.selectedOptionSnapshot?.duration_minutes;
+	if (duration == null) return 30;
+	return duration;
+}
 
-	const timeValue = normalizeSlotStartTime(form.slot.start_time);
-
-	if (isDuoLesson) {
-		if (!validateDuoSaveForm(form)) return false;
-		return createAndNotifyDuoAgreements({ form, fromRequestId, returnTo, navigate });
+async function createWizardClassIfNeeded(form: ValidatedWizardSaveForm): Promise<string | null> {
+	if (form.scheduledClassId) return form.scheduledClassId;
+	const offeringOptionId = await resolveOfferingOptionId(form);
+	if (!offeringOptionId) {
+		toast.error('Selecteer een lesoptie');
+		return null;
 	}
+	const roomError = await classRoomSaveErrorForOffering({
+		offeringId: form.offeringId,
+		roomId: form.roomId,
+		dayOfWeek: form.slot.day_of_week,
+		startTime: normalizeSlotStartTime(form.slot.start_time),
+		durationMinutes: wizardSaveDurationMinutes(form),
+		startDate: form.startDate,
+		endDate: wizardSaveEndDate(form.endDate),
+	});
+	if (roomError) {
+		toast.error(roomError);
+		return null;
+	}
+	const created = await createScheduledClass({
+		lessonTypeId: form.lessonTypeId,
+		offeringId: form.offeringId,
+		offeringOptionId,
+		teacherUserId: form.teacherUserId,
+		dayOfWeek: form.slot.day_of_week,
+		startTime: normalizeSlotStartTime(form.slot.start_time),
+		startDate: form.startDate,
+		endDate: wizardSaveEndDate(form.endDate),
+		roomId: form.roomId,
+	});
+	if ('error' in created) {
+		toast.error(created.error);
+		return null;
+	}
+	return created.id;
+}
 
-	const payload = buildAgreementUpsertPayload(form, timeValue);
-	const insertResult = await insertWizardAgreement(form, payload, fromRequestId);
+async function insertWizardAgreements(params: {
+	studentIds: string[];
+	classId: string;
+	lessonTypeId: string;
+	offeringOptionId: string;
+	startDate: string;
+	endDate: string | null;
+	signupSource: 'public_form' | 'staff';
+}): Promise<string[] | null> {
+	const agreementIds: string[] = [];
+	for (const studentUserId of params.studentIds) {
+		const inserted = await insertAgreementOnClass({
+			studentUserId,
+			scheduledClassId: params.classId,
+			lessonTypeId: params.lessonTypeId,
+			offeringOptionId: params.offeringOptionId,
+			startDate: params.startDate,
+			endDate: params.endDate,
+			signupSource: params.signupSource,
+		});
+		if ('error' in inserted) {
+			toast.error(inserted.error);
+			return null;
+		}
+		agreementIds.push(inserted.id);
+	}
+	return agreementIds;
+}
 
-	if (insertResult.error) {
-		toast.error(resolveWizardAgreementUpsertErrorMessage(insertResult.error.message));
+async function finishWizardAgreementSave(params: {
+	agreementIds: string[];
+	classId: string;
+	wasActive: boolean;
+	fromRequestId: string | null;
+	returnTo: string | null;
+	navigate: NavigateFunction;
+}): Promise<boolean> {
+	const classActive = await activateClassIfReady(params.classId);
+	try {
+		for (const agreementId of params.agreementIds) {
+			await handleNewAgreementSideEffects({
+				agreementId,
+				fromRequestId: params.fromRequestId,
+				classActive: false,
+			});
+		}
+		if (classActive) {
+			const mailIds = params.wasActive
+				? params.agreementIds
+				: (await loadOpenClassSeatRanges(params.classId)).map((row) => row.id);
+			await sendMailsForClassAgreements(mailIds);
+		}
+	} catch {
+		toast.error('Overeenkomst gemaakt, maar aanmelding kon niet worden bijgewerkt');
 		return false;
 	}
-
-	const agreementId = insertResult.data?.id;
-	if (agreementId) {
-		try {
-			await handleNewAgreementSideEffects({ agreementId, fromRequestId });
-		} catch {
-			toast.error('Overeenkomst gemaakt, maar aanmelding kon niet worden bijgewerkt');
-			return false;
-		}
-	}
-
-	showAgreementSavedToast();
-	navigate(getAgreementSavedNavigatePath(fromRequestId, returnTo));
+	toast.success(
+		classActive ? 'Overeenkomst toegevoegd' : 'Leerling geplaatst; de klas start zodra het minimum is bereikt',
+	);
+	params.navigate(getAgreementSavedNavigatePath(params.fromRequestId, params.returnTo));
 	return true;
 }
 
-async function buildCreateDuoAgreementsBody(form: ValidatedDuoSaveForm, fromRequestId: string | null) {
-	const timeValue = normalizeSlotStartTime(form.slot.start_time);
-	const snapshot = form.selectedOptionSnapshot;
-	const origin = await resolveAgreementSignupSource(fromRequestId);
-	return {
-		student_user_id_a: form.studentUserId,
-		student_user_id_b: form.partnerStudentUserId,
-		teacher_user_id: form.teacherUserId,
-		lesson_type_id: form.lessonTypeId,
-		day_of_week: form.slot.day_of_week,
-		start_time: timeValue,
-		duration_minutes: snapshot.duration_minutes,
-		frequency: snapshot.frequency,
-		price_per_lesson: snapshot.price_per_lesson,
-		start_date: form.startDate,
-		end_date: form.endDate || null,
-		signup_source: origin === 'staff' || !fromRequestId ? 'staff_duo' : 'public_form',
-	};
-}
+export async function saveWizardAgreement(params: WizardAgreementSaveParams): Promise<boolean> {
+	const { form, fromRequestId, returnTo, navigate } = params;
+	if (!validateRequiredSaveFields(form)) return false;
 
-function countFailedFunctionInvokes(results: { error: unknown }[]): number {
-	return results.filter((result) => result.error).length;
-}
-
-function resolveDuoAgreementsNotifyMessage(failedInvites: number): { type: 'success' | 'warning'; message: string } {
-	if (failedInvites > 0) {
-		return {
-			type: 'warning',
-			message: `Duo-overeenkomsten opgeslagen, maar ${failedInvites} betaaluitnodiging(en) konden niet worden verstuurd`,
-		};
+	const studentIds = seatedStudentIds(form);
+	if (studentIds.length < 1) {
+		toast.error('Selecteer alle verplichte velden');
+		return false;
 	}
-	return {
-		type: 'success',
-		message: 'Duo-overeenkomsten toegevoegd — betaaluitnodigingen verstuurd',
-	};
+
+	const classId = await createWizardClassIfNeeded(form);
+	if (!classId) return false;
+
+	const { data: cls } = await supabase
+		.from('scheduled_classes')
+		.select('offering_option_id, lesson_type_id, class_status')
+		.eq('id', classId)
+		.single();
+	if (!cls) {
+		toast.error('Klas niet gevonden');
+		return false;
+	}
+
+	const agreementIds = await insertWizardAgreements({
+		studentIds,
+		classId,
+		lessonTypeId: cls.lesson_type_id,
+		offeringOptionId: cls.offering_option_id,
+		startDate: form.startDate,
+		endDate: form.endDate || null,
+		signupSource: await resolveAgreementSignupSource(fromRequestId),
+	});
+	if (!agreementIds) return false;
+
+	return finishWizardAgreementSave({
+		agreementIds,
+		classId,
+		wasActive: cls.class_status === 'active',
+		fromRequestId,
+		returnTo,
+		navigate,
+	});
 }

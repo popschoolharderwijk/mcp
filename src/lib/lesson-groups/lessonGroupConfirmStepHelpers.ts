@@ -1,5 +1,6 @@
 import { DAY_NAMES } from '@/lib/date/day-index';
 import { frequencyLabels } from '@/lib/frequencies';
+import { formatCentsNl } from '@/lib/stripe/paymentLinkPageHelpers';
 import { formatTime } from '@/lib/time/time-format';
 import type { LessonFrequency } from '@/types/lesson-agreements';
 
@@ -42,8 +43,8 @@ export function formatLessonGroupPeriodText(
 	return `${formatDate(startDate)} t/m ${endLabel}`;
 }
 
-export function formatLessonGroupPriceText(pricePerLesson: number): string {
-	return `€ ${pricePerLesson.toLocaleString('nl-NL', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+export function formatLessonGroupPriceText(priceYouthCents: number, priceAdultCents: number): string {
+	return `${formatCentsNl(priceYouthCents)} jeugd · ${formatCentsNl(priceAdultCents)} volwassene`;
 }
 
 type LessonGroupMembersDisplayKind = 'empty' | 'single' | 'multiple';
@@ -72,9 +73,4 @@ export function resolveLessonGroupTeacherProfile(
 		email: teacher.email,
 		avatar_url: teacher.avatarUrl,
 	};
-}
-
-export function resolveLessonGroupNameDisplay(name: string): string {
-	const trimmed = name.trim();
-	return trimmed.length > 0 ? trimmed : '-';
 }

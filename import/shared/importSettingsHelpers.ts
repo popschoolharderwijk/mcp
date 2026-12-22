@@ -1,3 +1,4 @@
+import { type CourseCatalogEntry, parseCourseCatalog } from './courseCatalogHelpers';
 import { normalizeIsoDate } from './dateHelpers';
 import { parseLessonTypeAliases } from './lessonTypeAliasHelpers';
 
@@ -8,8 +9,10 @@ export type ImportSettings = {
 	removeOutdatedStudents: boolean;
 	/** When true, collapse courses via `lessonTypeAliases` and require every course name to be listed. */
 	useLessonTypeAliases: boolean;
-	/** Canonical lesson type name → exact Mongo course `name`s that collapse onto it. */
+	/** Canonical Mongo course name → exact Mongo course `name`s that collapse onto it. */
 	lessonTypeAliases: Record<string, string[]>;
+	/** Canonical Mongo course name → lesson type + offering (+ class ages when the cohort is a class). */
+	courseCatalog: Record<string, CourseCatalogEntry>;
 };
 
 export const DEFAULT_IMPORT_SETTINGS: ImportSettings = {
@@ -17,6 +20,7 @@ export const DEFAULT_IMPORT_SETTINGS: ImportSettings = {
 	removeOutdatedStudents: false,
 	useLessonTypeAliases: false,
 	lessonTypeAliases: {},
+	courseCatalog: {},
 };
 
 /** Validate raw JSON into import settings. */
@@ -55,6 +59,9 @@ export function parseImportSettings(raw: unknown): { ok: true; value: ImportSett
 	const aliasesParsed = parseLessonTypeAliases(record.lessonTypeAliases);
 	if (!aliasesParsed.ok) return aliasesParsed;
 
+	const catalogParsed = parseCourseCatalog(record.courseCatalog);
+	if (!catalogParsed.ok) return catalogParsed;
+
 	return {
 		ok: true,
 		value: {
@@ -62,6 +69,7 @@ export function parseImportSettings(raw: unknown): { ok: true; value: ImportSett
 			removeOutdatedStudents: removeOutdatedStudents.value,
 			useLessonTypeAliases: useLessonTypeAliases.value,
 			lessonTypeAliases: aliasesParsed.value,
+			courseCatalog: catalogParsed.value,
 		},
 	};
 }

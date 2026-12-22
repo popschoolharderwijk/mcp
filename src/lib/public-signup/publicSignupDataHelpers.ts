@@ -1,87 +1,81 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
-import type { GroupOption } from '@/pages/public-signup/types';
-import type { LessonFrequency } from '@/types/lesson-agreements';
+import type { Database } from '@/integrations/supabase/types';
+import type {
+	JoinableClassOption,
+	LessonType,
+	PublicSignupOffering,
+	PublicSignupOfferingOption,
+} from '@/pages/public-signup/types';
 
-interface LessonGroupRow {
-	id: string;
-	name: string;
-	day_of_week: number;
-	start_time: string;
-	duration_minutes: number;
-	frequency: LessonFrequency;
-	price_per_lesson: number;
-	teacher_user_id: string;
+type PublicSignupClient = SupabaseClient<Database>;
+
+const OFFERING_SELECT =
+	'id, lesson_type_id, name, payment_mode, min_participants, max_participants, event_mode, empty_class_policy, signup_policy, min_age, max_age, is_active';
+
+export async function fetchPublicSignupLessonTypes(supabase: PublicSignupClient): Promise<LessonType[]> {
+	const { data } = await supabase
+		.from('lesson_types')
+		.select('id, name, icon, color')
+		.eq('is_active', true)
+		.order('name');
+	return data ?? [];
 }
 
-interface ProfileRow {
-	user_id: string;
-	first_name: string | null;
-	last_name: string | null;
-}
-
-interface MemberRow {
-	lesson_group_id: string;
-}
-
-function mapPublicSignupGroupOptions(
-	lessonGroups: LessonGroupRow[],
-	profiles: ProfileRow[],
-	members: MemberRow[],
-): GroupOption[] {
-	const profileMap = new Map(profiles.map((profile) => [profile.user_id, profile]));
-	const memberCounts = new Map<string, number>();
-
-	for (const member of members) {
-		memberCounts.set(member.lesson_group_id, (memberCounts.get(member.lesson_group_id) ?? 0) + 1);
-	}
-
-	return lessonGroups.map((group) => {
-		const profile = profileMap.get(group.teacher_user_id);
-		return {
-			id: group.id,
-			name: group.name,
-			day_of_week: group.day_of_week,
-			start_time: group.start_time,
-			duration_minutes: group.duration_minutes,
-			frequency: group.frequency,
-			price_per_lesson: group.price_per_lesson,
-			teacher_name: profile ? [profile.first_name, profile.last_name].filter(Boolean).join(' ') : null,
-			members_count: memberCounts.get(group.id) ?? 0,
-		};
-	});
-}
-
-function collectUniqueTeacherIds(lessonGroups: LessonGroupRow[]): string[] {
-	return [...new Set(lessonGroups.map((group) => group.teacher_user_id))];
-}
-
-function collectLessonGroupIds(lessonGroups: LessonGroupRow[]): string[] {
-	return lessonGroups.map((group) => group.id);
-}
-
-export async function fetchPublicSignupGroupOptions(
-	supabase: SupabaseClient,
+export async function fetchPublicSignupOfferings(
+	supabase: PublicSignupClient,
 	lessonTypeId: string,
-): Promise<GroupOption[]> {
-	const { data: lessonGroups } = await supabase
-		.from('lesson_groups')
-		.select('id, name, day_of_week, start_time, duration_minutes, frequency, price_per_lesson, teacher_user_id')
+): Promise<PublicSignupOffering[]> {
+	const { data } = await supabase
+		.from('offerings')
+		.select(OFFERING_SELECT)
 		.eq('lesson_type_id', lessonTypeId)
-		.eq('is_active', true);
+		.eq('is_active', true)
+		.order('name');
+	return data ?? [];
+}
 
-	if (!lessonGroups?.length) return [];
+export async function fetchPublicSignupOfferingOptions(
+	supabase: PublicSignupClient,
+	offeringId: string,
+): Promise<PublicSignupOfferingOption[]> {
+	const { data } = await supabase
+		.from('offering_options')
+		.select('id, duration_minutes, frequency, price_youth_cents, price_adult_cents')
+		.eq('offering_id', offeringId)
+		.order('duration_minutes')
+		.order('frequency');
+	return data ?? [];
+}
 
-	const teacherIds = collectUniqueTeacherIds(lessonGroups);
-	const groupIds = collectLessonGroupIds(lessonGroups);
+function mapJoinableClassRow(
+	row: Database['public']['Functions']['get_public_signup_joinable_classes']['Returns'][number],
+): JoinableClassOption {
+	return {
+		id: row.id,
+		teacher_name: row.teacher_name || null,
+		day_of_week: row.day_of_week,
+		start_time: row.start_time,
+		duration_minutes: row.duration_minutes,
+		frequency: row.frequency,
+		price_youth_cents: row.price_youth_cents,
+		price_adult_cents: row.price_adult_cents,
+		min_age: row.min_age ?? null,
+		max_age: row.max_age ?? null,
+		seats_left: row.seats_left,
+		start_date: row.start_date,
+	};
+}
 
-	const [{ data: profiles }, { data: members }] = await Promise.all([
-		supabase.from('profiles').select('user_id, first_name, last_name').in('user_id', teacherIds),
-		supabase
-			.from('lesson_group_members')
-			.select('lesson_group_id')
-			.in('lesson_group_id', groupIds)
-			.is('left_date', null),
-	]);
-
-	return mapPublicSignupGroupOptions(lessonGroups, profiles ?? [], members ?? []);
+/** Joinable keep-policy classes for public signup via get_public_signup_joinable_classes. */
+export async function fetchPublicSignupJoinableClasses(
+	supabase: PublicSignupClient,
+	offeringId: string,
+	dateOfBirth: string,
+): Promise<JoinableClassOption[]> {
+	const { data, error } = await supabase.rpc('get_public_signup_joinable_classes', {
+		p_offering_id: offeringId,
+		p_date_of_birth: dateOfBirth,
+	});
+	if (error || !data) return [];
+	return data.map(mapJoinableClassRow);
 }

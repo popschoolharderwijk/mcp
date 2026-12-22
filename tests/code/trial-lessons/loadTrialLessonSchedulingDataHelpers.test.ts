@@ -200,7 +200,7 @@ describe('groupAgendaEventsByTeacher', () => {
 					recurring: false,
 					recurring_frequency: null,
 					recurring_end_date: null,
-					source_type: 'lesson_agreement',
+					source_type: 'scheduled_class',
 				},
 				{
 					id: 'ev-3',

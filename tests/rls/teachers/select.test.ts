@@ -12,7 +12,7 @@ const { insertTempTrial, cancelTempTrial, cleanupTempTrials } = createTempTrialK
 
 const student001Id = () => fixtures.requireUserId(TestUsers.STUDENT_001);
 const aliceId = () => fixtures.requireUserId(TestUsers.TEACHER_ALICE);
-const gitaarId = () => fixtures.requireLessonTypeId('Gitaarles');
+const gitaarId = () => fixtures.requireLessonTypeId('Gitaar');
 
 async function insertAliceStudent001Trial(): Promise<string> {
 	return insertTempTrial({
@@ -95,7 +95,7 @@ describe('RLS: teachers SELECT', () => {
 
 	it('student sees only teachers they have a lesson_agreement with', async () => {
 		const db = await createClientAs(TestUsers.STUDENT_001);
-		// STUDENT_001 has 1 agreement (Bandcoaching with Teacher Eve) → 1 teacher
+		// STUDENT_001 has 1 agreement (Band with Teacher Eve) → 1 teacher
 		const expectedTeacherCount = 1;
 
 		const data = unwrap(await db.from('teachers').select('*'));

@@ -2,27 +2,21 @@ import { buildScheduleFrequencyMap } from '../courses/parseScheduleFrequenciesHe
 import { filterPrimaryDocsByAgreementCutoff } from '../shared/agreementCutoffHelpers';
 import { buildImportBatch } from '../shared/buildImportBatchHelpers';
 import type { ImportConverter } from '../shared/converterTypes';
-import { getImportSettings } from '../shared/importRuntimeSettingsHelpers';
-import { invertLessonTypeAliases } from '../shared/lessonTypeAliasHelpers';
 import { buildAgendaLessonDatesByAgreementOid } from './agendaEventIndexHelpers';
 import { applySchedulePhaseShiftsToAgreementRows } from './applySchedulePhaseShiftHelpers';
 import { buildAgreementsCoursesSql } from './buildAgreementsCoursesSqlHelpers';
 import { buildCoursePriceIndex } from './coursePriceIndexHelpers';
-import { attachLessonGroupsToAgreementRows } from './groupLessonImportHelpers';
 import {
 	agreementCourseRowWarningReasons,
-	buildCourseNameByOid,
-	buildDuoCourseOidSet,
-	buildGroupCourseOidSet,
+	buildCourseCatalogByOid,
 	IGNORED_KEYS,
 	MAPPED_KEYS,
 	mapAgreementCourseDoc,
-	setAgreementCourseNameByOid,
+	setAgreementCourseCatalogByOid,
 	setAgreementCoursePriceIndex,
-	setAgreementDuoCourseOids,
-	setAgreementGroupCourseOids,
 	setAgreementScheduleFrequencyMap,
 } from './mapAgreementCourseHelpers';
+import { attachScheduledClassesToAgreementRows } from './scheduledClassImportHelpers';
 import type { AgreementCourseSqlRow, MappedAgreementCourseRow } from './types';
 
 export const agreementsCoursesConverter: ImportConverter<
@@ -39,22 +33,14 @@ export const agreementsCoursesConverter: ImportConverter<
 		const courseDocs = extraFileDocs['courses.jsonl'];
 		setAgreementScheduleFrequencyMap(buildScheduleFrequencyMap(scheduleDocs));
 		setAgreementCoursePriceIndex(buildCoursePriceIndex(courseDocs));
-		setAgreementDuoCourseOids(buildDuoCourseOidSet(courseDocs));
-		setAgreementGroupCourseOids(buildGroupCourseOidSet(courseDocs));
-		const settings = getImportSettings();
-		let sourceToCanonical = new Map<string, string>();
-		if (settings.useLessonTypeAliases) {
-			const inverted = invertLessonTypeAliases(settings.lessonTypeAliases);
-			if (inverted.ok) sourceToCanonical = inverted.sourceToCanonical;
-		}
-		setAgreementCourseNameByOid(buildCourseNameByOid(courseDocs, sourceToCanonical));
+		setAgreementCourseCatalogByOid(buildCourseCatalogByOid(courseDocs));
 	},
 	buildBatch(primaryDocs, extraFileDocs, idMap, createId) {
 		const docs = filterPrimaryDocsByAgreementCutoff(primaryDocs, extraFileDocs['schedule_frequencies.jsonl']);
 		const batch = buildImportBatch(docs, agreementsCoursesConverter, idMap, createId);
 		const eventDocs = extraFileDocs['c4s_agenda_events.jsonl'];
 		const datesByAgreement = buildAgendaLessonDatesByAgreementOid(eventDocs);
-		const attached = attachLessonGroupsToAgreementRows(batch.sqlRows, batch.idMap, createId, datesByAgreement);
+		const attached = attachScheduledClassesToAgreementRows(batch.sqlRows, batch.idMap, createId, datesByAgreement);
 		const withPhaseShifts = applySchedulePhaseShiftsToAgreementRows(attached.rows, batch.report, {
 			eventDocs,
 			teacherDocs: extraFileDocs['teachers.jsonl'],
@@ -67,8 +53,8 @@ export const agreementsCoursesConverter: ImportConverter<
 	assignId: (row, id) => ({
 		...row,
 		agreementId: id,
-		lessonGroupId: null,
-		groupSlotKey: null,
+		scheduledClassId: null,
+		classSlotKey: null,
 		phaseShiftDeviation: null,
 	}),
 	buildSql: buildAgreementsCoursesSql,

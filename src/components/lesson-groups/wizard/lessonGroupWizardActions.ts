@@ -6,6 +6,7 @@ import {
 } from '@/components/lesson-groups/wizard/lessonGroupWizardActionHelpers';
 import type { LessonGroupFormState } from '@/components/lesson-groups/wizard/lessonGroupWizardTypes';
 import type { SlotWithStatus } from '@/lib/agreementSlots';
+import { type ClassRoomOption, defaultRoomIdFromSlotName } from '@/lib/classes/classRoomHelpers';
 
 interface SaveLessonGroupWizardParams {
 	form: LessonGroupFormState;
@@ -23,9 +24,15 @@ export function handleLessonGroupSlotClick(
 	slot: SlotWithStatus,
 	setForm: Dispatch<SetStateAction<LessonGroupFormState>>,
 	setPartialOpen: (open: boolean) => void,
+	rooms: readonly ClassRoomOption[] = [],
+	maxParticipants = 1,
 ): void {
 	const clickState = handleLessonGroupSlotClickState(slot.status);
 	if (clickState === 'ignore') return;
-	setForm((f) => ({ ...f, slot }));
+	setForm((f) => ({
+		...f,
+		slot,
+		roomId: defaultRoomIdFromSlotName(rooms, slot.roomName, maxParticipants),
+	}));
 	if (clickState === 'open-partial') setPartialOpen(true);
 }

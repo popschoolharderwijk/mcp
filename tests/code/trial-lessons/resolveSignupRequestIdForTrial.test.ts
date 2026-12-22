@@ -1,18 +1,6 @@
-import { beforeAll, describe, expect, it, mock } from 'bun:test';
+import { beforeAll, describe, expect, it } from 'bun:test';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import type { ResolvedStudentData } from '../../../supabase/functions/schedule-trial-lesson/types';
-
-const conflictResponse = new Response(JSON.stringify({ error: 'Dit tijdslot is niet meer beschikbaar' }), {
-	status: 409,
-});
-
-mock.module('../../../supabase/functions/schedule-trial-lesson/checkTeacherSlotConflict.ts', () => ({
-	checkTeacherSlotConflictResponse: async () => conflictResponse,
-}));
-
-mock.module('../../../supabase/functions/schedule-trial-lesson/checkTeacherSlotConflict', () => ({
-	checkTeacherSlotConflictResponse: async () => conflictResponse,
-}));
 
 function baseResolved(overrides: Partial<ResolvedStudentData> = {}): ResolvedStudentData {
 	return {
@@ -26,7 +14,9 @@ function baseResolved(overrides: Partial<ResolvedStudentData> = {}): ResolvedStu
 		parentEmail: null,
 		parentPhone: null,
 		lessonTypeId: 'lt-1',
-		lessonTypeOptionId: null,
+		offeringId: 'off-1',
+		offeringOptionId: null,
+		scheduledClassId: null,
 		notes: null,
 		...overrides,
 	};
@@ -89,7 +79,9 @@ describe('resolveSignupRequestIdForTrial', () => {
 		expect(inserts).toEqual([
 			{
 				lesson_type_id: 'lt-1',
-				lesson_type_option_id: null,
+				offering_id: 'off-1',
+				offering_option_id: null,
+				scheduled_class_id: null,
 				first_name: 'Jan',
 				last_name: 'Leerling',
 				email: 'jan@test.nl',
@@ -219,30 +211,51 @@ describe('createTrialScheduleOrRollbackLooseSignup', () => {
 
 	it('rolls back a loose signup when the teacher slot is already taken', async () => {
 		const deletes: string[] = [];
+		const tableResults: Record<string, { data: unknown; error: null }> = {
+			agenda_participants: { data: [{ event_id: 'ev-1' }], error: null },
+			agenda_events: {
+				data: [
+					{
+						start_date: '2026-09-07',
+						end_date: '2026-09-07',
+						start_time: '10:00:00',
+						end_time: '11:00:00',
+						is_all_day: false,
+						recurring: false,
+						recurring_frequency: null,
+						recurring_end_date: null,
+						source_type: 'manual',
+						source_id: null,
+					},
+				],
+				error: null,
+			},
+			trial_lessons: { data: [], error: null },
+			scheduled_classes: { data: [], error: null },
+		};
+		const thenableResult = (table: string) => {
+			const result = tableResults[table] ?? { data: [], error: null };
+			const promise = Promise.resolve(result);
+			return Object.assign(promise, {
+				select: () => thenableResult(table),
+				eq: () => thenableResult(table),
+				in: () => thenableResult(table),
+				lte: () => thenableResult(table),
+			});
+		};
 		const admin = {
 			from: (table: string) => {
-				if (table === 'lesson_signup_requests') {
-					return {
+				const queries: Record<string, unknown> = {
+					lesson_signup_requests: {
 						delete: () => ({
 							eq: (_col: string, id: string) => {
 								deletes.push(id);
 								return Promise.resolve({ error: null });
 							},
 						}),
-					};
-				}
-				return {
-					select: () => ({
-						eq: () => ({
-							in: () => ({
-								lte: () => Promise.resolve({ data: [], error: null }),
-							}),
-							is: () => ({
-								maybeSingle: async () => ({ data: null, error: null }),
-							}),
-						}),
-					}),
+					},
 				};
+				return queries[table] ?? thenableResult(table);
 			},
 		} as unknown as SupabaseClient;
 
@@ -258,7 +271,9 @@ describe('createTrialScheduleOrRollbackLooseSignup', () => {
 				signupRequestId: 'req-loose-1',
 				studentUserId: 'stu-1',
 				lessonTypeId: 'lt-1',
-				lessonTypeOptionId: null,
+				offeringId: 'off-1',
+				offeringOptionId: null,
+				scheduledClassId: null,
 				endTime: '10:30',
 				studentFirstName: 'Jan',
 				studentLastName: 'Leerling',

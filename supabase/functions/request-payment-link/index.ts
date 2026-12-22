@@ -1,11 +1,13 @@
 // Public: request a new payment-link mail (rate-limited). Always returns the same message.
 
+import { loadAgreementClassContext } from '../_shared/classes/loadAgreementClassContext.ts';
 import { sendTemplateEmail } from '../_shared/email/sendTemplateEmail.ts';
 import { jsonResponse, resolveSiteBaseUrl, UUID_RE } from '../_shared/http/http.ts';
 import {
 	buildPaymentLinkEmailHtml,
 	buildPaymentLinkRequestResponse,
 	countRecentPaymentLinkRequests,
+	hasPaidOneOffPayment,
 	isPaymentLinkRequestAllowedAddress,
 	isPaymentLinkRequestRateLimited,
 	issueAgreementPaymentLink,
@@ -63,12 +65,39 @@ async function canSendRequestedLink(
 }
 
 function isAgreementOpenForPaymentLink(
-	agreement: { is_active: boolean; stripe_schedule_id: string | null; student_user_id: string } | null,
-): agreement is { is_active: boolean; stripe_schedule_id: string | null; student_user_id: string } {
+	agreement: {
+		is_active: boolean;
+		stripe_schedule_id: string | null;
+		student_user_id: string;
+		class_status: string;
+		payment_mode: 'subscription' | 'one_off';
+		alreadyPaid: boolean;
+	} | null,
+): agreement is {
+	is_active: boolean;
+	stripe_schedule_id: string | null;
+	student_user_id: string;
+	class_status: string;
+	payment_mode: 'subscription' | 'one_off';
+	alreadyPaid: boolean;
+} {
 	if (!agreement) return false;
+	if (!agreementIsBillableNow(agreement)) return false;
+	return agreementPaymentStillOpen(agreement);
+}
+
+function agreementIsBillableNow(agreement: { is_active: boolean; class_status: string }): boolean {
 	if (!agreement.is_active) return false;
-	if (agreement.stripe_schedule_id) return false;
-	return true;
+	return agreement.class_status === 'active';
+}
+
+function agreementPaymentStillOpen(agreement: {
+	payment_mode: 'subscription' | 'one_off';
+	alreadyPaid: boolean;
+	stripe_schedule_id: string | null;
+}): boolean {
+	if (agreement.payment_mode === 'one_off') return !agreement.alreadyPaid;
+	return !agreement.stripe_schedule_id;
 }
 
 async function sendIfBillingRecipient(
@@ -83,13 +112,35 @@ async function sendIfBillingRecipient(
 	await sendRequestedLink(admin, req, agreementId, billing.recipient, siteUrl);
 }
 
+async function paymentLinkAgreementState(
+	admin: ReturnType<typeof createPaymentLinkAdminClient>,
+	agreementId: string,
+	loaded: Awaited<ReturnType<typeof loadAgreementClassContext>>,
+) {
+	if (!loaded) return null;
+	return {
+		is_active: loaded.is_active,
+		stripe_schedule_id: loaded.stripe_schedule_id,
+		student_user_id: loaded.student_user_id,
+		class_status: loaded.class_status,
+		payment_mode: loaded.payment_mode,
+		alreadyPaid: await oneOffAlreadyPaid(admin, agreementId, loaded.payment_mode),
+	};
+}
+
+async function oneOffAlreadyPaid(
+	admin: ReturnType<typeof createPaymentLinkAdminClient>,
+	agreementId: string,
+	paymentMode: 'subscription' | 'one_off',
+): Promise<boolean> {
+	if (paymentMode !== 'one_off') return false;
+	return hasPaidOneOffPayment(admin, agreementId);
+}
+
 async function maybeSendRequestedPaymentLink(req: Request, agreementId: string, email: string): Promise<void> {
 	const admin = createPaymentLinkAdminClient();
-	const { data: agreement } = await admin
-		.from('lesson_agreements')
-		.select('id, student_user_id, is_active, stripe_schedule_id')
-		.eq('id', agreementId)
-		.maybeSingle();
+	const loaded = await loadAgreementClassContext(admin, agreementId);
+	const agreement = await paymentLinkAgreementState(admin, agreementId, loaded);
 	if (!isAgreementOpenForPaymentLink(agreement)) return;
 	if (!(await canSendRequestedLink(admin, agreementId, email, agreement.student_user_id))) return;
 	// Rate-limit rows are only written when a payment URL can be built.

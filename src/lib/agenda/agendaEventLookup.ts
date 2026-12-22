@@ -13,9 +13,28 @@ export function lookupAgendaEvent(
 	return { event };
 }
 
+function findClassAgreement(
+	agreementsMap: Map<string, AgendaAgreementLike>,
+	classId: string,
+): AgendaAgreementLike | null {
+	const direct = agreementsMap.get(classId);
+	if (direct) return direct;
+	for (const agreement of agreementsMap.values()) {
+		if (agreement.scheduled_class_id === classId) return agreement;
+	}
+	return null;
+}
+
 export function getAgendaLessonContext(agendaEvent: AgendaEventRow, agreementsMap: Map<string, AgendaAgreementLike>) {
-	const isLessonEvent = agendaEvent.source_type === 'lesson_agreement' && agendaEvent.source_id;
-	const agreement = isLessonEvent ? agreementsMap.get(agendaEvent.source_id as string) : null;
+	const isLessonEvent = agendaEvent.source_type === 'scheduled_class' && agendaEvent.source_id;
+	const agreement = isLessonEvent ? findClassAgreement(agreementsMap, agendaEvent.source_id as string) : null;
 	const baseStartTime = agreement ? agreement.start_time : agendaEvent.start_time;
 	return { agreement, baseStartTime };
+}
+
+export function findAgreementsForClass<T extends { scheduled_class_id: string }>(
+	agreements: Iterable<T>,
+	classId: string,
+): T[] {
+	return [...agreements].filter((agreement) => agreement.scheduled_class_id === classId);
 }

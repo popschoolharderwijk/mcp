@@ -13,22 +13,24 @@ import {
 	type LessonGroupFormState,
 	LG_STEP_ORDER,
 	LGStep,
+	type OfferingOpt,
 } from '@/components/lesson-groups/wizard/lessonGroupWizardTypes';
 
 function createInitialForm(defaultStart: string, defaultEnd: string): LessonGroupFormState {
 	return {
-		name: '',
 		lessonTypeId: null,
+		offeringId: null,
+		offeringOptionId: null,
 		durationMinutes: 60,
 		frequency: 'weekly',
-		pricePerLesson: 0,
+		priceYouthCents: 0,
+		priceAdultCents: 0,
 		startDate: defaultStart,
 		endDate: defaultEnd,
 		teacherUserId: null,
 		slot: null,
+		roomId: null,
 		memberIds: [],
-		selectedRequestIds: [],
-		scheduleInAgenda: true,
 	};
 }
 
@@ -41,17 +43,19 @@ export function useLessonGroupForm(initial: ReturnType<typeof useLessonGroupEdit
 		if (!initial) return;
 		setForm((f) => ({
 			...f,
-			name: initial.name,
 			lessonTypeId: initial.lessonTypeId,
+			offeringId: initial.offeringId,
+			offeringOptionId: initial.offeringOptionId,
 			durationMinutes: initial.durationMinutes,
 			frequency: initial.frequency,
-			pricePerLesson: initial.pricePerLesson,
+			priceYouthCents: initial.priceYouthCents,
+			priceAdultCents: initial.priceAdultCents,
 			startDate: initial.startDate,
 			endDate: initial.endDate,
 			teacherUserId: initial.teacherUserId,
 			slot: initial.slot,
+			roomId: initial.roomId,
 			memberIds: initial.memberIds,
-			scheduleInAgenda: false,
 		}));
 	}, [initial]);
 
@@ -60,7 +64,27 @@ export function useLessonGroupForm(initial: ReturnType<typeof useLessonGroupEdit
 	return { form, setForm, formUpdaters };
 }
 
-export function useLessonGroupWizardSteps(form: LessonGroupFormState, initialLoaded: boolean) {
+function lessonGroupStepMaxParticipants(offering: OfferingOpt | undefined): number {
+	if (!offering) return 1;
+	return offering.max_participants;
+}
+
+function lessonGroupStepEmptyPolicy(offering: OfferingOpt | undefined): OfferingOpt['empty_class_policy'] | null {
+	if (!offering) return null;
+	return offering.empty_class_policy;
+}
+
+function nextLessonGroupStepIndex(isLast: boolean, stepIndex: number): number | null {
+	if (isLast) return null;
+	return stepIndex + 1;
+}
+
+export function useLessonGroupWizardSteps(
+	form: LessonGroupFormState,
+	initialLoaded: boolean,
+	selectedOffering: OfferingOpt | undefined,
+	isEditMode: boolean,
+) {
 	const [step, setStep] = useState<LGStep>(LGStep.Basics);
 	const [highestStep, setHighestStep] = useState(0);
 
@@ -76,21 +100,25 @@ export function useLessonGroupWizardSteps(form: LessonGroupFormState, initialLoa
 
 	const stepCanProceed = canProceedFromLessonGroupStep({
 		step,
-		name: form.name,
 		lessonTypeId: form.lessonTypeId,
+		offeringId: form.offeringId,
+		offeringOptionId: form.offeringOptionId,
 		durationMinutes: form.durationMinutes,
-		pricePerLesson: form.pricePerLesson,
 		startDate: form.startDate,
 		endDate: form.endDate,
 		teacherUserId: form.teacherUserId,
 		slot: form.slot,
+		memberIds: form.memberIds,
+		maxParticipants: lessonGroupStepMaxParticipants(selectedOffering),
+		emptyClassPolicy: lessonGroupStepEmptyPolicy(selectedOffering),
+		isEditMode,
 	});
 
 	const teacherStepReady = teacherStepCanProceed(form.teacherUserId, form.slot);
 
 	const goNext = () => {
-		if (isLast) return;
-		const next = stepIndex + 1;
+		const next = nextLessonGroupStepIndex(isLast, stepIndex);
+		if (next == null) return;
 		setStep(LG_STEP_ORDER[next]);
 		if (next > highestStep) setHighestStep(next);
 	};

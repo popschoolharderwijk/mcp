@@ -40,6 +40,15 @@ describe('validateCompleteCheckoutSessionMatch', () => {
 		).toBeNull();
 	});
 
+	it('returns null when the one-off payment session matches the agreement', () => {
+		expect(
+			validateCompleteCheckoutSessionMatch(
+				{ mode: 'payment', metadata: { lesson_agreement_id: AGREEMENT_ID } },
+				AGREEMENT_ID,
+			),
+		).toBeNull();
+	});
+
 	it('returns a 409 response when the session does not match the agreement', async () => {
 		const response = validateCompleteCheckoutSessionMatch(
 			{ mode: 'subscription', metadata: { lesson_agreement_id: AGREEMENT_ID } },

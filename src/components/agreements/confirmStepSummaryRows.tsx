@@ -54,6 +54,14 @@ function ConfirmLessonTypeRow({
 	);
 }
 
+function ConfirmOfferingRow({ offeringName }: { offeringName: string | null | undefined }) {
+	return (
+		<ConfirmStepRow label="Aanbod" alwaysSame>
+			<span>{offeringName ?? '-'}</span>
+		</ConfirmStepRow>
+	);
+}
+
 function ConfirmDurationRow({ minutes }: { minutes: number | null | undefined }) {
 	return (
 		<ConfirmStepRow label="Duur" alwaysSame>
@@ -62,10 +70,28 @@ function ConfirmDurationRow({ minutes }: { minutes: number | null | undefined })
 	);
 }
 
-function ConfirmPriceRow({ price }: { price: number | null | undefined }) {
+function formatCentsEuro(cents: number | null | undefined): string {
+	if (cents == null) return '-';
+	return `€ ${(cents / 100).toLocaleString('nl-NL', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+}
+
+function ConfirmPriceRow({
+	price,
+	priceYouthCents,
+	priceAdultCents,
+}: {
+	price: number | null | undefined;
+	priceYouthCents: number | null | undefined;
+	priceAdultCents: number | null | undefined;
+}) {
 	return (
 		<ConfirmStepRow label="Prijs" alwaysSame>
 			<span>{formatLessonPrice(price)}</span>
+			{(priceYouthCents != null || priceAdultCents != null) && (
+				<p className="text-xs text-muted-foreground">
+					Jeugd {formatCentsEuro(priceYouthCents)} · Volwassen {formatCentsEuro(priceAdultCents)}
+				</p>
+			)}
 		</ConfirmStepRow>
 	);
 }
@@ -87,10 +113,10 @@ export function ConfirmTeacherDisplayRow({ teacher }: { teacher: ConfirmTeacherS
 	);
 }
 
-export function ConfirmRoomDisplayRow({ slot }: { slot: SlotWithStatus | null }) {
+export function ConfirmRoomDisplayRow({ slot, roomName }: { slot: SlotWithStatus | null; roomName?: string | null }) {
 	return (
 		<ConfirmStepRow label="Lokaal">
-			<p className="font-medium">{slot ? agreementRoomDisplayLabel(slot.roomName) : '-'}</p>
+			<p className="font-medium">{slot ? agreementRoomDisplayLabel(roomName ?? slot.roomName) : '-'}</p>
 		</ConfirmStepRow>
 	);
 }
@@ -111,13 +137,34 @@ export function ConfirmSlotDisplayRow({ slot }: { slot: SlotWithStatus | null })
 	);
 }
 
-export function ConfirmSelectedLessonTypeRows({ lessonType }: { lessonType: WizardLessonTypeInfo | undefined }) {
-	const values = mapConfirmSelectedLessonTypeValues(lessonType);
+export function ConfirmSelectedLessonTypeRows({
+	lessonType,
+	offeringName,
+	dateOfBirth,
+	onDate,
+	ageThresholdYears,
+}: {
+	lessonType: WizardLessonTypeInfo | undefined;
+	offeringName?: string | null;
+	dateOfBirth?: string | null;
+	onDate?: string;
+	ageThresholdYears?: number;
+}) {
+	const values = mapConfirmSelectedLessonTypeValues(
+		lessonType,
+		onDate ? { dateOfBirth, onDate, ageThresholdYears } : undefined,
+		offeringName,
+	);
 	return (
 		<>
 			<ConfirmLessonTypeRow lessonTypeName={values.lessonTypeName} frequency={values.frequency} />
+			<ConfirmOfferingRow offeringName={values.offeringName} />
 			<ConfirmDurationRow minutes={values.durationMinutes} />
-			<ConfirmPriceRow price={values.pricePerLesson} />
+			<ConfirmPriceRow
+				price={values.pricePerLesson}
+				priceYouthCents={values.priceYouthCents}
+				priceAdultCents={values.priceAdultCents}
+			/>
 		</>
 	);
 }

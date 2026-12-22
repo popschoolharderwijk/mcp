@@ -1,39 +1,86 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { computeGroupMemberSyncPlan } from '@/components/lesson-groups/wizard/lessonGroupMemberSyncPlan';
+import { agreementEndDateForRemoval } from '@/components/lesson-groups/wizard/lessonGroupSaveHelpers';
+import { insertAgreementOnClass } from '@/lib/agreements/createScheduledClass';
+import { formatDateToDb, now } from '@/lib/date/date-format';
 
-async function fetchActiveGroupMembers(
+async function fetchOpenClassAgreements(
 	supabase: SupabaseClient,
-	groupId: string,
-): Promise<{ id: string; student_user_id: string }[]> {
+	classId: string,
+): Promise<{ id: string; student_user_id: string; start_date: string }[]> {
+	const today = formatDateToDb(now());
 	const { data } = await supabase
-		.from('lesson_group_members')
-		.select('id, student_user_id')
-		.eq('lesson_group_id', groupId)
-		.is('left_date', null);
-	return data ?? [];
+		.from('lesson_agreements')
+		.select('id, student_user_id, start_date, end_date')
+		.eq('scheduled_class_id', classId);
+	return (data ?? [])
+		.filter((agreement) => !agreement.end_date || agreement.end_date >= today)
+		.map((agreement) => ({
+			id: agreement.id,
+			student_user_id: agreement.student_user_id,
+			start_date: agreement.start_date,
+		}));
 }
 
-async function insertGroupMembers(supabase: SupabaseClient, groupId: string, studentUserIds: string[]): Promise<void> {
-	if (!studentUserIds.length) return;
-	const { error } = await supabase
-		.from('lesson_group_members')
-		.insert(studentUserIds.map((studentUserId) => ({ lesson_group_id: groupId, student_user_id: studentUserId })));
-	if (error) throw error;
+async function insertClassAgreements(
+	classId: string,
+	studentUserIds: string[],
+	startDate: string,
+	endDate: string | null,
+	lessonTypeId: string,
+	offeringOptionId: string,
+): Promise<void> {
+	for (const studentUserId of studentUserIds) {
+		const inserted = await insertAgreementOnClass({
+			studentUserId,
+			scheduledClassId: classId,
+			lessonTypeId,
+			offeringOptionId,
+			startDate,
+			endDate,
+			signupSource: 'staff',
+		});
+		if ('error' in inserted) throw new Error(inserted.error);
+	}
 }
 
-async function removeGroupMembers(supabase: SupabaseClient, memberIds: string[]): Promise<void> {
-	for (const memberId of memberIds) {
-		await supabase.from('lesson_group_members').delete().eq('id', memberId);
+async function endClassAgreements(
+	supabase: SupabaseClient,
+	agreements: { id: string; start_date: string }[],
+): Promise<void> {
+	const today = formatDateToDb(now());
+	for (const agreement of agreements) {
+		const { error } = await supabase
+			.from('lesson_agreements')
+			.update({
+				end_date: agreementEndDateForRemoval(agreement.start_date, today),
+				is_active: false,
+			})
+			.eq('id', agreement.id);
+		if (error) throw error;
 	}
 }
 
 export async function applyGroupMemberSync(
 	supabase: SupabaseClient,
-	groupId: string,
+	classId: string,
 	memberIds: string[],
+	params: {
+		startDate: string;
+		endDate: string | null;
+		lessonTypeId: string;
+		offeringOptionId: string;
+	},
 ): Promise<void> {
-	const existing = await fetchActiveGroupMembers(supabase, groupId);
-	const { toAdd, toRemoveIds } = computeGroupMemberSyncPlan(existing, memberIds);
-	await insertGroupMembers(supabase, groupId, toAdd);
-	await removeGroupMembers(supabase, toRemoveIds);
+	const existing = await fetchOpenClassAgreements(supabase, classId);
+	const { toAdd, toRemove } = computeGroupMemberSyncPlan(existing, memberIds);
+	await insertClassAgreements(
+		classId,
+		toAdd,
+		params.startDate,
+		params.endDate,
+		params.lessonTypeId,
+		params.offeringOptionId,
+	);
+	await endClassAgreements(supabase, toRemove);
 }

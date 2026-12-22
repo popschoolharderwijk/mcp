@@ -8,8 +8,8 @@ import {
 const validOptionForm = {
 	duration_minutes: '45',
 	frequency: 'weekly' as const,
-	price_per_lesson_youth: '20.00',
-	price_per_lesson_adult: '25.00',
+	price_youth: '20.00',
+	price_adult: '25.00',
 };
 
 describe('getOptionModalValidationError', () => {
@@ -30,7 +30,7 @@ describe('getOptionModalValidationError', () => {
 		expect(
 			getOptionModalValidationError({
 				...validOptionForm,
-				price_per_lesson_youth: 'abc',
+				price_youth: 'abc',
 			}),
 		).toBe('Prijs jongeren moet een positief getal zijn');
 	});
@@ -39,7 +39,7 @@ describe('getOptionModalValidationError', () => {
 		expect(
 			getOptionModalValidationError({
 				...validOptionForm,
-				price_per_lesson_adult: '-1',
+				price_adult: '-1',
 			}),
 		).toBe('Prijs volwassenen moet een positief getal zijn');
 	});
@@ -61,8 +61,8 @@ describe('getOptionRowValidationError', () => {
 			getOptionRowValidationError(
 				{
 					duration_minutes: '45',
-					price_per_lesson_youth: '20.00',
-					price_per_lesson_adult: '25.00',
+					price_youth: '20.00',
+					price_adult: '25.00',
 				},
 				0,
 			),
@@ -74,8 +74,8 @@ describe('getOptionRowValidationError', () => {
 			getOptionRowValidationError(
 				{
 					duration_minutes: 'abc',
-					price_per_lesson_youth: '20.00',
-					price_per_lesson_adult: '25.00',
+					price_youth: '20.00',
+					price_adult: '25.00',
 				},
 				1,
 			),
@@ -87,8 +87,8 @@ describe('getOptionRowValidationError', () => {
 			getOptionRowValidationError(
 				{
 					duration_minutes: '45',
-					price_per_lesson_youth: '0',
-					price_per_lesson_adult: '25.00',
+					price_youth: '0',
+					price_adult: '25.00',
 				},
 				2,
 			),
@@ -100,8 +100,8 @@ describe('getOptionRowValidationError', () => {
 			getOptionRowValidationError(
 				{
 					duration_minutes: '45',
-					price_per_lesson_youth: '20.00',
-					price_per_lesson_adult: '0',
+					price_youth: '20.00',
+					price_adult: '0',
 				},
 				0,
 			),

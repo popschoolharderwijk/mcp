@@ -6,7 +6,9 @@ import { groupTeacherSlotsByDay } from '@/components/agreements/teacherSlotStepC
 import { Label } from '@/components/ui/label';
 import { SectionSkeleton } from '@/components/ui/page-skeleton';
 import { ScrollArea } from '@/components/ui/scroll-area';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import type { SlotWithStatus } from '@/lib/agreementSlots';
+import { type ClassRoomOption, roomsFittingClassCapacity } from '@/lib/classes/classRoomHelpers';
 
 /** Slot of the existing agreement when editing (for clear visual marking) */
 interface CurrentAgreementSlot {
@@ -41,6 +43,88 @@ interface TeacherSlotStepContentProps {
 	onTeacherChange: (userId: string | null) => void;
 	onSlotClick: (slot: SlotWithStatus) => void;
 	onReloadSlots?: () => void;
+	rooms?: readonly ClassRoomOption[];
+	maxParticipants?: number;
+	roomId?: string | null;
+	onRoomIdChange?: (roomId: string | null) => void;
+}
+
+function TeacherSlotList({
+	loading,
+	slotsWithStatus,
+	slotsByDay,
+	selectedSlot,
+	currentAgreementSlot,
+	onSlotClick,
+}: {
+	loading: boolean;
+	slotsWithStatus: SlotWithStatus[];
+	slotsByDay: Map<number, SlotWithStatus[]>;
+	selectedSlot: SlotWithStatus | null;
+	currentAgreementSlot: CurrentAgreementSlot | null;
+	onSlotClick: (slot: SlotWithStatus) => void;
+}) {
+	if (loading && slotsWithStatus.length === 0) return <SectionSkeleton className="py-6" />;
+	return (
+		<ScrollArea className="h-72 rounded-md border">
+			<div className="p-2 space-y-3">
+				{slotsWithStatus.length === 0 ? (
+					<p className="text-sm text-muted-foreground py-2">
+						Geen beschikbare slots voor deze docent in de gekozen periode.
+					</p>
+				) : (
+					DAY_ORDER.map((dayOfWeek) => {
+						const daySlots = slotsByDay.get(dayOfWeek);
+						if (!daySlots?.length) return null;
+						return (
+							<TeacherSlotDaySection
+								key={dayOfWeek}
+								dayOfWeek={dayOfWeek}
+								daySlots={daySlots}
+								selectedSlot={selectedSlot}
+								currentAgreementSlot={currentAgreementSlot}
+								onSlotClick={onSlotClick}
+							/>
+						);
+					})
+				)}
+			</div>
+		</ScrollArea>
+	);
+}
+
+function TeacherSlotRoomPicker({
+	selectedSlot,
+	rooms,
+	maxParticipants,
+	roomId,
+	onRoomIdChange,
+}: {
+	selectedSlot: SlotWithStatus | null;
+	rooms?: readonly ClassRoomOption[];
+	maxParticipants?: number;
+	roomId: string | null;
+	onRoomIdChange?: (roomId: string | null) => void;
+}) {
+	if (!selectedSlot || !rooms || !onRoomIdChange || maxParticipants == null) return null;
+	return (
+		<div className="space-y-2">
+			<Label htmlFor="class-room">Lokaal</Label>
+			<Select value={roomId ?? 'none'} onValueChange={(value) => onRoomIdChange(value === 'none' ? null : value)}>
+				<SelectTrigger id="class-room">
+					<SelectValue placeholder="Kies een lokaal" />
+				</SelectTrigger>
+				<SelectContent>
+					<SelectItem value="none">Geen lokaal</SelectItem>
+					{roomsFittingClassCapacity(rooms, maxParticipants).map((room) => (
+						<SelectItem key={room.id} value={room.id}>
+							{room.name}
+						</SelectItem>
+					))}
+				</SelectContent>
+			</Select>
+		</div>
+	);
 }
 
 export function TeacherSlotStepContent({
@@ -56,6 +140,10 @@ export function TeacherSlotStepContent({
 	onTeacherChange,
 	onSlotClick,
 	onReloadSlots,
+	rooms,
+	maxParticipants,
+	roomId = null,
+	onRoomIdChange,
 }: TeacherSlotStepContentProps) {
 	const slotsByDay = useMemo(() => groupTeacherSlotsByDay(slotsWithStatus), [slotsWithStatus]);
 
@@ -73,36 +161,23 @@ export function TeacherSlotStepContent({
 				<Label>Tijdslot</Label>
 				<div className="space-y-2">
 					<TeacherSlotLegend onReload={onReloadSlots} reloading={loadingStep3} />
-					{loadingStep3 && slotsWithStatus.length === 0 ? (
-						<SectionSkeleton className="py-6" />
-					) : (
-						<ScrollArea className="h-72 rounded-md border">
-							<div className="p-2 space-y-3">
-								{slotsWithStatus.length === 0 ? (
-									<p className="text-sm text-muted-foreground py-2">
-										Geen beschikbare slots voor deze docent in de gekozen periode.
-									</p>
-								) : (
-									DAY_ORDER.map((dayOfWeek) => {
-										const daySlots = slotsByDay.get(dayOfWeek);
-										if (!daySlots?.length) return null;
-										return (
-											<TeacherSlotDaySection
-												key={dayOfWeek}
-												dayOfWeek={dayOfWeek}
-												daySlots={daySlots}
-												selectedSlot={selectedSlot}
-												currentAgreementSlot={currentAgreementSlot}
-												onSlotClick={onSlotClick}
-											/>
-										);
-									})
-								)}
-							</div>
-						</ScrollArea>
-					)}
+					<TeacherSlotList
+						loading={loadingStep3}
+						slotsWithStatus={slotsWithStatus}
+						slotsByDay={slotsByDay}
+						selectedSlot={selectedSlot}
+						currentAgreementSlot={currentAgreementSlot}
+						onSlotClick={onSlotClick}
+					/>
 				</div>
 			</div>
+			<TeacherSlotRoomPicker
+				selectedSlot={selectedSlot}
+				rooms={rooms}
+				maxParticipants={maxParticipants}
+				roomId={roomId}
+				onRoomIdChange={onRoomIdChange}
+			/>
 		</div>
 	);
 }

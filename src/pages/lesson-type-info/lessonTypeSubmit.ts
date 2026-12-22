@@ -1,36 +1,80 @@
 import { toast } from 'sonner';
 import { supabase } from '@/integrations/supabase/client';
 import {
-	buildLessonTypeOptionRowPayload,
+	buildOfferingOptionRowPayload,
 	collectRemovedLessonTypeOptionIds,
 	resolveLessonTypeSaveMode,
 } from '@/pages/lesson-type-info/lessonTypeSubmitHelpers';
 import type { OptionRowWithKey } from '@/pages/lesson-type-info/types';
 import { optionSort } from '@/pages/lesson-type-info/utils';
 import { buildLessonTypePayload } from '@/pages/lesson-type-info/validateLessonTypeForm';
-import type { LessonTypeFormState, LessonTypeOptionRow, LessonTypeRow } from '@/types/lesson-agreements';
+import type { LessonTypeFormState, LessonTypeRow, OfferingOptionRow } from '@/types/lesson-agreements';
 
-async function syncLessonTypeOptions(lessonTypeId: string, optionsForm: OptionRowWithKey[]): Promise<void> {
+async function ensureDefaultOffering(lessonTypeId: string): Promise<string> {
+	const { data: existing } = await supabase
+		.from('offerings')
+		.select('id')
+		.eq('lesson_type_id', lessonTypeId)
+		.eq('name', '1-op-1')
+		.maybeSingle();
+	if (existing?.id) return existing.id;
+	return insertDefaultOffering(lessonTypeId);
+}
+
+async function insertDefaultOffering(lessonTypeId: string): Promise<string> {
+	const { data: inserted, error } = await supabase
+		.from('offerings')
+		.insert({
+			lesson_type_id: lessonTypeId,
+			name: '1-op-1',
+			payment_mode: 'subscription',
+			min_participants: 1,
+			max_participants: 1,
+			event_mode: 'recurring',
+			series_lesson_count: null,
+			empty_class_policy: 'close',
+			signup_policy: 'staff_assigned',
+			is_active: true,
+		})
+		.select('id')
+		.single();
+	const insertedId = insertedOfferingId(inserted);
+	if (insertedId) return insertedId;
+	throw new Error(offeringInsertFailureMessage(error));
+}
+
+function insertedOfferingId(inserted: { id: string } | null): string | null {
+	if (!inserted) return null;
+	return inserted.id;
+}
+
+function offeringInsertFailureMessage(error: { message?: string } | null): string {
+	if (!error) return 'Aanbod kon niet worden aangemaakt';
+	if (!error.message) return 'Aanbod kon niet worden aangemaakt';
+	return error.message;
+}
+
+async function syncLessonTypeOptions(offeringId: string, optionsForm: OptionRowWithKey[]): Promise<void> {
 	const sorted = optionsForm.toSorted(optionSort);
 	for (const option of sorted) {
-		const payload = buildLessonTypeOptionRowPayload(option);
+		const payload = buildOfferingOptionRowPayload(option);
 
 		if (option.id) {
-			await supabase.from('lesson_type_options').update(payload).eq('id', option.id);
+			await supabase.from('offering_options').update(payload).eq('id', option.id);
 			continue;
 		}
 
-		await supabase.from('lesson_type_options').insert({ lesson_type_id: lessonTypeId, ...payload });
+		await supabase.from('offering_options').insert({ offering_id: offeringId, ...payload });
 	}
 }
 
 async function deleteRemovedLessonTypeOptions(
-	options: LessonTypeOptionRow[],
+	options: OfferingOptionRow[],
 	optionsForm: OptionRowWithKey[],
 ): Promise<void> {
 	const toDelete = collectRemovedLessonTypeOptionIds(options, optionsForm);
 	for (const optionId of toDelete) {
-		await supabase.from('lesson_type_options').delete().eq('id', optionId);
+		await supabase.from('offering_options').delete().eq('id', optionId);
 	}
 }
 
@@ -72,20 +116,31 @@ async function saveLessonTypeRecord(
 	return insertNewLessonTypeRecord(typePayload);
 }
 
+async function deleteRemovedOptionsIfEditing(params: {
+	isEditMode: boolean;
+	lessonType: LessonTypeRow | null;
+	options: OfferingOptionRow[];
+	optionsForm: OptionRowWithKey[];
+}): Promise<void> {
+	if (!params.isEditMode) return;
+	if (!params.lessonType) return;
+	await deleteRemovedLessonTypeOptions(params.options, params.optionsForm);
+}
+
 export async function persistLessonTypeWithOptions(params: {
 	isEditMode: boolean;
 	lessonType: LessonTypeRow | null;
 	form: LessonTypeFormState;
-	options: LessonTypeOptionRow[];
+	options: OfferingOptionRow[];
 	optionsForm: OptionRowWithKey[];
+	offeringId: string | null;
 }): Promise<{ ok: true; lessonTypeId: string } | { ok: false }> {
 	const saveResult = await saveLessonTypeRecord(params.isEditMode, params.lessonType, params.form);
 	if (!saveResult.ok) return saveResult;
 
-	if (params.isEditMode && params.lessonType) {
-		await deleteRemovedLessonTypeOptions(params.options, params.optionsForm);
-	}
+	await deleteRemovedOptionsIfEditing(params);
 
-	await syncLessonTypeOptions(saveResult.lessonTypeId, params.optionsForm);
+	const offeringId = params.offeringId ?? (await ensureDefaultOffering(saveResult.lessonTypeId));
+	await syncLessonTypeOptions(offeringId, params.optionsForm);
 	return saveResult;
 }

@@ -12,7 +12,7 @@ export interface AvailabilitySlot {
 	room_name?: string | null;
 }
 
-/** Minimal agreement shape used to compute slot occupancy in a period */
+/** Timetable occupancy for slot math; rows come from scheduled_classes. */
 export interface ExistingAgreementForSlot {
 	day_of_week: number;
 	start_time: string;
@@ -34,7 +34,7 @@ export interface SlotWithStatus {
 	roomName?: string | null;
 }
 
-/** Whether an agreement has an occurrence on this date (given its frequency and day) */
+/** Whether a scheduled class has an occurrence on this date (given its frequency and day) */
 function agreementHasOccurrenceOnDate(agreement: ExistingAgreementForSlot, dateStr: string): boolean {
 	const date = new Date(`${dateStr}T12:00:00`);
 	const agreementStart = new Date(`${agreement.start_date}T12:00:00`);
@@ -51,12 +51,12 @@ function agreementHasOccurrenceOnDate(agreement: ExistingAgreementForSlot, dateS
 
 /**
  * Compute status (free / occupied / partial) for each availability slot of a teacher
- * in the given period, based on existing lesson agreements.
+ * in the given period, based on existing scheduled_classes for this teacher.
  *
- * Important: existingAgreements must be ALL agreements for this teacher in the period
+ * Important: existingAgreements must be ALL scheduled classes for this teacher in the period
  * (all lesson types). Otherwise a teacher who gives e.g. guitar and drums could
  * appear "free" for guitar in a slot where they already have drums.
- * - free: no agreements in this slot in the period
+ * - free: no scheduled classes in this slot in the period
  * - partial: some occurrences occupied (slot remains selectable; teacher resolves conflicts)
  * - occupied: every occurrence in the period is occupied (slot not selectable)
  */
@@ -67,7 +67,7 @@ function slotStatusFromOccupancy(occupiedCount: number, totalOccurrences: number
 	return 'partial';
 }
 
-/** Whether any agreement occupies this sub-slot on a specific date */
+/** Whether any scheduled class occupies this sub-slot on a specific date */
 function isSubSlotOccupiedOnDate(
 	startMin: number,
 	endMin: number,
@@ -295,7 +295,7 @@ function compareFreeSlots(a: FreeSlotForTeacher, b: FreeSlotForTeacher): number 
  * Returns slots sorted chronologically by (date, start_time, teacher_user_id).
  *
  * A slot is "free" when it does not overlap with:
- *  - any lesson_agreement occurrence on that date for that teacher
+ *  - any scheduled_class occurrence on that date for that teacher
  *  - any already scheduled trial lesson for that teacher on that date
  *  - any agenda appointment for that teacher on that date
  */

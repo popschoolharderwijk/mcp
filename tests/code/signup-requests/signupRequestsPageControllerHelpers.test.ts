@@ -55,11 +55,14 @@ function mockSignupRequestRow(overrides: Partial<SignupRequestRowBase> = {}): Si
 		confirmation_token_hash: null,
 		confirmation_expires_at: null,
 		lesson_type_id: 'lt-1',
-		lesson_group_id: null,
-		lesson_type_option_id: 'opt-1',
+		offering_id: 'off-1',
+		offering_option_id: 'opt-1',
+		scheduled_class_id: null,
 		lesson_type_name: 'Piano',
-		lesson_group_name: null,
-		is_group_lesson: false,
+		offering_name: '1-op-1',
+		signup_policy: 'staff_assigned',
+		payment_mode: 'subscription',
+		scheduled_class_label: null,
 		option_label: null,
 		student_decision_at: null,
 		trial_id: null,
@@ -114,11 +117,11 @@ describe('processSignupRequest', () => {
 		expect(navigateCalls).toEqual([]);
 	});
 
-	it('reloads page for group lessons without wizard navigation', async () => {
-		invokeResult = { data: { student_user_id: 'user-1' }, error: null };
+	it('reloads page when approve already created an agreement', async () => {
+		invokeResult = { data: { student_user_id: 'user-1', created_agreement_id: 'agr-1' }, error: null };
 		let reloaded = false;
 		await processSignupRequest({
-			row: mockSignupRequestRow({ is_group_lesson: true, lesson_group_id: 'group-1' }),
+			row: mockSignupRequestRow({ scheduled_class_id: 'cls-1', signup_policy: 'join_class' }),
 			navigate: recordNavigate,
 			reload: () => {
 				reloaded = true;
@@ -136,7 +139,7 @@ describe('processSignupRequest', () => {
 			reload: () => {},
 		});
 		expect(navigateCalls).toEqual([
-			'/agreements/new?fromRequest=req-1&studentUserId=user-1&lessonTypeId=lt-1&optionId=opt-1',
+			'/agreements/new?fromRequest=req-1&studentUserId=user-1&lessonTypeId=lt-1&offeringId=off-1&optionId=opt-1',
 		]);
 	});
 });

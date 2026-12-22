@@ -63,12 +63,12 @@ export const AGREEMENT_COLUMNS: DataTableColumn<AgreementTableRow>[] = [
 					<span className="text-muted-foreground">{formatTime(row.start_time)}</span>
 					<span className="text-muted-foreground">·</span>
 					<span className="text-muted-foreground">{row.duration_minutes} min</span>
-					{row.duo_pair_id && (
+					{(row.max_participants ?? 1) > 1 && (
 						<span
 							className="rounded bg-primary/10 px-1 py-0.5 text-xs font-medium text-primary"
-							title="Duo-overeenkomst"
+							title="Klasgrootte"
 						>
-							Duo
+							{(row.max_participants ?? 1) === 2 ? 'Duo' : 'Groep'}
 						</span>
 					)}
 				</div>

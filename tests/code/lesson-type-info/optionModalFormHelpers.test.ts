@@ -9,8 +9,8 @@ import {
 const baseForm = {
 	duration_minutes: '45',
 	frequency: 'weekly' as const,
-	price_per_lesson_youth: '20',
-	price_per_lesson_adult: '25',
+	price_youth: '20',
+	price_adult: '25',
 };
 
 describe('updateOptionModalDuration', () => {
@@ -29,7 +29,7 @@ describe('updateOptionModalPriceYouth', () => {
 	it('updates youth price', () => {
 		expect(updateOptionModalPriceYouth(baseForm, '22')).toEqual({
 			...baseForm,
-			price_per_lesson_youth: '22',
+			price_youth: '22',
 		});
 	});
 });
@@ -38,7 +38,7 @@ describe('updateOptionModalPriceAdult', () => {
 	it('updates adult price', () => {
 		expect(updateOptionModalPriceAdult(baseForm, '30')).toEqual({
 			...baseForm,
-			price_per_lesson_adult: '30',
+			price_adult: '30',
 		});
 	});
 });

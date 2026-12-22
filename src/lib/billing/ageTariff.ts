@@ -13,17 +13,19 @@ type AgeTariff = 'youth' | 'adult';
 
 /** Lesson option row fields needed to resolve an age-tariff euro price. */
 export type TariffPricedOption = {
+	id?: string;
 	duration_minutes: number;
 	frequency: LessonFrequency;
-	price_per_lesson_youth_cents: number | null;
-	price_per_lesson_adult_cents: number | null;
+	price_youth_cents: number | null;
+	price_adult_cents: number | null;
 };
 
 /** Duration/frequency/price snapshot used by agreement and signup option selects. */
 export type LessonOptionPriceSnapshot = {
+	id?: string;
 	duration_minutes: number;
 	frequency: LessonFrequency;
-	price_per_lesson: number;
+	price_euros: number;
 };
 
 /** Dutch UI labels for age-tariff lesson prices. */
@@ -56,8 +58,8 @@ export function pickAgeTariff(
 }
 
 interface OptionPrices {
-	price_per_lesson_youth_cents: number | null;
-	price_per_lesson_adult_cents: number | null;
+	price_youth_cents: number | null;
+	price_adult_cents: number | null;
 }
 
 /**
@@ -65,7 +67,7 @@ interface OptionPrices {
  * @returns null when the selected price is missing on the option.
  */
 export function pickPriceCents(option: OptionPrices, tariff: AgeTariff): number | null {
-	return tariff === 'youth' ? option.price_per_lesson_youth_cents : option.price_per_lesson_adult_cents;
+	return tariff === 'youth' ? option.price_youth_cents : option.price_adult_cents;
 }
 
 /** Convert whole-cent amounts to euro for agreement snapshots. */
@@ -96,17 +98,18 @@ export function buildLessonOptionPriceSnapshot(
 	onDate: string,
 	ageThresholdYears?: number,
 ): LessonOptionPriceSnapshot | null {
-	const price_per_lesson = resolveLessonOptionPriceEuros({
+	const price_euros = resolveLessonOptionPriceEuros({
 		option,
 		dateOfBirth,
 		onDate,
 		ageThresholdYears,
 	});
-	if (price_per_lesson == null) return null;
+	if (price_euros == null) return null;
 	return {
+		id: option.id,
 		duration_minutes: option.duration_minutes,
 		frequency: option.frequency,
-		price_per_lesson,
+		price_euros,
 	};
 }
 
@@ -144,6 +147,6 @@ export function resolveUpdatedOptionTariffSnapshot(params: {
 	);
 	if (!opt) return null;
 	const snapshot = buildLessonOptionPriceSnapshot(opt, params.dateOfBirth, params.onDate, params.ageThresholdYears);
-	if (!snapshot || snapshot.price_per_lesson === params.current.price_per_lesson) return null;
+	if (!snapshot || snapshot.price_euros === params.current.price_euros) return null;
 	return snapshot;
 }
