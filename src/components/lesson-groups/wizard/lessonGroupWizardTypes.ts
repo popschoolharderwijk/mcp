@@ -3,10 +3,10 @@ import type { WizardStepDef } from '@/components/agreements/WizardStepIndicator'
 import type { SlotWithStatus } from '@/lib/agreementSlots';
 import type {
 	EmptyClassPolicy,
+	LessonFormEventMode,
+	LessonFormOptionSnapshot,
+	LessonFormPaymentMode,
 	LessonFrequency,
-	OfferingEventMode,
-	OfferingOptionSnapshot,
-	OfferingPaymentMode,
 } from '@/types/lesson-agreements';
 
 export enum LGStep {
@@ -19,7 +19,7 @@ export enum LGStep {
 export const LG_STEP_ORDER: LGStep[] = [LGStep.Basics, LGStep.Teacher, LGStep.Members, LGStep.Confirm];
 
 export const LG_STEPS: WizardStepDef<LGStep>[] = [
-	{ key: LGStep.Basics, label: 'Lestype & aanbod', icon: LuMusic2 },
+	{ key: LGStep.Basics, label: 'Lestype & lesvorm', icon: LuMusic2 },
 	{ key: LGStep.Teacher, label: 'Docent & tijdslot', icon: LuCalendarClock },
 	{ key: LGStep.Members, label: 'Leerlingen', icon: LuUsers },
 	{ key: LGStep.Confirm, label: 'Overzicht', icon: LuClipboardCheck },
@@ -32,12 +32,11 @@ export interface LessonTypeOpt {
 	color: string;
 }
 
-export interface OfferingOpt {
+export interface LessonFormOpt {
 	id: string;
-	lesson_type_id: string;
 	name: string;
-	payment_mode: OfferingPaymentMode;
-	event_mode: OfferingEventMode;
+	payment_mode: LessonFormPaymentMode;
+	event_mode: LessonFormEventMode;
 	min_participants: number;
 	max_participants: number;
 	empty_class_policy: EmptyClassPolicy;
@@ -56,8 +55,8 @@ export interface TeacherOpt {
 
 export interface LessonGroupFormState {
 	lessonTypeId: string | null;
-	offeringId: string | null;
-	offeringOptionId: string | null;
+	lessonFormId: string | null;
+	lessonFormOptionId: string | null;
 	durationMinutes: number;
 	frequency: LessonFrequency;
 	priceYouthCents: number;
@@ -70,4 +69,4 @@ export interface LessonGroupFormState {
 	memberIds: string[];
 }
 
-export type { OfferingOptionSnapshot };
+export type { LessonFormOptionSnapshot };

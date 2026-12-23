@@ -2,10 +2,10 @@ import type { ScheduleFrequencyEntry } from '../courses/types';
 import { readPositiveLessonCount, resolveAgreementEndDate } from '../shared/agreementEndDateHelpers';
 import {
 	type CourseCatalogEntry,
-	getOfferingKnobs,
-	offeringOptionMapKey,
+	getLessonFormKnobs,
+	lessonFormOptionMapKey,
 	resolveCourseCatalog,
-	resolveOfferingMaxParticipants,
+	resolveLessonFormMaxParticipants,
 } from '../shared/courseCatalogHelpers';
 import { normalizeIsoDate } from '../shared/dateHelpers';
 import { getMappedId, type MongoIdMap } from '../shared/idMapHelpers';
@@ -77,7 +77,7 @@ function readCourseName(record: Record<string, unknown>): string {
 	return typeof record.name === 'string' ? record.name.trim() : '';
 }
 
-/** Build courseOid → catalog entry and offering max_participants from Mongo course docs. */
+/** Build courseOid → catalog entry and lesson form max_participants from Mongo course docs. */
 export function buildCourseCatalogByOid(courseDocs: unknown[]): Map<string, CourseCatalogContext> {
 	const settings = getImportSettings();
 	let sourceToCanonical = new Map<string, string>();
@@ -101,11 +101,11 @@ export function buildCourseCatalogByOid(courseDocs: unknown[]): Map<string, Cour
 			courseCatalog: settings.courseCatalog,
 		});
 		if (!resolved.ok) continue;
-		const knobs = getOfferingKnobs(resolved.entry.lessonType, resolved.entry.offering);
+		const knobs = getLessonFormKnobs(resolved.entry.lessonForm);
 		if (knobs == null) continue;
 		index.set(oid, {
 			entry: resolved.entry,
-			maxParticipants: resolveOfferingMaxParticipants(asFiniteNumber(record.maxparticipants), knobs),
+			maxParticipants: resolveLessonFormMaxParticipants(asFiniteNumber(record.maxparticipants), knobs),
 		});
 	}
 	return index;
@@ -152,7 +152,7 @@ type MappedParties = {
 	studentMongoOid: string;
 	teacherMongoOid: string;
 	lessonTypeId: string;
-	offeringId: string;
+	lessonFormId: string;
 	courseOid: string;
 };
 
@@ -168,8 +168,8 @@ function resolveMappedParties(
 	const courseOid = extractMongoOid(record.course);
 	const lessonType = requireMappedId(idMap, 'lesson_type', courseOid, agreementOid);
 	if (!lessonType.ok) return lessonType;
-	const offering = requireMappedId(idMap, 'offering', courseOid, agreementOid);
-	if (!offering.ok) return offering;
+	const lessonForm = requireMappedId(idMap, 'lesson_form', courseOid, agreementOid);
+	if (!lessonForm.ok) return lessonForm;
 
 	return {
 		ok: true,
@@ -179,7 +179,7 @@ function resolveMappedParties(
 			studentMongoOid: student.mongoOid,
 			teacherMongoOid: teacher.mongoOid,
 			lessonTypeId: lessonType.id,
-			offeringId: offering.id,
+			lessonFormId: lessonForm.id,
 			courseOid: lessonType.mongoOid,
 		},
 	};
@@ -190,7 +190,7 @@ type DurationPriceResolved = {
 	frequency: ScheduleFrequencyEntry['frequency'];
 	priceYouthCents: number;
 	priceAdultCents: number;
-	synthesizeOfferingOption: boolean;
+	synthesizeLessonFormOption: boolean;
 	optionWarning: string | null;
 };
 
@@ -227,9 +227,9 @@ function resolveDurationAndPrice(
 			frequency: scheduleEntry.frequency,
 			priceYouthCents: priceCents,
 			priceAdultCents: priceCents,
-			synthesizeOfferingOption: resolvedPrice.synthesizeOfferingOption,
-			optionWarning: resolvedPrice.synthesizeOfferingOption
-				? `Missing frequency_mnd_prices for durationfreq ${durationFreqOid}; synthesizing offering_option at ${resolvedPrice.price}`
+			synthesizeLessonFormOption: resolvedPrice.synthesizeLessonFormOption,
+			optionWarning: resolvedPrice.synthesizeLessonFormOption
+				? `Missing frequency_mnd_prices for durationfreq ${durationFreqOid}; synthesizing lesson_form_option at ${resolvedPrice.price}`
 				: null,
 		},
 	};
@@ -280,7 +280,7 @@ function resolveScheduleAndStart(
 	};
 }
 
-function resolveOfferingOptionId(
+function resolveLessonFormOptionId(
 	idMap: MongoIdMap,
 	courseOid: string,
 	durationMinutes: number,
@@ -289,12 +289,12 @@ function resolveOfferingOptionId(
 ): string | null {
 	const composite = getMappedId(
 		idMap,
-		'offering_option',
-		offeringOptionMapKey(courseOid, durationMinutes, frequency),
+		'lesson_form_option',
+		lessonFormOptionMapKey(courseOid, durationMinutes, frequency),
 	);
 	if (composite != null) return composite;
 	if (!synthesize) {
-		return getMappedId(idMap, 'offering_option', courseOid) ?? null;
+		return getMappedId(idMap, 'lesson_form_option', courseOid) ?? null;
 	}
 	return null;
 }
@@ -334,14 +334,14 @@ export function mapAgreementCourseDoc(doc: unknown, idMap: MongoIdMap): Agreemen
 		scheduleStart.dayOfWeek,
 		durationPrice.value.frequency,
 	);
-	const offeringOptionId = resolveOfferingOptionId(
+	const lessonFormOptionId = resolveLessonFormOptionId(
 		idMap,
 		courseOid,
 		durationPrice.value.durationMinutes,
 		durationPrice.value.frequency,
-		durationPrice.value.synthesizeOfferingOption,
+		durationPrice.value.synthesizeLessonFormOption,
 	);
-	const synthesizeOfferingOption = durationPrice.value.synthesizeOfferingOption || offeringOptionId == null;
+	const synthesizeLessonFormOption = durationPrice.value.synthesizeLessonFormOption || lessonFormOptionId == null;
 
 	const row: MappedAgreementCourseRow = {
 		mongoOid,
@@ -350,9 +350,9 @@ export function mapAgreementCourseDoc(doc: unknown, idMap: MongoIdMap): Agreemen
 		studentMongoOid: parties.parties.studentMongoOid,
 		teacherMongoOid: parties.parties.teacherMongoOid,
 		lessonTypeId: parties.parties.lessonTypeId,
-		offeringId: parties.parties.offeringId,
-		offeringOptionId,
-		offeringMaxParticipants: catalog.maxParticipants,
+		lessonFormId: parties.parties.lessonFormId,
+		lessonFormOptionId,
+		lessonFormMaxParticipants: catalog.maxParticipants,
 		classMinAge: catalog.entry.classMinAge,
 		classMaxAge: catalog.entry.classMaxAge,
 		courseOid,
@@ -372,10 +372,10 @@ export function mapAgreementCourseDoc(doc: unknown, idMap: MongoIdMap): Agreemen
 			asOptionalString(record.comments),
 		),
 		signupSource: 'staff',
-		synthesizeOfferingOption,
-		optionWarning: synthesizeOfferingOption
+		synthesizeLessonFormOption,
+		optionWarning: synthesizeLessonFormOption
 			? (durationPrice.value.optionWarning ??
-				`Missing offering_option for course ${courseOid} ${durationPrice.value.durationMinutes}min/${durationPrice.value.frequency}; synthesizing offering_option`)
+				`Missing lesson_form_option for course ${courseOid} ${durationPrice.value.durationMinutes}min/${durationPrice.value.frequency}; synthesizing lesson_form_option`)
 			: null,
 		eventsMismatchWarning: eventsLessonCountMismatchWarning(record.events, numberOfLessons),
 	};

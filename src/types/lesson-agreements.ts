@@ -8,17 +8,18 @@ import type { User } from '@/types/users';
 
 type LessonAgreementRow = Tables<'lesson_agreements'>;
 export type LessonTypeRow = Tables<'lesson_types'>;
-export type OfferingRow = Tables<'offerings'>;
-export type OfferingOptionRow = Tables<'offering_options'>;
+export type LessonFormRow = Tables<'lesson_forms'>;
+export type LessonFormOptionRow = Tables<'lesson_form_options'>;
+export type LessonTypeLessonFormRow = Tables<'lesson_type_lesson_forms'>;
 export type ScheduledClassRow = Tables<'scheduled_classes'>;
 
 /** Lesson scheduling frequency from Supabase enum (use this instead of defining locally) */
 export type LessonFrequency = Enums<'lesson_frequency'>;
 export type ClassStatus = Enums<'class_status'>;
-export type OfferingPaymentMode = Enums<'offering_payment_mode'>;
-export type OfferingEventMode = Enums<'offering_event_mode'>;
+export type LessonFormPaymentMode = Enums<'lesson_form_payment_mode'>;
+export type LessonFormEventMode = Enums<'lesson_form_event_mode'>;
 export type EmptyClassPolicy = Enums<'empty_class_policy'>;
-export type OfferingSignupPolicy = Enums<'offering_signup_policy'>;
+export type LessonFormSignupPolicy = Enums<'lesson_form_signup_policy'>;
 
 /** Common lesson type display fields (id, name, icon, color) */
 export type LessonTypeDisplayFields = Pick<LessonTypeRow, 'id' | 'name' | 'icon' | 'color'>;
@@ -41,7 +42,7 @@ type LessonAgreementBaseFields = Pick<
 	| 'student_user_id'
 	| 'lesson_type_id'
 	| 'scheduled_class_id'
-	| 'offering_option_id'
+	| 'lesson_form_option_id'
 	| 'price_youth_cents'
 	| 'price_adult_cents'
 	| 'notes'
@@ -70,8 +71,8 @@ export type LessonTypeFormState = Pick<LessonTypeRow, 'name' | 'icon' | 'color' 
 	cost_center: string;
 };
 
-/** Form row for editing one offering_option (id optional for new; numeric fields as string for inputs) */
-export type OfferingOptionFormRow = {
+/** Form row for editing one lesson form option (id optional for new; numeric fields as string for inputs) */
+export type LessonFormOptionFormRow = {
 	id?: string;
 	duration_minutes: string;
 	frequency: LessonFrequency;
@@ -79,10 +80,10 @@ export type OfferingOptionFormRow = {
 	price_adult: string;
 };
 
-/** Offering option row for selects; tariff cents drive age-based agreement prices. */
-export type OfferingOptionSnapshot = Pick<
-	OfferingOptionRow,
-	'id' | 'offering_id' | 'duration_minutes' | 'frequency' | 'price_youth_cents' | 'price_adult_cents'
+/** Lesson form option row for selects; tariff cents drive age-based agreement prices. */
+export type LessonFormOptionSnapshot = Pick<
+	LessonFormOptionRow,
+	'id' | 'lesson_form_id' | 'duration_minutes' | 'frequency' | 'price_youth_cents' | 'price_adult_cents'
 >;
 
 // ======== Wizard Step Types ========
@@ -115,8 +116,10 @@ export interface WizardLessonTypeInfo {
 export type LessonAgreementQuery = LessonAgreementBaseFields & {
 	lesson_types: LessonTypeJoined | LessonTypeJoined[] | null;
 	scheduled_classes:
-		| (ClassTimetableFields & Pick<ScheduledClassRow, 'id' | 'max_participants' | 'class_status' | 'offering_id'>)
-		| (ClassTimetableFields & Pick<ScheduledClassRow, 'id' | 'max_participants' | 'class_status' | 'offering_id'>)[]
+		| (ClassTimetableFields &
+				Pick<ScheduledClassRow, 'id' | 'max_participants' | 'class_status' | 'lesson_form_id'>)
+		| (ClassTimetableFields &
+				Pick<ScheduledClassRow, 'id' | 'max_participants' | 'class_status' | 'lesson_form_id'>)[]
 		| null;
 };
 
@@ -162,7 +165,7 @@ export type PaginatedAgreementRow = {
 	teacher_user_id: string;
 	lesson_type_id: string;
 	scheduled_class_id: string;
-	offering_option_id: string;
+	lesson_form_option_id: string;
 	duration_minutes: number;
 	frequency: LessonFrequency;
 	price_youth_cents: number;

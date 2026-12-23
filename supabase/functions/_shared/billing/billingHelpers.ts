@@ -533,7 +533,7 @@ export function assembleBillingContextFromLoadedRows(input: {
 		price_adult_cents: number | null;
 	};
 	student: { date_of_birth: string | null } | null | undefined;
-	lessonType: { name: string } | null | undefined;
+	lessonForm: { name: string } | null | undefined;
 	today: string;
 	schoolYearBounds?: SchoolYearBounds;
 	lessonWeeks?: number;
@@ -541,8 +541,8 @@ export function assembleBillingContextFromLoadedRows(input: {
 	phaseAnchorDate?: string | null;
 }): {
 	billing: BillingComputation;
-	offeringOptionId: string;
-	lessonTypeName: string | null;
+	lessonFormOptionId: string;
+	lessonFormName: string | null;
 } {
 	return {
 		billing: buildBillingComputationFromLoadedData({
@@ -558,8 +558,8 @@ export function assembleBillingContextFromLoadedRows(input: {
 			ageThresholdYears: input.ageThresholdYears,
 			phaseAnchorDate: input.phaseAnchorDate,
 		}),
-		offeringOptionId: input.option.id,
-		lessonTypeName: input.lessonType?.name?.trim() || null,
+		lessonFormOptionId: input.option.id,
+		lessonFormName: input.lessonForm?.name?.trim() || null,
 	};
 }
 
@@ -572,28 +572,28 @@ export function buildSetupScheduleIdempotencyKey(lessonAgreementId: string, atte
 	return `mcp_setup_schedule_${lessonAgreementId}_${attemptId}`;
 }
 
-/** Shared tuition Product keyed by offering_option (concurrent webhooks share one create). */
-export function buildLessonProductIdempotencyKey(offeringOptionId: string): string {
-	return `mcp_lesson_product_${offeringOptionId}`;
+/** Shared tuition Product keyed by lesson_form_option (concurrent webhooks share one create). */
+export function buildLessonProductIdempotencyKey(lessonFormOptionId: string): string {
+	return `mcp_lesson_product_${lessonFormOptionId}`;
 }
 
 /** Fresh key when the stable product key replayed a deleted Product after a catalog wipe. */
-export function buildLessonProductRecoveryIdempotencyKey(offeringOptionId: string, nonce: string): string {
-	return `mcp_lesson_product_${offeringOptionId}_recreate_${nonce}`;
+export function buildLessonProductRecoveryIdempotencyKey(lessonFormOptionId: string, nonce: string): string {
+	return `mcp_lesson_product_${lessonFormOptionId}_recreate_${nonce}`;
 }
 
 /** Shared recurring Price under that Product, keyed by unit amount (youth/adult). */
-export function buildLessonPhasePriceIdempotencyKey(offeringOptionId: string, amountCents: number): string {
-	return `mcp_lesson_price_${offeringOptionId}_${amountCents}`;
+export function buildLessonPhasePriceIdempotencyKey(lessonFormOptionId: string, amountCents: number): string {
+	return `mcp_lesson_price_${lessonFormOptionId}_${amountCents}`;
 }
 
 /** Fresh key when the stable price key replayed a deleted Price after a catalog wipe. */
 export function buildLessonPhasePriceRecoveryIdempotencyKey(
-	offeringOptionId: string,
+	lessonFormOptionId: string,
 	amountCents: number,
 	nonce: string,
 ): string {
-	return `mcp_lesson_price_${offeringOptionId}_${amountCents}_recreate_${nonce}`;
+	return `mcp_lesson_price_${lessonFormOptionId}_${amountCents}_recreate_${nonce}`;
 }
 
 export function formatBillingSchoolYearLabel(startYear: number): string {
@@ -615,15 +615,15 @@ export function buildAgreementStripeMetadata(
 	};
 }
 
-/** Shared Product title for an offering_option (no student / school year). */
+/** Shared Product title for a lesson_form_option (no student / school year). */
 export function buildStripeTuitionProductName(input: {
-	lessonTypeName?: string | null;
+	lessonFormName?: string | null;
 	durationMinutes?: number | null;
 	frequency?: LessonFrequency | null;
 }): string {
 	const freqLabel = input.frequency ? getFrequencyLabel(input.frequency) : null;
 	const durationLabel = input.durationMinutes != null ? `${input.durationMinutes} min` : null;
-	const rest = [input.lessonTypeName?.trim() || null, durationLabel, freqLabel].filter((part): part is string =>
+	const rest = [input.lessonFormName?.trim() || null, durationLabel, freqLabel].filter((part): part is string =>
 		Boolean(part),
 	);
 	return [STRIPE_TUITION_PRODUCT_TITLE, ...rest].join(' · ');
@@ -639,8 +639,8 @@ export function buildStripeTuitionPriceNickname(tariff: AgeTariff): string {
 	return `Maandtermijn ${STRIPE_TUITION_TARIFF_LABELS[tariff]}`;
 }
 
-export function buildOfferingOptionProductSearchQuery(offeringOptionId: string): string {
-	return `metadata['offering_option_id']:'${offeringOptionId}'`;
+export function buildLessonFormOptionProductSearchQuery(lessonFormOptionId: string): string {
+	return `metadata['lesson_form_option_id']:'${lessonFormOptionId}'`;
 }
 
 type RecurringPriceCandidate = {

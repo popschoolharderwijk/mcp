@@ -57,8 +57,8 @@ async function classRoomSaveError(params: {
 	return null;
 }
 
-export async function classRoomSaveErrorForOffering(params: {
-	offeringId: string;
+export async function classRoomSaveErrorForLessonForm(params: {
+	lessonFormId: string;
 	roomId: string | null;
 	dayOfWeek: number;
 	startTime: string;
@@ -67,14 +67,14 @@ export async function classRoomSaveErrorForOffering(params: {
 	endDate: string | null;
 	excludeClassId?: string | null;
 }): Promise<string | null> {
-	const { data: offering } = await supabase
-		.from('offerings')
+	const { data: lessonForm } = await supabase
+		.from('lesson_forms')
 		.select('max_participants')
-		.eq('id', params.offeringId)
+		.eq('id', params.lessonFormId)
 		.maybeSingle();
 	return classRoomSaveError({
 		roomId: params.roomId,
-		maxParticipants: offering?.max_participants ?? 1,
+		maxParticipants: lessonForm?.max_participants ?? 1,
 		dayOfWeek: params.dayOfWeek,
 		startTime: params.startTime,
 		durationMinutes: params.durationMinutes,

@@ -1,6 +1,4 @@
-import type { OptionRowWithKey } from '@/pages/lesson-type-info/types';
-import { buildOptionDbPayloadFromForm } from '@/pages/lesson-type-info/utils';
-import type { LessonTypeFormState, LessonTypeRow, OfferingOptionRow } from '@/types/lesson-agreements';
+import type { LessonTypeFormState, LessonTypeRow } from '@/types/lesson-agreements';
 
 type LessonTypeSaveMode = { kind: 'update'; lessonTypeId: string } | { kind: 'create' };
 
@@ -17,29 +15,8 @@ export function resolveLessonTypeSaveMode(
 	return null;
 }
 
-export function buildOfferingOptionRowPayload(option: OptionRowWithKey) {
-	return buildOptionDbPayloadFromForm(
-		option.duration_minutes,
-		option.frequency,
-		option.price_youth,
-		option.price_adult,
-	);
-}
-
-export function collectRemovedLessonTypeOptionIds(
-	options: OfferingOptionRow[],
-	optionsForm: OptionRowWithKey[],
-): string[] {
-	const existingIds = new Set(optionsForm.filter((option) => option.id).map((option) => option.id as string));
-	return options.filter((option) => !existingIds.has(option.id)).map((option) => option.id);
-}
-
-export function resolveLessonTypeCanSubmit(
-	form: LessonTypeFormState,
-	optionsForm: OptionRowWithKey[],
-	saving: boolean,
-): boolean {
-	return !!form.name.trim() && !!form.icon.trim() && !!form.color.trim() && optionsForm.length > 0 && !saving;
+export function resolveLessonTypeCanSubmit(form: LessonTypeFormState, saving: boolean): boolean {
+	return !!form.name.trim() && !!form.icon.trim() && !!form.color.trim() && !saving;
 }
 
 export function resolveLessonTypeSubmitLabels(isEditMode: boolean): {

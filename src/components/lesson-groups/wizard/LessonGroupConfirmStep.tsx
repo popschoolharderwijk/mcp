@@ -72,7 +72,7 @@ export function LessonGroupConfirmStep({ wizard }: LessonGroupConfirmStepProps) 
 			<Card>
 				<CardContent className="space-y-3 p-4 text-sm">
 					<ConfirmRow label="Lestype" value={<LessonGroupLessonTypeValue wizard={wizard} />} />
-					<ConfirmRow label="Aanbod" value={<LessonGroupOfferingNameValue wizard={wizard} />} />
+					<ConfirmRow label="Lesvorm" value={<LessonGroupOfferingNameValue wizard={wizard} />} />
 					<ConfirmRow label="Vorm" value={<LessonGroupOfferingCapacityValue wizard={wizard} />} />
 					<ConfirmRow label="Schema" value={<span>{scheduleText}</span>} />
 					<ConfirmRow label="Periode" value={periodText} />

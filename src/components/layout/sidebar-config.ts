@@ -14,6 +14,7 @@ export const administrationNavItems = [{ href: '/mandates', label: NAV_LABELS.ma
 export const adminNavItems = [
 	{ href: '/users', label: NAV_LABELS.users, icon: NAV_ICONS.users },
 	{ href: '/lesson-types', label: NAV_LABELS.lessonTypes, icon: NAV_ICONS.lessonTypes },
+	{ href: '/lesson-forms', label: NAV_LABELS.lessonForms, icon: NAV_ICONS.lessonForms },
 	{ href: '/rooms', label: NAV_LABELS.rooms, icon: NAV_ICONS.rooms },
 	// Announcements nav: intentionally off for now; re-enable with the Dashboard section.
 	// { href: '/announcements', label: NAV_LABELS.announcements, icon: NAV_ICONS.announcements },

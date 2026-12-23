@@ -6,7 +6,7 @@ export interface Body {
 
 export type SignupRequestRow = SignupRequestRowCore & {
 	lesson_type_id: string;
-	offering_id: string;
-	offering_option_id: string | null;
+	lesson_form_id: string;
+	lesson_form_option_id: string | null;
 	scheduled_class_id: string | null;
 };

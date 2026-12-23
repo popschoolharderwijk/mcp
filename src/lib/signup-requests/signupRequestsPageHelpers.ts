@@ -31,13 +31,13 @@ export function buildAgreementWizardUrl(input: {
 	requestId: string;
 	studentUserId: string;
 	lessonTypeId: string;
-	offeringId: string;
-	offeringOptionId: string | null;
+	lessonFormId: string;
+	lessonFormOptionId: string | null;
 	scheduledClassId: string | null;
 	returnTo?: '/signup-requests' | '/trial-lessons';
 }): string {
-	const offeringParam = `&offeringId=${input.offeringId}`;
-	const optionParam = input.offeringOptionId ? `&optionId=${input.offeringOptionId}` : '';
+	const offeringParam = `&lessonFormId=${input.lessonFormId}`;
+	const optionParam = input.lessonFormOptionId ? `&optionId=${input.lessonFormOptionId}` : '';
 	const classParam = input.scheduledClassId ? `&scheduledClassId=${input.scheduledClassId}` : '';
 	const returnParam = input.returnTo ? `&returnTo=${encodeURIComponent(input.returnTo)}` : '';
 	return `/agreements/new?fromRequest=${input.requestId}&studentUserId=${input.studentUserId}&lessonTypeId=${input.lessonTypeId}${offeringParam}${optionParam}${classParam}${returnParam}`;
@@ -87,9 +87,9 @@ const EMPTY_SIGNUP_REQUEST_TRIAL_FIELDS: SignupRequestTrialFields = {
 export type SignupRequestRowBase = Tables<'lesson_signup_requests'> &
 	SignupRequestTrialFields & {
 		lesson_type_name: string | null;
-		offering_name: string | null;
-		signup_policy: Tables<'offerings'>['signup_policy'] | null;
-		payment_mode: Tables<'offerings'>['payment_mode'] | null;
+		lesson_form_name: string | null;
+		signup_policy: Tables<'lesson_forms'>['signup_policy'] | null;
+		payment_mode: Tables<'lesson_forms'>['payment_mode'] | null;
 		scheduled_class_label: string | null;
 		option_label: string | null;
 		applicant: SignupApplicantProfile | null;
@@ -97,21 +97,21 @@ export type SignupRequestRowBase = Tables<'lesson_signup_requests'> &
 
 type SignupRequestRelationRow = {
 	lesson_types:
-		| { id: string; name: string; offering_name?: string | null }
-		| { id: string; name: string; offering_name?: string | null }[]
+		| { id: string; name: string; lesson_form_name?: string | null }
+		| { id: string; name: string; lesson_form_name?: string | null }[]
 		| null;
-	offerings?:
+	lesson_forms?:
 		| {
 				id: string;
 				name: string;
-				signup_policy: Tables<'offerings'>['signup_policy'];
-				payment_mode: Tables<'offerings'>['payment_mode'];
+				signup_policy: Tables<'lesson_forms'>['signup_policy'];
+				payment_mode: Tables<'lesson_forms'>['payment_mode'];
 		  }
 		| {
 				id: string;
 				name: string;
-				signup_policy: Tables<'offerings'>['signup_policy'];
-				payment_mode: Tables<'offerings'>['payment_mode'];
+				signup_policy: Tables<'lesson_forms'>['signup_policy'];
+				payment_mode: Tables<'lesson_forms'>['payment_mode'];
 		  }[]
 		| null;
 	scheduled_classes?:
@@ -175,13 +175,13 @@ export function mapSignupRequestBaseRow(
 	row: (Tables<'lesson_signup_requests'> | SignupRequestPaginatedRpcRow) & SignupRequestRelationRow,
 ): SignupRequestRowBase {
 	const lessonType = unwrapRelation(row.lesson_types);
-	const offering = unwrapRelation(row.offerings);
+	const offering = unwrapRelation(row.lesson_forms);
 	return {
 		...row,
 		confirmation_token_hash: row.confirmation_token_hash ?? null,
 		confirmation_expires_at: row.confirmation_expires_at ?? null,
 		lesson_type_name: lessonType?.name ?? null,
-		offering_name: offering?.name ?? lessonType?.offering_name ?? null,
+		lesson_form_name: offering?.name ?? lessonType?.lesson_form_name ?? null,
 		signup_policy: offering?.signup_policy ?? null,
 		payment_mode: offering?.payment_mode ?? null,
 		scheduled_class_label: null,
@@ -238,28 +238,28 @@ async function loadSignupOptionRows(optionIds: string[]) {
 	if (optionIds.length === 0) return [];
 	const { supabase } = await import('@/integrations/supabase/client');
 	const { data: opts } = await supabase
-		.from('offering_options')
+		.from('lesson_form_options')
 		.select('id, duration_minutes, frequency, price_youth_cents, price_adult_cents')
 		.in('id', optionIds);
 	return opts ?? [];
 }
 
-async function loadSignupOfferingMap(offeringIds: string[]) {
+async function loadSignupOfferingMap(lessonFormIds: string[]) {
 	const offeringMap = new Map<
 		string,
 		{
 			name: string;
-			signup_policy: Tables<'offerings'>['signup_policy'];
-			payment_mode: Tables<'offerings'>['payment_mode'];
+			signup_policy: Tables<'lesson_forms'>['signup_policy'];
+			payment_mode: Tables<'lesson_forms'>['payment_mode'];
 		}
 	>();
-	if (offeringIds.length === 0) return offeringMap;
+	if (lessonFormIds.length === 0) return offeringMap;
 	const { supabase } = await import('@/integrations/supabase/client');
-	const { data: offeringRows } = await supabase
-		.from('offerings')
+	const { data: lessonFormRows } = await supabase
+		.from('lesson_forms')
 		.select('id, name, signup_policy, payment_mode')
-		.in('id', offeringIds);
-	for (const offering of offeringRows ?? []) {
+		.in('id', lessonFormIds);
+	for (const offering of lessonFormRows ?? []) {
 		offeringMap.set(offering.id, offering);
 	}
 	return offeringMap;
@@ -312,7 +312,7 @@ async function enrichSignupRequestRows(baseRows: SignupRequestRowBase[]): Promis
 
 	return baseRows.map((row) =>
 		mapEnrichedSignupRequestRow(row, {
-			offering: offeringMap.get(row.offering_id),
+			offering: offeringMap.get(row.lesson_form_id),
 			optionRows,
 			trialMap,
 			teacherProfiles,
@@ -328,8 +328,8 @@ function mapEnrichedSignupRequestRow(
 		offering:
 			| {
 					name: string;
-					signup_policy: Tables<'offerings'>['signup_policy'];
-					payment_mode: Tables<'offerings'>['payment_mode'];
+					signup_policy: Tables<'lesson_forms'>['signup_policy'];
+					payment_mode: Tables<'lesson_forms'>['payment_mode'];
 			  }
 			| undefined;
 		optionRows: Awaited<ReturnType<typeof loadSignupOptionRows>>;
@@ -343,7 +343,7 @@ function mapEnrichedSignupRequestRow(
 	const optionMap = buildOptionLabelMap(ctx.optionRows, row.date_of_birth, offeringPaymentMode);
 	return {
 		...enrichSignupRequestRow(row, optionMap, ctx.trialMap, ctx.teacherProfiles),
-		offering_name: ctx.offering ? ctx.offering.name : row.offering_name,
+		lesson_form_name: ctx.offering ? ctx.offering.name : row.lesson_form_name,
 		signup_policy: ctx.offering ? ctx.offering.signup_policy : row.signup_policy,
 		payment_mode: offeringPaymentMode,
 		scheduled_class_label: signupClassLabel(row, ctx.classLabelMap),
@@ -387,7 +387,7 @@ export async function loadEnrichedSignupRequestById(requestId: string): Promise<
 	const { data, error } = await supabase
 		.from('lesson_signup_requests')
 		.select(
-			'*, lesson_types(id, name), offerings(id, name, signup_policy, payment_mode), scheduled_classes(id, day_of_week, start_time, duration_minutes, frequency)',
+			'*, lesson_types(id, name), lesson_forms(id, name, signup_policy, payment_mode), scheduled_classes(id, day_of_week, start_time, duration_minutes, frequency)',
 		)
 		.eq('id', requestId)
 		.maybeSingle();

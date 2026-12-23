@@ -1,21 +1,39 @@
 import { TARGET_LESSON_TYPES } from '../shared/courseCatalogHelpers';
 import { sqlBoolean, sqlInteger, sqlNumber, sqlString, sqlUuid } from '../shared/sqlEscapeHelpers';
-import type { CourseSqlRow } from './types';
+import type { CourseSqlRow, LessonTypeFormLink } from './types';
 
 function sqlAge(value: number | null): string {
 	if (value == null) return 'NULL::numeric';
 	return `${sqlNumber(value)}::numeric`;
 }
 
+function collectSubjectLinks(rows: CourseSqlRow[]): LessonTypeFormLink[] {
+	const byKey = new Map<string, LessonTypeFormLink>();
+	for (const row of rows) {
+		for (const link of row.subjectLinks) {
+			const key = `${link.lessonTypeName}\0${row.lessonFormName}`;
+			const existing = byKey.get(key);
+			if (existing == null) {
+				byKey.set(key, { ...link });
+				continue;
+			}
+			if (existing.costCenter == null && link.costCenter != null) {
+				existing.costCenter = link.costCenter;
+			}
+		}
+	}
+	return [...byKey.values()];
+}
+
 function buildLessonTypesInsert(rows: CourseSqlRow[]): string {
 	const idByName = new Map<string, string>();
 	const costByName = new Map<string, string | null>();
-	for (const row of rows) {
-		if (!idByName.has(row.lessonTypeName)) {
-			idByName.set(row.lessonTypeName, row.lessonTypeId);
-			costByName.set(row.lessonTypeName, row.costCenter);
-		} else if (costByName.get(row.lessonTypeName) == null && row.costCenter != null) {
-			costByName.set(row.lessonTypeName, row.costCenter);
+	for (const link of collectSubjectLinks(rows)) {
+		if (!idByName.has(link.lessonTypeName)) {
+			idByName.set(link.lessonTypeName, link.lessonTypeId);
+			costByName.set(link.lessonTypeName, link.costCenter);
+		} else if (costByName.get(link.lessonTypeName) == null && link.costCenter != null) {
+			costByName.set(link.lessonTypeName, link.costCenter);
 		}
 	}
 
@@ -37,77 +55,109 @@ ${tuples}
 `;
 }
 
-function buildOfferingsInsert(rows: CourseSqlRow[]): string {
+function buildLessonFormsInsert(rows: CourseSqlRow[]): string {
 	if (rows.length === 0) {
-		return `  RAISE NOTICE 'public.offerings: 0 row(s) inserted (nothing to import)';
+		return `  RAISE NOTICE 'public.lesson_forms: 0 row(s) inserted (nothing to import)';
 `;
 	}
 
 	const tuples = rows
 		.map((row) => {
 			const series = row.seriesLessonCount == null ? 'NULL::integer' : sqlInteger(row.seriesLessonCount);
-			return `  (${sqlUuid(row.offeringId)}, ${sqlString(row.lessonTypeName)}, ${sqlString(row.offeringName)}, '${row.paymentMode}'::public.offering_payment_mode, ${sqlInteger(row.minParticipants)}, ${sqlInteger(row.maxParticipants)}, '${row.eventMode}'::public.offering_event_mode, ${series}, '${row.emptyClassPolicy}'::public.empty_class_policy, '${row.signupPolicy}'::public.offering_signup_policy, ${sqlAge(row.minAge)}, ${sqlAge(row.maxAge)}, ${sqlBoolean(true)})`;
+			return `  (${sqlUuid(row.lessonFormId)}, ${sqlString(row.lessonFormName)}, '${row.paymentMode}'::public.lesson_form_payment_mode, ${sqlInteger(row.minParticipants)}, ${sqlInteger(row.maxParticipants)}, '${row.eventMode}'::public.lesson_form_event_mode, ${series}, '${row.emptyClassPolicy}'::public.empty_class_policy, '${row.signupPolicy}'::public.lesson_form_signup_policy, ${sqlAge(row.minAge)}, ${sqlAge(row.maxAge)}, ${sqlBoolean(true)})`;
 		})
 		.join(',\n');
 
-	return `  -- Offerings (one commercial plan per subject variant)
-  INSERT INTO public.offerings (
-    id, lesson_type_id, name, payment_mode, min_participants, max_participants,
+	return `  -- School-wide lesson forms (unique name)
+  INSERT INTO public.lesson_forms (
+    id, name, payment_mode, min_participants, max_participants,
     event_mode, series_lesson_count, empty_class_policy, signup_policy, min_age, max_age, is_active
   )
-  SELECT v.id, lt.id, v.name, v.payment_mode, v.min_participants, v.max_participants,
+  SELECT v.id, v.name, v.payment_mode, v.min_participants, v.max_participants,
     v.event_mode, v.series_lesson_count, v.empty_class_policy, v.signup_policy, v.min_age, v.max_age, v.is_active
   FROM (VALUES
 ${tuples}
-  ) AS v(id, lesson_type_name, name, payment_mode, min_participants, max_participants, event_mode, series_lesson_count, empty_class_policy, signup_policy, min_age, max_age, is_active)
-  INNER JOIN public.lesson_types lt ON lt.name = v.lesson_type_name
+  ) AS v(id, name, payment_mode, min_participants, max_participants, event_mode, series_lesson_count, empty_class_policy, signup_policy, min_age, max_age, is_active)
   WHERE NOT EXISTS (
-    SELECT 1 FROM public.offerings o
-    WHERE o.lesson_type_id = lt.id AND o.name = v.name
+    SELECT 1 FROM public.lesson_forms lf
+    WHERE lf.name = v.name
   );
   GET DIAGNOSTICS n = ROW_COUNT;
-  RAISE NOTICE 'public.offerings: % row(s) inserted (existing skipped)', n;
+  RAISE NOTICE 'public.lesson_forms: % row(s) inserted (existing skipped)', n;
 `;
 }
 
-function buildOfferingOptionsInsert(rows: CourseSqlRow[]): string {
+function buildLessonTypeLessonFormsInsert(rows: CourseSqlRow[]): string {
+	const tuples: string[] = [];
+	const seen = new Set<string>();
+	for (const row of rows) {
+		for (const link of row.subjectLinks) {
+			const key = `${link.lessonTypeName}\0${row.lessonFormName}`;
+			if (seen.has(key)) continue;
+			seen.add(key);
+			tuples.push(`  (${sqlString(link.lessonTypeName)}, ${sqlString(row.lessonFormName)})`);
+		}
+	}
+
+	if (tuples.length === 0) {
+		return `  RAISE NOTICE 'public.lesson_type_lesson_forms: 0 row(s) inserted (nothing to import)';
+`;
+	}
+
+	return `  -- Subject opt-in links for school-wide lesson forms
+  INSERT INTO public.lesson_type_lesson_forms (lesson_type_id, lesson_form_id, is_active)
+  SELECT lt.id, lf.id, true
+  FROM (VALUES
+${tuples.join(',\n')}
+  ) AS v(lesson_type_name, lesson_form_name)
+  INNER JOIN public.lesson_types lt ON lt.name = v.lesson_type_name
+  INNER JOIN public.lesson_forms lf ON lf.name = v.lesson_form_name
+  WHERE NOT EXISTS (
+    SELECT 1 FROM public.lesson_type_lesson_forms ltlf
+    WHERE ltlf.lesson_type_id = lt.id AND ltlf.lesson_form_id = lf.id
+  );
+  GET DIAGNOSTICS n = ROW_COUNT;
+  RAISE NOTICE 'public.lesson_type_lesson_forms: % row(s) inserted (existing skipped)', n;
+`;
+}
+
+function buildLessonFormOptionsInsert(rows: CourseSqlRow[]): string {
 	const optionTuples: string[] = [];
 	for (const row of rows) {
 		for (const opt of row.options) {
 			optionTuples.push(
-				`  (${sqlUuid(opt.optionId)}, ${sqlString(row.lessonTypeName)}, ${sqlString(row.offeringName)}, ${sqlInteger(opt.durationMinutes)}, '${opt.frequency}'::public.lesson_frequency, ${sqlInteger(opt.priceYouthCents)}, ${sqlInteger(opt.priceAdultCents)})`,
+				`  (${sqlUuid(opt.optionId)}, ${sqlString(row.lessonFormName)}, ${sqlInteger(opt.durationMinutes)}, '${opt.frequency}'::public.lesson_frequency, ${sqlInteger(opt.priceYouthCents)}, ${sqlInteger(opt.priceAdultCents)})`,
 			);
 		}
 	}
 
 	if (optionTuples.length === 0) {
-		return `  RAISE NOTICE 'public.offering_options: 0 row(s) inserted (nothing to import)';
+		return `  RAISE NOTICE 'public.lesson_form_options: 0 row(s) inserted (nothing to import)';
 `;
 	}
 
 	const valuesSql = optionTuples.join(',\n');
-	return `  -- Offering options (duration/frequency/youth/adult cents per offering)
-  INSERT INTO public.offering_options (
-    id, offering_id, duration_minutes, frequency, price_youth_cents, price_adult_cents
+	return `  -- Lesson form options (duration/frequency/youth/adult cents per school-wide form)
+  INSERT INTO public.lesson_form_options (
+    id, lesson_form_id, duration_minutes, frequency, price_youth_cents, price_adult_cents
   )
-  SELECT v.id, o.id, v.duration_minutes, v.frequency, v.price_youth_cents, v.price_adult_cents
+  SELECT v.id, lf.id, v.duration_minutes, v.frequency, v.price_youth_cents, v.price_adult_cents
   FROM (VALUES
 ${valuesSql}
-  ) AS v(id, lesson_type_name, offering_name, duration_minutes, frequency, price_youth_cents, price_adult_cents)
-  INNER JOIN public.lesson_types lt ON lt.name = v.lesson_type_name
-  INNER JOIN public.offerings o ON o.lesson_type_id = lt.id AND o.name = v.offering_name
+  ) AS v(id, lesson_form_name, duration_minutes, frequency, price_youth_cents, price_adult_cents)
+  INNER JOIN public.lesson_forms lf ON lf.name = v.lesson_form_name
   WHERE NOT EXISTS (
-    SELECT 1 FROM public.offering_options oo
-    WHERE oo.offering_id = o.id
+    SELECT 1 FROM public.lesson_form_options oo
+    WHERE oo.lesson_form_id = lf.id
       AND oo.duration_minutes = v.duration_minutes
       AND oo.frequency = v.frequency
   );
   GET DIAGNOSTICS n = ROW_COUNT;
-  RAISE NOTICE 'public.offering_options: % row(s) inserted (existing skipped)', n;
+  RAISE NOTICE 'public.lesson_form_options: % row(s) inserted (existing skipped)', n;
 `;
 }
 
-/** Build idempotent SQL for the 17 lesson types, offerings, and offering options. */
+/** Build idempotent SQL for the 17 lesson types, school-wide forms, subject links, and form options. */
 export function buildCoursesSql(rows: CourseSqlRow[]): string {
 	if (rows.length === 0) {
 		return '-- No courses to import\n';
@@ -119,7 +169,8 @@ DECLARE
   n integer;
 BEGIN
 ${buildLessonTypesInsert(rows)}
-${buildOfferingsInsert(rows)}
-${buildOfferingOptionsInsert(rows)}END $$;
+${buildLessonFormsInsert(rows)}
+${buildLessonTypeLessonFormsInsert(rows)}
+${buildLessonFormOptionsInsert(rows)}END $$;
 `;
 }

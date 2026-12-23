@@ -1,4 +1,4 @@
-import { offeringOptionMapKey } from '../shared/courseCatalogHelpers';
+import { lessonFormOptionMapKey } from '../shared/courseCatalogHelpers';
 import type { MongoIdMap } from '../shared/idMapHelpers';
 import { createEmptyIdMap, setMappedId } from '../shared/idMapHelpers';
 import { sqlBoolean, sqlDate, sqlInteger, sqlNumber, sqlString, sqlTime, sqlUuid } from '../shared/sqlEscapeHelpers';
@@ -19,21 +19,21 @@ function buildSynthesizedOptionsInsert(rows: AgreementCourseSqlRow[]): string {
 	const tuples: string[] = [];
 
 	for (const row of rows) {
-		if (!row.synthesizeOfferingOption || row.offeringOptionId == null) continue;
-		const key = `${row.offeringId}:${row.durationMinutes}:${row.frequency}`;
+		if (!row.synthesizeLessonFormOption || row.lessonFormOptionId == null) continue;
+		const key = `${row.lessonFormId}:${row.durationMinutes}:${row.frequency}`;
 		if (seen.has(key)) continue;
 		seen.add(key);
 		tuples.push(
-			`  (${sqlUuid(row.offeringOptionId)}, ${sqlUuid(row.offeringId)}, ${sqlInteger(row.durationMinutes)}, '${row.frequency}'::public.lesson_frequency, ${sqlInteger(row.priceYouthCents)}, ${sqlInteger(row.priceAdultCents)})`,
+			`  (${sqlUuid(row.lessonFormOptionId)}, ${sqlUuid(row.lessonFormId)}, ${sqlInteger(row.durationMinutes)}, '${row.frequency}'::public.lesson_frequency, ${sqlInteger(row.priceYouthCents)}, ${sqlInteger(row.priceAdultCents)})`,
 		);
 	}
 
 	if (tuples.length === 0) return '';
 
-	return `  -- Synthesized offering_options (agreement duration/freq missing from course frequency_mnd_prices)
-  INSERT INTO public.offering_options (
+	return `  -- Synthesized lesson_form_options (agreement duration/freq missing from course frequency_mnd_prices)
+  INSERT INTO public.lesson_form_options (
     id,
-    offering_id,
+    lesson_form_id,
     duration_minutes,
     frequency,
     price_youth_cents,
@@ -41,17 +41,17 @@ function buildSynthesizedOptionsInsert(rows: AgreementCourseSqlRow[]): string {
   )
   SELECT
     v.id,
-    v.offering_id,
+    v.lesson_form_id,
     v.duration_minutes,
     v.frequency,
     v.price_youth_cents,
     v.price_adult_cents
   FROM (VALUES
 ${tuples.join(',\n')}
-  ) AS v(id, offering_id, duration_minutes, frequency, price_youth_cents, price_adult_cents)
+  ) AS v(id, lesson_form_id, duration_minutes, frequency, price_youth_cents, price_adult_cents)
   WHERE NOT EXISTS (
-    SELECT 1 FROM public.offering_options oo
-    WHERE oo.offering_id = v.offering_id
+    SELECT 1 FROM public.lesson_form_options oo
+    WHERE oo.lesson_form_id = v.lesson_form_id
       AND oo.duration_minutes = v.duration_minutes
       AND oo.frequency = v.frequency
   );
@@ -64,16 +64,16 @@ function buildScheduledClassesInsert(classes: ImportScheduledClassRow[]): string
 	const tuples = classes
 		.map(
 			(cls) =>
-				`  (${sqlUuid(cls.scheduledClassId)}, ${sqlUuid(cls.lessonTypeId)}, ${sqlUuid(cls.offeringId)}, ${sqlUuid(cls.offeringOptionId)}, ${sqlUuid(cls.teacherUserId)}, ${sqlInteger(cls.dayOfWeek)}, ${sqlTime(cls.startTime)}, ${sqlInteger(cls.durationMinutes)}, '${cls.frequency}'::public.lesson_frequency, ${sqlInteger(cls.priceYouthCents)}, ${sqlInteger(cls.priceAdultCents)}, ${sqlDate(cls.startDate)}, ${sqlDate(cls.endDate)}, 'active'::public.class_status, 'close'::public.empty_class_policy, 1, 1, ${sqlAge(cls.minAge)}, ${sqlAge(cls.maxAge)})`,
+				`  (${sqlUuid(cls.scheduledClassId)}, ${sqlUuid(cls.lessonTypeId)}, ${sqlUuid(cls.lessonFormId)}, ${sqlUuid(cls.lessonFormOptionId)}, ${sqlUuid(cls.teacherUserId)}, ${sqlInteger(cls.dayOfWeek)}, ${sqlTime(cls.startTime)}, ${sqlInteger(cls.durationMinutes)}, '${cls.frequency}'::public.lesson_frequency, ${sqlInteger(cls.priceYouthCents)}, ${sqlInteger(cls.priceAdultCents)}, ${sqlDate(cls.startDate)}, ${sqlDate(cls.endDate)}, 'active'::public.class_status, 'close'::public.empty_class_policy, 1, 1, ${sqlAge(cls.minAge)}, ${sqlAge(cls.maxAge)})`,
 		)
 		.join(',\n');
 
-	return `  -- Scheduled classes (trigger overwrites duration/prices/capacity from the frozen offering option)
+	return `  -- Scheduled classes (trigger overwrites duration/prices/capacity from the frozen lesson form option)
   INSERT INTO public.scheduled_classes (
     id,
     lesson_type_id,
-    offering_id,
-    offering_option_id,
+    lesson_form_id,
+    lesson_form_option_id,
     teacher_user_id,
     day_of_week,
     start_time,
@@ -93,8 +93,8 @@ function buildScheduledClassesInsert(classes: ImportScheduledClassRow[]): string
   SELECT
     v.id,
     v.lesson_type_id,
-    v.offering_id,
-    COALESCE(oo.id, v.offering_option_id),
+    v.lesson_form_id,
+    COALESCE(oo.id, v.lesson_form_option_id),
     v.teacher_user_id,
     v.day_of_week,
     v.start_time,
@@ -115,8 +115,8 @@ ${tuples}
   ) AS v(
     id,
     lesson_type_id,
-    offering_id,
-    offering_option_id,
+    lesson_form_id,
+    lesson_form_option_id,
     teacher_user_id,
     day_of_week,
     start_time,
@@ -133,8 +133,8 @@ ${tuples}
     min_age,
     max_age
   )
-  LEFT JOIN public.offering_options oo
-    ON oo.offering_id = v.offering_id
+  LEFT JOIN public.lesson_form_options oo
+    ON oo.lesson_form_id = v.lesson_form_id
    AND oo.duration_minutes = v.duration_minutes
    AND oo.frequency = v.frequency
   WHERE NOT EXISTS (SELECT 1 FROM public.scheduled_classes WHERE scheduled_classes.id = v.id);
@@ -145,7 +145,7 @@ function buildLessonAgreementsInsert(rows: AgreementCourseSqlRow[]): string {
 	const tuples = rows
 		.map((row) => {
 			const classId = row.scheduledClassId != null ? sqlUuid(row.scheduledClassId) : 'NULL::uuid';
-			const optionId = row.offeringOptionId != null ? sqlUuid(row.offeringOptionId) : 'NULL::uuid';
+			const optionId = row.lessonFormOptionId != null ? sqlUuid(row.lessonFormOptionId) : 'NULL::uuid';
 			return `  (${sqlUuid(row.agreementId)}, ${sqlUuid(row.studentUserId)}, ${classId}, ${sqlUuid(row.lessonTypeId)}, ${optionId}, ${sqlInteger(row.priceYouthCents)}, ${sqlInteger(row.priceAdultCents)}, ${sqlDate(row.startDate)}, NULL::date, ${sqlBoolean(row.isActive)}, ${sqlString(row.notes)}, ${sqlString(row.signupSource)})`;
 		})
 		.join(',\n');
@@ -174,7 +174,7 @@ ${endDateTuples}
     student_user_id,
     scheduled_class_id,
     lesson_type_id,
-    offering_option_id,
+    lesson_form_option_id,
     price_youth_cents,
     price_adult_cents,
     start_date,
@@ -188,7 +188,7 @@ ${endDateTuples}
     v.student_user_id,
     v.scheduled_class_id,
     v.lesson_type_id,
-    v.offering_option_id,
+    v.lesson_form_option_id,
     v.price_youth_cents,
     v.price_adult_cents,
     v.start_date,
@@ -203,7 +203,7 @@ ${tuples}
     student_user_id,
     scheduled_class_id,
     lesson_type_id,
-    offering_option_id,
+    lesson_form_option_id,
     price_youth_cents,
     price_adult_cents,
     start_date,
@@ -288,12 +288,12 @@ function idMapFromAssignedClasses(rows: AgreementCourseSqlRow[]): MongoIdMap {
 		if (row.scheduledClassId == null) continue;
 		const slotKey = row.classSlotKey ?? scheduledClassSlotKey(row);
 		idMap = setMappedId(idMap, 'scheduled_class', slotKey, row.scheduledClassId);
-		if (row.offeringOptionId != null) {
+		if (row.lessonFormOptionId != null) {
 			idMap = setMappedId(
 				idMap,
-				'offering_option',
-				offeringOptionMapKey(row.courseOid, row.durationMinutes, row.frequency),
-				row.offeringOptionId,
+				'lesson_form_option',
+				lessonFormOptionMapKey(row.courseOid, row.durationMinutes, row.frequency),
+				row.lessonFormOptionId,
 			);
 		}
 	}

@@ -24,7 +24,7 @@ describe('buildScheduleTrialLessonPayload', () => {
 			buildScheduleTrialLessonPayload({
 				signupRequestId: 'req-1',
 				lessonTypeId: 'lt-1',
-				offeringOptionId: null,
+				lessonFormOptionId: null,
 				teacherUserId: 'teacher-1',
 				scheduledDate: '2026-09-07',
 				scheduledStartTime: '09:00:00',
@@ -40,7 +40,7 @@ describe('buildScheduleTrialLessonPayload', () => {
 			signup_request_id: 'req-1',
 			teacher_user_id: 'teacher-1',
 			lesson_type_id: 'lt-1',
-			offering_option_id: null,
+			lesson_form_option_id: null,
 			scheduled_date: '2026-09-07',
 			scheduled_start_time: '09:00:00',
 			duration_minutes: 30,
@@ -57,7 +57,7 @@ describe('buildScheduleTrialLessonPayload', () => {
 			buildScheduleTrialLessonPayload({
 				signupRequestId: null,
 				lessonTypeId: 'lt-1',
-				offeringOptionId: null,
+				lessonFormOptionId: null,
 				teacherUserId: 'teacher-1',
 				scheduledDate: '2026-09-07',
 				scheduledStartTime: '09:00:00',

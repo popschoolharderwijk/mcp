@@ -6,14 +6,14 @@ import {
 } from '@/lib/trial-lessons/scheduleTrialLessonHelpers';
 import { createScheduleTrialLessonSubmitHandler } from '@/lib/trial-lessons/submitScheduleTrialLesson';
 
-/** Keep signup offering option id only while the planner still has that lesson type selected. */
-export function resolveTrialDialogOfferingOptionId(
-	signupRequest: { lesson_type_id: string; offering_option_id: string | null } | null | undefined,
+/** Keep signup lesson form option id only while the planner still has that lesson type selected. */
+export function resolveTrialDialogLessonFormOptionId(
+	signupRequest: { lesson_type_id: string; lesson_form_option_id: string | null } | null | undefined,
 	formLessonTypeId: string | null,
 ): string | null {
 	if (!signupRequest || !formLessonTypeId) return null;
 	if (formLessonTypeId !== signupRequest.lesson_type_id) return null;
-	return signupRequest.offering_option_id;
+	return signupRequest.lesson_form_option_id;
 }
 
 export function resolveScheduleTrialDialogLessonTypeId(
@@ -48,7 +48,7 @@ export function buildScheduleTrialLessonDialogView(params: BuildScheduleTrialLes
 			return {
 				signupRequestId: params.signupRequest?.id,
 				lessonTypeId: lessonTypeId ?? undefined,
-				offeringOptionId: resolveTrialDialogOfferingOptionId(params.signupRequest, lessonTypeId),
+				lessonFormOptionId: resolveTrialDialogLessonFormOptionId(params.signupRequest, lessonTypeId),
 				duration: params.form.duration,
 				notes: params.form.notes,
 				studentEmail: params.form.studentEmail,

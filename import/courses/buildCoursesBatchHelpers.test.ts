@@ -11,7 +11,7 @@ beforeEach(() => {
 });
 
 describe('buildCoursesBatch', () => {
-	it('maps aliased courses onto one subject and one offering', () => {
+	it('maps aliased courses onto one subject and one lesson form', () => {
 		setImportSettings({
 			...DEFAULT_IMPORT_SETTINGS,
 			useLessonTypeAliases: true,
@@ -21,7 +21,7 @@ describe('buildCoursesBatch', () => {
 			courseCatalog: {
 				Muziekclub: {
 					lessonType: 'Muziekclub',
-					offering: 'Groep',
+					lessonForm: 'De Muziekclub',
 					classMinAge: null,
 					classMaxAge: null,
 				},
@@ -40,16 +40,54 @@ describe('buildCoursesBatch', () => {
 
 		expect(batch.report.failed).toBe(0);
 		expect(batch.sqlRows).toHaveLength(1);
-		expect(batch.sqlRows[0]?.lessonTypeName).toBe('Muziekclub');
-		expect(batch.sqlRows[0]?.offeringName).toBe('Groep');
+		expect(batch.sqlRows[0]?.lessonFormName).toBe('De Muziekclub');
 		expect(batch.sqlRows[0]?.maxParticipants).toBe(8);
+		expect(batch.sqlRows[0]?.subjectLinks.map((link) => link.lessonTypeName)).toEqual(['Muziekclub']);
 		expect(getMappedId(batch.idMap, 'lesson_type', 'course-a')).toBe(
 			getMappedId(batch.idMap, 'lesson_type', 'course-b'),
 		);
-		expect(getMappedId(batch.idMap, 'offering', 'course-a')).toBe(getMappedId(batch.idMap, 'offering', 'course-b'));
+		expect(getMappedId(batch.idMap, 'lesson_form', 'course-a')).toBe(
+			getMappedId(batch.idMap, 'lesson_form', 'course-b'),
+		);
 	});
 
-	it('keeps Gitaar 1-op-1 and Gitaar DUO as separate offerings of one subject', () => {
+	it('shares one school-wide form across subjects and keeps subject links', () => {
+		setImportSettings({
+			...DEFAULT_IMPORT_SETTINGS,
+			useLessonTypeAliases: true,
+			lessonTypeAliases: {
+				Gitaar: ['09 Gitaar'],
+				Drums: ['07 Drums'],
+			},
+			courseCatalog: {
+				Gitaar: { lessonType: 'Gitaar', lessonForm: 'Privé', classMinAge: null, classMaxAge: null },
+				Drums: { lessonType: 'Drums', lessonForm: 'Privé', classMinAge: null, classMaxAge: null },
+			},
+		});
+
+		let nextId = 0;
+		const batch = buildCoursesBatch(
+			[
+				{ _id: { $oid: 'course-g' }, name: '09 Gitaar', maxparticipants: 1 },
+				{ _id: { $oid: 'course-d' }, name: '07 Drums', maxparticipants: 1 },
+			],
+			createEmptyIdMap(),
+			() => `id-${nextId++}`,
+		);
+
+		expect(batch.report.failed).toBe(0);
+		expect(batch.sqlRows).toHaveLength(1);
+		expect(batch.sqlRows[0]?.lessonFormName).toBe('Privé');
+		expect(batch.sqlRows[0]?.subjectLinks.map((link) => link.lessonTypeName).sort()).toEqual(['Drums', 'Gitaar']);
+		expect(getMappedId(batch.idMap, 'lesson_type', 'course-g')).not.toBe(
+			getMappedId(batch.idMap, 'lesson_type', 'course-d'),
+		);
+		expect(getMappedId(batch.idMap, 'lesson_form', 'course-g')).toBe(
+			getMappedId(batch.idMap, 'lesson_form', 'course-d'),
+		);
+	});
+
+	it('keeps Gitaar 1-op-1 and Gitaar DUO as separate lesson forms of one subject', () => {
 		setImportSettings({
 			...DEFAULT_IMPORT_SETTINGS,
 			useLessonTypeAliases: true,
@@ -58,8 +96,8 @@ describe('buildCoursesBatch', () => {
 				'Gitaar DUO': ['10 Gitaar DUO'],
 			},
 			courseCatalog: {
-				Gitaar: { lessonType: 'Gitaar', offering: '1-op-1', classMinAge: null, classMaxAge: null },
-				'Gitaar DUO': { lessonType: 'Gitaar', offering: 'Duo', classMinAge: null, classMaxAge: null },
+				Gitaar: { lessonType: 'Gitaar', lessonForm: 'Privé', classMinAge: null, classMaxAge: null },
+				'Gitaar DUO': { lessonType: 'Gitaar', lessonForm: 'Duo', classMinAge: null, classMaxAge: null },
 			},
 		});
 
@@ -75,12 +113,12 @@ describe('buildCoursesBatch', () => {
 
 		expect(batch.report.failed).toBe(0);
 		expect(batch.sqlRows).toHaveLength(2);
-		expect(batch.sqlRows.map((row) => row.offeringName).sort()).toEqual(['1-op-1', 'Duo']);
+		expect(batch.sqlRows.map((row) => row.lessonFormName).sort()).toEqual(['Duo', 'Privé']);
 		expect(getMappedId(batch.idMap, 'lesson_type', 'course-g')).toBe(
 			getMappedId(batch.idMap, 'lesson_type', 'course-d'),
 		);
-		expect(getMappedId(batch.idMap, 'offering', 'course-g')).not.toBe(
-			getMappedId(batch.idMap, 'offering', 'course-d'),
+		expect(getMappedId(batch.idMap, 'lesson_form', 'course-g')).not.toBe(
+			getMappedId(batch.idMap, 'lesson_form', 'course-d'),
 		);
 	});
 
@@ -92,7 +130,7 @@ describe('buildCoursesBatch', () => {
 			courseCatalog: {
 				Muziekclub: {
 					lessonType: 'Muziekclub',
-					offering: 'Groep',
+					lessonForm: 'De Muziekclub',
 					classMinAge: null,
 					classMaxAge: null,
 				},

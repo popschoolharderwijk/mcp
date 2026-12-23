@@ -4,8 +4,8 @@ export interface Body {
 	signup_request_id?: string | null;
 	teacher_user_id: string;
 	lesson_type_id?: string | null;
-	offering_id?: string | null;
-	offering_option_id?: string | null;
+	lesson_form_id?: string | null;
+	lesson_form_option_id?: string | null;
 	scheduled_class_id?: string | null;
 	scheduled_date: string;
 	scheduled_start_time: string;
@@ -31,8 +31,8 @@ export interface ResolvedStudentData {
 	parentEmail: string | null;
 	parentPhone: string | null;
 	lessonTypeId: string;
-	offeringId: string | null;
-	offeringOptionId: string | null;
+	lessonFormId: string | null;
+	lessonFormOptionId: string | null;
 	scheduledClassId: string | null;
 	notes: string | null;
 	signupReq: { id: string; status: string } | null;
@@ -40,7 +40,7 @@ export interface ResolvedStudentData {
 
 export type SignupRequestRow = SignupRequestRowCore & {
 	lesson_type_id: string;
-	offering_id: string;
-	offering_option_id: string | null;
+	lesson_form_id: string;
+	lesson_form_option_id: string | null;
 	scheduled_class_id: string | null;
 };

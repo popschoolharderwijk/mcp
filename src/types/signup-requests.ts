@@ -20,7 +20,7 @@ export type SignupRequestDetail = Pick<
 	| 'processed_at'
 > & {
 	lesson_type_name: string | null;
-	offering_name: string | null;
+	lesson_form_name: string | null;
 	scheduled_class_label: string | null;
 	option_label: string | null;
 } & Partial<SignupRequestTrialFields>;

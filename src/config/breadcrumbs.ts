@@ -44,6 +44,18 @@ const ROUTE_BREADCRUMBS: RouteBreadcrumb[] = [
 	},
 	{ pattern: '/lesson-types', items: [{ label: NAV_LABELS.lessonTypes, href: '/lesson-types' }] },
 	{
+		pattern: '/lesson-forms/new',
+		items: [
+			{ label: NAV_LABELS.lessonForms, href: '/lesson-forms' },
+			{ label: 'Nieuwe lesvorm', href: '/lesson-forms/new' },
+		],
+	},
+	{
+		pattern: /^\/lesson-forms\/[^/]+(?:\/[^/]+)?$/,
+		items: [{ label: NAV_LABELS.lessonForms, href: '/lesson-forms' }],
+	},
+	{ pattern: '/lesson-forms', items: [{ label: NAV_LABELS.lessonForms, href: '/lesson-forms' }] },
+	{
 		pattern: '/rooms/new',
 		items: [
 			{ label: NAV_LABELS.rooms, href: '/rooms' },

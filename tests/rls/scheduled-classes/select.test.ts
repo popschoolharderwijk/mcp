@@ -87,7 +87,7 @@ describe('RLS: scheduled_classes SELECT - student', () => {
 			slot: {
 				teacherUserId: fixtures.requireTeacherId(TestUsers.TEACHER_EVE),
 				lessonTypeName: 'Band',
-				offeringName: 'Spelen in een band',
+				lessonFormName: 'Bandcoaching',
 				durationMinutes: 60,
 				frequency: 'biweekly',
 				dayOfWeek: 4,
@@ -103,7 +103,7 @@ describe('RLS: scheduled_classes SELECT - student', () => {
 			const classRows = unwrap(
 				await dbNoRLS.from('scheduled_classes').select('id, empty_class_policy').eq('id', created.classId),
 			);
-			expect(classRows).toEqual([{ id: created.classId, empty_class_policy: 'keep' }]);
+			expect(classRows).toEqual([{ id: created.classId, empty_class_policy: 'close' }]);
 
 			const agreementRows = unwrap(
 				await dbNoRLS.from('lesson_agreements').select('id, end_date, is_active').eq('id', created.agreementId),

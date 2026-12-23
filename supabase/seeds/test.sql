@@ -677,7 +677,7 @@ WHERE NOT EXISTS (
 -- -----------------------------------------------------------------------------
 -- SCHEDULED CLASSES + LESSON AGREEMENTS
 -- -----------------------------------------------------------------------------
--- 1-op-1 offerings: one class per agreement. Band shares one class (7300…).
+-- Privé: one class per agreement. Bandcoaching shares one class (7300…).
 -- Catalog trigger overwrites dummy duration/price/capacity columns.
 -- Classes start active so seed fixtures get agenda events.
 -- Mix of 30/60 min and weekly/biweekly so mandate checkout creates distinct Stripe products.
@@ -854,7 +854,7 @@ SELECT * FROM (VALUES
 ) AS agreement_data(student_email, teacher_email, lesson_type_name, duration_minutes, frequency, price_per_lesson, day_of_week, start_time, start_date, end_date, is_active);
 
 INSERT INTO public.scheduled_classes (
-  id, lesson_type_id, offering_id, offering_option_id, teacher_user_id,
+  id, lesson_type_id, lesson_form_id, lesson_form_option_id, teacher_user_id,
   day_of_week, start_time, duration_minutes, frequency,
   price_youth_cents, price_adult_cents, start_date, end_date, class_status,
   empty_class_policy, min_participants, max_participants
@@ -862,7 +862,7 @@ INSERT INTO public.scheduled_classes (
 SELECT
   '73000000-0001-0000-0000-000000000000'::uuid,
   lt.id,
-  o.id,
+  lf.id,
   oo.id,
   t.user_id,
   1,
@@ -874,30 +874,31 @@ SELECT
   MIN(r.start_date::date),
   NULL,
   'active'::public.class_status,
-  'keep'::public.empty_class_policy,
+  'close'::public.empty_class_policy,
   1,
   10
 FROM seed_agreement_rows r
 INNER JOIN public.profiles teacher_profile ON teacher_profile.email = r.teacher_email
 INNER JOIN public.teachers t ON t.user_id = teacher_profile.user_id
 INNER JOIN public.lesson_types lt ON lt.name = r.lesson_type_name
-INNER JOIN public.offerings o ON o.lesson_type_id = lt.id AND o.name = 'Spelen in een band'
-INNER JOIN public.offering_options oo
-  ON oo.offering_id = o.id
+INNER JOIN public.lesson_forms lf ON lf.name = 'Bandcoaching'
+INNER JOIN public.lesson_type_lesson_forms ltlf ON ltlf.lesson_type_id = lt.id AND ltlf.lesson_form_id = lf.id
+INNER JOIN public.lesson_form_options oo
+  ON oo.lesson_form_id = lf.id
  AND oo.duration_minutes = r.duration_minutes
  AND oo.frequency = r.frequency
 WHERE r.lesson_type_name = 'Band'
-GROUP BY lt.id, o.id, oo.id, t.user_id;
+GROUP BY lt.id, lf.id, oo.id, t.user_id;
 
 INSERT INTO public.scheduled_classes (
-  lesson_type_id, offering_id, offering_option_id, teacher_user_id,
+  lesson_type_id, lesson_form_id, lesson_form_option_id, teacher_user_id,
   day_of_week, start_time, duration_minutes, frequency,
   price_youth_cents, price_adult_cents, start_date, end_date, class_status,
   empty_class_policy, min_participants, max_participants
 )
 SELECT
   lt.id,
-  o.id,
+  lf.id,
   oo.id,
   t.user_id,
   r.day_of_week,
@@ -916,16 +917,18 @@ FROM seed_agreement_rows r
 INNER JOIN public.profiles teacher_profile ON teacher_profile.email = r.teacher_email
 INNER JOIN public.teachers t ON t.user_id = teacher_profile.user_id
 INNER JOIN public.lesson_types lt ON lt.name = r.lesson_type_name
-INNER JOIN public.offerings o ON o.lesson_type_id = lt.id AND o.name = '1-op-1'
-INNER JOIN public.offering_options oo
-  ON oo.offering_id = o.id
+INNER JOIN public.lesson_forms lf ON lf.name = 'Privé'
+INNER JOIN public.lesson_type_lesson_forms ltlf ON ltlf.lesson_type_id = lt.id AND ltlf.lesson_form_id = lf.id
+INNER JOIN public.lesson_form_options oo
+  ON oo.lesson_form_id = lf.id
  AND oo.duration_minutes = r.duration_minutes
  AND oo.frequency = r.frequency
 WHERE r.lesson_type_name <> 'Band';
 
 -- Runtime fixtures: duo, Band age cohorts, Klankenpaleis age classes. Forming classes stay off the agenda.
+-- Klankenpaleis series start in the future so public signup can still join them.
 INSERT INTO public.scheduled_classes (
-  id, lesson_type_id, offering_id, offering_option_id, teacher_user_id,
+  id, lesson_type_id, lesson_form_id, lesson_form_option_id, teacher_user_id,
   day_of_week, start_time, duration_minutes, frequency,
   price_youth_cents, price_adult_cents, start_date, end_date, class_status,
   empty_class_policy, min_participants, max_participants, min_age, max_age, room_id
@@ -933,7 +936,7 @@ INSERT INTO public.scheduled_classes (
 SELECT
   v.id::uuid,
   lt.id,
-  o.id,
+  lf.id,
   oo.id,
   t.user_id,
   v.day_of_week,
@@ -942,30 +945,31 @@ SELECT
   v.frequency::public.lesson_frequency,
   oo.price_youth_cents,
   oo.price_adult_cents,
-  CURRENT_DATE,
+  CASE WHEN v.lesson_type_name = 'Klankenpaleis' THEN CURRENT_DATE + 14 ELSE CURRENT_DATE END,
   NULL,
   'forming'::public.class_status,
-  o.empty_class_policy,
-  o.min_participants,
-  o.max_participants,
+  lf.empty_class_policy,
+  lf.min_participants,
+  lf.max_participants,
   v.min_age,
   v.max_age,
   v.room_id::uuid
 FROM (VALUES
   ('73000000-0002-0000-0000-000000000000', 'teacher-alice@test.nl', 'Gitaar', 'Duo', 5, '12:00', 30, 'weekly', NULL::numeric, NULL::numeric, 'a11b22c3-d44e-4f55-9667-788899001111'),
-  ('73000000-0008-0000-0000-000000000000', 'teacher-eve@test.nl', 'Band', 'Spelen in een band', 4, '17:00', 60, 'weekly', 8, 11, 'a11b22c3-d44e-4f55-9667-788899001114'),
-  ('73000000-0003-0000-0000-000000000000', 'teacher-eve@test.nl', 'Band', 'Spelen in een band', 4, '14:00', 60, 'weekly', 12, 14, 'a11b22c3-d44e-4f55-9667-788899001114'),
-  ('73000000-0004-0000-0000-000000000000', 'teacher-eve@test.nl', 'Band', 'Spelen in een band', 4, '15:00', 60, 'weekly', 15, 18, 'a11b22c3-d44e-4f55-9667-788899001114'),
-  ('73000000-0005-0000-0000-000000000000', 'teacher-eve@test.nl', 'Band', 'Spelen in een band', 4, '16:00', 60, 'weekly', 18, NULL, 'a11b22c3-d44e-4f55-9667-788899001114'),
-  ('73000000-0006-0000-0000-000000000000', 'teacher-alice@test.nl', 'Klankenpaleis', 'tot 4 jaar', 3, '18:00', 60, 'weekly', 0.5, 1.5, '7fb2f1c0-3588-4722-bc4b-b0ccd259bd01'),
-  ('73000000-0007-0000-0000-000000000000', 'teacher-alice@test.nl', 'Klankenpaleis', 'tot 4 jaar', 3, '19:00', 60, 'weekly', 2, 4, '7fb2f1c0-3588-4722-bc4b-b0ccd259bd01')
-) AS v(id, teacher_email, lesson_type_name, offering_name, day_of_week, start_time, duration_minutes, frequency, min_age, max_age, room_id)
+  ('73000000-0008-0000-0000-000000000000', 'teacher-eve@test.nl', 'Band', 'Bandcoaching', 4, '17:00', 60, 'weekly', 8, 11, 'a11b22c3-d44e-4f55-9667-788899001114'),
+  ('73000000-0003-0000-0000-000000000000', 'teacher-eve@test.nl', 'Band', 'Bandcoaching', 4, '14:00', 60, 'weekly', 12, 14, 'a11b22c3-d44e-4f55-9667-788899001114'),
+  ('73000000-0004-0000-0000-000000000000', 'teacher-eve@test.nl', 'Band', 'Bandcoaching', 4, '15:00', 60, 'weekly', 15, 18, 'a11b22c3-d44e-4f55-9667-788899001114'),
+  ('73000000-0005-0000-0000-000000000000', 'teacher-eve@test.nl', 'Band', 'Bandcoaching', 4, '16:00', 60, 'weekly', 18, NULL, 'a11b22c3-d44e-4f55-9667-788899001114'),
+  ('73000000-0006-0000-0000-000000000000', 'teacher-alice@test.nl', 'Klankenpaleis', 'Klankenpaleis tot 4 jaar', 3, '18:00', 60, 'weekly', 0.5, 1.5, '7fb2f1c0-3588-4722-bc4b-b0ccd259bd01'),
+  ('73000000-0007-0000-0000-000000000000', 'teacher-alice@test.nl', 'Klankenpaleis', 'Klankenpaleis tot 4 jaar', 3, '19:00', 60, 'weekly', 2, 4, '7fb2f1c0-3588-4722-bc4b-b0ccd259bd01')
+) AS v(id, teacher_email, lesson_type_name, lesson_form_name, day_of_week, start_time, duration_minutes, frequency, min_age, max_age, room_id)
 INNER JOIN public.profiles teacher_profile ON teacher_profile.email = v.teacher_email
 INNER JOIN public.teachers t ON t.user_id = teacher_profile.user_id
 INNER JOIN public.lesson_types lt ON lt.name = v.lesson_type_name
-INNER JOIN public.offerings o ON o.lesson_type_id = lt.id AND o.name = v.offering_name
-INNER JOIN public.offering_options oo
-  ON oo.offering_id = o.id
+INNER JOIN public.lesson_forms lf ON lf.name = v.lesson_form_name
+INNER JOIN public.lesson_type_lesson_forms ltlf ON ltlf.lesson_type_id = lt.id AND ltlf.lesson_form_id = lf.id
+INNER JOIN public.lesson_form_options oo
+  ON oo.lesson_form_id = lf.id
  AND oo.duration_minutes = v.duration_minutes
  AND oo.frequency = v.frequency::public.lesson_frequency;
 
@@ -985,14 +989,14 @@ WHERE sc.room_id IS NULL
   AND r.max_capacity >= sc.max_participants;
 
 INSERT INTO public.lesson_agreements (
-  student_user_id, scheduled_class_id, lesson_type_id, offering_option_id,
+  student_user_id, scheduled_class_id, lesson_type_id, lesson_form_option_id,
   price_youth_cents, price_adult_cents, start_date, end_date, is_active
 )
 SELECT
   student_profile.user_id,
   sc.id,
   lt.id,
-  sc.offering_option_id,
+  sc.lesson_form_option_id,
   sc.price_youth_cents,
   sc.price_adult_cents,
   r.start_date::date,
@@ -1595,7 +1599,7 @@ SELECT id, owner_user_id FROM project_events;
 -- email (reject before user create). RLS email-match tests seed their own rows.
 -- -----------------------------------------------------------------------------
 INSERT INTO public.lesson_signup_requests (
-  id, lesson_type_id, offering_id, first_name, last_name, email, phone_number,
+  id, lesson_type_id, lesson_form_id, first_name, last_name, email, phone_number,
   date_of_birth, parent_name, parent_email, parent_phone_number,
   notes, status, confirmation_token_hash, confirmation_expires_at,
   student_decision_at, processed_by, processed_at, created_at, created_by
@@ -1603,7 +1607,7 @@ INSERT INTO public.lesson_signup_requests (
 SELECT
   v.id,
   lt.id,
-  o.id,
+  lf.id,
   v.first_name,
   v.last_name,
   v.email,
@@ -1942,8 +1946,9 @@ FROM (VALUES
   student_decision_at, processed_by, processed_at, created_at
 )
 JOIN public.lesson_types lt ON lt.name = v.lesson_type_name
-JOIN public.offerings o ON o.lesson_type_id = lt.id
-  AND o.name = CASE WHEN lt.name = 'Band' THEN 'Spelen in een band' ELSE '1-op-1' END;
+JOIN public.lesson_forms lf ON true
+JOIN public.lesson_type_lesson_forms ltlf ON ltlf.lesson_type_id = lt.id AND ltlf.lesson_form_id = lf.id
+  AND lf.name = CASE WHEN lt.name = 'Band' THEN 'Bandcoaching' ELSE 'Privé' END;
 
 -- -----------------------------------------------------------------------------
 -- TRIAL LESSONS
@@ -1958,7 +1963,7 @@ JOIN public.offerings o ON o.lesson_type_id = lt.id
 --   Diana Tue Productieruimte, Alice Mon Drumlokaal.
 -- -----------------------------------------------------------------------------
 INSERT INTO public.trial_lessons (
-  id, signup_request_id, student_user_id, teacher_user_id, lesson_type_id, offering_id,
+  id, signup_request_id, student_user_id, teacher_user_id, lesson_type_id, lesson_form_id,
   scheduled_date, scheduled_start_time, duration_minutes, given_at, cancelled_at,
   notes, created_by
 )
@@ -1968,7 +1973,7 @@ SELECT
   v.student_user_id,
   v.teacher_user_id,
   lt.id,
-  o.id,
+  lf.id,
   v.scheduled_date,
   v.scheduled_start_time,
   v.duration_minutes,
@@ -2066,8 +2071,9 @@ FROM (VALUES
   scheduled_date, scheduled_start_time, duration_minutes, given_at, cancelled_at, notes
 )
 JOIN public.lesson_types lt ON lt.name = v.lesson_type_name
-JOIN public.offerings o ON o.lesson_type_id = lt.id
-  AND o.name = CASE WHEN lt.name = 'Band' THEN 'Spelen in een band' ELSE '1-op-1' END;
+JOIN public.lesson_forms lf ON true
+JOIN public.lesson_type_lesson_forms ltlf ON ltlf.lesson_type_id = lt.id AND ltlf.lesson_form_id = lf.id
+  AND lf.name = CASE WHEN lt.name = 'Band' THEN 'Bandcoaching' ELSE 'Privé' END;
 
 -- -----------------------------------------------------------------------------
 -- TRIAL LESSON AGENDA EVENTS
@@ -2168,7 +2174,7 @@ WHERE tl.id = v.trial_id;
 -- -----------------------------------------------------------------------------
 -- Teachers 01–09 (Alice–Iris) get 10 signup requests linked via trial_lessons.
 -- Jack is omitted: no lesson types / no students in seed (RLS fixtures rely on that).
---   slots 1–5: pending + cancelled trial (no active proefles / no agenda)
+--   slots 1–5: pending + cancelled trial (no active trial lesson / no agenda)
 --   slots 6–8: trial_scheduled + active trial
 --   slots 9–10: trial_given + given trial
 -- Scheduled on each teacher's free/extra availability day (no lesson_agreements),
@@ -2332,14 +2338,14 @@ FROM teacher_specs ts
 CROSS JOIN person_names pn;
 
 INSERT INTO public.lesson_signup_requests (
-  id, lesson_type_id, offering_id, first_name, last_name, email, phone_number,
+  id, lesson_type_id, lesson_form_id, first_name, last_name, email, phone_number,
   date_of_birth, parent_name, parent_email, parent_phone_number,
   notes, status, created_at, created_by
 )
 SELECT
   g.signup_id,
   lt.id,
-  o.id,
+  lf.id,
   g.first_name,
   g.last_name,
   g.email,
@@ -2354,11 +2360,12 @@ SELECT
   '10000000-0001-0000-0000-000000000000'
 FROM dev_teacher_funnel g
 JOIN public.lesson_types lt ON lt.name = g.lesson_type_name
-JOIN public.offerings o ON o.lesson_type_id = lt.id
-  AND o.name = CASE WHEN lt.name = 'Band' THEN 'Spelen in een band' ELSE '1-op-1' END;
+JOIN public.lesson_forms lf ON true
+JOIN public.lesson_type_lesson_forms ltlf ON ltlf.lesson_type_id = lt.id AND ltlf.lesson_form_id = lf.id
+  AND lf.name = CASE WHEN lt.name = 'Band' THEN 'Bandcoaching' ELSE 'Privé' END;
 
 INSERT INTO public.trial_lessons (
-  id, signup_request_id, student_user_id, teacher_user_id, lesson_type_id, offering_id,
+  id, signup_request_id, student_user_id, teacher_user_id, lesson_type_id, lesson_form_id,
   scheduled_date, scheduled_start_time, duration_minutes, given_at, cancelled_at,
   notes, created_by
 )
@@ -2368,7 +2375,7 @@ SELECT
   g.student_user_id,
   p.user_id,
   lt.id,
-  o.id,
+  lf.id,
   g.scheduled_date,
   g.scheduled_start_time,
   g.duration_minutes,
@@ -2378,8 +2385,9 @@ SELECT
   '10000000-0001-0000-0000-000000000000'
 FROM dev_teacher_funnel g
 JOIN public.lesson_types lt ON lt.name = g.lesson_type_name
-JOIN public.offerings o ON o.lesson_type_id = lt.id
-  AND o.name = CASE WHEN lt.name = 'Band' THEN 'Spelen in een band' ELSE '1-op-1' END
+JOIN public.lesson_forms lf ON true
+JOIN public.lesson_type_lesson_forms ltlf ON ltlf.lesson_type_id = lt.id AND ltlf.lesson_form_id = lf.id
+  AND lf.name = CASE WHEN lt.name = 'Band' THEN 'Bandcoaching' ELSE 'Privé' END
 JOIN public.profiles p ON p.email = g.teacher_email;
 
 INSERT INTO public.agenda_events (

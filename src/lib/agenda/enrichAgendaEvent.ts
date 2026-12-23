@@ -240,7 +240,7 @@ function buildScheduledClassAgendaResource(params: {
 		teacherUserId,
 		viewerIsTeacher: params.viewerUserId === teacherUserId,
 		lessonTypeId: cls.lessonTypeId,
-		offeringId: cls.offeringId,
+		lessonFormId: cls.lessonFormId,
 		lessonTypeName: classLessonTypeName(cls),
 		lessonTypeColor: classLessonTypeColor(ev.resource.color, cls.lessonTypeColor),
 		lessonTypeIcon: cls.lessonTypeIcon,

@@ -39,14 +39,14 @@ describe('buildSignupLessonTypeCellLines', () => {
 		expect(
 			buildSignupLessonTypeCellLines({
 				lessonType: { id: 'lt-2', name: 'Gitaar' },
-				offeringLabel: '1-op-1',
+				offeringLabel: 'Privé',
 				classLabel: null,
 				showWaitlistBadge: false,
 				optionLabel: null,
 			}),
 		).toEqual([
 			{ kind: 'lesson-type', lessonType: { id: 'lt-2', name: 'Gitaar' } },
-			{ kind: 'text', text: '1-op-1', muted: true },
+			{ kind: 'text', text: 'Privé', muted: true },
 		]);
 	});
 });

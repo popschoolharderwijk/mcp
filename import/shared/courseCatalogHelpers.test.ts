@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'bun:test';
 import {
-	getOfferingKnobs,
+	getLessonFormKnobs,
 	parseCourseCatalog,
 	resolveCourseCatalog,
-	resolveOfferingMaxParticipants,
+	resolveLessonFormMaxParticipants,
 } from './courseCatalogHelpers';
 
 describe('parseCourseCatalog', () => {
@@ -12,7 +12,7 @@ describe('parseCourseCatalog', () => {
 			parseCourseCatalog({
 				'Spelen in een Band 8-11 jaar': {
 					lessonType: 'Band',
-					offering: 'Spelen in een band',
+					lessonForm: 'Bandcoaching',
 					classMinAge: 8,
 					classMaxAge: 11,
 				},
@@ -22,7 +22,7 @@ describe('parseCourseCatalog', () => {
 			value: {
 				'Spelen in een Band 8-11 jaar': {
 					lessonType: 'Band',
-					offering: 'Spelen in een band',
+					lessonForm: 'Bandcoaching',
 					classMinAge: 8,
 					classMaxAge: 11,
 				},
@@ -33,15 +33,15 @@ describe('parseCourseCatalog', () => {
 	it('rejects an unknown subject', () => {
 		expect(
 			parseCourseCatalog({
-				Gitaarles: { lessonType: 'Gitaarles', offering: '1-op-1' },
+				Gitaarles: { lessonType: 'Gitaarles', lessonForm: 'Privé' },
 			}).ok,
 		).toBe(false);
 	});
 
-	it('rejects an offering that is not defined for the subject', () => {
+	it('rejects a lessonForm that is not a known school-wide form', () => {
 		expect(
 			parseCourseCatalog({
-				Gitaarles: { lessonType: 'Gitaar', offering: 'Spelen in een band' },
+				Gitaarles: { lessonType: 'Gitaar', lessonForm: 'NotAForm' },
 			}).ok,
 		).toBe(false);
 	});
@@ -51,7 +51,7 @@ describe('parseCourseCatalog', () => {
 			parseCourseCatalog({
 				Band: {
 					lessonType: 'Band',
-					offering: 'Spelen in een band',
+					lessonForm: 'Bandcoaching',
 					classMinAge: 14,
 					classMaxAge: 11,
 				},
@@ -62,11 +62,11 @@ describe('parseCourseCatalog', () => {
 
 describe('resolveCourseCatalog', () => {
 	const catalog = {
-		Gitaar: { lessonType: 'Gitaar', offering: '1-op-1', classMinAge: null, classMaxAge: null },
-		'Gitaar DUO': { lessonType: 'Gitaar', offering: 'Duo', classMinAge: null, classMaxAge: null },
+		Gitaar: { lessonType: 'Gitaar', lessonForm: 'Privé', classMinAge: null, classMaxAge: null },
+		'Gitaar DUO': { lessonType: 'Gitaar', lessonForm: 'Duo', classMinAge: null, classMaxAge: null },
 	};
 
-	it('maps a season alias onto the catalog offering', () => {
+	it('maps a season alias onto the catalog lesson form', () => {
 		expect(
 			resolveCourseCatalog({
 				courseName: '10 Gitaar DUO',
@@ -93,11 +93,27 @@ describe('resolveCourseCatalog', () => {
 	});
 });
 
-describe('resolveOfferingMaxParticipants', () => {
+describe('getLessonFormKnobs', () => {
+	it('derives Bandcoaching policies from subscription recurring knobs', () => {
+		expect(getLessonFormKnobs('Bandcoaching')).toEqual({
+			paymentMode: 'subscription',
+			minParticipants: 1,
+			defaultMaxParticipants: 10,
+			eventMode: 'recurring',
+			seriesLessonCount: null,
+			emptyClassPolicy: 'close',
+			signupPolicy: 'staff_assigned',
+			minAge: null,
+			maxAge: null,
+		});
+	});
+});
+
+describe('resolveLessonFormMaxParticipants', () => {
 	it('uses Mongo maxparticipants when it is at least 1', () => {
-		const knobs = getOfferingKnobs('DJ', 'DJ School 8–12');
+		const knobs = getLessonFormKnobs('DJ School 8–12');
 		expect(knobs).not.toBeNull();
-		expect(resolveOfferingMaxParticipants(8, knobs as NonNullable<typeof knobs>)).toBe(8);
-		expect(resolveOfferingMaxParticipants(null, knobs as NonNullable<typeof knobs>)).toBe(10);
+		expect(resolveLessonFormMaxParticipants(8, knobs as NonNullable<typeof knobs>)).toBe(8);
+		expect(resolveLessonFormMaxParticipants(null, knobs as NonNullable<typeof knobs>)).toBe(10);
 	});
 });

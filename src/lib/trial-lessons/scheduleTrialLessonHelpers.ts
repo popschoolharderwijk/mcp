@@ -33,7 +33,7 @@ export interface ScheduleTrialLessonSignupRequestPrefill {
 	student_user_id: string | null;
 	avatar_url: string | null;
 	lesson_type_id: string;
-	offering_option_id: string | null;
+	lesson_form_option_id: string | null;
 	lesson_type_name: string | null;
 	notes: string | null;
 }
@@ -41,7 +41,7 @@ export interface ScheduleTrialLessonSignupRequestPrefill {
 interface ScheduleTrialLessonFormInput {
 	signupRequestId: string | null | undefined;
 	lessonTypeId: string | null | undefined;
-	offeringOptionId: string | null | undefined;
+	lessonFormOptionId: string | null | undefined;
 	teacherUserId: string;
 	scheduledDate: string;
 	scheduledStartTime: string;
@@ -59,7 +59,7 @@ export function buildScheduleTrialLessonPayload(input: ScheduleTrialLessonFormIn
 		signup_request_id: input.signupRequestId ?? null,
 		teacher_user_id: input.teacherUserId,
 		lesson_type_id: input.lessonTypeId ?? null,
-		offering_option_id: input.offeringOptionId ?? null,
+		lesson_form_option_id: input.lessonFormOptionId ?? null,
 		scheduled_date: input.scheduledDate,
 		scheduled_start_time: input.scheduledStartTime,
 		duration_minutes: input.durationMinutes,

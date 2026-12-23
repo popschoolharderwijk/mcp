@@ -6,18 +6,18 @@ import {
 } from '@/components/lesson-groups/wizard/lessonGroupDataHooksHelpers';
 import {
 	fetchClassLessonTypes,
+	fetchLessonFormOptions,
+	fetchLessonFormsForLessonType,
 	fetchLessonGroupForEdit,
 	fetchLessonGroupTeacherSlots,
 	fetchLessonGroupTeachers,
-	fetchOfferingOptions,
-	fetchOfferingsForLessonType,
 	type LessonGroupEditInitial,
 } from '@/components/lesson-groups/wizard/lessonGroupDataLoadHelpers';
 import type {
+	LessonFormOpt,
+	LessonFormOptionSnapshot,
 	LessonTypeOpt,
 	LGStep,
-	OfferingOpt,
-	OfferingOptionSnapshot,
 	TeacherOpt,
 } from '@/components/lesson-groups/wizard/lessonGroupWizardTypes';
 import type { SlotWithStatus } from '@/lib/agreementSlots';
@@ -36,29 +36,29 @@ export function useLessonGroupTypes() {
 }
 
 export function useOfferings(lessonTypeId: string | null) {
-	const [offerings, setOfferings] = useState<OfferingOpt[]>([]);
+	const [offerings, setLessonForms] = useState<LessonFormOpt[]>([]);
 
 	useEffect(() => {
 		if (!lessonTypeId) {
-			setOfferings([]);
+			setLessonForms([]);
 			return;
 		}
-		void fetchOfferingsForLessonType(lessonTypeId).then(setOfferings);
+		void fetchLessonFormsForLessonType(lessonTypeId).then(setLessonForms);
 	}, [lessonTypeId]);
 
 	return offerings;
 }
 
-export function useOfferingOptions(offeringId: string | null) {
-	const [options, setOptions] = useState<OfferingOptionSnapshot[]>([]);
+export function useLessonFormOptions(lessonFormId: string | null) {
+	const [options, setOptions] = useState<LessonFormOptionSnapshot[]>([]);
 
 	useEffect(() => {
-		if (!offeringId) {
+		if (!lessonFormId) {
 			setOptions([]);
 			return;
 		}
-		void fetchOfferingOptions(offeringId).then(setOptions);
-	}, [offeringId]);
+		void fetchLessonFormOptions(lessonFormId).then(setOptions);
+	}, [lessonFormId]);
 
 	return options;
 }

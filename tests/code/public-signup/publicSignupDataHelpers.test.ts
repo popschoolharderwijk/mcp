@@ -22,6 +22,7 @@ describe('fetchPublicSignupJoinableClasses', () => {
 			{
 				rpc: async () => ({ data: null, error: { message: 'rpc failed' } }),
 			} as never,
+			'lt-1',
 			'off-1',
 			'2014-01-01',
 		);
@@ -33,6 +34,7 @@ describe('fetchPublicSignupJoinableClasses', () => {
 			{
 				rpc: async () => ({ data: [joinableRow], error: null }),
 			} as never,
+			'lt-1',
 			'off-1',
 			'2014-01-01',
 		);
@@ -59,6 +61,7 @@ describe('fetchPublicSignupJoinableClasses', () => {
 			{
 				rpc: async () => ({ data: [{ ...joinableRow, teacher_name: '' }], error: null }),
 			} as never,
+			'lt-1',
 			'off-1',
 			'2014-01-01',
 		);

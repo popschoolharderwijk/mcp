@@ -11,7 +11,7 @@ const { setupState, verifyState } = setupDatabaseStateVerification();
 
 const dbNoRLS = createClientBypassRLS();
 const lessonTypeId = fixtures.requireLessonTypeId('Gitaar');
-const offeringId = fixtures.requireDefaultOfferingId('Gitaar');
+const lessonFormId = fixtures.requireDefaultLessonFormId('Gitaar');
 
 // Three signup requests we seed and clean up around the test:
 //   matchingStudent  → email matches student-009 profile
@@ -26,7 +26,7 @@ async function seedRequest(email: string): Promise<string> {
 		email,
 		date_of_birth: '2010-05-01',
 		lesson_type_id: lessonTypeId,
-		offering_id: offeringId,
+		lesson_form_id: lessonFormId,
 		status: 'pending',
 	};
 	const [row] = unwrap(await dbNoRLS.from('lesson_signup_requests').insert(payload).select('id'));
@@ -136,7 +136,7 @@ describe('RLS: lesson_signup_requests SELECT - email-matched access', () => {
 					student_user_id: studentUserId,
 					teacher_user_id: teacherUserId,
 					lesson_type_id: lessonTypeId,
-					offering_id: offeringId,
+					lesson_form_id: lessonFormId,
 					scheduled_date: '2030-06-01',
 					scheduled_start_time: '10:00:00',
 					duration_minutes: 30,
@@ -163,7 +163,7 @@ describe('RLS: lesson_signup_requests SELECT - email-matched access', () => {
 					student_user_id: studentUserId,
 					teacher_user_id: teacherUserId,
 					lesson_type_id: lessonTypeId,
-					offering_id: offeringId,
+					lesson_form_id: lessonFormId,
 					scheduled_date: '2030-06-02',
 					scheduled_start_time: '11:00:00',
 					duration_minutes: 30,
@@ -194,7 +194,7 @@ describe('RLS: lesson_signup_requests SELECT - email-matched access', () => {
 					student_user_id: studentUserId,
 					teacher_user_id: teacherUserId,
 					lesson_type_id: lessonTypeId,
-					offering_id: offeringId,
+					lesson_form_id: lessonFormId,
 					scheduled_date: '2030-06-03',
 					scheduled_start_time: '12:00:00',
 					duration_minutes: 30,
@@ -225,7 +225,7 @@ describe('RLS: lesson_signup_requests anon access', () => {
 			email: `anon-${Date.now()}@popschoolharderwijk.nl`,
 			date_of_birth: '2010-05-01',
 			lesson_type_id: lessonTypeId,
-			offering_id: offeringId,
+			lesson_form_id: lessonFormId,
 			status: 'pending',
 		};
 		expectInsufficientPrivilege(unwrapError(await db.from('lesson_signup_requests').insert(payload)));

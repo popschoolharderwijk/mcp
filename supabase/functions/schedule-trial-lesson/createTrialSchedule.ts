@@ -19,8 +19,8 @@ interface CreateTrialScheduleArgs {
 	signupRequestId: string;
 	studentUserId: string;
 	lessonTypeId: string;
-	offeringId: string | null;
-	offeringOptionId: string | null;
+	lessonFormId: string | null;
+	lessonFormOptionId: string | null;
 	scheduledClassId: string | null;
 	endTime: string;
 	studentFirstName: string;
@@ -40,8 +40,8 @@ async function insertTrialLesson(
 				signupRequestId: args.signupRequestId,
 				studentUserId: args.studentUserId,
 				lessonTypeId: args.lessonTypeId,
-				offeringId: args.offeringId,
-				offeringOptionId: args.offeringOptionId,
+				lessonFormId: args.lessonFormId,
+				lessonFormOptionId: args.lessonFormOptionId,
 				scheduledClassId: args.scheduledClassId,
 				createdByUserId: args.createdByUserId,
 			}),
@@ -168,16 +168,16 @@ async function createSignupRequestForLooseTrial(
 	if (!resolved.studentDob?.trim()) {
 		return { ok: false, response: jsonResponse(400, { error: 'Geboortedatum is verplicht' }) };
 	}
-	if (!resolved.offeringId) {
-		return { ok: false, response: jsonResponse(400, { error: 'Aanbod is verplicht' }) };
+	if (!resolved.lessonFormId) {
+		return { ok: false, response: jsonResponse(400, { error: 'Lesvorm is verplicht' }) };
 	}
 
 	const { data, error } = await admin
 		.from('lesson_signup_requests')
 		.insert({
 			lesson_type_id: resolved.lessonTypeId,
-			offering_id: resolved.offeringId,
-			offering_option_id: resolved.offeringOptionId,
+			lesson_form_id: resolved.lessonFormId,
+			lesson_form_option_id: resolved.lessonFormOptionId,
 			scheduled_class_id: resolved.scheduledClassId,
 			first_name: resolved.studentFirstName,
 			last_name: resolved.studentLastName,

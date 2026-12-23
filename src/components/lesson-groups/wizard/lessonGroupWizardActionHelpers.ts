@@ -5,7 +5,9 @@ import type { LessonGroupFormState } from '@/components/lesson-groups/wizard/les
 import type { SlotWithStatus } from '@/lib/agreementSlots';
 
 function isLessonGroupWizardFormComplete(form: LessonGroupFormState): boolean {
-	return Boolean(form.lessonTypeId && form.offeringId && form.offeringOptionId && form.teacherUserId && form.slot);
+	return Boolean(
+		form.lessonTypeId && form.lessonFormId && form.lessonFormOptionId && form.teacherUserId && form.slot,
+	);
 }
 
 export function handleLessonGroupSlotClickState(

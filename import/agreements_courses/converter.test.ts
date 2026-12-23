@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from 'bun:test';
-import { offeringOptionMapKey } from '../shared/courseCatalogHelpers';
+import { lessonFormOptionMapKey } from '../shared/courseCatalogHelpers';
 import type { MongoIdMap } from '../shared/idMapHelpers';
 import { createEmptyIdMap, setMappedId } from '../shared/idMapHelpers';
 import { emptyImportExtraDocs } from '../shared/importExtraDocsHelpers';
@@ -12,8 +12,8 @@ beforeEach(() => {
 	setImportSettings({
 		...DEFAULT_IMPORT_SETTINGS,
 		courseCatalog: {
-			Piano: { lessonType: 'Toetsen', offering: '1-op-1', classMinAge: null, classMaxAge: null },
-			Bandles: { lessonType: 'Band', offering: 'Spelen in een band', classMinAge: null, classMaxAge: null },
+			Piano: { lessonType: 'Toetsen', lessonForm: 'Privé', classMinAge: null, classMaxAge: null },
+			Bandles: { lessonType: 'Band', lessonForm: 'Bandcoaching', classMinAge: null, classMaxAge: null },
 		},
 	});
 });
@@ -53,8 +53,8 @@ function soloIdMap(): MongoIdMap {
 	idMap = setMappedId(idMap, 'student', 'student-1', 'student-uuid');
 	idMap = setMappedId(idMap, 'teacher', 'teacher-1', 'teacher-uuid');
 	idMap = setMappedId(idMap, 'lesson_type', 'course-1', 'lesson-type-uuid');
-	idMap = setMappedId(idMap, 'offering', 'course-1', 'offering-uuid');
-	return setMappedId(idMap, 'offering_option', offeringOptionMapKey('course-1', 30, 'weekly'), 'option-uuid');
+	idMap = setMappedId(idMap, 'lesson_form', 'course-1', 'lesson-form-uuid');
+	return setMappedId(idMap, 'lesson_form_option', lessonFormOptionMapKey('course-1', 30, 'weekly'), 'option-uuid');
 }
 
 function groupIdMap(): MongoIdMap {
@@ -63,8 +63,13 @@ function groupIdMap(): MongoIdMap {
 	idMap = setMappedId(idMap, 'student', 'student-2', 'student-uuid-2');
 	idMap = setMappedId(idMap, 'teacher', 'teacher-1', 'teacher-uuid');
 	idMap = setMappedId(idMap, 'lesson_type', 'course-group', 'lesson-type-uuid');
-	idMap = setMappedId(idMap, 'offering', 'course-group', 'offering-uuid');
-	return setMappedId(idMap, 'offering_option', offeringOptionMapKey('course-group', 60, 'weekly'), 'option-uuid');
+	idMap = setMappedId(idMap, 'lesson_form', 'course-group', 'lesson-form-uuid');
+	return setMappedId(
+		idMap,
+		'lesson_form_option',
+		lessonFormOptionMapKey('course-group', 60, 'weekly'),
+		'option-uuid',
+	);
 }
 
 const soloAgreementDoc = {
@@ -132,7 +137,7 @@ describe('agreementsCoursesConverter solo mapping', () => {
 		expect(batch?.sqlRows[0]?.agreementId).toBe('agreement-uuid');
 		expect(batch?.sqlRows[0]?.priceYouthCents).toBe(5000);
 		expect(batch?.sqlRows[0]?.endDate).toBe('2025-01-01');
-		expect(batch?.sqlRows[0]?.offeringMaxParticipants).toBe(1);
+		expect(batch?.sqlRows[0]?.lessonFormMaxParticipants).toBe(1);
 		expect(batch?.sqlRows[0]?.scheduledClassId).toBe('class-uuid');
 		expect(batch?.idMap.lesson_agreement?.['agreement-1']).toBe('agreement-uuid');
 	});
@@ -174,8 +179,8 @@ describe('agreementsCoursesConverter group coalescing', () => {
 		);
 
 		expect(batch?.sqlRows).toHaveLength(2);
-		expect(batch?.sqlRows[0]?.offeringMaxParticipants).toBe(8);
-		expect(batch?.sqlRows[1]?.offeringMaxParticipants).toBe(8);
+		expect(batch?.sqlRows[0]?.lessonFormMaxParticipants).toBe(8);
+		expect(batch?.sqlRows[1]?.lessonFormMaxParticipants).toBe(8);
 		expect(batch?.sqlRows[0]?.scheduledClassId).toBe('class-uuid');
 		expect(batch?.sqlRows[1]?.scheduledClassId).toBe('class-uuid');
 		expect(Object.values(batch?.idMap.scheduled_class ?? {})).toEqual(['class-uuid']);

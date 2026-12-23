@@ -1,6 +1,6 @@
 import type { OptionRowWithKey } from '@/pages/lesson-type-info/types';
 import { centsToInput } from '@/pages/lesson-type-info/utils';
-import type { LessonTypeFormState, LessonTypeRow, OfferingOptionRow } from '@/types/lesson-agreements';
+import type { LessonFormOptionRow, LessonTypeFormState, LessonTypeRow } from '@/types/lesson-agreements';
 
 export function shouldSkipLessonTypeLoad(id: string | undefined): boolean {
 	return !id || id === 'new';
@@ -17,7 +17,7 @@ export function mapLessonTypeRowToForm(typeData: LessonTypeRow): LessonTypeFormS
 	};
 }
 
-export function mapLessonTypeOptionsToForm(typedOptions: OfferingOptionRow[]): OptionRowWithKey[] {
+export function mapLessonTypeOptionsToForm(typedOptions: LessonFormOptionRow[]): OptionRowWithKey[] {
 	return typedOptions.map((option) => ({
 		id: option.id,
 		duration_minutes: option.duration_minutes.toString(),

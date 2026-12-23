@@ -8,7 +8,7 @@ import {
 	insertAgreementOnClass,
 	loadOpenClassSeatRanges,
 } from '@/lib/agreements/createScheduledClass';
-import { classRoomSaveErrorForOffering } from '@/lib/classes/classRoomLoad';
+import { classRoomSaveErrorForLessonForm } from '@/lib/classes/classRoomLoad';
 import { sendAgreementCreatedMails } from '@/lib/email/sendAgreementCreatedMails';
 import type { LessonFrequency } from '@/types/lesson-agreements';
 
@@ -16,8 +16,8 @@ export type WizardSaveForm = {
 	studentUserId: string | null;
 	studentUserIds?: string[];
 	lessonTypeId: string | null;
-	offeringId: string | null;
-	offeringOptionId: string | null;
+	lessonFormId: string | null;
+	lessonFormOptionId: string | null;
 	scheduledClassId: string | null;
 	teacherUserId: string | null;
 	slot: SlotWithStatus | null;
@@ -37,7 +37,7 @@ export type WizardSaveForm = {
 type ValidatedWizardSaveForm = WizardSaveForm & {
 	studentUserId: string;
 	lessonTypeId: string;
-	offeringId: string;
+	lessonFormId: string;
 	teacherUserId: string;
 	slot: SlotWithStatus;
 };
@@ -59,12 +59,12 @@ function seatedStudentIds(form: WizardSaveForm): string[] {
 }
 
 function validateRequiredSaveFields(form: WizardSaveForm): form is ValidatedWizardSaveForm {
-	if (!form.studentUserId || !form.lessonTypeId || !form.offeringId) {
+	if (!form.studentUserId || !form.lessonTypeId || !form.lessonFormId) {
 		toast.error('Selecteer alle verplichte velden');
 		return false;
 	}
 	if (form.scheduledClassId) return true;
-	if (!form.teacherUserId || !form.slot || form.slot.status === 'occupied' || !form.offeringOptionId) {
+	if (!form.teacherUserId || !form.slot || form.slot.status === 'occupied' || !form.lessonFormOptionId) {
 		toast.error('Selecteer alle verplichte velden');
 		return false;
 	}
@@ -102,14 +102,14 @@ async function markSignupAgreementCreated(fromRequestId: string, agreementId: st
 	}
 }
 
-async function resolveOfferingOptionId(form: ValidatedWizardSaveForm): Promise<string | null> {
-	if (form.offeringOptionId) return form.offeringOptionId;
+async function resolveLessonFormOptionId(form: ValidatedWizardSaveForm): Promise<string | null> {
+	if (form.lessonFormOptionId) return form.lessonFormOptionId;
 	if (form.selectedOptionSnapshot?.id) return form.selectedOptionSnapshot.id;
 	if (!form.selectedOptionSnapshot) return null;
 	const { data } = await supabase
-		.from('offering_options')
+		.from('lesson_form_options')
 		.select('id')
-		.eq('offering_id', form.offeringId)
+		.eq('lesson_form_id', form.lessonFormId)
 		.eq('duration_minutes', form.selectedOptionSnapshot.duration_minutes)
 		.eq('frequency', form.selectedOptionSnapshot.frequency)
 		.maybeSingle();
@@ -148,13 +148,13 @@ function wizardSaveDurationMinutes(form: ValidatedWizardSaveForm): number {
 
 async function createWizardClassIfNeeded(form: ValidatedWizardSaveForm): Promise<string | null> {
 	if (form.scheduledClassId) return form.scheduledClassId;
-	const offeringOptionId = await resolveOfferingOptionId(form);
-	if (!offeringOptionId) {
+	const lessonFormOptionId = await resolveLessonFormOptionId(form);
+	if (!lessonFormOptionId) {
 		toast.error('Selecteer een lesoptie');
 		return null;
 	}
-	const roomError = await classRoomSaveErrorForOffering({
-		offeringId: form.offeringId,
+	const roomError = await classRoomSaveErrorForLessonForm({
+		lessonFormId: form.lessonFormId,
 		roomId: form.roomId,
 		dayOfWeek: form.slot.day_of_week,
 		startTime: normalizeSlotStartTime(form.slot.start_time),
@@ -168,8 +168,8 @@ async function createWizardClassIfNeeded(form: ValidatedWizardSaveForm): Promise
 	}
 	const created = await createScheduledClass({
 		lessonTypeId: form.lessonTypeId,
-		offeringId: form.offeringId,
-		offeringOptionId,
+		lessonFormId: form.lessonFormId,
+		lessonFormOptionId,
 		teacherUserId: form.teacherUserId,
 		dayOfWeek: form.slot.day_of_week,
 		startTime: normalizeSlotStartTime(form.slot.start_time),
@@ -188,7 +188,7 @@ async function insertWizardAgreements(params: {
 	studentIds: string[];
 	classId: string;
 	lessonTypeId: string;
-	offeringOptionId: string;
+	lessonFormOptionId: string;
 	startDate: string;
 	endDate: string | null;
 	signupSource: 'public_form' | 'staff';
@@ -199,7 +199,7 @@ async function insertWizardAgreements(params: {
 			studentUserId,
 			scheduledClassId: params.classId,
 			lessonTypeId: params.lessonTypeId,
-			offeringOptionId: params.offeringOptionId,
+			lessonFormOptionId: params.lessonFormOptionId,
 			startDate: params.startDate,
 			endDate: params.endDate,
 			signupSource: params.signupSource,
@@ -271,7 +271,7 @@ export async function saveWizardAgreement(params: WizardAgreementSaveParams): Pr
 
 	const { data: cls } = await supabase
 		.from('scheduled_classes')
-		.select('offering_option_id, lesson_type_id, class_status')
+		.select('lesson_form_option_id, lesson_type_id, class_status')
 		.eq('id', classId)
 		.single();
 	if (!cls) {
@@ -284,7 +284,7 @@ export async function saveWizardAgreement(params: WizardAgreementSaveParams): Pr
 		studentIds,
 		classId,
 		lessonTypeId: cls.lesson_type_id,
-		offeringOptionId: cls.offering_option_id,
+		lessonFormOptionId: cls.lesson_form_option_id,
 		startDate: form.startDate,
 		endDate: form.endDate || null,
 		signupSource: await resolveAgreementSignupSource(fromRequestId),

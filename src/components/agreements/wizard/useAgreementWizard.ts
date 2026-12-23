@@ -6,7 +6,7 @@ import { useAgreementWizardSetup } from '@/components/agreements/wizard/useAgree
 import type { WizardJoinableClass } from '@/components/agreements/wizard/wizardDataHooks';
 import type { WizardFormState, WizardOptionSnapshot } from '@/components/agreements/wizard/wizardFormTypes';
 import type { SlotWithStatus } from '@/lib/agreementSlots';
-import type { OfferingOptionSnapshot } from '@/types/lesson-agreements';
+import type { LessonFormOptionSnapshot } from '@/types/lesson-agreements';
 import type { User } from '@/types/users';
 
 export function useAgreementWizard() {
@@ -19,7 +19,7 @@ export function useAgreementWizard() {
 			returnTo: searchParams.get('returnTo'),
 			prefillStudentUserId: searchParams.get('studentUserId'),
 			prefillLessonTypeId: searchParams.get('lessonTypeId'),
-			prefillOfferingId: searchParams.get('offeringId'),
+			prefillOfferingId: searchParams.get('lessonFormId'),
 			prefillOptionId: searchParams.get('optionId'),
 			prefillScheduledClassId: searchParams.get('scheduledClassId'),
 		}),
@@ -74,7 +74,7 @@ type WizardFormUpdaters = {
 	onStudentsChange: (students: User[]) => void;
 	onLessonTypeChange: (value: string | null) => void;
 	onOfferingChange: (value: string | null) => void;
-	onOptionSnapshotChange: (snapshot: WizardOptionSnapshot | null, option?: OfferingOptionSnapshot | null) => void;
+	onOptionSnapshotChange: (snapshot: WizardOptionSnapshot | null, option?: LessonFormOptionSnapshot | null) => void;
 	onJoinableClassChange: (scheduledClass: WizardJoinableClass | null, snapshot: WizardOptionSnapshot | null) => void;
 	onStartDateChange: (value: string | null) => void;
 	onEndDateChange: (value: string | null) => void;
@@ -117,7 +117,7 @@ function applyWizardStudents(form: WizardFormState, students: User[]): WizardFor
 }
 
 function wizardOptionId(
-	option: OfferingOptionSnapshot | null | undefined,
+	option: LessonFormOptionSnapshot | null | undefined,
 	snapshot: WizardOptionSnapshot | null,
 ): string | null {
 	if (option) return option.id;
@@ -128,12 +128,12 @@ function wizardOptionId(
 function applyWizardOptionSnapshot(
 	form: WizardFormState,
 	snapshot: WizardOptionSnapshot | null,
-	option: OfferingOptionSnapshot | null | undefined,
+	option: LessonFormOptionSnapshot | null | undefined,
 ): WizardFormState {
 	return {
 		...form,
 		selectedOptionSnapshot: snapshot,
-		offeringOptionId: wizardOptionId(option, snapshot),
+		lessonFormOptionId: wizardOptionId(option, snapshot),
 		scheduledClassId: null,
 	};
 }
@@ -147,7 +147,7 @@ function applyWizardJoinableClass(
 		return {
 			...form,
 			scheduledClassId: null,
-			offeringOptionId: null,
+			lessonFormOptionId: null,
 			selectedOptionSnapshot: snapshot,
 			teacherUserId: null,
 			slot: null,
@@ -157,7 +157,7 @@ function applyWizardJoinableClass(
 	return {
 		...form,
 		scheduledClassId: scheduledClass.id,
-		offeringOptionId: scheduledClass.offering_option_id,
+		lessonFormOptionId: scheduledClass.lesson_form_option_id,
 		selectedOptionSnapshot: snapshot,
 		teacherUserId: scheduledClass.teacher_user_id,
 		slot: classSlotFromJoinable(scheduledClass),
@@ -187,8 +187,8 @@ export function createWizardFormUpdaters(setForm: Dispatch<SetStateAction<Wizard
 			setForm((f) => ({
 				...f,
 				lessonTypeId: value,
-				offeringId: null,
-				offeringOptionId: null,
+				lessonFormId: null,
+				lessonFormOptionId: null,
 				scheduledClassId: null,
 				selectedOptionSnapshot: null,
 				teacherUserId: null,
@@ -199,8 +199,8 @@ export function createWizardFormUpdaters(setForm: Dispatch<SetStateAction<Wizard
 		onOfferingChange: (value) =>
 			setForm((f) => ({
 				...f,
-				offeringId: value,
-				offeringOptionId: null,
+				lessonFormId: value,
+				lessonFormOptionId: null,
 				scheduledClassId: null,
 				selectedOptionSnapshot: null,
 				teacherUserId: null,

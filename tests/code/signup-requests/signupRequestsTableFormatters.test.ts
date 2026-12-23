@@ -14,7 +14,7 @@ describe('getSignupLessonTypeCellContent', () => {
 			getSignupLessonTypeCellContent({
 				lesson_type_id: 'lt-1',
 				lesson_type_name: 'Piano',
-				offering_name: 'Band',
+				lesson_form_name: 'Band',
 				signup_policy: 'join_class',
 				scheduled_class_id: 'cls-1',
 				scheduled_class_label: 'Maandag · 16:00',
@@ -34,7 +34,7 @@ describe('getSignupLessonTypeCellContent', () => {
 			getSignupLessonTypeCellContent({
 				lesson_type_id: 'lt-1',
 				lesson_type_name: 'Piano',
-				offering_name: 'Band',
+				lesson_form_name: 'Band',
 				signup_policy: 'join_class',
 				scheduled_class_id: null,
 				scheduled_class_label: null,
@@ -54,7 +54,7 @@ describe('getSignupLessonTypeCellContent', () => {
 			getSignupLessonTypeCellContent({
 				lesson_type_id: 'lt-2',
 				lesson_type_name: 'Gitaar',
-				offering_name: '1-op-1',
+				lesson_form_name: 'Privé',
 				signup_policy: 'staff_assigned',
 				scheduled_class_id: null,
 				scheduled_class_label: null,
@@ -62,7 +62,7 @@ describe('getSignupLessonTypeCellContent', () => {
 			} as never),
 		).toEqual({
 			lessonType: { id: 'lt-2', name: 'Gitaar' },
-			offeringLabel: '1-op-1',
+			offeringLabel: 'Privé',
 			classLabel: null,
 			showWaitlistBadge: false,
 			optionLabel: null,

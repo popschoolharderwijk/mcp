@@ -1,4 +1,4 @@
-/** Load a lesson agreement together with its scheduled class and offering. */
+/** Load a lesson agreement together with its scheduled class and lesson form. */
 
 import type { SupabaseClient } from 'https://esm.sh/@supabase/supabase-js@2';
 
@@ -7,11 +7,11 @@ function firstJoin<T>(value: T | T[] | null | undefined): T | null {
 	return Array.isArray(value) ? (value[0] ?? null) : value;
 }
 
-type OfferingPaymentMode = 'subscription' | 'one_off';
+type LessonFormPaymentMode = 'subscription' | 'one_off';
 type ClassStatus = 'forming' | 'active' | 'underfilled' | 'closed';
 
-interface AgreementClassOffering {
-	payment_mode: OfferingPaymentMode;
+interface AgreementClassLessonForm {
+	payment_mode: LessonFormPaymentMode;
 }
 
 interface AgreementScheduledClass {
@@ -22,14 +22,14 @@ interface AgreementScheduledClass {
 	duration_minutes: number;
 	frequency: string;
 	class_status: ClassStatus;
-	offering_id: string;
-	offering_option_id: string;
+	lesson_form_id: string;
+	lesson_form_option_id: string;
 	room_id: string | null;
 	start_date: string;
 	end_date: string | null;
 	price_youth_cents: number;
 	price_adult_cents: number;
-	offerings: AgreementClassOffering | AgreementClassOffering[] | null;
+	lesson_forms: AgreementClassLessonForm | AgreementClassLessonForm[] | null;
 }
 
 interface AgreementClassContextRow {
@@ -37,7 +37,7 @@ interface AgreementClassContextRow {
 	student_user_id: string;
 	lesson_type_id: string;
 	scheduled_class_id: string;
-	offering_option_id: string;
+	lesson_form_option_id: string;
 	price_youth_cents: number;
 	price_adult_cents: number;
 	start_date: string;
@@ -56,22 +56,22 @@ interface FlattenedAgreementClassContext extends Omit<AgreementClassContextRow, 
 	duration_minutes: number;
 	frequency: string;
 	class_status: ClassStatus;
-	offering_id: string;
+	lesson_form_id: string;
 	room_id: string | null;
-	payment_mode: OfferingPaymentMode;
+	payment_mode: LessonFormPaymentMode;
 	lessonTypeName: string;
 }
 
 const AGREEMENT_CLASS_CONTEXT_SELECT = `
-	id, student_user_id, lesson_type_id, scheduled_class_id, offering_option_id,
+	id, student_user_id, lesson_type_id, scheduled_class_id, lesson_form_option_id,
 	price_youth_cents, price_adult_cents, start_date, end_date, is_active,
 	stripe_schedule_id, commitment_end,
 	lesson_types ( name ),
 	scheduled_classes (
 		id, teacher_user_id, day_of_week, start_time, duration_minutes, frequency,
-		class_status, offering_id, offering_option_id, room_id, start_date, end_date,
+		class_status, lesson_form_id, lesson_form_option_id, room_id, start_date, end_date,
 		price_youth_cents, price_adult_cents,
-		offerings ( payment_mode )
+		lesson_forms ( payment_mode )
 	)
 `;
 
@@ -83,14 +83,14 @@ function lessonTypeNameFromJoin(lessonTypes: AgreementClassContextRow['lesson_ty
 function flattenAgreementClassContext(row: AgreementClassContextRow): FlattenedAgreementClassContext | null {
 	const scheduledClass = firstJoin(row.scheduled_classes);
 	if (!scheduledClass) return null;
-	const offering = firstJoin(scheduledClass.offerings);
+	const offering = firstJoin(scheduledClass.lesson_forms);
 	if (!offering) return null;
 	return {
 		id: row.id,
 		student_user_id: row.student_user_id,
 		lesson_type_id: row.lesson_type_id,
 		scheduled_class_id: row.scheduled_class_id,
-		offering_option_id: row.offering_option_id,
+		lesson_form_option_id: row.lesson_form_option_id,
 		price_youth_cents: row.price_youth_cents,
 		price_adult_cents: row.price_adult_cents,
 		start_date: row.start_date,
@@ -104,7 +104,7 @@ function flattenAgreementClassContext(row: AgreementClassContextRow): FlattenedA
 		duration_minutes: scheduledClass.duration_minutes,
 		frequency: scheduledClass.frequency,
 		class_status: scheduledClass.class_status,
-		offering_id: scheduledClass.offering_id,
+		lesson_form_id: scheduledClass.lesson_form_id,
 		room_id: scheduledClass.room_id,
 		payment_mode: offering.payment_mode,
 		lessonTypeName: lessonTypeNameFromJoin(row.lesson_types),

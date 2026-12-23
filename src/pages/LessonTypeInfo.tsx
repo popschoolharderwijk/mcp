@@ -5,9 +5,7 @@ import { PageTabs, PageTabsContent } from '@/components/ui/page-tabs';
 import { resolveLessonTypeInfoViewState } from '@/lib/lesson-types/lessonTypeInfoPageHelpers';
 import { isLessonTypeInfoTabId } from '@/lib/lesson-types/lessonTypeInfoTabsHelpers';
 import { LessonTypeFormCard } from '@/pages/lesson-type-info/LessonTypeFormCard';
-import { LessonTypeOfferingEditDialog } from '@/pages/lesson-type-info/LessonTypeOfferingEditDialog';
-import { LessonTypeOfferingsPanel } from '@/pages/lesson-type-info/LessonTypeOfferingsPanel';
-import { LessonTypeOptionsPanel } from '@/pages/lesson-type-info/LessonTypeOptionsPanel';
+import { LessonTypeLinkedFormsPanel } from '@/pages/lesson-type-info/LessonTypeLinkedFormsPanel';
 import { useLessonTypeInfoPage } from '@/pages/lesson-type-info/useLessonTypeInfoPage';
 
 type LessonTypeInfoVm = ReturnType<typeof useLessonTypeInfoPage>;
@@ -26,26 +24,12 @@ function lessonTypeInfoFormCard(vm: LessonTypeInfoVm) {
 	);
 }
 
-function lessonTypeInfoOfferingDialog(vm: LessonTypeInfoVm) {
-	return (
-		<LessonTypeOfferingEditDialog
-			open={vm.offeringModal.open}
-			isEditing={Boolean(vm.offeringModal.editingId)}
-			form={vm.offeringModal.form}
-			setForm={vm.offeringModal.setForm}
-			onClose={vm.offeringModal.close}
-			onSave={vm.offeringModal.save}
-			saving={vm.offeringModal.saving}
-		/>
-	);
-}
-
 function LessonTypeInfoCreateView({ vm }: { vm: LessonTypeInfoVm }) {
 	return (
 		<div className="space-y-6">
 			<PageHeader
 				title={vm.lessonTypeTitle}
-				subtitle="Maak eerst het vak aan. Daarna kun je aanbod en lesopties toevoegen."
+				subtitle="Maak eerst het vak aan. Daarna kun je schoolbrede lesvormen koppelen."
 			/>
 			<div className="max-w-3xl">{lessonTypeInfoFormCard(vm)}</div>
 		</div>
@@ -55,10 +39,7 @@ function LessonTypeInfoCreateView({ vm }: { vm: LessonTypeInfoVm }) {
 function LessonTypeInfoEditView({ vm }: { vm: LessonTypeInfoVm }) {
 	return (
 		<div className="space-y-6">
-			<PageHeader
-				title={vm.lessonTypeTitle}
-				subtitle="Het vak, het aanbod dat je verkoopt, en de lesopties per aanbod."
-			/>
+			<PageHeader title={vm.lessonTypeTitle} subtitle="Het vak en de gekoppelde schoolbrede lesvormen." />
 			<PageTabs
 				value={vm.activeTab ?? 'lestype'}
 				onValueChange={vm.onTabChange}
@@ -69,41 +50,15 @@ function LessonTypeInfoEditView({ vm }: { vm: LessonTypeInfoVm }) {
 				<PageTabsContent value="lestype" panelWidth="1/2">
 					{lessonTypeInfoFormCard(vm)}
 				</PageTabsContent>
-				<PageTabsContent value="aanbod">
-					<LessonTypeOfferingsPanel
-						offerings={vm.offerings}
-						canManageOfferings={vm.isEditMode}
-						onAddOffering={vm.offeringModal.openCreate}
-						onEditOffering={vm.offeringModal.openEdit}
-						onOpenOptions={vm.openOfferingOptions}
-					/>
-				</PageTabsContent>
-				<PageTabsContent value="opties">
-					<LessonTypeOptionsPanel
-						offerings={vm.offerings}
-						selectedOfferingId={vm.selectedOfferingId}
-						onSelectOffering={vm.setSelectedOfferingId}
-						onAddOffering={vm.offeringModal.openCreate}
-						canManageOfferings={vm.isEditMode}
-						sortedOptionsForm={vm.sortedOptionsForm}
-						optionColumns={vm.optionColumns}
-						getOptionRowKey={vm.getOptionRowKey}
-						onAddOption={vm.optionModal.addOption}
-						onEditOption={vm.optionModal.setEditingOption}
-						onDeleteOption={vm.optionModal.setOptionToDelete}
-						editingOption={vm.optionModal.editingOption}
-						onCloseEditModal={() => vm.optionModal.setEditingOption(null)}
-						optionModalForm={vm.optionModal.optionModalForm}
-						setOptionModalForm={vm.optionModal.setOptionModalForm}
-						onSaveOption={vm.optionModal.saveOptionInModal}
-						optionToDelete={vm.optionModal.optionToDelete}
-						onCloseDeleteDialog={() => vm.optionModal.setOptionToDelete(null)}
-						onConfirmDelete={vm.optionModal.confirmRemoveOption}
-						saving={vm.saving}
+				<PageTabsContent value="lesvormen">
+					<LessonTypeLinkedFormsPanel
+						forms={vm.linkedForms}
+						onToggleLinked={(form) => void vm.toggleLinked(form)}
+						onToggleActive={(form) => void vm.toggleActive(form)}
+						saving={vm.linkSaving}
 					/>
 				</PageTabsContent>
 			</PageTabs>
-			{lessonTypeInfoOfferingDialog(vm)}
 		</div>
 	);
 }

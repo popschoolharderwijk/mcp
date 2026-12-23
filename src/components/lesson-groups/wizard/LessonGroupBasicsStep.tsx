@@ -18,35 +18,35 @@ function lessonTypePlaceholder(lessonTypeCount: number): string {
 }
 
 function offeringPlaceholder(lessonTypeId: string | null): string {
-	if (lessonTypeId) return 'Selecteer aanbod...';
+	if (lessonTypeId) return 'Selecteer lesvorm...';
 	return 'Kies eerst een lestype';
 }
 
-function optionPlaceholder(offeringId: string | null): string {
-	if (offeringId) return 'Selecteer duur en frequentie...';
-	return 'Kies eerst een aanbod';
+function optionPlaceholder(lessonFormId: string | null): string {
+	if (lessonFormId) return 'Selecteer duur en frequentie...';
+	return 'Kies eerst een lesvorm';
 }
 
-function shouldAutoSelectOfferingOption(wizard: LessonGroupWizardState): boolean {
+function shouldAutoSelectLessonFormOption(wizard: LessonGroupWizardState): boolean {
 	if (wizard.isEditMode) return false;
-	if (wizard.form.offeringOptionId) return false;
-	return wizard.offeringOptions.length === 1;
+	if (wizard.form.lessonFormOptionId) return false;
+	return wizard.lessonFormOptions.length === 1;
 }
 
-function autoSelectSingleOfferingOption(wizard: LessonGroupWizardState): void {
-	if (!shouldAutoSelectOfferingOption(wizard)) return;
-	const option = wizard.offeringOptions[0];
+function autoSelectSingleLessonFormOption(wizard: LessonGroupWizardState): void {
+	if (!shouldAutoSelectLessonFormOption(wizard)) return;
+	const option = wizard.lessonFormOptions[0];
 	if (!option) return;
-	wizard.formUpdaters.setOfferingOption(option);
+	wizard.formUpdaters.setLessonFormOption(option);
 }
 
 function LessonGroupOfferingSelect({ wizard }: LessonGroupBasicsStepProps) {
 	const { form, formUpdaters, offerings, isEditMode } = wizard;
 	return (
 		<div>
-			<Label htmlFor="lg-offering">Aanbod</Label>
+			<Label htmlFor="lg-offering">Lesvorm</Label>
 			<Select
-				value={form.offeringId ?? ''}
+				value={form.lessonFormId ?? ''}
 				onValueChange={(value) => formUpdaters.setOfferingId(value)}
 				disabled={!form.lessonTypeId || isEditMode}
 			>
@@ -67,23 +67,23 @@ function LessonGroupOfferingSelect({ wizard }: LessonGroupBasicsStepProps) {
 }
 
 function LessonGroupOptionSelect({ wizard }: LessonGroupBasicsStepProps) {
-	const { form, formUpdaters, offeringOptions, isEditMode } = wizard;
+	const { form, formUpdaters, lessonFormOptions, isEditMode } = wizard;
 	return (
 		<div>
 			<Label htmlFor="lg-option">Lesoptie</Label>
 			<Select
-				value={form.offeringOptionId ?? ''}
+				value={form.lessonFormOptionId ?? ''}
 				onValueChange={(value) => {
-					const option = offeringOptions.find((row) => row.id === value) ?? null;
-					formUpdaters.setOfferingOption(option);
+					const option = lessonFormOptions.find((row) => row.id === value) ?? null;
+					formUpdaters.setLessonFormOption(option);
 				}}
-				disabled={!form.offeringId || isEditMode}
+				disabled={!form.lessonFormId || isEditMode}
 			>
 				<SelectTrigger id="lg-option">
-					<SelectValue placeholder={optionPlaceholder(form.offeringId)} />
+					<SelectValue placeholder={optionPlaceholder(form.lessonFormId)} />
 				</SelectTrigger>
 				<SelectContent>
-					{offeringOptions.map((option) => (
+					{lessonFormOptions.map((option) => (
 						<SelectItem key={option.id} value={option.id}>
 							{option.duration_minutes} min · {frequencyLabels[option.frequency]} ·{' '}
 							{formatCentsNl(option.price_youth_cents)} / {formatCentsNl(option.price_adult_cents)}
@@ -99,8 +99,8 @@ export function LessonGroupBasicsStep({ wizard }: LessonGroupBasicsStepProps) {
 	const { form, formUpdaters, lessonTypes, isEditMode } = wizard;
 
 	useEffect(() => {
-		autoSelectSingleOfferingOption(wizard);
-	}, [wizard.form.offeringOptionId, wizard.formUpdaters, wizard.isEditMode, wizard.offeringOptions, wizard]);
+		autoSelectSingleLessonFormOption(wizard);
+	}, [wizard.form.lessonFormOptionId, wizard.formUpdaters, wizard.isEditMode, wizard.lessonFormOptions, wizard]);
 
 	return (
 		<div className="space-y-4 py-2">

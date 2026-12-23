@@ -25,7 +25,7 @@ export function useLessonGroupWizardPage() {
 		setBreadcrumbSuffix([
 			{
 				label: formatClassDisplayName({
-					offeringName: wizard.selectedOffering.name,
+					lessonFormName: wizard.selectedOffering.name,
 					dayName: DAY_NAMES[wizard.form.slot.day_of_week] ?? '',
 					startTime: formatTime(wizard.form.slot.start_time),
 				}),

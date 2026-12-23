@@ -323,7 +323,7 @@ BEGIN
 				) AS lifecycle_bucket
 			FROM public.lesson_agreements la
 			INNER JOIN public.scheduled_classes sc ON sc.id = la.scheduled_class_id
-			INNER JOIN public.offerings o ON o.id = sc.offering_id
+			INNER JOIN public.lesson_forms lf ON lf.id = sc.lesson_form_id
 			INNER JOIN public.view_profiles_with_display_name sp ON sp.user_id = la.student_user_id
 			INNER JOIN public.lesson_types lt ON lt.id = la.lesson_type_id
 			LEFT JOIN public.students stu ON stu.user_id = la.student_user_id
@@ -334,7 +334,7 @@ BEGIN
 				ORDER BY i.sent_at DESC
 				LIMIT 1
 			) inv ON true
-			WHERE o.payment_mode = 'subscription'
+			WHERE lf.payment_mode = 'subscription'
 		),
 		filtered AS (
 			SELECT mb.*
@@ -476,7 +476,7 @@ BEGIN
 				inv.sent_at AS last_sent_at
 			FROM public.lesson_agreements la
 			INNER JOIN public.scheduled_classes sc ON sc.id = la.scheduled_class_id
-			INNER JOIN public.offerings o ON o.id = sc.offering_id
+			INNER JOIN public.lesson_forms lf ON lf.id = sc.lesson_form_id
 			LEFT JOIN LATERAL (
 				SELECT i.sent_at
 				FROM public.stripe_checkout_invitations i
@@ -484,7 +484,7 @@ BEGIN
 				ORDER BY i.sent_at DESC
 				LIMIT 1
 			) inv ON true
-			WHERE o.payment_mode = 'subscription'
+			WHERE lf.payment_mode = 'subscription'
 		)
 		SELECT json_build_object(
 			'active', COUNT(*) FILTER (WHERE lifecycle_bucket = 'active'),

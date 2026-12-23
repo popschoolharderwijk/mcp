@@ -1,13 +1,9 @@
 import { describe, expect, it } from 'bun:test';
 import {
-	buildOfferingOptionRowPayload,
-	collectRemovedLessonTypeOptionIds,
 	resolveLessonTypeCanSubmit,
 	resolveLessonTypeSaveMode,
-	resolveLessonTypeSubmitLabels,
 } from '../../../src/pages/lesson-type-info/lessonTypeSubmitHelpers';
-import type { OptionRowWithKey } from '../../../src/pages/lesson-type-info/types';
-import type { LessonTypeFormState, LessonTypeRow, OfferingOptionRow } from '../../../src/types/lesson-agreements';
+import type { LessonTypeFormState, LessonTypeRow } from '../../../src/types/lesson-agreements';
 
 const lessonType = { id: 'lt-1' } as LessonTypeRow;
 
@@ -18,14 +14,6 @@ const form: LessonTypeFormState = {
 	color: '#FF5733',
 	cost_center: '',
 	is_active: true,
-};
-
-const optionRow: OptionRowWithKey = {
-	_newId: 'new-1',
-	duration_minutes: '45',
-	frequency: 'weekly',
-	price_youth: '20.00',
-	price_adult: '25.00',
 };
 
 describe('resolveLessonTypeSaveMode', () => {
@@ -42,53 +30,16 @@ describe('resolveLessonTypeSaveMode', () => {
 	});
 });
 
-describe('buildOfferingOptionRowPayload', () => {
-	it('builds database payload from option form row', () => {
-		expect(buildOfferingOptionRowPayload(optionRow)).toEqual({
-			duration_minutes: 45,
-			frequency: 'weekly',
-			price_youth_cents: 2000,
-			price_adult_cents: 2500,
-		});
-	});
-});
-
-describe('collectRemovedLessonTypeOptionIds', () => {
-	it('returns ids for options removed from the form', () => {
-		const options = [{ id: 'opt-1' }, { id: 'opt-2' }] as OfferingOptionRow[];
-		const optionsForm = [{ id: 'opt-1' }] as OptionRowWithKey[];
-		expect(collectRemovedLessonTypeOptionIds(options, optionsForm)).toEqual(['opt-2']);
-	});
-});
-
 describe('resolveLessonTypeCanSubmit', () => {
 	it('returns true when form is complete and not saving', () => {
-		expect(resolveLessonTypeCanSubmit(form, [optionRow], false)).toBe(true);
+		expect(resolveLessonTypeCanSubmit(form, false)).toBe(true);
 	});
 
 	it('returns false when saving', () => {
-		expect(resolveLessonTypeCanSubmit(form, [optionRow], true)).toBe(false);
+		expect(resolveLessonTypeCanSubmit(form, true)).toBe(false);
 	});
 
 	it('returns false when required fields are missing', () => {
-		expect(resolveLessonTypeCanSubmit({ ...form, name: '' }, [optionRow], false)).toBe(false);
-	});
-});
-
-describe('resolveLessonTypeSubmitLabels', () => {
-	it('returns edit labels in edit mode', () => {
-		expect(resolveLessonTypeSubmitLabels(true)).toEqual({
-			submitLabel: 'Opslaan',
-			savingLabel: 'Opslaan...',
-			successMessage: 'Lestype bijgewerkt',
-		});
-	});
-
-	it('returns create labels in create mode', () => {
-		expect(resolveLessonTypeSubmitLabels(false)).toEqual({
-			submitLabel: 'Toevoegen',
-			savingLabel: 'Toevoegen...',
-			successMessage: 'Lestype aangemaakt',
-		});
+		expect(resolveLessonTypeCanSubmit({ ...form, name: '' }, false)).toBe(false);
 	});
 });

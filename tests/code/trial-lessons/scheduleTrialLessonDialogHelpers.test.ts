@@ -1,16 +1,16 @@
 import { describe, expect, it } from 'bun:test';
 import {
 	resolveScheduleTrialDialogLessonTypeId,
-	resolveTrialDialogOfferingOptionId,
+	resolveTrialDialogLessonFormOptionId,
 } from '../../../src/lib/trial-lessons/scheduleTrialLessonDialogHelpers';
 
-describe('resolveTrialDialogOfferingOptionId', () => {
+describe('resolveTrialDialogLessonFormOptionId', () => {
 	it('keeps the signup option only when the lesson type is unchanged', () => {
 		expect(
-			resolveTrialDialogOfferingOptionId({ lesson_type_id: 'lt-1', offering_option_id: 'opt-1' }, 'lt-1'),
+			resolveTrialDialogLessonFormOptionId({ lesson_type_id: 'lt-1', lesson_form_option_id: 'opt-1' }, 'lt-1'),
 		).toBe('opt-1');
 		expect(
-			resolveTrialDialogOfferingOptionId({ lesson_type_id: 'lt-1', offering_option_id: 'opt-1' }, 'lt-2'),
+			resolveTrialDialogLessonFormOptionId({ lesson_type_id: 'lt-1', lesson_form_option_id: 'opt-1' }, 'lt-2'),
 		).toBeNull();
 	});
 });

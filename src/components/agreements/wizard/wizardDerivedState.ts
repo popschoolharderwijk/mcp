@@ -1,5 +1,5 @@
 import { WizardStep } from '@/components/agreements/WizardStepIndicator';
-import type { WizardOffering } from '@/components/agreements/wizard/wizardDataHooks';
+import type { WizardLessonForm } from '@/components/agreements/wizard/wizardDataHooks';
 import { type WizardFormState, wizardSeatedStudentIds } from '@/components/agreements/wizard/wizardFormTypes';
 import { isWizardPeriodStepValid } from '@/lib/agreements/commitmentHelpers';
 import type { LessonTypeDisplayFields, WizardLessonTypeInfo, WizardTeacherInfo } from '@/types/lesson-agreements';
@@ -29,12 +29,12 @@ export function buildSelectedTeacher(
 	return teachers.find((t) => t.id === teacherUserId);
 }
 
-export function offeringMaxParticipants(offering: WizardOffering | undefined): number {
+export function lessonFormMaxParticipants(offering: WizardLessonForm | undefined): number {
 	return offering?.max_participants ?? 1;
 }
 
 export function shouldJoinExistingClass(
-	offering: WizardOffering | undefined,
+	offering: WizardLessonForm | undefined,
 	joinableClassCount: number,
 	scheduledClassId: string | null,
 ): boolean {
@@ -63,8 +63,10 @@ export function canProceedFromStep(
 			return Boolean(
 				seatedStudentCountIsValid(form, maxParticipants) &&
 					form.lessonTypeId &&
-					form.offeringId &&
-					(joinExistingClass ? form.scheduledClassId : form.selectedOptionSnapshot && form.offeringOptionId),
+					form.lessonFormId &&
+					(joinExistingClass
+						? form.scheduledClassId
+						: form.selectedOptionSnapshot && form.lessonFormOptionId),
 			);
 		case WizardStep.Period:
 			return isWizardPeriodStepValid(form.startDate, form.endDate, minCommitmentMonths);

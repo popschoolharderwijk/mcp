@@ -22,7 +22,7 @@ export type AgendaLessonTypeFilterSelection =
 	| { kind: 'non-lessons' }
 	| { kind: 'trials' }
 	| { kind: 'lesson-type'; lessonTypeId: string }
-	| { kind: 'offering'; offeringId: string };
+	| { kind: 'offering'; lessonFormId: string };
 
 export const AGENDA_LESSON_TYPE_FILTER_ALL: AgendaLessonTypeFilterSelection = { kind: 'all' };
 
@@ -41,12 +41,12 @@ function compareOfferingName(a: AgendaOfferingFilterOption, b: AgendaOfferingFil
 
 function addOfferingToOption(
 	option: AgendaLessonTypeFilterOption,
-	offeringId: string | null | undefined,
-	offeringName: string | null | undefined,
+	lessonFormId: string | null | undefined,
+	lessonFormName: string | null | undefined,
 ): void {
-	if (!offeringId || !offeringName) return;
-	if (option.offerings.some((offering) => offering.id === offeringId)) return;
-	option.offerings.push({ id: offeringId, name: offeringName });
+	if (!lessonFormId || !lessonFormName) return;
+	if (option.offerings.some((offering) => offering.id === lessonFormId)) return;
+	option.offerings.push({ id: lessonFormId, name: lessonFormName });
 	option.offerings.sort(compareOfferingName);
 }
 
@@ -64,7 +64,7 @@ function ensureLessonTypeOption(
 	return created;
 }
 
-/** Unique lesson types and offerings from loaded agenda agreements and scheduled classes. */
+/** Unique lesson types and lesson forms from loaded agenda agreements and scheduled classes. */
 export function collectAgendaLessonTypeFilterOptions(
 	agreements: Iterable<AgendaLessonAgreement>,
 	scheduledClasses: Iterable<ScheduledClassInfo>,
@@ -93,7 +93,7 @@ export function collectAgendaLessonTypeFilterOptions(
 			cls.lessonTypeIcon,
 			cls.lessonTypeColor,
 		);
-		addOfferingToOption(option, cls.offeringId, cls.offeringName);
+		addOfferingToOption(option, cls.lessonFormId, cls.lessonFormName);
 	}
 
 	return [...byId.values()].sort(compareLessonTypeOptionName);
@@ -112,12 +112,12 @@ export function agendaLessonTypeFilterSelectionToValue(selection: AgendaLessonTy
 	if (selection.kind === 'non-lessons') return AGENDA_LESSON_TYPE_FILTER_VALUE_NON_LESSONS;
 	if (selection.kind === 'trials') return AGENDA_LESSON_TYPE_FILTER_VALUE_TRIALS;
 	if (selection.kind === 'offering')
-		return `${AGENDA_LESSON_TYPE_FILTER_VALUE_OFFERING_PREFIX}${selection.offeringId}`;
+		return `${AGENDA_LESSON_TYPE_FILTER_VALUE_OFFERING_PREFIX}${selection.lessonFormId}`;
 	return selection.lessonTypeId;
 }
 
-function offeringStillAvailable(options: readonly AgendaLessonTypeFilterOption[], offeringId: string): boolean {
-	return options.some((option) => option.offerings.some((offering) => offering.id === offeringId));
+function offeringStillAvailable(options: readonly AgendaLessonTypeFilterOption[], lessonFormId: string): boolean {
+	return options.some((option) => option.offerings.some((offering) => offering.id === lessonFormId));
 }
 
 /** Effective selection for UI and filtering; missing lesson-type ids / trials fall back to all. */
@@ -130,7 +130,7 @@ export function resolveAgendaLessonTypeFilterSelection(
 		return hasTrials ? selection : AGENDA_LESSON_TYPE_FILTER_ALL;
 	}
 	if (selection.kind === 'offering') {
-		return offeringStillAvailable(options, selection.offeringId) ? selection : AGENDA_LESSON_TYPE_FILTER_ALL;
+		return offeringStillAvailable(options, selection.lessonFormId) ? selection : AGENDA_LESSON_TYPE_FILTER_ALL;
 	}
 	if (selection.kind !== 'lesson-type') return selection;
 	const stillAvailable = options.some((option) => option.id === selection.lessonTypeId);
@@ -151,8 +151,8 @@ export function filterAgendaEventsByLessonTypeSelection(
 		return events.filter((event) => event.resource.sourceType === 'trial_lesson');
 	}
 	if (selection.kind === 'offering') {
-		const offeringId = selection.offeringId;
-		return events.filter((event) => event.resource.offeringId === offeringId);
+		const lessonFormId = selection.lessonFormId;
+		return events.filter((event) => event.resource.lessonFormId === lessonFormId);
 	}
 	const lessonTypeId = selection.lessonTypeId;
 	return events.filter((event) => event.resource.lessonTypeId === lessonTypeId);

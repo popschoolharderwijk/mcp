@@ -54,10 +54,10 @@ function ConfirmLessonTypeRow({
 	);
 }
 
-function ConfirmOfferingRow({ offeringName }: { offeringName: string | null | undefined }) {
+function ConfirmLessonFormRow({ lessonFormName }: { lessonFormName: string | null | undefined }) {
 	return (
-		<ConfirmStepRow label="Aanbod" alwaysSame>
-			<span>{offeringName ?? '-'}</span>
+		<ConfirmStepRow label="Lesvorm" alwaysSame>
+			<span>{lessonFormName ?? '-'}</span>
 		</ConfirmStepRow>
 	);
 }
@@ -139,13 +139,13 @@ export function ConfirmSlotDisplayRow({ slot }: { slot: SlotWithStatus | null })
 
 export function ConfirmSelectedLessonTypeRows({
 	lessonType,
-	offeringName,
+	lessonFormName,
 	dateOfBirth,
 	onDate,
 	ageThresholdYears,
 }: {
 	lessonType: WizardLessonTypeInfo | undefined;
-	offeringName?: string | null;
+	lessonFormName?: string | null;
 	dateOfBirth?: string | null;
 	onDate?: string;
 	ageThresholdYears?: number;
@@ -153,12 +153,12 @@ export function ConfirmSelectedLessonTypeRows({
 	const values = mapConfirmSelectedLessonTypeValues(
 		lessonType,
 		onDate ? { dateOfBirth, onDate, ageThresholdYears } : undefined,
-		offeringName,
+		lessonFormName,
 	);
 	return (
 		<>
 			<ConfirmLessonTypeRow lessonTypeName={values.lessonTypeName} frequency={values.frequency} />
-			<ConfirmOfferingRow offeringName={values.offeringName} />
+			<ConfirmLessonFormRow lessonFormName={values.lessonFormName} />
 			<ConfirmDurationRow minutes={values.durationMinutes} />
 			<ConfirmPriceRow
 				price={values.pricePerLesson}

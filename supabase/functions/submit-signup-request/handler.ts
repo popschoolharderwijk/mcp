@@ -31,7 +31,7 @@ type SignupValidationResult =
 	| {
 			ok: true;
 			body: SignupRequest;
-			offeringOptionId: string | null;
+			lessonFormOptionId: string | null;
 			scheduledClassId: string | null;
 			captchaToken: string;
 	  };
@@ -63,7 +63,7 @@ type SubmitAccessGate =
 			ok: true;
 			clientIp: string | null;
 			recipientEmail: string;
-			offeringOptionId: string | null;
+			lessonFormOptionId: string | null;
 			scheduledClassId: string | null;
 	  };
 
@@ -133,7 +133,7 @@ async function resolveSubmitAccessGate(
 		ok: true,
 		clientIp,
 		recipientEmail,
-		offeringOptionId: lessonResult.offeringOptionId,
+		lessonFormOptionId: lessonResult.lessonFormOptionId,
 		scheduledClassId: lessonResult.scheduledClassId,
 	};
 }
@@ -151,7 +151,7 @@ async function prepareSubmitSignupRequest(req: Request): Promise<PreparedSubmit>
 		validated: {
 			ok: true,
 			body: bootstrap.basics.body,
-			offeringOptionId: gate.offeringOptionId,
+			lessonFormOptionId: gate.lessonFormOptionId,
 			scheduledClassId: gate.scheduledClassId,
 			captchaToken: bootstrap.basics.captchaToken,
 		},
@@ -173,7 +173,7 @@ async function insertAwaitingSignupRequest(
 			buildInsertPayload(
 				validated.body,
 				{
-					offeringOptionId: validated.offeringOptionId,
+					lessonFormOptionId: validated.lessonFormOptionId,
 					scheduledClassId: validated.scheduledClassId,
 				},
 				{
@@ -214,7 +214,7 @@ async function finalizeSubmitSignupRequest(
 		supabase,
 		req,
 		validated.body,
-		validated.offeringOptionId,
+		validated.lessonFormOptionId,
 		siteUrl,
 		inserted.rawToken,
 	);

@@ -5,14 +5,14 @@ import {
 	useWizardClassRooms,
 	useWizardJoinableClasses,
 	useWizardTeacherSlots,
-	type WizardOffering,
+	type WizardLessonForm,
 } from '@/components/agreements/wizard/wizardDataHooks';
 import { wizardDefaultEndDate } from '@/components/agreements/wizard/wizardDateDefaults';
 import {
 	buildSelectedLessonType,
 	buildSelectedTeacher,
 	canProceedFromStep,
-	offeringMaxParticipants,
+	lessonFormMaxParticipants,
 	shouldJoinExistingClass,
 } from '@/components/agreements/wizard/wizardDerivedState';
 import { type WizardFormState, wizardSeatedStudentIds } from '@/components/agreements/wizard/wizardFormTypes';
@@ -20,7 +20,7 @@ import type { SchoolYearSetting } from '@/lib/settings/appSettingsTypes';
 import { dateOfBirthMatchesAudience } from '@/lib/signup/audienceAgeHelpers';
 import type { LessonTypeDisplayFields, WizardTeacherInfo } from '@/types/lesson-agreements';
 
-function offeringSignupPolicy(offering: WizardOffering | undefined): WizardOffering['signup_policy'] | null {
+function offeringSignupPolicy(offering: WizardLessonForm | undefined): WizardLessonForm['signup_policy'] | null {
 	if (!offering) return null;
 	return offering.signup_policy;
 }
@@ -32,7 +32,7 @@ function wizardSlotsEndDate(endDate: string, schoolYear: SchoolYearSetting): str
 
 function wizardAudienceAges(
 	selectedClass: { min_age: number | null; max_age: number | null } | undefined,
-	selectedOffering: WizardOffering | undefined,
+	selectedOffering: WizardLessonForm | undefined,
 ): { minAge: number | null; maxAge: number | null } {
 	if (selectedClass) return { minAge: selectedClass.min_age, maxAge: selectedClass.max_age };
 	if (selectedOffering) return { minAge: selectedOffering.min_age, maxAge: selectedOffering.max_age };
@@ -60,22 +60,22 @@ interface UseWizardDerivedStateInput {
 	step: WizardStep;
 	form: WizardFormState;
 	lessonTypes: LessonTypeDisplayFields[];
-	offerings: WizardOffering[];
+	offerings: WizardLessonForm[];
 	teachers: WizardTeacherInfo[];
 }
 
 export function useWizardDerivedState({ step, form, lessonTypes, offerings, teachers }: UseWizardDerivedStateInput) {
 	const { settings } = useAppSettingsContext();
 	const matchedLessonType = lessonTypes.find((lt) => lt.id === form.lessonTypeId);
-	const selectedOffering = offerings.find((offering) => offering.id === form.offeringId);
-	const joinableClasses = useWizardJoinableClasses(form.offeringId, offeringSignupPolicy(selectedOffering));
+	const selectedOffering = offerings.find((offering) => offering.id === form.lessonFormId);
+	const joinableClasses = useWizardJoinableClasses(form.lessonFormId, offeringSignupPolicy(selectedOffering));
 	const rooms = useWizardClassRooms();
 	const selectedLessonType = useMemo(
 		() => buildSelectedLessonType(matchedLessonType, form.selectedOptionSnapshot),
 		[matchedLessonType, form.selectedOptionSnapshot],
 	);
 	const selectedClass = joinableClasses.find((row) => row.id === form.scheduledClassId);
-	const maxParticipants = offeringMaxParticipants(selectedOffering);
+	const maxParticipants = lessonFormMaxParticipants(selectedOffering);
 	const joinExistingClass = shouldJoinExistingClass(selectedOffering, joinableClasses.length, form.scheduledClassId);
 
 	const {

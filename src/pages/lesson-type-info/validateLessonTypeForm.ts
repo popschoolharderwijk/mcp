@@ -1,10 +1,6 @@
-import { getOptionRowValidationError } from '@/pages/lesson-type-info/validateLessonTypeOption';
-import type { LessonTypeFormState, OfferingOptionFormRow } from '@/types/lesson-agreements';
+import type { LessonTypeFormState } from '@/types/lesson-agreements';
 
-export function getLessonTypeFormValidationError(
-	form: LessonTypeFormState,
-	optionsForm: OfferingOptionFormRow[],
-): string | null {
+export function getLessonTypeFormValidationError(form: LessonTypeFormState): string | null {
 	if (!form.name.trim()) {
 		return 'Naam is verplicht';
 	}
@@ -17,15 +13,6 @@ export function getLessonTypeFormValidationError(
 	if (!/^#[0-9A-Fa-f]{6}$/.test(form.color.trim())) {
 		return 'Kleur moet een hex code zijn (bijv. #FF5733)';
 	}
-	if (optionsForm.length === 0) {
-		return 'Voeg minimaal één optie toe (duur, frequentie, prijs)';
-	}
-
-	for (let i = 0; i < optionsForm.length; i++) {
-		const optionError = getOptionRowValidationError(optionsForm[i], i);
-		if (optionError) return optionError;
-	}
-
 	return null;
 }
 

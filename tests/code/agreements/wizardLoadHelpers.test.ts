@@ -19,7 +19,7 @@ function rawAgreement(overrides: Partial<RawAgreementRow> = {}): RawAgreementRow
 		student_user_id: 'stu-1',
 		lesson_type_id: 'lt-1',
 		scheduled_class_id: 'cls-1',
-		offering_option_id: 'opt-1',
+		lesson_form_option_id: 'opt-1',
 		price_youth_cents: 2500,
 		price_adult_cents: 3000,
 		lesson_types: { id: 'lt-1', name: 'Piano', icon: 'piano', color: '#000000' },
@@ -32,7 +32,7 @@ function rawAgreement(overrides: Partial<RawAgreementRow> = {}): RawAgreementRow
 			frequency: 'weekly',
 			max_participants: 1,
 			class_status: 'active',
-			offering_id: 'off-1',
+			lesson_form_id: 'off-1',
 		},
 		...overrides,
 	};
@@ -50,7 +50,7 @@ describe('getTeacherUserIdFromJoin', () => {
 				frequency: 'weekly',
 				max_participants: 1,
 				class_status: 'active',
-				offering_id: 'off-1',
+				lesson_form_id: 'off-1',
 			}),
 		).toBe('tea-1');
 	});
@@ -67,7 +67,7 @@ describe('getTeacherUserIdFromJoin', () => {
 					frequency: 'weekly',
 					max_participants: 1,
 					class_status: 'active',
-					offering_id: 'off-1',
+					lesson_form_id: 'off-1',
 				},
 				{
 					id: 'cls-2',
@@ -78,7 +78,7 @@ describe('getTeacherUserIdFromJoin', () => {
 					frequency: 'weekly',
 					max_participants: 1,
 					class_status: 'active',
-					offering_id: 'off-1',
+					lesson_form_id: 'off-1',
 				},
 			]),
 		).toBe('tea-1');
@@ -110,7 +110,7 @@ describe('mapLoadedAgreementRow', () => {
 			teacher_user_id: 'tea-1',
 			lesson_type_id: 'lt-1',
 			scheduled_class_id: 'cls-1',
-			offering_option_id: 'opt-1',
+			lesson_form_option_id: 'opt-1',
 			duration_minutes: 60,
 			frequency: 'weekly',
 			price_youth_cents: 2500,

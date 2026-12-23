@@ -9,7 +9,7 @@ export interface ClassParticipantInfo {
 
 export interface ScheduledClassTableRow extends ScheduledClassRow {
 	lesson_type_name: string;
-	offering_name: string;
+	lesson_form_name: string;
 	teacher_first_name: string | null;
 	teacher_last_name: string | null;
 	teacher_email: string | null;
@@ -28,8 +28,8 @@ type ProfileRow = {
 
 export const OCCUPYING_CLASS_STATUSES: ClassStatus[] = ['forming', 'active', 'underfilled'];
 
-export function formatClassDisplayName(params: { offeringName: string; dayName: string; startTime: string }): string {
-	return `${params.offeringName} · ${params.dayName} ${params.startTime}`;
+export function formatClassDisplayName(params: { lessonFormName: string; dayName: string; startTime: string }): string {
+	return `${params.lessonFormName} · ${params.dayName} ${params.startTime}`;
 }
 
 export function buildMemberMap(
@@ -61,20 +61,20 @@ export function mapScheduledClassTableRow(
 	formattedStartTime: string,
 ): ScheduledClassTableRow {
 	const lessonType = lessonTypeMap.get(scheduledClass.lesson_type_id);
-	const offering = offeringMap.get(scheduledClass.offering_id);
+	const offering = offeringMap.get(scheduledClass.lesson_form_id);
 	const teacher = profileMap.get(scheduledClass.teacher_user_id);
-	const offeringName = offering?.name ?? '—';
+	const lessonFormName = offering?.name ?? '—';
 	return {
 		...scheduledClass,
 		lesson_type_name: lessonType?.name ?? '—',
-		offering_name: offeringName,
+		lesson_form_name: lessonFormName,
 		teacher_first_name: teacher?.first_name ?? null,
 		teacher_last_name: teacher?.last_name ?? null,
 		teacher_email: teacher?.email ?? null,
 		teacher_avatar_url: teacher?.avatar_url ?? null,
 		members: classMembers.get(scheduledClass.id) ?? [],
 		display_name: formatClassDisplayName({
-			offeringName,
+			lessonFormName,
 			dayName,
 			startTime: formattedStartTime,
 		}),

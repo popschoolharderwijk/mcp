@@ -5,9 +5,9 @@ import {
 	formatOptionPrice,
 	optionSort,
 } from '../../../src/pages/lesson-type-info/utils';
-import type { OfferingOptionFormRow } from '../../../src/types/lesson-agreements';
+import type { LessonFormOptionFormRow } from '../../../src/types/lesson-agreements';
 
-function makeOptionRow(overrides: Partial<OfferingOptionFormRow> = {}): OfferingOptionFormRow {
+function makeOptionRow(overrides: Partial<LessonFormOptionFormRow> = {}): LessonFormOptionFormRow {
 	return {
 		duration_minutes: '45',
 		frequency: 'weekly',

@@ -1,24 +1,24 @@
 import type {
-	OfferingEventMode,
-	OfferingPaymentMode,
-	OfferingRow,
-	OfferingSignupPolicy,
+	LessonFormEventMode,
+	LessonFormPaymentMode,
+	LessonFormRow,
+	LessonFormSignupPolicy,
 } from '@/types/lesson-agreements';
 
-export function formatOfferingPaymentMode(mode: OfferingPaymentMode): string {
+export function formatLessonFormPaymentMode(mode: LessonFormPaymentMode): string {
 	return mode === 'one_off' ? 'Eenmalig' : 'Abonnement';
 }
 
-export function formatOfferingSignupPolicy(policy: OfferingSignupPolicy): string {
+export function formatLessonFormSignupPolicy(policy: LessonFormSignupPolicy): string {
 	return policy === 'join_class' ? 'Leerling kiest klas' : 'Medewerker wijst toe';
 }
 
-export function formatOfferingParticipants(min: number, max: number): string {
+export function formatLessonFormParticipants(min: number, max: number): string {
 	return min === max ? String(min) : `${min}–${max}`;
 }
 
-export function formatOfferingPlaceCount(min: number, max: number): string {
-	const places = formatOfferingParticipants(min, max);
+export function formatLessonFormPlaceCount(min: number, max: number): string {
+	const places = formatLessonFormParticipants(min, max);
 	return min === 1 && max === 1 ? `${places} plaats` : `${places} plaatsen`;
 }
 
@@ -26,7 +26,7 @@ function formatAgeValue(age: number): string {
 	return Number.isInteger(age) ? String(age) : String(age).replace('.', ',');
 }
 
-export function formatOfferingAgeRange(minAge: number | null, maxAge: number | null): string {
+export function formatLessonFormAgeRange(minAge: number | null, maxAge: number | null): string {
 	if (minAge == null && maxAge == null) return 'Alle leeftijden';
 	if (minAge != null && maxAge == null) return `vanaf ${formatAgeValue(minAge)} jaar`;
 	if (minAge == null && maxAge != null) return `t/m ${formatAgeValue(maxAge)} jaar`;
@@ -36,18 +36,18 @@ export function formatOfferingAgeRange(minAge: number | null, maxAge: number | n
 	return 'Alle leeftijden';
 }
 
-export function formatOfferingPlanning(eventMode: OfferingEventMode, seriesLessonCount: number | null): string {
+export function formatLessonFormPlanning(eventMode: LessonFormEventMode, seriesLessonCount: number | null): string {
 	if (eventMode === 'fixed_series') {
 		return seriesLessonCount == null ? 'Reeks' : `Reeks · ${seriesLessonCount}`;
 	}
 	return 'Terugkerend';
 }
 
-export function formatOfferingSummary(offering: OfferingRow): string {
+export function formatLessonFormSummary(form: LessonFormRow): string {
 	return [
-		formatOfferingPaymentMode(offering.payment_mode),
-		formatOfferingPlaceCount(offering.min_participants, offering.max_participants),
-		formatOfferingPlanning(offering.event_mode, offering.series_lesson_count),
-		formatOfferingAgeRange(offering.min_age, offering.max_age),
+		formatLessonFormPaymentMode(form.payment_mode),
+		formatLessonFormPlaceCount(form.min_participants, form.max_participants),
+		formatLessonFormPlanning(form.event_mode, form.series_lesson_count),
+		formatLessonFormAgeRange(form.min_age, form.max_age),
 	].join(' · ');
 }

@@ -3,14 +3,18 @@ import { useNavigate } from 'react-router-dom';
 import { toast } from 'sonner';
 import { supabase } from '@/integrations/supabase/client';
 import {
-	mapLessonTypeOptionsToForm,
 	mapLessonTypeRowToForm,
 	resolveLessonTypeLoadFailure,
 	shouldSkipLessonTypeLoad,
 } from '@/lib/lesson-types/lessonTypeLoaderHelpers';
 import { emptyLessonTypeForm } from '@/pages/lesson-type-info/constants';
-import type { OptionRowWithKey } from '@/pages/lesson-type-info/types';
-import type { LessonTypeFormState, LessonTypeRow, OfferingOptionRow, OfferingRow } from '@/types/lesson-agreements';
+import type { LessonTypeLinkedFormRow } from '@/pages/lesson-type-info/LessonTypeLinkedFormsPanel';
+import type {
+	LessonFormRow,
+	LessonTypeFormState,
+	LessonTypeLessonFormRow,
+	LessonTypeRow,
+} from '@/types/lesson-agreements';
 
 interface UseLessonTypeLoaderParams {
 	id: string | undefined;
@@ -18,57 +22,37 @@ interface UseLessonTypeLoaderParams {
 	authLoading: boolean;
 }
 
-function applyLoadedLessonTypeOfferings(params: {
-	typeData: LessonTypeRow;
-	offeringsData: OfferingRow[] | null;
-	setLessonType: (row: LessonTypeRow) => void;
-	setForm: (form: LessonTypeFormState) => void;
-	setOfferings: (rows: OfferingRow[]) => void;
-	setSelectedOfferingId: (id: string | null) => void;
-	setOptions: (rows: OfferingOptionRow[]) => void;
-	setOptionsForm: (rows: OptionRowWithKey[]) => void;
-}): void {
-	const typedOfferings = offeringRowsOrEmpty(params.offeringsData);
-	const firstOfferingId = firstOfferingIdOrNull(typedOfferings);
-	params.setLessonType(params.typeData);
-	params.setForm(mapLessonTypeRowToForm(params.typeData));
-	params.setOfferings(typedOfferings);
-	params.setSelectedOfferingId(firstOfferingId);
-	if (firstOfferingId) return;
-	params.setOptions([]);
-	params.setOptionsForm([]);
-}
-
-function offeringRowsOrEmpty(offeringsData: OfferingRow[] | null): OfferingRow[] {
-	if (!offeringsData) return [];
-	return offeringsData;
-}
-
-function firstOfferingIdOrNull(offerings: OfferingRow[]): string | null {
-	if (offerings.length === 0) return null;
-	return offerings[0].id;
+function mapLinkedFormRows(forms: LessonFormRow[], links: LessonTypeLessonFormRow[]): LessonTypeLinkedFormRow[] {
+	const linkByForm = new Map(links.map((row) => [row.lesson_form_id, row]));
+	return forms.map((form) => {
+		const link = linkByForm.get(form.id);
+		return {
+			...form,
+			linked: Boolean(link),
+			link_is_active: link?.is_active ?? false,
+		};
+	});
 }
 
 export function useLessonTypeLoader({ id, isEditMode, authLoading }: UseLessonTypeLoaderParams) {
 	const navigate = useNavigate();
 	const [loading, setLoading] = useState(isEditMode);
 	const [lessonType, setLessonType] = useState<LessonTypeRow | null>(null);
-	const [offerings, setOfferings] = useState<OfferingRow[]>([]);
-	const [selectedOfferingId, setSelectedOfferingId] = useState<string | null>(null);
-	const [options, setOptions] = useState<OfferingOptionRow[]>([]);
+	const [linkedForms, setLinkedForms] = useState<LessonTypeLinkedFormRow[]>([]);
 	const [form, setForm] = useState<LessonTypeFormState>(emptyLessonTypeForm);
-	const [optionsForm, setOptionsForm] = useState<OptionRowWithKey[]>([]);
+	const [linkSaving, setLinkSaving] = useState(false);
 
-	const loadOptionsForOffering = useCallback(async (offeringId: string) => {
-		const { data: optionsData } = await supabase
-			.from('offering_options')
-			.select('*')
-			.eq('offering_id', offeringId)
-			.order('duration_minutes')
-			.order('frequency');
-		const typedOptions = (optionsData as OfferingOptionRow[]) ?? [];
-		setOptions(typedOptions);
-		setOptionsForm(mapLessonTypeOptionsToForm(typedOptions));
+	const loadLinkedForms = useCallback(async (lessonTypeId: string) => {
+		const [{ data: forms }, { data: links }] = await Promise.all([
+			supabase.from('lesson_forms').select('*').order('name'),
+			supabase.from('lesson_type_lesson_forms').select('*').eq('lesson_type_id', lessonTypeId),
+		]);
+		setLinkedForms(
+			mapLinkedFormRows(
+				(forms as LessonFormRow[] | null) ?? [],
+				(links as LessonTypeLessonFormRow[] | null) ?? [],
+			),
+		);
 	}, []);
 
 	const loadLessonType = useCallback(async () => {
@@ -88,23 +72,11 @@ export function useLessonTypeLoader({ id, isEditMode, authLoading }: UseLessonTy
 			return;
 		}
 
-		const { data: offeringsData } = await supabase
-			.from('offerings')
-			.select('*')
-			.eq('lesson_type_id', id as string)
-			.order('name');
-		applyLoadedLessonTypeOfferings({
-			typeData: typeData as LessonTypeRow,
-			offeringsData: offeringsData as OfferingRow[] | null,
-			setLessonType,
-			setForm,
-			setOfferings,
-			setSelectedOfferingId,
-			setOptions,
-			setOptionsForm,
-		});
+		setLessonType(typeData as LessonTypeRow);
+		setForm(mapLessonTypeRowToForm(typeData as LessonTypeRow));
+		await loadLinkedForms(id as string);
 		setLoading(false);
-	}, [id, navigate]);
+	}, [id, loadLinkedForms, navigate]);
 
 	useEffect(() => {
 		if (authLoading) return;
@@ -113,29 +85,20 @@ export function useLessonTypeLoader({ id, isEditMode, authLoading }: UseLessonTy
 			return;
 		}
 		setForm(emptyLessonTypeForm);
-		setOfferings([]);
-		setSelectedOfferingId(null);
-		setOptions([]);
-		setOptionsForm([]);
+		setLinkedForms([]);
 	}, [authLoading, isEditMode, loadLessonType]);
-
-	useEffect(() => {
-		if (!isEditMode || !selectedOfferingId) return;
-		void loadOptionsForOffering(selectedOfferingId);
-	}, [isEditMode, loadOptionsForOffering, selectedOfferingId]);
 
 	return {
 		loading,
 		lessonType,
-		offerings,
-		setOfferings,
-		selectedOfferingId,
-		setSelectedOfferingId,
-		options,
-		setOptions,
+		linkedForms,
 		form,
 		setForm,
-		optionsForm,
-		setOptionsForm,
+		linkSaving,
+		setLinkSaving,
+		reloadLinkedForms: async () => {
+			if (!lessonType) return;
+			await loadLinkedForms(lessonType.id);
+		},
 	};
 }

@@ -24,7 +24,7 @@ describe('resolveLessonTypeInfoTabRedirect', () => {
 	});
 
 	it('does not redirect a valid tab path', () => {
-		expect(resolveLessonTypeInfoTabRedirect('type-1', 'opties')).toBeNull();
+		expect(resolveLessonTypeInfoTabRedirect('type-1', 'lesvormen')).toBeNull();
 	});
 
 	it('does not redirect the create route', () => {

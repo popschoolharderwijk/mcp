@@ -72,7 +72,7 @@ describe('buildSignupOverviewRows', () => {
 		expect(
 			buildSignupOverviewRows({
 				lessonTypeName: 'Gitaar',
-				offeringName: '1-op-1',
+				lessonFormName: 'Privé',
 				signupPolicy: 'staff_assigned',
 				paymentMode: 'subscription',
 				isWaitlist: false,
@@ -83,7 +83,7 @@ describe('buildSignupOverviewRows', () => {
 			}),
 		).toEqual([
 			{ label: 'Lestype', value: 'Gitaar' },
-			{ label: 'Aanbod', value: '1-op-1' },
+			{ label: 'Lesvorm', value: 'Privé' },
 			{ label: 'Lesoptie', value: '30 min · Wekelijks · €25.00 per les' },
 			{ label: 'Naam', value: 'Anna Bakker' },
 			{ label: 'E-mail', value: 'anna@example.com' },
@@ -97,7 +97,7 @@ describe('buildSignupOverviewRows', () => {
 		expect(
 			buildSignupOverviewRows({
 				lessonTypeName: 'Band',
-				offeringName: 'Spelen in een band',
+				lessonFormName: 'Bandcoaching',
 				signupPolicy: 'join_class',
 				paymentMode: 'subscription',
 				isWaitlist: true,
@@ -108,7 +108,7 @@ describe('buildSignupOverviewRows', () => {
 			}),
 		).toEqual([
 			{ label: 'Lestype', value: 'Band' },
-			{ label: 'Aanbod', value: 'Spelen in een band' },
+			{ label: 'Lesvorm', value: 'Bandcoaching' },
 			{ label: 'Klas', value: 'Wachtlijst' },
 			{ label: 'Naam', value: 'Anna Bakker' },
 			{ label: 'E-mail', value: 'anna@example.com' },
@@ -197,7 +197,7 @@ describe('executePublicSignupSubmit', () => {
 			offering: staffOffering,
 			selectedClassId: null,
 			selectedOption: { duration_minutes: 45, frequency: 'weekly', price_euros: 25 },
-			offeringOptions: [{ id: 'opt-1', duration_minutes: 45, frequency: 'weekly' }],
+			lessonFormOptions: [{ id: 'opt-1', duration_minutes: 45, frequency: 'weekly' }],
 			optionCount: 1,
 			form: { ...baseForm, phone_number: '06' },
 			captchaToken: 'token',
@@ -221,7 +221,7 @@ describe('executePublicSignupSubmit', () => {
 			offering: staffOffering,
 			selectedClassId: null,
 			selectedOption: { duration_minutes: 45, frequency: 'weekly', price_euros: 25 },
-			offeringOptions: [{ id: 'opt-1', duration_minutes: 45, frequency: 'weekly' }],
+			lessonFormOptions: [{ id: 'opt-1', duration_minutes: 45, frequency: 'weekly' }],
 			optionCount: 1,
 			form: baseForm,
 			captchaToken: 'token',
@@ -238,7 +238,7 @@ describe('executePublicSignupSubmit', () => {
 			offering: staffOffering,
 			selectedClassId: null,
 			selectedOption: { duration_minutes: 45, frequency: 'weekly', price_euros: 25 },
-			offeringOptions: [{ id: 'opt-1', duration_minutes: 45, frequency: 'weekly' }],
+			lessonFormOptions: [{ id: 'opt-1', duration_minutes: 45, frequency: 'weekly' }],
 			optionCount: 1,
 			form: baseForm,
 			captchaToken: 'token',
@@ -255,7 +255,7 @@ describe('executePublicSignupSubmit', () => {
 			offering: staffOffering,
 			selectedClassId: null,
 			selectedOption: { duration_minutes: 45, frequency: 'weekly', price_euros: 25 },
-			offeringOptions: [{ id: 'opt-1', duration_minutes: 45, frequency: 'weekly' }],
+			lessonFormOptions: [{ id: 'opt-1', duration_minutes: 45, frequency: 'weekly' }],
 			optionCount: 1,
 			form: baseForm,
 			captchaToken: 'token',
@@ -273,7 +273,7 @@ describe('executePublicSignupSubmit', () => {
 			offering: joinOffering,
 			selectedClassId: 'cls-1',
 			selectedOption: null,
-			offeringOptions: [],
+			lessonFormOptions: [],
 			optionCount: 0,
 			form: baseForm,
 			captchaToken: 'token',
@@ -287,8 +287,8 @@ describe('executePublicSignupSubmit', () => {
 		expect(invokedBodies).toEqual([
 			{
 				lesson_type_id: 'lt-1',
-				offering_id: 'off-2',
-				offering_option_id: null,
+				lesson_form_id: 'off-2',
+				lesson_form_option_id: null,
 				scheduled_class_id: 'cls-1',
 				...baseForm,
 				captchaToken: 'token',
@@ -307,7 +307,7 @@ describe('executePublicSignupSubmit', () => {
 				frequency: 'weekly',
 				price_euros: 25,
 			},
-			offeringOptions: [
+			lessonFormOptions: [
 				{
 					id: 'opt-1',
 					duration_minutes: 45,
@@ -327,8 +327,8 @@ describe('executePublicSignupSubmit', () => {
 		expect(invokedBodies).toEqual([
 			{
 				lesson_type_id: 'lt-1',
-				offering_id: 'off-1',
-				offering_option_id: 'opt-1',
+				lesson_form_id: 'off-1',
+				lesson_form_option_id: 'opt-1',
 				scheduled_class_id: null,
 				...baseForm,
 				captchaToken: 'token',

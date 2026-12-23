@@ -5,7 +5,7 @@ import {
 	resolveLessonTypeLoadFailure,
 	shouldSkipLessonTypeLoad,
 } from '../../../src/lib/lesson-types/lessonTypeLoaderHelpers';
-import type { LessonTypeRow, OfferingOptionRow } from '../../../src/types/lesson-agreements';
+import type { LessonFormOptionRow, LessonTypeRow } from '../../../src/types/lesson-agreements';
 
 const lessonType: LessonTypeRow = {
 	id: 'lt-1',
@@ -21,9 +21,9 @@ const lessonType: LessonTypeRow = {
 	updated_by: null,
 };
 
-const option: OfferingOptionRow = {
+const option: LessonFormOptionRow = {
 	id: 'opt-1',
-	offering_id: 'off-1',
+	lesson_form_id: 'off-1',
 	duration_minutes: 45,
 	frequency: 'weekly',
 	price_youth_cents: 2000,
@@ -46,13 +46,19 @@ describe('shouldSkipLessonTypeLoad', () => {
 });
 
 describe('mapLessonTypeRowToForm', () => {
-	it('maps lesson type row fields to form state', () => {
-		expect(mapLessonTypeRowToForm(lessonType)).toEqual({
+	it('maps null description and cost center to empty strings', () => {
+		expect(
+			mapLessonTypeRowToForm({
+				...lessonType,
+				description: null,
+				cost_center: null,
+			}),
+		).toEqual({
 			name: 'Piano',
-			description: 'Klassiek piano',
+			description: '',
 			icon: 'piano',
 			color: '#112233',
-			cost_center: 'KP-1',
+			cost_center: '',
 			is_active: true,
 		});
 	});

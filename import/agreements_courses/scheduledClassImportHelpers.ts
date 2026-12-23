@@ -1,5 +1,5 @@
 import type { LessonFrequency } from '../courses/types';
-import { offeringOptionMapKey } from '../shared/courseCatalogHelpers';
+import { lessonFormOptionMapKey } from '../shared/courseCatalogHelpers';
 import { formatYmd } from '../shared/dateHelpers';
 import { ensureMappedId, getMappedId, type MongoIdMap, setMappedId } from '../shared/idMapHelpers';
 import type { AgreementCourseSqlRow } from './types';
@@ -41,8 +41,8 @@ export function computeClassStartDate(startDate: string, dayOfWeek: number): str
 export type ImportScheduledClassRow = {
 	scheduledClassId: string;
 	lessonTypeId: string;
-	offeringId: string;
-	offeringOptionId: string;
+	lessonFormId: string;
+	lessonFormOptionId: string;
 	teacherUserId: string;
 	dayOfWeek: number;
 	startTime: string;
@@ -61,9 +61,9 @@ export function scheduledClassSlotKey(
 	row: Pick<
 		AgreementCourseSqlRow,
 		| 'mongoOid'
-		| 'offeringMaxParticipants'
+		| 'lessonFormMaxParticipants'
 		| 'teacherUserId'
-		| 'offeringId'
+		| 'lessonFormId'
 		| 'dayOfWeek'
 		| 'startTime'
 		| 'durationMinutes'
@@ -74,13 +74,13 @@ export function scheduledClassSlotKey(
 	>,
 	datesByAgreement?: ReadonlyMap<string, readonly string[]>,
 ): string {
-	if (row.offeringMaxParticipants <= 1) {
+	if (row.lessonFormMaxParticipants <= 1) {
 		return `solo|${row.mongoOid}`;
 	}
 	const parts = [
-		row.offeringMaxParticipants === 2 ? 'duo' : 'group',
+		row.lessonFormMaxParticipants === 2 ? 'duo' : 'group',
 		row.teacherUserId,
-		row.offeringId,
+		row.lessonFormId,
 		String(row.dayOfWeek),
 		row.startTime,
 		String(row.durationMinutes),
@@ -112,17 +112,17 @@ function ensureSynthesizedOptionIds(
 ): { rows: AgreementCourseSqlRow[]; idMap: MongoIdMap } {
 	let nextMap = idMap;
 	const nextRows = rows.map((row) => {
-		if (row.offeringOptionId != null) return row;
-		const key = offeringOptionMapKey(row.courseOid, row.durationMinutes, row.frequency);
-		const existing = getMappedId(nextMap, 'offering_option', key);
+		if (row.lessonFormOptionId != null) return row;
+		const key = lessonFormOptionMapKey(row.courseOid, row.durationMinutes, row.frequency);
+		const existing = getMappedId(nextMap, 'lesson_form_option', key);
 		if (existing != null) {
-			return { ...row, offeringOptionId: existing, synthesizeOfferingOption: true };
+			return { ...row, lessonFormOptionId: existing, synthesizeLessonFormOption: true };
 		}
-		const offeringKey = `${row.offeringId}:${row.durationMinutes}:${row.frequency}`;
-		const ensured = ensureMappedId(nextMap, 'offering_option', offeringKey, createId);
+		const lessonFormKey = `${row.lessonFormId}:${row.durationMinutes}:${row.frequency}`;
+		const ensured = ensureMappedId(nextMap, 'lesson_form_option', lessonFormKey, createId);
 		nextMap = ensured.map;
-		nextMap = setMappedId(nextMap, 'offering_option', key, ensured.id);
-		return { ...row, offeringOptionId: ensured.id, synthesizeOfferingOption: true };
+		nextMap = setMappedId(nextMap, 'lesson_form_option', key, ensured.id);
+		return { ...row, lessonFormOptionId: ensured.id, synthesizeLessonFormOption: true };
 	});
 	return { rows: nextRows, idMap: nextMap };
 }
@@ -154,14 +154,14 @@ export function attachScheduledClassesToAgreementRows(
 		classIdBySlot.set(slotKey, ensured.id);
 
 		const primary = members[0];
-		const optionId = primary.offeringOptionId;
+		const optionId = primary.lessonFormOptionId;
 		if (optionId == null) continue;
 		const { startDate, endDate } = resolveClassDateRange(members);
 		classes.push({
 			scheduledClassId: ensured.id,
 			lessonTypeId: primary.lessonTypeId,
-			offeringId: primary.offeringId,
-			offeringOptionId: optionId,
+			lessonFormId: primary.lessonFormId,
+			lessonFormOptionId: optionId,
 			teacherUserId: primary.teacherUserId,
 			dayOfWeek: primary.dayOfWeek,
 			startTime: primary.startTime,

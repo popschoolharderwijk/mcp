@@ -230,7 +230,7 @@ export interface PaymentLinkInfoAgreement {
 	lesson_type_id: string;
 	is_active: boolean;
 	stripe_schedule_id: string | null;
-	offering_option_id: string;
+	lesson_form_option_id: string;
 	price_youth_cents: number;
 	price_adult_cents: number;
 	payment_mode: 'subscription' | 'one_off';

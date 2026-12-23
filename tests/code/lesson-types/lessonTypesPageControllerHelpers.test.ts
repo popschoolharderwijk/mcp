@@ -25,7 +25,7 @@ const lessonTypes: LessonTypeListItem[] = [
 		is_active: true,
 		created_at: '2026-01-01T00:00:00Z',
 		updated_at: '2026-01-01T00:00:00Z',
-		offerings_count: 2,
+		lesson_forms_count: 2,
 	},
 	{
 		id: 'lt-2',
@@ -37,7 +37,7 @@ const lessonTypes: LessonTypeListItem[] = [
 		is_active: true,
 		created_at: '2026-01-01T00:00:00Z',
 		updated_at: '2026-01-01T00:00:00Z',
-		offerings_count: 1,
+		lesson_forms_count: 1,
 	},
 ];
 

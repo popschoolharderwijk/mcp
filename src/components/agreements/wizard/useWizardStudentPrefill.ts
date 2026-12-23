@@ -77,7 +77,7 @@ export function useWizardScheduledClassPrefill(
 		void supabase
 			.from('scheduled_classes')
 			.select(
-				'id, offering_id, offering_option_id, teacher_user_id, day_of_week, start_time, duration_minutes, frequency, price_youth_cents, price_adult_cents',
+				'id, lesson_form_id, lesson_form_option_id, teacher_user_id, day_of_week, start_time, duration_minutes, frequency, price_youth_cents, price_adult_cents',
 			)
 			.eq('id', scheduledClassId)
 			.maybeSingle()
@@ -88,12 +88,12 @@ export function useWizardScheduledClassPrefill(
 					return {
 						...f,
 						scheduledClassId,
-						offeringId: f.offeringId ?? data.offering_id,
-						offeringOptionId: data.offering_option_id,
+						lessonFormId: f.lessonFormId ?? data.lesson_form_id,
+						lessonFormOptionId: data.lesson_form_option_id,
 						teacherUserId: data.teacher_user_id,
 						selectedOptionSnapshot: {
-							id: data.offering_option_id,
-							offering_id: data.offering_id,
+							id: data.lesson_form_option_id,
+							lesson_form_id: data.lesson_form_id,
 							duration_minutes: data.duration_minutes,
 							frequency: data.frequency,
 							price_youth_cents: data.price_youth_cents,
@@ -127,8 +127,8 @@ export function useWizardUrlCatalogPrefill(
 		}
 		setForm((f) => ({
 			...f,
-			offeringId: f.offeringId ?? urlParams.prefillOfferingId,
-			offeringOptionId: f.offeringOptionId ?? urlParams.prefillOptionId,
+			lessonFormId: f.lessonFormId ?? urlParams.prefillOfferingId,
+			lessonFormOptionId: f.lessonFormOptionId ?? urlParams.prefillOptionId,
 			scheduledClassId: f.scheduledClassId ?? urlParams.prefillScheduledClassId,
 		}));
 	}, [urlParams.prefillOfferingId, urlParams.prefillOptionId, urlParams.prefillScheduledClassId, setForm]);
@@ -142,7 +142,7 @@ export function useWizardSignupRequestPrefill(
 		if (!fromRequestId) return;
 		void supabase
 			.from('lesson_signup_requests')
-			.select('lesson_type_id, offering_id, offering_option_id, scheduled_class_id')
+			.select('lesson_type_id, lesson_form_id, lesson_form_option_id, scheduled_class_id')
 			.eq('id', fromRequestId)
 			.maybeSingle()
 			.then(({ data }) => {
@@ -150,8 +150,8 @@ export function useWizardSignupRequestPrefill(
 				setForm((f) => ({
 					...f,
 					lessonTypeId: data.lesson_type_id,
-					offeringId: data.offering_id,
-					offeringOptionId: data.offering_option_id,
+					lessonFormId: data.lesson_form_id,
+					lessonFormOptionId: data.lesson_form_option_id,
 					scheduledClassId: data.scheduled_class_id,
 				}));
 			});

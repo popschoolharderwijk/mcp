@@ -10,8 +10,8 @@ import {
 	useWizardUrlCatalogPrefill,
 } from '@/components/agreements/wizard/useWizardStudentPrefill';
 import {
-	useWizardOfferingOptions,
-	useWizardOfferings,
+	useWizardLessonFormOptions,
+	useWizardLessonForms,
 	useWizardTeachers,
 } from '@/components/agreements/wizard/wizardDataHooks';
 import type { WizardFormState } from '@/components/agreements/wizard/wizardFormTypes';
@@ -36,18 +36,18 @@ export function useAgreementWizardPrefill(params: UseAgreementWizardPrefillParam
 		params.setForm,
 	);
 	const teachers = useWizardTeachers(params.step, params.form.lessonTypeId, params.form.scheduledClassId);
-	const offerings = useWizardOfferings(params.form.lessonTypeId);
-	const lessonTypeOptions = useWizardOfferingOptions(params.form.offeringId);
+	const offerings = useWizardLessonForms(params.form.lessonTypeId);
+	const lessonTypeOptions = useWizardLessonFormOptions(params.form.lessonFormId);
 	useWizardOptionPrefill(
-		params.form.offeringOptionId ?? params.urlParams.prefillOptionId,
+		params.form.lessonFormOptionId ?? params.urlParams.prefillOptionId,
 		lessonTypeOptions,
 		params.setForm,
 	);
 
 	useEffect(() => {
-		if (params.form.offeringId || offerings.length !== 1) return;
-		params.setForm((f) => (f.offeringId ? f : { ...f, offeringId: offerings[0].id }));
-	}, [offerings, params.form.offeringId, params.setForm]);
+		if (params.form.lessonFormId || offerings.length !== 1) return;
+		params.setForm((f) => (f.lessonFormId ? f : { ...f, lessonFormId: offerings[0].id }));
+	}, [offerings, params.form.lessonFormId, params.setForm]);
 
 	return { teachers, offerings, lessonTypeOptions };
 }

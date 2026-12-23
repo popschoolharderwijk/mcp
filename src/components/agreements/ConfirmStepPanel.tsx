@@ -80,7 +80,7 @@ export function ConfirmStepPanel({
 				</ConfirmStepRow>
 				<ConfirmSelectedLessonTypeRows
 					lessonType={selectedLessonType}
-					offeringName={selectedOfferingName}
+					lessonFormName={selectedOfferingName}
 					dateOfBirth={selectedUser?.date_of_birth}
 					onDate={startDate}
 					ageThresholdYears={settings.vat.age_threshold_years}

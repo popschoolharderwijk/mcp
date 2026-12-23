@@ -37,8 +37,8 @@ mock.module('../../../src/components/lesson-groups/wizard/lessonGroupSave', () =
 
 const completeForm = {
 	lessonTypeId: 'lt-1',
-	offeringId: 'off-1',
-	offeringOptionId: 'opt-1',
+	lessonFormId: 'off-1',
+	lessonFormOptionId: 'opt-1',
 	teacherUserId: 'teacher-1',
 	slot: {
 		day_of_week: 1,

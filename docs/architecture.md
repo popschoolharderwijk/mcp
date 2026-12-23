@@ -21,10 +21,10 @@ auth.users
     ├── students        (0..1:1, optional — student registration)
     └── teachers        (0..1:1, optional — teacher registration)
 
-lesson_types ── offerings ── offering_options
-                    │
-                    └── scheduled_classes (teacher, slot, capacity)
-                              │
+lesson_types ── lesson_type_lesson_forms ── lesson_forms ── lesson_form_options
+                                                    │
+                                                    └── scheduled_classes (teacher, slot, capacity)
+                                                              │
 students ── lesson_agreements ┘
 
 project_domains ── project_labels ── projects (owner: auth.users)
@@ -42,10 +42,11 @@ Agenda: `agenda_events` can be linked to a scheduled class (`source_type = 'sche
 | `students`                                          | Student registration. **Managed automatically** via triggers on `lesson_agreements`. Includes `date_of_birth` for VAT age logic.                                                                                                                                                    |
 | `teachers`                                          | Teacher registration. Links an `auth.users` row to a teacher record.                                                                                                                                                                                                                |
 | `lesson_types`                                      | Lesson subjects (Guitar, Piano, …). Reference data, visible to all signed-in users.                                                                                                                                                                                                 |
-| `offerings`                                         | Product variants of a subject: payment mode (`subscription` / `one_off`), capacity, event mode, age range, and signup policy (`join_class` / `staff_assigned`).                                                                                                                     |
-| `offering_options`                                  | Duration, frequency, and tariffs per offering (`offering_id`), with `price_youth_cents` and `price_adult_cents`.                                                                                                                                                                    |
-| `scheduled_classes`                                 | Timetable instances of an offering: teacher, day/time, duration, frequency, capacity, `class_status`, and linked `offering_option_id`.                                                                                                                                              |
-| `lesson_agreements`                                 | Student enrollment on a scheduled class. Holds `scheduled_class_id`, `offering_option_id`, snapshot prices, start/end date, notes, and `stripe_schedule_id`. Teacher and slot come from the class join.                                                                             |
+| `lesson_forms`                                      | School-wide lesson forms: payment mode (`subscription` / `one_off`), capacity, event mode, age range, and signup policy (`join_class` / `staff_assigned`). Shared across subjects.                                                                                                  |
+| `lesson_type_lesson_forms`                          | Subject-to-form links. A lesson type opts into school-wide forms via `(lesson_type_id, lesson_form_id)`.                                                                                                                                                                            |
+| `lesson_form_options`                               | Duration, frequency, and tariffs per lesson form (`lesson_form_id`), with `price_youth_cents` and `price_adult_cents`.                                                                                                                                                              |
+| `scheduled_classes`                                 | Timetable instances of a subject + lesson form: teacher, day/time, duration, frequency, capacity, `class_status`, `lesson_form_id`, and `lesson_form_option_id`.                                                                                                                    |
+| `lesson_agreements`                                 | Student enrollment on a scheduled class. Holds `scheduled_class_id`, `lesson_type_id`, `lesson_form_option_id`, snapshot prices, start/end date, notes, and `stripe_schedule_id`. Teacher, slot, and form come from the class join.                                                 |
 | `no_lesson_periods`                                 | School holidays / no-lesson periods. Triggers **shift logic** in `calculateYearlyAmount` and `eventGenerators`.                                                                                                                                                                     |
 | `project_domains` / `project_labels` / `projects`   | Hierarchical project structure with cost centre. Managed by admin/site_admin only.                                                                                                                                                                                                  |
 | `agenda_events`                                     | Agenda items (manual, scheduled class, project, or trial). Contains `source_type` / `source_id`, start/end, recurring.                                                                                                                                                              |
@@ -148,7 +149,7 @@ The application uses role-based access control (RBAC) with these roles:
 
 > **Own** = a student only sees agreements where they are the student; a teacher only sees agreements whose `scheduled_classes.teacher_user_id` is that teacher.
 
-### offerings / offering_options
+### lesson_forms / lesson_form_options / lesson_type_lesson_forms
 
 | Action | everyone (signed in) | public (active) | admin | site_admin |
 | ------ | :------------------: | :-------------: | :---: | :--------: |
@@ -170,21 +171,21 @@ The application uses role-based access control (RBAC) with these roles:
 
 ## Helper Functions
 
-| Function                                                         | Schema / exposure                                              | Description                                                                                                        | Security           |
-| ---------------------------------------------------------------- | -------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------ | ------------------ |
-| `is_site_admin()`                                                | `public` (PostgREST)                                           | Whether the **signed-in** user is site_admin                                                                       | `SECURITY INVOKER` |
-| `is_admin()`                                                     | `public`                                                       | Whether the signed-in user is admin                                                                                | `SECURITY INVOKER` |
-| `is_staff()`                                                     | `public`                                                       | Whether the signed-in user is staff                                                                                | `SECURITY INVOKER` |
-| `is_privileged()`                                                | `public`                                                       | Staff, admin, or site_admin for the signed-in user (single query)                                                  | `SECURITY INVOKER` |
-| `_has_role(uuid, app_role)`                                      | `private` (not API-exposed); **no** `GRANT` to `authenticated` | Internal; only from other `SECURITY DEFINER` functions                                                             | `SECURITY DEFINER` |
-| `is_student(uuid)` / `is_teacher(uuid)`                          | `private` (RLS helpers; not PostgREST-exposed)                 | Check for a student/teacher record                                                                                 | `SECURITY DEFINER` |
-| `get_teacher_user_id(uuid)`                                      | `private`                                                      | Resolve teacher user_id from user_id                                                                               | `SECURITY DEFINER` |
-| `can_manage_agenda_event(ev_id)` / agenda participant helpers    | `private`                                                      | May the current session manage a specific agenda event? / participant/owner lookups for RLS                        | `SECURITY DEFINER` |
-| `can_delete_user(uuid)`                                          | `public`                                                       | May the current session delete the given `user_id`?                                                                | `SECURITY INVOKER` |
-| `get_hours_report(start_date, end_date, user_id)`                | `public`                                                       | Hours report plus financial breakdown per teacher/student, including VAT by age on the lesson date.                | `SECURITY INVOKER` |
-| `get_class_roster_display_names(class_id, on_date)`              | `public`                                                       | Classmate display names for a seated student, the class teacher, or staff. No peer email, phone, or date of birth. | `SECURITY DEFINER` |
-| `get_public_signup_joinable_classes(offering_id, date_of_birth)` | `public`                                                       | Joinable `keep` classes for anonymous signup: teacher display name, slot, duration, price, age range, seats left.  | `SECURITY DEFINER` |
-| `is_valid_phone_number(text)`                                    | `public`                                                       | `IMMUTABLE`: NL mobile `06` + 8 digits; used by CHECK on e.g. `profiles.phone_number`                              | —                  |
+| Function                                                            | Schema / exposure                                              | Description                                                                                                        | Security           |
+| ------------------------------------------------------------------- | -------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------ | ------------------ |
+| `is_site_admin()`                                                   | `public` (PostgREST)                                           | Whether the **signed-in** user is site_admin                                                                       | `SECURITY INVOKER` |
+| `is_admin()`                                                        | `public`                                                       | Whether the signed-in user is admin                                                                                | `SECURITY INVOKER` |
+| `is_staff()`                                                        | `public`                                                       | Whether the signed-in user is staff                                                                                | `SECURITY INVOKER` |
+| `is_privileged()`                                                   | `public`                                                       | Staff, admin, or site_admin for the signed-in user (single query)                                                  | `SECURITY INVOKER` |
+| `_has_role(uuid, app_role)`                                         | `private` (not API-exposed); **no** `GRANT` to `authenticated` | Internal; only from other `SECURITY DEFINER` functions                                                             | `SECURITY DEFINER` |
+| `is_student(uuid)` / `is_teacher(uuid)`                             | `private` (RLS helpers; not PostgREST-exposed)                 | Check for a student/teacher record                                                                                 | `SECURITY DEFINER` |
+| `get_teacher_user_id(uuid)`                                         | `private`                                                      | Resolve teacher user_id from user_id                                                                               | `SECURITY DEFINER` |
+| `can_manage_agenda_event(ev_id)` / agenda participant helpers       | `private`                                                      | May the current session manage a specific agenda event? / participant/owner lookups for RLS                        | `SECURITY DEFINER` |
+| `can_delete_user(uuid)`                                             | `public`                                                       | May the current session delete the given `user_id`?                                                                | `SECURITY INVOKER` |
+| `get_hours_report(start_date, end_date, user_id)`                   | `public`                                                       | Hours report plus financial breakdown per teacher/student, including VAT by age on the lesson date.                | `SECURITY INVOKER` |
+| `get_class_roster_display_names(class_id, on_date)`                 | `public`                                                       | Classmate display names for a seated student, the class teacher, or staff. No peer email, phone, or date of birth. | `SECURITY DEFINER` |
+| `get_public_signup_joinable_classes(lesson_form_id, date_of_birth)` | `public`                                                       | Joinable `keep` classes for anonymous signup: teacher display name, slot, duration, price, age range, seats left.  | `SECURITY DEFINER` |
+| `is_valid_phone_number(text)`                                       | `public`                                                       | `IMMUTABLE`: NL mobile `06` + 8 digits; used by CHECK on e.g. `profiles.phone_number`                              | —                  |
 
 > Public role checks (`is_admin()`, `is_privileged()`, …) are **`SECURITY INVOKER`** with a single `EXISTS` on `user_roles`. RLS helpers live in schema **`private`** (not in PostgREST exposed schemas) so they are not callable via `/rest/v1/rpc`, while policies still `GRANT EXECUTE` to `authenticated`. Intentional client `SECURITY DEFINER` RPCs (pagination, trial, deviations) stay in `public` with authz in the function body. `profiles.email` is `UNIQUE` and follows `auth.users.email`. Phone rules are centralised in **`is_valid_phone_number`**.
 

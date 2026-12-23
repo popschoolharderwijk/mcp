@@ -5,11 +5,11 @@ import {
 	assertHasBillingPhases,
 	assertPositiveYearlyCents,
 	buildBillingComputationFromLoadedData,
+	buildLessonFormOptionProductSearchQuery,
 	buildLessonPhasePriceIdempotencyKey,
 	buildLessonPhasePriceRecoveryIdempotencyKey,
 	buildLessonProductIdempotencyKey,
 	buildLessonProductRecoveryIdempotencyKey,
-	buildOfferingOptionProductSearchQuery,
 	buildPhases,
 	buildSetupScheduleIdempotencyKey,
 	buildStripeTuitionProductName,
@@ -313,7 +313,9 @@ describe('billing pure helpers', () => {
 		expect(buildLessonPhasePriceRecoveryIdempotencyKey(optionId, 7338, 'nonce-2')).toBe(
 			`mcp_lesson_price_${optionId}_7338_recreate_nonce-2`,
 		);
-		expect(buildOfferingOptionProductSearchQuery(optionId)).toBe(`metadata['offering_option_id']:'${optionId}'`);
+		expect(buildLessonFormOptionProductSearchQuery(optionId)).toBe(
+			`metadata['lesson_form_option_id']:'${optionId}'`,
+		);
 	});
 });
 
@@ -410,11 +412,11 @@ describe('assembleBillingContextFromLoadedRows', () => {
 				price_adult_cents: 2500,
 			},
 			student: { date_of_birth: '2010-01-01' },
-			lessonType: { name: '  Piano  ' },
+			lessonForm: { name: '  Piano  ' },
 			today: '2026-09-15',
 		});
-		expect(result.offeringOptionId).toBe('opt-1');
-		expect(result.lessonTypeName).toBe('Piano');
+		expect(result.lessonFormOptionId).toBe('opt-1');
+		expect(result.lessonFormName).toBe('Piano');
 		expect(result.billing.tariff).toBe('youth');
 		expect(result.billing.pricePerLessonCents).toBe(2000);
 	});
@@ -428,11 +430,11 @@ describe('assembleBillingContextFromLoadedRows', () => {
 				price_adult_cents: 2500,
 			},
 			student: undefined,
-			lessonType: { name: '   ' },
+			lessonForm: { name: '   ' },
 			today: '2026-09-15',
 		});
-		expect(result.offeringOptionId).toBe('opt-2');
-		expect(result.lessonTypeName).toBeNull();
+		expect(result.lessonFormOptionId).toBe('opt-2');
+		expect(result.lessonFormName).toBeNull();
 		expect(result.billing.tariff).toBe('adult');
 	});
 });
@@ -441,11 +443,11 @@ describe('buildStripeTuitionProductName', () => {
 	it('builds a shared option product title without student names', () => {
 		expect(
 			buildStripeTuitionProductName({
-				lessonTypeName: 'Gitaarles',
+				lessonFormName: 'Privé',
 				durationMinutes: 30,
 				frequency: 'weekly',
 			}),
-		).toBe('Lesgeld · Gitaarles · 30 min · Wekelijks');
+		).toBe('Lesgeld · Privé · 30 min · Wekelijks');
 	});
 });
 

@@ -11,7 +11,7 @@ const { setupState, verifyState } = setupDatabaseStateVerification();
 const dbNoRLS = createClientBypassRLS();
 
 const lessonTypeId = fixtures.requireLessonTypeId('Gitaar');
-const offeringId = fixtures.requireDefaultOfferingId('Gitaar');
+const lessonFormId = fixtures.requireDefaultLessonFormId('Gitaar');
 
 beforeAll(async () => {
 	initialState = await setupState();
@@ -35,7 +35,7 @@ function newPendingRequest(email: string): LessonSignupRequestInsert {
 		email,
 		date_of_birth: '2010-05-01',
 		lesson_type_id: lessonTypeId,
-		offering_id: offeringId,
+		lesson_form_id: lessonFormId,
 		status: 'pending',
 	};
 }
@@ -75,7 +75,7 @@ describe('RLS: lesson_signup_requests INSERT - denied for clients', () => {
 			email: `anon-${Date.now()}@popschoolharderwijk.nl`,
 			date_of_birth: '2010-05-01',
 			lesson_type_id: lessonTypeId,
-			offering_id: offeringId,
+			lesson_form_id: lessonFormId,
 			status: 'pending',
 		};
 		expectInsufficientPrivilege(unwrapError(await db.from('lesson_signup_requests').insert(payload)));

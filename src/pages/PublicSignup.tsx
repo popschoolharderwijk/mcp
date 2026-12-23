@@ -29,7 +29,7 @@ export default function PublicSignup() {
 			joinableClasses={flow.joinableClasses}
 			classesLoading={flow.classesLoading}
 			selectedClassId={flow.selectedClassId}
-			offeringOptions={flow.offeringOptions}
+			lessonFormOptions={flow.lessonFormOptions}
 			selectedOption={flow.selectedOption}
 			form={flow.form}
 			error={flow.error}

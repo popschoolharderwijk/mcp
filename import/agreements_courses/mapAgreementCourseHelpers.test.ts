@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from 'bun:test';
-import { offeringOptionMapKey } from '../shared/courseCatalogHelpers';
+import { lessonFormOptionMapKey } from '../shared/courseCatalogHelpers';
 import { createEmptyIdMap, setMappedId } from '../shared/idMapHelpers';
 import { resetImportRuntimeSettings, setImportSettings } from '../shared/importRuntimeSettingsHelpers';
 import { DEFAULT_IMPORT_SETTINGS } from '../shared/importSettingsHelpers';
@@ -19,11 +19,11 @@ const STUDENT_OID = 'student-oid';
 const TEACHER_OID = 'teacher-oid';
 const AGREEMENT_OID = 'agreement-oid';
 
-function catalogSettings(name: string, lessonType: string, offering: string) {
+function catalogSettings(name: string, lessonType: string, lessonForm: string) {
 	return {
 		...DEFAULT_IMPORT_SETTINGS,
 		courseCatalog: {
-			[name]: { lessonType, offering, classMinAge: null, classMaxAge: null },
+			[name]: { lessonType, lessonForm, classMinAge: null, classMaxAge: null },
 		},
 	};
 }
@@ -33,8 +33,8 @@ function baseIdMap() {
 	map = setMappedId(map, 'student', STUDENT_OID, 'student-uuid');
 	map = setMappedId(map, 'teacher', TEACHER_OID, 'teacher-uuid');
 	map = setMappedId(map, 'lesson_type', COURSE_OID, 'lesson-type-uuid');
-	map = setMappedId(map, 'offering', COURSE_OID, 'offering-uuid');
-	return setMappedId(map, 'offering_option', offeringOptionMapKey(COURSE_OID, 30, 'weekly'), 'option-uuid');
+	map = setMappedId(map, 'lesson_form', COURSE_OID, 'lesson-form-uuid');
+	return setMappedId(map, 'lesson_form_option', lessonFormOptionMapKey(COURSE_OID, 30, 'weekly'), 'option-uuid');
 }
 
 function validDoc(overrides: Record<string, unknown> = {}) {
@@ -97,11 +97,11 @@ describe('pickLatestScheduleSlot', () => {
 });
 
 describe('buildCourseCatalogByOid', () => {
-	it('maps Mongo maxparticipants onto the catalog offering', () => {
+	it('maps Mongo maxparticipants onto the catalog lesson form', () => {
 		resetImportRuntimeSettings();
-		setImportSettings(catalogSettings('Band', 'Band', 'Spelen in een band'));
+		setImportSettings(catalogSettings('Band', 'Band', 'Bandcoaching'));
 		expect(buildCourseCatalogByOid([{ _id: { $oid: 'g1' }, name: 'Band', maxparticipants: 8 }]).get('g1')).toEqual({
-			entry: { lessonType: 'Band', offering: 'Spelen in een band', classMinAge: null, classMaxAge: null },
+			entry: { lessonType: 'Band', lessonForm: 'Bandcoaching', classMinAge: null, classMaxAge: null },
 			maxParticipants: 8,
 		});
 	});
@@ -110,7 +110,7 @@ describe('buildCourseCatalogByOid', () => {
 describe('mapAgreementCourseDoc', () => {
 	beforeEach(() => {
 		resetImportRuntimeSettings();
-		setImportSettings(catalogSettings('Piano', 'Toetsen', '1-op-1'));
+		setImportSettings(catalogSettings('Piano', 'Toetsen', 'Privé'));
 		setAgreementCourseCatalogByOid(
 			buildCourseCatalogByOid([{ _id: { $oid: COURSE_OID }, name: 'Piano', maxparticipants: 1 }]),
 		);
@@ -138,9 +138,9 @@ describe('mapAgreementCourseDoc', () => {
 			studentMongoOid: STUDENT_OID,
 			teacherMongoOid: TEACHER_OID,
 			lessonTypeId: 'lesson-type-uuid',
-			offeringId: 'offering-uuid',
-			offeringOptionId: 'option-uuid',
-			offeringMaxParticipants: 1,
+			lessonFormId: 'lesson-form-uuid',
+			lessonFormOptionId: 'option-uuid',
+			lessonFormMaxParticipants: 1,
 			classMinAge: null,
 			classMaxAge: null,
 			courseOid: COURSE_OID,
@@ -156,7 +156,7 @@ describe('mapAgreementCourseDoc', () => {
 			isActive: true,
 			notes: 'AGR-1001\nDesc\nNote',
 			signupSource: 'staff',
-			synthesizeOfferingOption: false,
+			synthesizeLessonFormOption: false,
 			optionWarning: null,
 			eventsMismatchWarning: null,
 		});
@@ -183,7 +183,7 @@ describe('mapAgreementCourseDoc', () => {
 		});
 	});
 
-	it('synthesizes an offering_option when durationfreq is missing from frequency_mnd_prices', () => {
+	it('synthesizes a lesson_form_option when durationfreq is missing from frequency_mnd_prices', () => {
 		const missingDf = 'df-missing-from-catalog';
 		setAgreementScheduleFrequencyMap(
 			new Map([
@@ -209,9 +209,9 @@ describe('mapAgreementCourseDoc', () => {
 		expect(result.row.durationMinutes).toBe(45);
 		expect(result.row.frequency).toBe('biweekly');
 		expect(result.row.priceYouthCents).toBe(1634);
-		expect(result.row.synthesizeOfferingOption).toBe(true);
+		expect(result.row.synthesizeLessonFormOption).toBe(true);
 		expect(result.row.optionWarning).toBe(
-			`Missing frequency_mnd_prices for durationfreq ${missingDf}; synthesizing offering_option at 16.34`,
+			`Missing frequency_mnd_prices for durationfreq ${missingDf}; synthesizing lesson_form_option at 16.34`,
 		);
 	});
 
@@ -241,7 +241,7 @@ describe('mapAgreementCourseDoc', () => {
 		expect(mapAgreementCourseDoc(validDoc(), map)).toEqual({
 			ok: false,
 			oid: AGREEMENT_OID,
-			reason: `Missing id-map offering ${COURSE_OID}`,
+			reason: `Missing id-map lesson_form ${COURSE_OID}`,
 		});
 	});
 

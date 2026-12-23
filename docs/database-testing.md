@@ -21,11 +21,11 @@ Tests usually run against a **remote** Supabase project; you can also point env 
 
 On remote `db reset --remote=<ref>`, these seed files are applied (see `supabase/config.toml`):
 
-| File                                                                    | Purpose                                                                                  |
-| ----------------------------------------------------------------------- | ---------------------------------------------------------------------------------------- |
-| [`supabase/seeds/bootstrap.sql`](../supabase/seeds/bootstrap.sql)       | Production-safe reference data: email templates, accounting singleton                    |
-| [`supabase/seeds/lesson-types.sql`](../supabase/seeds/lesson-types.sql) | Default lesson types, offerings, and offering options (dev/test only; not on production) |
-| [`supabase/seeds/test.sql`](../supabase/seeds/test.sql)                 | RLS test data: test users, roles, agreements, agenda, projects                           |
+| File                                                                    | Purpose                                                                                                            |
+| ----------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------ |
+| [`supabase/seeds/bootstrap.sql`](../supabase/seeds/bootstrap.sql)       | Production-safe reference data: email templates, accounting singleton                                              |
+| [`supabase/seeds/lesson-types.sql`](../supabase/seeds/lesson-types.sql) | Default lesson types, school-wide lesson forms, form options, and subject links (dev/test only; not on production) |
+| [`supabase/seeds/test.sql`](../supabase/seeds/test.sql)                 | RLS test data: test users, roles, agreements, agenda, projects                                                     |
 
 `seeds/test.sql` includes:
 
@@ -38,9 +38,9 @@ On remote `db reset --remote=<ref>`, these seed files are applied (see `supabase
 | **students**        | `student-001@test.nl`–`060` (+ `061`–`062` trial-only, `063`–`064` mid-month Stripe) (64) |
 | **users (no role)** | `user-001@test.nl` through `user-010@test.nl` (10)                                        |
 
-`seeds/test.sql` also contains (lesson-types.sql supplies lesson types):
+`seeds/test.sql` also contains (lesson-types.sql supplies the catalog):
 
-- **Lesson types / offerings / offering options**: Reference data in `seeds/lesson-types.sql` (not in test.sql)
+- **Lesson types / lesson forms / form options / subject links**: Reference data in `seeds/lesson-types.sql` (not in test.sql)
 - **Students**: Link student users to student records
 - **Teachers**: Link teacher users to teacher records
 - **Scheduled classes + lesson agreements**: Classes hold teacher and slot; agreements enroll students on those classes
@@ -115,6 +115,12 @@ fixtures.allProjectDomains / allProjectLabels / allProjects; // project referenc
 
 - ✅ SELECT: all signed-in users (public reference data)
 - ✅ INSERT/UPDATE/DELETE: admin/site_admin only
+
+#### Lesson Forms (`lesson-forms/`, `lesson-form-options/`, `lesson-type-lesson-forms/`)
+
+- ✅ SELECT: all signed-in users; anonymous users see active catalog rows
+- ✅ INSERT/UPDATE/DELETE: admin/site_admin only
+- ✅ Public signup joinable classes filter by both `lesson_type_id` and `lesson_form_id`
 
 #### Lesson Agreements (`lesson-agreements/`)
 

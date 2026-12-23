@@ -5,8 +5,8 @@ import type { EmptyClassPolicy } from '@/types/lesson-agreements';
 interface StepProceedInput {
 	step: LGStep;
 	lessonTypeId: string | null;
-	offeringId: string | null;
-	offeringOptionId: string | null;
+	lessonFormId: string | null;
+	lessonFormOptionId: string | null;
 	durationMinutes: number;
 	startDate: string;
 	endDate: string;
@@ -23,8 +23,8 @@ export function canProceedFromLessonGroupStep(input: StepProceedInput): boolean 
 		const endOk = !input.endDate || new Date(input.endDate) >= new Date(input.startDate);
 		return Boolean(
 			input.lessonTypeId &&
-				input.offeringId &&
-				input.offeringOptionId &&
+				input.lessonFormId &&
+				input.lessonFormOptionId &&
 				input.durationMinutes > 0 &&
 				input.startDate &&
 				endOk,

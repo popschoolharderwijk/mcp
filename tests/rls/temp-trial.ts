@@ -37,7 +37,7 @@ export function createTempTrialKit() {
 			email: `${emailPrefix}-${tempSignupCounter}@student-001.test.nl`,
 			date_of_birth: '2010-05-01',
 			lesson_type_id: options.lessonTypeId,
-			offering_id: fixtures.requireDefaultOfferingId(lessonType.name),
+			lesson_form_id: fixtures.requireDefaultLessonFormId(lessonType.name),
 			status: options.signup_status ?? 'trial_scheduled',
 		};
 		const [signup] = unwrap(await dbNoRLS.from('lesson_signup_requests').insert(signupPayload).select('id'));
@@ -48,7 +48,7 @@ export function createTempTrialKit() {
 			student_user_id: options.studentUserId,
 			teacher_user_id: options.teacherUserId,
 			lesson_type_id: options.lessonTypeId,
-			offering_id: fixtures.requireDefaultOfferingId(lessonType.name),
+			lesson_form_id: fixtures.requireDefaultLessonFormId(lessonType.name),
 			scheduled_date: options.scheduled_date ?? '2031-01-10',
 			scheduled_start_time: options.scheduled_start_time ?? '10:00:00',
 			duration_minutes: options.duration_minutes ?? 30,

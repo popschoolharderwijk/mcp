@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'bun:test';
 import {
 	resolveSignupSelectionRules,
+	validateActiveLessonForm,
 	validateActiveLessonType,
-	validateActiveOffering,
-	validateOfferingAge,
-	validateOfferingOptionForSignup,
+	validateLessonFormAge,
+	validateLessonFormOptionForSignup,
 } from '../../../supabase/functions/submit-signup-request/validateLessonSelectionHelpers';
 
 async function readError(response: Response): Promise<string> {
@@ -14,7 +14,6 @@ async function readError(response: Response): Promise<string> {
 
 const offering = {
 	id: 'offering-1',
-	lesson_type_id: 'lesson-1',
 	is_active: true,
 	signup_policy: 'join_class' as const,
 	min_age: 8,
@@ -33,37 +32,39 @@ describe('validateActiveLessonType', () => {
 	});
 });
 
-describe('validateActiveOffering', () => {
-	it('returns null for an active offering on the requested lesson type', () => {
-		expect(validateActiveOffering(offering, 'lesson-1')).toBeNull();
+describe('validateActiveLessonForm', () => {
+	it('returns null for an active form linked to the requested lesson type', () => {
+		expect(validateActiveLessonForm(offering, { is_active: true })).toBeNull();
 	});
 
-	it('returns not found for inactive or mismatched offerings', async () => {
-		const response = validateActiveOffering({ ...offering, lesson_type_id: 'lesson-2' }, 'lesson-1');
+	it('returns not found for inactive or unlinked forms', async () => {
+		const response = validateActiveLessonForm(offering, { is_active: false });
 		expect(response?.status).toBe(404);
-		expect(await readError(response as Response)).toBe('Aanbod niet beschikbaar');
+		expect(await readError(response as Response)).toBe('Lesvorm niet beschikbaar');
 	});
 });
 
-describe('validateOfferingAge', () => {
+describe('validateLessonFormAge', () => {
 	it('returns null when the student age is inside the offering range', () => {
-		expect(validateOfferingAge('2014-06-01', offering, '2026-06-01')).toBeNull();
+		expect(validateLessonFormAge('2014-06-01', offering, '2026-06-01')).toBeNull();
 	});
 
 	it('rejects ages below the offering minimum', async () => {
-		const response = validateOfferingAge('2022-06-01', offering, '2026-06-01');
+		const response = validateLessonFormAge('2022-06-01', offering, '2026-06-01');
 		expect(response?.status).toBe(400);
-		expect(await readError(response as Response)).toBe('Leeftijd valt buiten dit aanbod');
+		expect(await readError(response as Response)).toBe('Leeftijd valt buiten deze lesvorm');
 	});
 });
 
-describe('validateOfferingOptionForSignup', () => {
+describe('validateLessonFormOptionForSignup', () => {
 	it('returns null when the option belongs to the offering', () => {
-		expect(validateOfferingOptionForSignup({ id: 'opt-1', offering_id: 'offering-1' }, 'offering-1')).toBeNull();
+		expect(
+			validateLessonFormOptionForSignup({ id: 'opt-1', lesson_form_id: 'offering-1' }, 'offering-1'),
+		).toBeNull();
 	});
 
 	it('returns not found for mismatched options', async () => {
-		const response = validateOfferingOptionForSignup({ id: 'opt-1', offering_id: 'offering-2' }, 'offering-1');
+		const response = validateLessonFormOptionForSignup({ id: 'opt-1', lesson_form_id: 'offering-2' }, 'offering-1');
 		expect(response?.status).toBe(404);
 		expect(await readError(response as Response)).toBe('Optie niet beschikbaar');
 	});
@@ -73,14 +74,14 @@ describe('resolveSignupSelectionRules', () => {
 	it('requires an option and forbids a class for staff-assigned offerings', async () => {
 		const classResponse = resolveSignupSelectionRules({
 			signupPolicy: 'staff_assigned',
-			offeringOptionId: 'opt-1',
+			lessonFormOptionId: 'opt-1',
 			scheduledClassId: 'class-1',
 		});
-		expect(await readError(classResponse as Response)).toBe('Klas kiezen is niet mogelijk voor dit aanbod');
+		expect(await readError(classResponse as Response)).toBe('Klas kiezen is niet mogelijk voor deze lesvorm');
 
 		const optionResponse = resolveSignupSelectionRules({
 			signupPolicy: 'staff_assigned',
-			offeringOptionId: null,
+			lessonFormOptionId: null,
 			scheduledClassId: null,
 		});
 		expect(await readError(optionResponse as Response)).toBe('Optie is verplicht');
@@ -90,24 +91,24 @@ describe('resolveSignupSelectionRules', () => {
 		expect(
 			resolveSignupSelectionRules({
 				signupPolicy: 'join_class',
-				offeringOptionId: null,
+				lessonFormOptionId: null,
 				scheduledClassId: 'class-1',
 			}),
 		).toBeNull();
 
 		const response = resolveSignupSelectionRules({
 			signupPolicy: 'join_class',
-			offeringOptionId: 'opt-1',
+			lessonFormOptionId: 'opt-1',
 			scheduledClassId: null,
 		});
-		expect(await readError(response as Response)).toBe('Optie kiezen is niet mogelijk voor dit aanbod');
+		expect(await readError(response as Response)).toBe('Optie kiezen is niet mogelijk voor deze lesvorm');
 	});
 
 	it('allows a join-class waitlist without a class or option', () => {
 		expect(
 			resolveSignupSelectionRules({
 				signupPolicy: 'join_class',
-				offeringOptionId: null,
+				lessonFormOptionId: null,
 				scheduledClassId: null,
 			}),
 		).toBeNull();

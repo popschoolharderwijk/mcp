@@ -30,11 +30,11 @@ const baseRow = {
 	created_at: '2026-01-01T00:00:00Z',
 	processed_at: null,
 	lesson_type_id: 'lt-1',
-	offering_id: 'off-1',
-	offering_option_id: 'opt-1',
+	lesson_form_id: 'off-1',
+	lesson_form_option_id: 'opt-1',
 	scheduled_class_id: null,
 	lesson_type_name: 'Piano',
-	offering_name: '1-op-1',
+	lesson_form_name: 'Privé',
 	signup_policy: 'staff_assigned' as const,
 	payment_mode: 'subscription' as const,
 	scheduled_class_label: null,
@@ -48,9 +48,9 @@ describe('collectUniqueOptionIds', () => {
 	it('returns unique non-null option ids', () => {
 		expect(
 			collectUniqueOptionIds([
-				{ ...baseRow, offering_option_id: 'opt-1' },
-				{ ...baseRow, id: 'req-2', offering_option_id: 'opt-1' },
-				{ ...baseRow, id: 'req-3', offering_option_id: null },
+				{ ...baseRow, lesson_form_option_id: 'opt-1' },
+				{ ...baseRow, id: 'req-2', lesson_form_option_id: 'opt-1' },
+				{ ...baseRow, id: 'req-3', lesson_form_option_id: null },
 			]),
 		).toEqual(['opt-1']);
 	});

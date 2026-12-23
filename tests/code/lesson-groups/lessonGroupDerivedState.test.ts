@@ -22,8 +22,8 @@ function baseInput(overrides: Partial<Parameters<typeof canProceedFromLessonGrou
 	return {
 		step: LGStep.Basics,
 		lessonTypeId: 'lt-1',
-		offeringId: 'off-1',
-		offeringOptionId: 'opt-1',
+		lessonFormId: 'off-1',
+		lessonFormOptionId: 'opt-1',
 		durationMinutes: 45,
 		startDate: '2026-09-01',
 		endDate: '2027-07-31',
@@ -39,8 +39,8 @@ function baseInput(overrides: Partial<Parameters<typeof canProceedFromLessonGrou
 
 describe('canProceedFromLessonGroupStep', () => {
 	it('requires offering and option on the basics step', () => {
-		expect(canProceedFromLessonGroupStep(baseInput({ offeringId: null }))).toBe(false);
-		expect(canProceedFromLessonGroupStep(baseInput({ offeringOptionId: null }))).toBe(false);
+		expect(canProceedFromLessonGroupStep(baseInput({ lessonFormId: null }))).toBe(false);
+		expect(canProceedFromLessonGroupStep(baseInput({ lessonFormOptionId: null }))).toBe(false);
 		expect(canProceedFromLessonGroupStep(baseInput({ endDate: '2026-08-01' }))).toBe(false);
 		expect(canProceedFromLessonGroupStep(baseInput({ endDate: '' }))).toBe(true);
 		expect(canProceedFromLessonGroupStep(baseInput())).toBe(true);

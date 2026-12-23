@@ -9,7 +9,7 @@ type ScheduledClassJoin = {
 	frequency: LessonFrequency;
 	max_participants: number;
 	class_status: string;
-	offering_id: string;
+	lesson_form_id: string;
 	start_date?: string;
 	end_date?: string | null;
 };
@@ -36,10 +36,10 @@ export function flattenAgreementClassJoin<
 		frequency: cls.frequency,
 		max_participants: cls.max_participants,
 		class_status: cls.class_status,
-		offering_id: cls.offering_id,
+		lesson_form_id: cls.lesson_form_id,
 		scheduled_class_id: cls.id,
 	};
 }
 
 export const AGREEMENT_CLASS_SELECT =
-	'id, student_user_id, lesson_type_id, scheduled_class_id, offering_option_id, price_youth_cents, price_adult_cents, start_date, end_date, is_active, notes, created_at, stripe_schedule_id, commitment_end, cancellation_requested_at, cancellation_effective_date, scheduled_classes(id, teacher_user_id, day_of_week, start_time, duration_minutes, frequency, max_participants, class_status, offering_id, start_date, end_date), lesson_types(id, name, icon, color)';
+	'id, student_user_id, lesson_type_id, scheduled_class_id, lesson_form_option_id, price_youth_cents, price_adult_cents, start_date, end_date, is_active, notes, created_at, stripe_schedule_id, commitment_end, cancellation_requested_at, cancellation_effective_date, scheduled_classes(id, teacher_user_id, day_of_week, start_time, duration_minutes, frequency, max_participants, class_status, lesson_form_id, start_date, end_date), lesson_types(id, name, icon, color)';

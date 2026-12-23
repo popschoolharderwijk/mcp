@@ -13,7 +13,7 @@ import {
 type ConfirmedSignupRow = {
 	id: string;
 	lesson_type_id: string;
-	offering_option_id: string | null;
+	lesson_form_option_id: string | null;
 	first_name: string;
 	last_name: string;
 	email: string;
@@ -36,7 +36,7 @@ async function loadConfirmedSignupRow(
 		.eq('confirmation_token_hash', tokenHash)
 		.eq('status', 'awaiting_confirmation')
 		.gt('confirmation_expires_at', new Date().toISOString())
-		.select('id, lesson_type_id, offering_option_id, first_name, last_name, email, parent_email, date_of_birth')
+		.select('id, lesson_type_id, lesson_form_option_id, first_name, last_name, email, parent_email, date_of_birth')
 		.maybeSingle();
 
 	const outcome = resolveConfirmUpdateResult(error, data as ConfirmedSignupRow | null);
@@ -63,7 +63,7 @@ async function sendConfirmReceivedMail(
 			lesson_type_id: row.lesson_type_id,
 			date_of_birth: row.date_of_birth,
 		},
-		row.offering_option_id,
+		row.lesson_form_option_id,
 	);
 	if (!mail.ok) {
 		console.error('signup_received mail failed after confirm', mail);

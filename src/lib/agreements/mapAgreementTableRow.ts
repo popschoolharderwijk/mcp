@@ -16,7 +16,7 @@ export type RawAgreementRow = {
 	student_user_id: string;
 	lesson_type_id: string;
 	scheduled_class_id: string;
-	offering_option_id: string;
+	lesson_form_option_id: string;
 	price_youth_cents: number;
 	price_adult_cents: number;
 	stripe_schedule_id?: string | null;
@@ -34,7 +34,7 @@ export type RawAgreementRow = {
 				frequency: LessonFrequency;
 				max_participants: number;
 				class_status: string;
-				offering_id: string;
+				lesson_form_id: string;
 		  }
 		| {
 				id: string;
@@ -45,7 +45,7 @@ export type RawAgreementRow = {
 				frequency: LessonFrequency;
 				max_participants: number;
 				class_status: string;
-				offering_id: string;
+				lesson_form_id: string;
 		  }[]
 		| null;
 	lesson_types:
@@ -85,7 +85,7 @@ export function mapRawAgreementToTableRow(
 		teacher_user_id: flat.teacher_user_id,
 		lesson_type_id: a.lesson_type_id,
 		scheduled_class_id: a.scheduled_class_id,
-		offering_option_id: a.offering_option_id,
+		lesson_form_option_id: a.lesson_form_option_id,
 		duration_minutes: flat.duration_minutes,
 		frequency: flat.frequency,
 		price_youth_cents: a.price_youth_cents,

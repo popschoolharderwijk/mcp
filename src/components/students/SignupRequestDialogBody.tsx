@@ -118,7 +118,7 @@ function SignupRequestSignupSection({ request }: { request: SignupRequestDetail 
 		<div className="space-y-4">
 			<DetailFields>
 				<DetailField label="Lestype">{request.lesson_type_name}</DetailField>
-				<DetailField label="Aanbod">{request.offering_name}</DetailField>
+				<DetailField label="Lesvorm">{request.lesson_form_name}</DetailField>
 				<DetailField label="Klas">{request.scheduled_class_label}</DetailField>
 				<DetailField label="Lesoptie">{request.option_label}</DetailField>
 				<DetailField label="Opmerkingen">

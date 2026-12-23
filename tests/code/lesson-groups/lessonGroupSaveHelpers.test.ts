@@ -31,8 +31,8 @@ describe('buildScheduledClassInsertPayload', () => {
 			buildScheduledClassInsertPayload(
 				{
 					lessonTypeId: 'lt-1',
-					offeringId: 'off-1',
-					offeringOptionId: 'opt-1',
+					lessonFormId: 'off-1',
+					lessonFormOptionId: 'opt-1',
 					durationMinutes: 45,
 					frequency: 'weekly',
 					priceYouthCents: 2500,
@@ -68,8 +68,8 @@ describe('buildScheduledClassInsertPayload', () => {
 			),
 		).toEqual({
 			lesson_type_id: 'lt-1',
-			offering_id: 'off-1',
-			offering_option_id: 'opt-1',
+			lesson_form_id: 'off-1',
+			lesson_form_option_id: 'opt-1',
 			teacher_user_id: 'teacher-1',
 			day_of_week: 1,
 			start_time: '14:30:00',

@@ -14,11 +14,11 @@ import {
 	type BillingComputation,
 	type BillingPhase,
 	buildAgreementStripeMetadata,
+	buildLessonFormOptionProductSearchQuery,
 	buildLessonPhasePriceIdempotencyKey,
 	buildLessonPhasePriceRecoveryIdempotencyKey,
 	buildLessonProductIdempotencyKey,
 	buildLessonProductRecoveryIdempotencyKey,
-	buildOfferingOptionProductSearchQuery,
 	buildPhasesForBilling,
 	buildSetupScheduleIdempotencyKey,
 	buildStripeTuitionPriceNickname,
@@ -96,31 +96,31 @@ async function retrieveUsableStripePriceId(stripe: Stripe, priceId: string): Pro
 	}
 }
 
-function lessonProductCreateParams(offeringOptionId: string, productName: string): Stripe.ProductCreateParams {
+function lessonProductCreateParams(lessonFormOptionId: string, productName: string): Stripe.ProductCreateParams {
 	return {
 		name: productName,
-		metadata: { offering_option_id: offeringOptionId },
+		metadata: { lesson_form_option_id: lessonFormOptionId },
 	};
 }
 
-async function createLessonProduct(stripe: Stripe, offeringOptionId: string, productName: string): Promise<string> {
-	const params = lessonProductCreateParams(offeringOptionId, productName);
+async function createLessonProduct(stripe: Stripe, lessonFormOptionId: string, productName: string): Promise<string> {
+	const params = lessonProductCreateParams(lessonFormOptionId, productName);
 	const created = await stripe.products.create(params, {
-		idempotencyKey: buildLessonProductIdempotencyKey(offeringOptionId),
+		idempotencyKey: buildLessonProductIdempotencyKey(lessonFormOptionId),
 	});
 	const usableId = await retrieveUsableStripeProductId(stripe, created.id);
 	if (usableId) return usableId;
 
 	const recovered = await stripe.products.create(params, {
-		idempotencyKey: buildLessonProductRecoveryIdempotencyKey(offeringOptionId, crypto.randomUUID()),
+		idempotencyKey: buildLessonProductRecoveryIdempotencyKey(lessonFormOptionId, crypto.randomUUID()),
 	});
 	return recovered.id;
 }
 
-/** Shared tuition Product per offering_option (search → verify → idempotent create). */
-async function ensureLessonProduct(stripe: Stripe, offeringOptionId: string, productName: string): Promise<string> {
+/** Shared tuition Product per lesson_form_option (search → verify → idempotent create). */
+async function ensureLessonProduct(stripe: Stripe, lessonFormOptionId: string, productName: string): Promise<string> {
 	const found = await stripe.products.search({
-		query: buildOfferingOptionProductSearchQuery(offeringOptionId),
+		query: buildLessonFormOptionProductSearchQuery(lessonFormOptionId),
 		limit: 1,
 	});
 	const existing = found.data[0];
@@ -134,12 +134,12 @@ async function ensureLessonProduct(stripe: Stripe, offeringOptionId: string, pro
 		}
 	}
 
-	return createLessonProduct(stripe, offeringOptionId, productName);
+	return createLessonProduct(stripe, lessonFormOptionId, productName);
 }
 
 function lessonPriceCreateParams(
 	productId: string,
-	offeringOptionId: string,
+	lessonFormOptionId: string,
 	amountCents: number,
 	nickname: string,
 ): Stripe.PriceCreateParams {
@@ -150,7 +150,7 @@ function lessonPriceCreateParams(
 		recurring: { interval: 'month', interval_count: 1 },
 		nickname,
 		metadata: {
-			offering_option_id: offeringOptionId,
+			lesson_form_option_id: lessonFormOptionId,
 			amount_cents: String(amountCents),
 		},
 	};
@@ -159,19 +159,23 @@ function lessonPriceCreateParams(
 async function createLessonRecurringMonthlyPrice(
 	stripe: Stripe,
 	productId: string,
-	offeringOptionId: string,
+	lessonFormOptionId: string,
 	amountCents: number,
 	nickname: string,
 ): Promise<string> {
-	const params = lessonPriceCreateParams(productId, offeringOptionId, amountCents, nickname);
+	const params = lessonPriceCreateParams(productId, lessonFormOptionId, amountCents, nickname);
 	const created = await stripe.prices.create(params, {
-		idempotencyKey: buildLessonPhasePriceIdempotencyKey(offeringOptionId, amountCents),
+		idempotencyKey: buildLessonPhasePriceIdempotencyKey(lessonFormOptionId, amountCents),
 	});
 	const usableId = await retrieveUsableStripePriceId(stripe, created.id);
 	if (usableId) return usableId;
 
 	const recovered = await stripe.prices.create(params, {
-		idempotencyKey: buildLessonPhasePriceRecoveryIdempotencyKey(offeringOptionId, amountCents, crypto.randomUUID()),
+		idempotencyKey: buildLessonPhasePriceRecoveryIdempotencyKey(
+			lessonFormOptionId,
+			amountCents,
+			crypto.randomUUID(),
+		),
 	});
 	return recovered.id;
 }
@@ -179,7 +183,7 @@ async function createLessonRecurringMonthlyPrice(
 async function ensureRecurringMonthlyPrice(
 	stripe: Stripe,
 	productId: string,
-	offeringOptionId: string,
+	lessonFormOptionId: string,
 	amountCents: number,
 	nickname: string,
 ): Promise<string> {
@@ -187,7 +191,7 @@ async function ensureRecurringMonthlyPrice(
 	const existingId = pickSharedRecurringMonthlyPriceId(listed.data, amountCents);
 	if (existingId) return existingId;
 
-	return createLessonRecurringMonthlyPrice(stripe, productId, offeringOptionId, amountCents, nickname);
+	return createLessonRecurringMonthlyPrice(stripe, productId, lessonFormOptionId, amountCents, nickname);
 }
 
 function buildStripePhasePayload(
@@ -211,13 +215,13 @@ async function toStripePhasePayloads(
 	phases: BillingPhase[],
 	agreement: BillingComputation['agreement'],
 	tuition: {
-		offeringOptionId: string;
+		lessonFormOptionId: string;
 		productName: string;
 	},
 	defaultPm?: string,
 ): Promise<StripePhasePayload[]> {
 	const agreementMetadata = buildAgreementStripeMetadata(agreement);
-	const productId = await ensureLessonProduct(stripe, tuition.offeringOptionId, tuition.productName);
+	const productId = await ensureLessonProduct(stripe, tuition.lessonFormOptionId, tuition.productName);
 	const priceIdByAmount = new Map<number, string>();
 	const payloads: StripePhasePayload[] = [];
 	for (const phase of phases) {
@@ -226,7 +230,7 @@ async function toStripePhasePayloads(
 			priceId = await ensureRecurringMonthlyPrice(
 				stripe,
 				productId,
-				tuition.offeringOptionId,
+				tuition.lessonFormOptionId,
 				phase.amountCents,
 				buildStripeTuitionPriceNickname(phase.tariff),
 			);
@@ -241,7 +245,7 @@ type AgreementRow = BillingComputation['agreement'] & {
 	is_active: boolean;
 	stripe_schedule_id?: string | null;
 	commitment_end?: string | null;
-	offering_option_id: string;
+	lesson_form_option_id: string;
 	price_youth_cents: number;
 	price_adult_cents: number;
 	class_status: string;
@@ -272,7 +276,7 @@ async function loadAgreementRow(admin: SupabaseClient, lessonAgreementId: string
 		is_active: loaded.is_active,
 		stripe_schedule_id: loaded.stripe_schedule_id,
 		commitment_end: loaded.commitment_end,
-		offering_option_id: loaded.offering_option_id,
+		lesson_form_option_id: loaded.lesson_form_option_id,
 		price_youth_cents: loaded.price_youth_cents,
 		price_adult_cents: loaded.price_adult_cents,
 		class_status: loaded.class_status,
@@ -280,18 +284,19 @@ async function loadAgreementRow(admin: SupabaseClient, lessonAgreementId: string
 	};
 }
 
-async function loadOfferingOptionRow(
+async function loadLessonFormOptionRow(
 	admin: SupabaseClient,
 	agreement: AgreementRow,
 ): Promise<{
 	id: string;
 	price_youth_cents: number | null;
 	price_adult_cents: number | null;
+	lessonFormName: string | null;
 }> {
 	const { data: option, error } = await admin
-		.from('offering_options')
-		.select('id, price_youth_cents, price_adult_cents')
-		.eq('id', agreement.offering_option_id)
+		.from('lesson_form_options')
+		.select('id, price_youth_cents, price_adult_cents, lesson_forms(name)')
+		.eq('id', agreement.lesson_form_option_id)
 		.maybeSingle();
 	if (error) throw new Error(`Kon prijsopties niet laden: ${error.message}`);
 	if (!option) throw new Error('Geen prijs ingesteld voor deze duur/frequentie.');
@@ -299,7 +304,16 @@ async function loadOfferingOptionRow(
 		id: option.id,
 		price_youth_cents: agreement.price_youth_cents,
 		price_adult_cents: agreement.price_adult_cents,
+		lessonFormName: firstJoinName(
+			(option as { lesson_forms?: { name?: string } | { name?: string }[] | null }).lesson_forms,
+		),
 	};
+}
+
+function firstJoinName(value: { name?: string } | { name?: string }[] | null | undefined): string | null {
+	if (value == null) return null;
+	const row = Array.isArray(value) ? value[0] : value;
+	return row?.name?.trim() || null;
 }
 
 async function loadBillingContext(
@@ -309,17 +323,16 @@ async function loadBillingContext(
 	phaseAnchorDate?: string | null,
 ): Promise<{
 	billing: BillingComputation;
-	offeringOptionId: string;
-	lessonTypeName: string | null;
+	lessonFormOptionId: string;
+	lessonFormName: string | null;
 	agreement: AgreementRow;
 }> {
 	const agreement = await loadAgreementRow(admin, lessonAgreementId);
 	assertSubscriptionBillingAllowed(agreement);
 	const agreementForBilling = endDateOverride === undefined ? agreement : { ...agreement, end_date: endDateOverride };
-	const [option, studentResult, lessonTypeResult, settingsResult] = await Promise.all([
-		loadOfferingOptionRow(admin, agreementForBilling),
+	const [option, studentResult, settingsResult] = await Promise.all([
+		loadLessonFormOptionRow(admin, agreementForBilling),
 		admin.from('profiles').select('date_of_birth').eq('user_id', agreement.student_user_id).maybeSingle(),
-		admin.from('lesson_types').select('name').eq('id', agreement.lesson_type_id).maybeSingle(),
 		admin.from('app_settings').select('key, value').in('key', ['school_year', 'vat']),
 	]);
 	const settings = resolveBillingSettingsFromAppRows(settingsResult.data);
@@ -327,7 +340,7 @@ async function loadBillingContext(
 		agreement: agreementForBilling,
 		option,
 		student: studentResult.data,
-		lessonType: lessonTypeResult.data,
+		lessonForm: option.lessonFormName ? { name: option.lessonFormName } : null,
 		today: new Date().toISOString().slice(0, 10),
 		schoolYearBounds: settings.schoolYearBounds,
 		lessonWeeks: settings.lessonWeeks,
@@ -339,16 +352,16 @@ async function loadBillingContext(
 
 function buildTuitionProductContext(
 	billing: BillingComputation,
-	offeringOptionId: string,
-	lessonTypeName: string | null,
+	lessonFormOptionId: string,
+	lessonFormName: string | null,
 ): {
-	offeringOptionId: string;
+	lessonFormOptionId: string;
 	productName: string;
 } {
 	return {
-		offeringOptionId,
+		lessonFormOptionId,
 		productName: buildStripeTuitionProductName({
-			lessonTypeName,
+			lessonFormName,
 			durationMinutes: billing.agreement.duration_minutes,
 			frequency: billing.agreement.frequency,
 		}),
@@ -397,13 +410,13 @@ export async function createScheduleForAgreement(
 	ctx: ScheduleContext,
 ): Promise<BuiltSchedule> {
 	const today = new Date().toISOString().slice(0, 10);
-	const { billing, offeringOptionId, lessonTypeName } = await loadBillingContext(admin, ctx.lessonAgreementId);
+	const { billing, lessonFormOptionId, lessonFormName } = await loadBillingContext(admin, ctx.lessonAgreementId);
 	assertPositiveYearlyCents(billing.yearly.yearlyCents);
 
 	const { phases, openingPlan } = resolveSchedulePhases(billing, today);
 	assertHasBillingPhases(phases.length);
 
-	const tuition = buildTuitionProductContext(billing, offeringOptionId, lessonTypeName);
+	const tuition = buildTuitionProductContext(billing, lessonFormOptionId, lessonFormName);
 	const agreementMetadata = buildAgreementStripeMetadata(billing.agreement);
 	const schoolYearLabel = schoolYearLabelForPhases(billing, phases);
 	const stripePhases = await toStripePhasePayloads(
@@ -431,7 +444,7 @@ export async function createScheduleForAgreement(
 	const subscriptionId = await persistCreatedSchedule(admin, ctx, schedule, phases, stripePhases);
 
 	if (openingPlan) {
-		await settleOpeningInvoiceForContext(stripe, ctx, billing, offeringOptionId, lessonTypeName, openingPlan);
+		await settleOpeningInvoiceForContext(stripe, ctx, billing, lessonFormOptionId, lessonFormName, openingPlan);
 	}
 
 	return {
@@ -449,16 +462,16 @@ async function settleOpeningInvoiceForContext(
 	stripe: Stripe,
 	ctx: Pick<ScheduleContext, 'lessonAgreementId' | 'customerId' | 'defaultPaymentMethod' | 'attemptId'>,
 	billing: BillingComputation,
-	offeringOptionId: string,
-	lessonTypeName: string | null,
+	lessonFormOptionId: string,
+	lessonFormName: string | null,
 	plan: OpeningInvoicePlan,
 ): Promise<void> {
 	if (plan.amountCents <= 0 || plan.lines.length === 0) return;
 
 	let tuitionProductId: string | undefined;
 	if (plan.kind === 'first_month') {
-		const tuition = buildTuitionProductContext(billing, offeringOptionId, lessonTypeName);
-		tuitionProductId = await ensureLessonProduct(stripe, tuition.offeringOptionId, tuition.productName);
+		const tuition = buildTuitionProductContext(billing, lessonFormOptionId, lessonFormName);
+		tuitionProductId = await ensureLessonProduct(stripe, tuition.lessonFormOptionId, tuition.productName);
 	}
 
 	await issueOpeningInvoice(stripe, {
@@ -481,10 +494,10 @@ export async function ensureOpeningInvoiceForAgreement(
 	ctx: Pick<ScheduleContext, 'lessonAgreementId' | 'customerId' | 'defaultPaymentMethod' | 'attemptId'>,
 ): Promise<void> {
 	const today = new Date().toISOString().slice(0, 10);
-	const { billing, offeringOptionId, lessonTypeName } = await loadBillingContext(admin, ctx.lessonAgreementId);
+	const { billing, lessonFormOptionId, lessonFormName } = await loadBillingContext(admin, ctx.lessonAgreementId);
 	const { openingPlan: plan } = resolveSchedulePhases(billing, today);
 	if (!plan) return;
-	await settleOpeningInvoiceForContext(stripe, ctx, billing, offeringOptionId, lessonTypeName, plan);
+	await settleOpeningInvoiceForContext(stripe, ctx, billing, lessonFormOptionId, lessonFormName, plan);
 }
 
 interface RebuildResult {
@@ -554,7 +567,7 @@ async function updateFutureSchedulePhases(input: {
 	scheduleId: string;
 	billing: BillingComputation;
 	tuition: {
-		offeringOptionId: string;
+		lessonFormOptionId: string;
 		productName: string;
 	};
 	newPhases: BillingPhase[];
@@ -610,7 +623,7 @@ export async function rebuildScheduleForAgreement(
 	lessonAgreementId: string,
 ): Promise<RebuildResult> {
 	const { scheduleId, schedule } = await loadScheduleForRebuild(admin, stripe, lessonAgreementId);
-	const { billing, offeringOptionId, lessonTypeName } = await loadBillingContext(
+	const { billing, lessonFormOptionId, lessonFormName } = await loadBillingContext(
 		admin,
 		lessonAgreementId,
 		undefined,
@@ -631,7 +644,7 @@ export async function rebuildScheduleForAgreement(
 		stripe,
 		scheduleId,
 		billing,
-		tuition: buildTuitionProductContext(billing, offeringOptionId, lessonTypeName),
+		tuition: buildTuitionProductContext(billing, lessonFormOptionId, lessonFormName),
 		newPhases,
 		keptPayloads: keptForWrite,
 		schedulePhases,
@@ -702,8 +715,8 @@ async function rewriteAgreementPeriodSchedule(input: {
 	schedulePhases: NonNullable<Stripe.SubscriptionSchedule['phases']>;
 }): Promise<UpdateAgreementPeriodResult> {
 	assertHasBillingPhases(input.newPhases.length);
-	const { billing, offeringOptionId, lessonTypeName } = input.loaded;
-	const tuition = buildTuitionProductContext(billing, offeringOptionId, lessonTypeName);
+	const { billing, lessonFormOptionId, lessonFormName } = input.loaded;
+	const tuition = buildTuitionProductContext(billing, lessonFormOptionId, lessonFormName);
 	const futurePayloads =
 		input.futurePhases.length === 0
 			? []

@@ -10,7 +10,7 @@
  *
  */
 import { afterAll, beforeAll, describe, expect, it } from 'bun:test';
-import { formatDateToDb, now } from '../../../src/lib/date/date-format';
+import { addDaysFromNow, formatDateToDb, now } from '../../../src/lib/date/date-format';
 import { createClientAnon, createClientAs, createClientBypassRLS } from '../../db';
 import { expectInsufficientPrivilege, unwrap, unwrapError } from '../../utils';
 import { type DatabaseState, setupDatabaseStateVerification } from '../db-state';
@@ -37,8 +37,9 @@ const TABLES_REQUIRING_FORCE_RLS = [
 	'app_settings',
 	'email_templates',
 	'stripe_checkout_invitations',
-	'offerings',
-	'offering_options',
+	'lesson_forms',
+	'lesson_form_options',
+	'lesson_type_lesson_forms',
 	'scheduled_classes',
 	'lesson_signup_requests',
 	'no_lesson_periods',
@@ -49,7 +50,7 @@ const TABLES_REQUIRING_FORCE_RLS = [
 /**
  * Sensitive tables: anon must not have SELECT privilege (empty RLS is not enough —
  * pg_graphql still exposes the object when GRANT SELECT exists).
- * Intentional public reference data (lesson_types, offerings, offering_options, announcements) excluded.
+ * Intentional public reference data (lesson_types, lesson_forms, lesson_form_options, lesson_type_lesson_forms, announcements) excluded.
  */
 const TABLES_ANON_MUST_NOT_SELECT = [
 	'app_settings',
@@ -351,16 +352,17 @@ describe('Security hardening: get_class_roster_display_names authorization', () 
 });
 
 describe('Security hardening: get_public_signup_joinable_classes public execute', () => {
-	it('anon can call get_public_signup_joinable_classes and sees the seeded Band class', async () => {
+	it('anon can call get_public_signup_joinable_classes and sees the seeded Klankenpaleis toddler class', async () => {
 		const db = createClientAnon();
 		const rows = unwrap(
 			await db.rpc('get_public_signup_joinable_classes', {
-				p_offering_id: fixtures.requireOfferingId('Band', 'Spelen in een band'),
-				p_date_of_birth: '2016-05-01',
+				p_lesson_type_id: fixtures.requireLessonTypeId('Klankenpaleis'),
+				p_lesson_form_id: fixtures.requireLessonFormId('Klankenpaleis', 'Klankenpaleis tot 4 jaar'),
+				p_date_of_birth: formatDateToDb(addDaysFromNow(-365)),
 			}),
 		);
 
-		expect(rows.map((row) => row.id)).toContain(SCHEDULED_CLASSES.BAND_ID);
+		expect(rows.map((row) => row.id)).toContain(SCHEDULED_CLASSES.KLANKENPALEIS_TODDLER_ID);
 	});
 });
 

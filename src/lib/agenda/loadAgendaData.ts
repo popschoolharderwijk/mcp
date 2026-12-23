@@ -21,10 +21,10 @@ import type { User } from '@/types/users';
 const PROFILE_SELECT = 'user_id, first_name, last_name, email, avatar_url, phone_number';
 
 const SCHEDULED_CLASS_SELECT =
-	'id, lesson_type_id, offering_id, teacher_user_id, day_of_week, start_time, duration_minutes, frequency, max_participants, lesson_types(id, name, icon, color), offerings(id, name)';
+	'id, lesson_type_id, lesson_form_id, teacher_user_id, day_of_week, start_time, duration_minutes, frequency, max_participants, lesson_types(id, name, icon, color), lesson_forms(id, name)';
 
 const CLASS_AGREEMENT_SELECT =
-	'id, student_user_id, lesson_type_id, scheduled_class_id, offering_option_id, price_youth_cents, price_adult_cents, start_date, end_date, is_active, notes, scheduled_classes(id, teacher_user_id, day_of_week, start_time, duration_minutes, frequency, max_participants, class_status, offering_id), lesson_types(id, name, icon, color)';
+	'id, student_user_id, lesson_type_id, scheduled_class_id, lesson_form_option_id, price_youth_cents, price_adult_cents, start_date, end_date, is_active, notes, scheduled_classes(id, teacher_user_id, day_of_week, start_time, duration_minutes, frequency, max_participants, class_status, lesson_form_id), lesson_types(id, name, icon, color)';
 
 const TRIAL_LESSON_SELECT = 'id, student_user_id, teacher_user_id, lesson_type_id, lesson_types(id, name, icon, color)';
 
@@ -41,9 +41,9 @@ type ScheduledClassQueryRow = {
 	duration_minutes: number;
 	frequency: LessonFrequency;
 	max_participants: number;
-	offering_id: string;
+	lesson_form_id: string;
 	lesson_types: LessonTypeQueryRow | LessonTypeQueryRow[] | null;
-	offerings: { id: string; name: string } | { id: string; name: string }[] | null;
+	lesson_forms: { id: string; name: string } | { id: string; name: string }[] | null;
 };
 
 type TrialLessonQueryRow = {
@@ -253,9 +253,9 @@ function lessonTypeDisplayFields(
 function offeringDisplayFields(
 	offering: { id: string; name: string } | null,
 	fallbackId: string,
-): { offeringId: string; offeringName: string | null } {
-	if (!offering) return { offeringId: fallbackId, offeringName: null };
-	return { offeringId: offering.id, offeringName: offering.name };
+): { lessonFormId: string; lessonFormName: string | null } {
+	if (!offering) return { lessonFormId: fallbackId, lessonFormName: null };
+	return { lessonFormId: offering.id, lessonFormName: offering.name };
 }
 
 function scheduledClassInfoFromRow(
@@ -264,7 +264,7 @@ function scheduledClassInfoFromRow(
 	notesByClassId: Map<string, string>,
 ): ScheduledClassInfo {
 	const lessonType = lessonTypeDisplayFields(lessonTypeFromJoinRow(cls.lesson_types), cls.lesson_type_id);
-	const offering = offeringDisplayFields(unwrapRelation(cls.offerings), cls.offering_id);
+	const offering = offeringDisplayFields(unwrapRelation(cls.lesson_forms), cls.lesson_form_id);
 	const memberUserIds = memberIdsByClassId.get(cls.id);
 	const notes = notesByClassId.get(cls.id);
 	return {
@@ -274,8 +274,8 @@ function scheduledClassInfoFromRow(
 		lessonTypeName: lessonType.lessonTypeName,
 		lessonTypeIcon: lessonType.lessonTypeIcon,
 		lessonTypeColor: lessonType.lessonTypeColor,
-		offeringId: offering.offeringId,
-		offeringName: offering.offeringName,
+		lessonFormId: offering.lessonFormId,
+		lessonFormName: offering.lessonFormName,
 		teacherUserId: cls.teacher_user_id,
 		memberUserIds: memberUserIds ?? [],
 		notes: notes ?? null,

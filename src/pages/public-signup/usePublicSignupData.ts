@@ -2,12 +2,12 @@ import { useEffect, useState } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import {
 	fetchPublicSignupJoinableClasses,
+	fetchPublicSignupLessonFormOptions,
+	fetchPublicSignupLessonForms,
 	fetchPublicSignupLessonTypes,
-	fetchPublicSignupOfferingOptions,
-	fetchPublicSignupOfferings,
 } from '@/lib/public-signup/publicSignupDataHelpers';
 import { filterOfferingsForAudience, publicSignupToday } from '@/lib/signup/publicSignupHelpers';
-import type { JoinableClassOption, LessonType, PublicSignupOffering, PublicSignupOfferingOption } from './types';
+import type { JoinableClassOption, LessonType, PublicSignupLessonForm, PublicSignupLessonFormOption } from './types';
 
 export function usePublicSignupLessonTypes() {
 	const [lessonTypes, setLessonTypes] = useState<LessonType[]>([]);
@@ -28,22 +28,22 @@ export function usePublicSignupLessonTypes() {
 	return { lessonTypes, loading };
 }
 
-export function usePublicSignupOfferings(selectedType: LessonType | null, dateOfBirth: string) {
-	const [offerings, setOfferings] = useState<PublicSignupOffering[]>([]);
+export function usePublicSignupLessonForms(selectedType: LessonType | null, dateOfBirth: string) {
+	const [offerings, setLessonForms] = useState<PublicSignupLessonForm[]>([]);
 	const [loading, setLoading] = useState(false);
 
 	useEffect(() => {
 		if (!selectedType) {
-			setOfferings([]);
+			setLessonForms([]);
 			setLoading(false);
 			return;
 		}
 
 		let cancelled = false;
 		setLoading(true);
-		void fetchPublicSignupOfferings(supabase, selectedType.id).then((rows) => {
+		void fetchPublicSignupLessonForms(supabase, selectedType.id).then((rows) => {
 			if (cancelled) return;
-			setOfferings(rows);
+			setLessonForms(rows);
 			setLoading(false);
 		});
 		return () => {
@@ -53,17 +53,38 @@ export function usePublicSignupOfferings(selectedType: LessonType | null, dateOf
 
 	return {
 		offerings: filterOfferingsForAudience(offerings, dateOfBirth, publicSignupToday()),
-		allOfferings: offerings,
+		allLessonForms: offerings,
 		loading,
 	};
 }
 
-export function usePublicSignupJoinableClasses(offering: PublicSignupOffering | null, dateOfBirth: string) {
+function joinableLessonFormId(offering: PublicSignupLessonForm | null): string | null {
+	if (offering?.signup_policy !== 'join_class') return null;
+	return offering.id;
+}
+
+function joinableClassLoadArgs(
+	lessonTypeId: string | null,
+	offering: PublicSignupLessonForm | null,
+	dateOfBirth: string,
+): { lessonTypeId: string; lessonFormId: string; dateOfBirth: string } | null {
+	const lessonFormId = joinableLessonFormId(offering);
+	if (!lessonTypeId || !lessonFormId) return null;
+	if (dateOfBirth.trim().length === 0) return null;
+	return { lessonTypeId, lessonFormId, dateOfBirth };
+}
+
+export function usePublicSignupJoinableClasses(
+	lessonTypeId: string | null,
+	offering: PublicSignupLessonForm | null,
+	dateOfBirth: string,
+) {
 	const [joinableClasses, setJoinableClasses] = useState<JoinableClassOption[]>([]);
 	const [loading, setLoading] = useState(false);
 
 	useEffect(() => {
-		if (offering?.signup_policy !== 'join_class' || !dateOfBirth.trim()) {
+		const args = joinableClassLoadArgs(lessonTypeId, offering, dateOfBirth);
+		if (!args) {
 			setJoinableClasses([]);
 			setLoading(false);
 			return;
@@ -71,37 +92,39 @@ export function usePublicSignupJoinableClasses(offering: PublicSignupOffering | 
 
 		let cancelled = false;
 		setLoading(true);
-		void fetchPublicSignupJoinableClasses(supabase, offering.id, dateOfBirth).then((rows) => {
-			if (cancelled) return;
-			setJoinableClasses(rows);
-			setLoading(false);
-		});
+		void fetchPublicSignupJoinableClasses(supabase, args.lessonTypeId, args.lessonFormId, args.dateOfBirth).then(
+			(rows) => {
+				if (cancelled) return;
+				setJoinableClasses(rows);
+				setLoading(false);
+			},
+		);
 		return () => {
 			cancelled = true;
 		};
-	}, [offering, dateOfBirth]);
+	}, [lessonTypeId, offering, dateOfBirth]);
 
 	return { joinableClasses, loading };
 }
 
-export function usePublicSignupOfferingOptions(offering: PublicSignupOffering | null) {
-	const [offeringOptions, setOfferingOptions] = useState<PublicSignupOfferingOption[]>([]);
+export function usePublicSignupLessonFormOptions(offering: PublicSignupLessonForm | null) {
+	const [lessonFormOptions, setLessonFormOptions] = useState<PublicSignupLessonFormOption[]>([]);
 
 	useEffect(() => {
 		if (offering?.signup_policy !== 'staff_assigned') {
-			setOfferingOptions([]);
+			setLessonFormOptions([]);
 			return;
 		}
 
 		let cancelled = false;
-		void fetchPublicSignupOfferingOptions(supabase, offering.id).then((rows) => {
+		void fetchPublicSignupLessonFormOptions(supabase, offering.id).then((rows) => {
 			if (cancelled) return;
-			setOfferingOptions(rows);
+			setLessonFormOptions(rows);
 		});
 		return () => {
 			cancelled = true;
 		};
 	}, [offering]);
 
-	return offeringOptions;
+	return lessonFormOptions;
 }

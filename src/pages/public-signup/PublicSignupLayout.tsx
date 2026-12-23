@@ -6,7 +6,7 @@ import type { PublicSignupFlowProps } from './types';
 
 function publicSignupOfferingStepItem(hasOfferingStep: boolean): Array<{ id: string; label: string }> {
 	if (!hasOfferingStep) return [];
-	return [{ id: 'offering', label: 'Aanbod' }];
+	return [{ id: 'offering', label: 'Lesvorm' }];
 }
 
 function publicSignupLayoutSrLabel(signupPolicy: string | undefined): string {

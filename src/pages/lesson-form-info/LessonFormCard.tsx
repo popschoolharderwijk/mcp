@@ -1,25 +1,23 @@
 import type { Dispatch, SetStateAction } from 'react';
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
-import { FormDialogFooter } from '@/components/ui/form-dialog-footer';
+import { LuLoaderCircle } from 'react-icons/lu';
+import { Button } from '@/components/ui/button';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
+import { formatLessonFormSignupPolicy } from '@/lib/lesson-forms/lessonFormDisplayHelpers';
+import { deriveLessonFormPolicies } from '@/lib/lesson-forms/linkedLessonFormsHelpers';
 import type { OfferingFormState } from '@/pages/lesson-type-info/types';
-import type {
-	EmptyClassPolicy,
-	OfferingEventMode,
-	OfferingPaymentMode,
-	OfferingSignupPolicy,
-} from '@/types/lesson-agreements';
+import type { LessonFormEventMode, LessonFormPaymentMode } from '@/types/lesson-agreements';
 
-interface LessonTypeOfferingEditDialogProps {
-	open: boolean;
-	isEditing: boolean;
+interface LessonFormCardProps {
 	form: OfferingFormState;
 	setForm: Dispatch<SetStateAction<OfferingFormState>>;
-	onClose: () => void;
-	onSave: () => void;
-	saving: boolean;
+	onSubmit: () => void;
+	canSubmit: boolean;
+	submitting: boolean;
+	submitLabel: string;
+	savingLabel: string;
 }
 
 function RadioChoice<T extends string>({
@@ -59,36 +57,87 @@ function RadioChoice<T extends string>({
 	);
 }
 
-export function LessonTypeOfferingEditDialog({
-	open,
-	isEditing,
+function LessonFormSeriesCountField({
 	form,
 	setForm,
-	onClose,
-	onSave,
-	saving,
-}: LessonTypeOfferingEditDialogProps) {
-	if (!open) return null;
+}: {
+	form: OfferingFormState;
+	setForm: Dispatch<SetStateAction<OfferingFormState>>;
+}) {
+	if (form.event_mode !== 'fixed_series') return null;
+	return (
+		<div className="space-y-2">
+			<Label htmlFor="lesson-form-series-count">Aantal lessen</Label>
+			<Input
+				id="lesson-form-series-count"
+				name="series_lesson_count"
+				inputMode="numeric"
+				value={form.series_lesson_count}
+				onChange={(event) => setForm((prev) => ({ ...prev, series_lesson_count: event.target.value }))}
+			/>
+		</div>
+	);
+}
+
+function LessonFormSubmitButton({
+	canSubmit,
+	submitting,
+	submitLabel,
+	savingLabel,
+}: {
+	canSubmit: boolean;
+	submitting: boolean;
+	submitLabel: string;
+	savingLabel: string;
+}) {
+	return (
+		<Button type="submit" disabled={!canSubmit || submitting}>
+			{submitting ? (
+				<>
+					<LuLoaderCircle className="mr-2 h-4 w-4 animate-spin" />
+					{savingLabel}
+				</>
+			) : (
+				submitLabel
+			)}
+		</Button>
+	);
+}
+
+export function LessonFormCard({
+	form,
+	setForm,
+	onSubmit,
+	canSubmit,
+	submitting,
+	submitLabel,
+	savingLabel,
+}: LessonFormCardProps) {
+	const policies = deriveLessonFormPolicies(form.payment_mode, form.event_mode);
 
 	return (
-		<Dialog open onOpenChange={(nextOpen) => !nextOpen && onClose()}>
-			<DialogContent className="max-h-[90vh] overflow-y-auto">
-				<DialogHeader>
-					<DialogTitle>{isEditing ? 'Aanbod bewerken' : 'Aanbod toevoegen'}</DialogTitle>
-				</DialogHeader>
+		<Card>
+			<CardHeader>
+				<CardTitle>Lesvorm</CardTitle>
+				<CardDescription>
+					Schoolbrede vorm: betaling, capaciteit, planning en leeftijd. Aanmeld- en lege-klasbeleid volgen uit
+					betaling en planning.
+				</CardDescription>
+			</CardHeader>
+			<CardContent>
 				<form
-					className="grid gap-4 py-2"
+					className="grid gap-4"
 					onSubmit={(event) => {
 						event.preventDefault();
-						onSave();
+						onSubmit();
 					}}
 				>
 					<div className="space-y-2">
-						<Label htmlFor="offering-name">
+						<Label htmlFor="lesson-form-name">
 							Naam <span className="text-destructive">*</span>
 						</Label>
 						<Input
-							id="offering-name"
+							id="lesson-form-name"
 							name="name"
 							value={form.name}
 							onChange={(event) => setForm((prev) => ({ ...prev, name: event.target.value }))}
@@ -96,8 +145,8 @@ export function LessonTypeOfferingEditDialog({
 						/>
 					</div>
 
-					<RadioChoice<OfferingPaymentMode>
-						id="offering-payment"
+					<RadioChoice<LessonFormPaymentMode>
+						id="lesson-form-payment"
 						label="Betaling"
 						value={form.payment_mode}
 						options={[
@@ -109,9 +158,9 @@ export function LessonTypeOfferingEditDialog({
 
 					<div className="grid grid-cols-2 gap-4">
 						<div className="space-y-2">
-							<Label htmlFor="offering-min-participants">Min. deelnemers</Label>
+							<Label htmlFor="lesson-form-min-participants">Min. deelnemers</Label>
 							<Input
-								id="offering-min-participants"
+								id="lesson-form-min-participants"
 								name="min_participants"
 								inputMode="numeric"
 								value={form.min_participants}
@@ -121,9 +170,9 @@ export function LessonTypeOfferingEditDialog({
 							/>
 						</div>
 						<div className="space-y-2">
-							<Label htmlFor="offering-max-participants">Max. deelnemers</Label>
+							<Label htmlFor="lesson-form-max-participants">Max. deelnemers</Label>
 							<Input
-								id="offering-max-participants"
+								id="lesson-form-max-participants"
 								name="max_participants"
 								inputMode="numeric"
 								value={form.max_participants}
@@ -134,8 +183,8 @@ export function LessonTypeOfferingEditDialog({
 						</div>
 					</div>
 
-					<RadioChoice<OfferingEventMode>
-						id="offering-event-mode"
+					<RadioChoice<LessonFormEventMode>
+						id="lesson-form-event-mode"
 						label="Planning"
 						value={form.event_mode}
 						options={[
@@ -151,48 +200,19 @@ export function LessonTypeOfferingEditDialog({
 						}
 					/>
 
-					{form.event_mode === 'fixed_series' && (
-						<div className="space-y-2">
-							<Label htmlFor="offering-series-count">Aantal lessen</Label>
-							<Input
-								id="offering-series-count"
-								name="series_lesson_count"
-								inputMode="numeric"
-								value={form.series_lesson_count}
-								onChange={(event) =>
-									setForm((prev) => ({ ...prev, series_lesson_count: event.target.value }))
-								}
-							/>
-						</div>
-					)}
+					<LessonFormSeriesCountField form={form} setForm={setForm} />
 
-					<RadioChoice<EmptyClassPolicy>
-						id="offering-empty-policy"
-						label="Lege klas"
-						value={form.empty_class_policy}
-						options={[
-							{ value: 'keep', label: 'Open houden' },
-							{ value: 'close', label: 'Sluiten' },
-						]}
-						onChange={(empty_class_policy) => setForm((prev) => ({ ...prev, empty_class_policy }))}
-					/>
-
-					<RadioChoice<OfferingSignupPolicy>
-						id="offering-signup-policy"
-						label="Aanmelden"
-						value={form.signup_policy}
-						options={[
-							{ value: 'join_class', label: 'Leerling kiest een klas' },
-							{ value: 'staff_assigned', label: 'Medewerker wijst een klas toe' },
-						]}
-						onChange={(signup_policy) => setForm((prev) => ({ ...prev, signup_policy }))}
-					/>
+					<p className="text-sm text-muted-foreground">
+						Lege klas: {policies.empty_class_policy === 'keep' ? 'open houden' : 'sluiten'}
+						{' · '}
+						Aanmelden: {formatLessonFormSignupPolicy(policies.signup_policy)}
+					</p>
 
 					<div className="grid grid-cols-2 gap-4">
 						<div className="space-y-2">
-							<Label htmlFor="offering-min-age">Min. leeftijd</Label>
+							<Label htmlFor="lesson-form-min-age">Min. leeftijd</Label>
 							<Input
-								id="offering-min-age"
+								id="lesson-form-min-age"
 								name="min_age"
 								inputMode="decimal"
 								placeholder="geen"
@@ -201,9 +221,9 @@ export function LessonTypeOfferingEditDialog({
 							/>
 						</div>
 						<div className="space-y-2">
-							<Label htmlFor="offering-max-age">Max. leeftijd</Label>
+							<Label htmlFor="lesson-form-max-age">Max. leeftijd</Label>
 							<Input
-								id="offering-max-age"
+								id="lesson-form-max-age"
 								name="max_age"
 								inputMode="decimal"
 								placeholder="geen"
@@ -213,25 +233,30 @@ export function LessonTypeOfferingEditDialog({
 						</div>
 					</div>
 
-					<label className="flex cursor-pointer items-center gap-2">
+					<div className="flex min-h-11 items-center gap-2">
 						<input
+							id="lesson-form-is-active"
 							type="checkbox"
 							name="is_active"
 							checked={form.is_active}
 							onChange={(event) => setForm((prev) => ({ ...prev, is_active: event.target.checked }))}
-							className="h-4 w-4 rounded border-gray-300 text-primary focus:ring-primary"
+							className="h-4 w-4 accent-primary"
 						/>
-						<span className="text-sm font-medium">Actief</span>
-					</label>
-					<FormDialogFooter
-						onCancel={onClose}
-						onSave={onSave}
-						saving={saving}
-						isEditing={isEditing}
-						submitOnForm
-					/>
+						<label htmlFor="lesson-form-is-active" className="cursor-pointer text-sm font-medium">
+							Actief
+						</label>
+					</div>
+
+					<div className="flex gap-2 pt-2">
+						<LessonFormSubmitButton
+							canSubmit={canSubmit}
+							submitting={submitting}
+							submitLabel={submitLabel}
+							savingLabel={savingLabel}
+						/>
+					</div>
 				</form>
-			</DialogContent>
-		</Dialog>
+			</CardContent>
+		</Card>
 	);
 }

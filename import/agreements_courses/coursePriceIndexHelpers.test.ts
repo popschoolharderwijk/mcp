@@ -19,7 +19,7 @@ describe('buildCoursePriceIndex / resolveAgreementCoursePrice', () => {
 		expect(lookupCoursePrice(index, 'course-1', 'df-2')).toBe(15);
 		expect(resolveAgreementCoursePrice(index, 'course-1', 'df-1')).toEqual({
 			price: 20,
-			synthesizeOfferingOption: false,
+			synthesizeLessonFormOption: false,
 		});
 	});
 
@@ -37,7 +37,7 @@ describe('buildCoursePriceIndex / resolveAgreementCoursePrice', () => {
 
 		expect(resolveAgreementCoursePrice(index, 'course-band', 'df-12')).toEqual({
 			price: 16.34,
-			synthesizeOfferingOption: true,
+			synthesizeLessonFormOption: true,
 		});
 		expect(resolveAgreementCoursePrice(index, 'missing', 'df-12')).toBeNull();
 	});

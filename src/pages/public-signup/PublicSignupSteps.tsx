@@ -34,8 +34,8 @@ import type {
 	JoinableClassOption,
 	LessonType,
 	PublicSignupFlowProps,
-	PublicSignupOffering,
-	PublicSignupOfferingOption,
+	PublicSignupLessonForm,
+	PublicSignupLessonFormOption,
 } from './types';
 
 function SignupStepNav(props: {
@@ -109,18 +109,18 @@ function LessonTypeStep(props: {
 }
 
 function OfferingStepChoices(props: {
-	offerings: PublicSignupOffering[];
-	selectedOffering: PublicSignupOffering | null;
-	onSelectOffering: (offering: PublicSignupOffering) => void;
+	offerings: PublicSignupLessonForm[];
+	selectedOffering: PublicSignupLessonForm | null;
+	onSelectOffering: (offering: PublicSignupLessonForm) => void;
 }) {
 	if (props.offerings.length === 0) {
-		return <p className="text-sm text-muted-foreground">Geen aanbod beschikbaar voor deze leeftijd.</p>;
+		return <p className="text-sm text-muted-foreground">Geen lesvorm beschikbaar voor deze leeftijd.</p>;
 	}
 	return (
 		<RadioGroup
 			value={props.selectedOffering?.id ?? ''}
 			onValueChange={(value) => selectOfferingById(props.offerings, value, props.onSelectOffering)}
-			aria-label="Aanbod"
+			aria-label="Lesvorm"
 		>
 			{props.offerings.map((offering) => (
 				<OfferingChoiceRow
@@ -134,16 +134,16 @@ function OfferingStepChoices(props: {
 }
 
 function selectOfferingById(
-	offerings: PublicSignupOffering[],
+	offerings: PublicSignupLessonForm[],
 	value: string,
-	onSelectOffering: (offering: PublicSignupOffering) => void,
+	onSelectOffering: (offering: PublicSignupLessonForm) => void,
 ): void {
 	const offering = offerings.find((row) => row.id === value);
 	if (!offering) return;
 	onSelectOffering(offering);
 }
 
-function OfferingChoiceRow(props: { offering: PublicSignupOffering; selected: boolean }) {
+function OfferingChoiceRow(props: { offering: PublicSignupLessonForm; selected: boolean }) {
 	const age = formatAudienceAgeRange(props.offering.min_age, props.offering.max_age);
 	return (
 		<label
@@ -163,11 +163,11 @@ function OfferingChoiceRow(props: { offering: PublicSignupOffering; selected: bo
 }
 
 function OfferingStep(props: {
-	offerings: PublicSignupOffering[];
+	offerings: PublicSignupLessonForm[];
 	offeringsLoading: boolean;
-	selectedOffering: PublicSignupOffering | null;
+	selectedOffering: PublicSignupLessonForm | null;
 	dateOfBirth: string;
-	onSelectOffering: (offering: PublicSignupOffering) => void;
+	onSelectOffering: (offering: PublicSignupLessonForm) => void;
 	onDateOfBirth: (dateOfBirth: string) => void;
 	onPrevious: () => void;
 	onNext: () => void;
@@ -178,7 +178,7 @@ function OfferingStep(props: {
 	return (
 		<div className="space-y-4">
 			<h2 ref={headingRef} tabIndex={-1} className="text-lg font-semibold outline-none">
-				Kies een aanbod
+				Kies een lesvorm
 			</h2>
 			<DateOfBirthField
 				id="signup-offering-dob"
@@ -242,7 +242,7 @@ function JoinableClassRadioList(props: {
 	classes: JoinableClassOption[];
 	classesLoading: boolean;
 	selectedClassId: string | 'waitlist' | null;
-	offering: PublicSignupOffering;
+	offering: PublicSignupLessonForm;
 	dateOfBirth: string;
 	onSelectClassId: (classId: string | 'waitlist') => void;
 }) {
@@ -320,7 +320,7 @@ function JoinableClassSelection(props: {
 	classes: JoinableClassOption[];
 	classesLoading: boolean;
 	selectedClassId: string | 'waitlist' | null;
-	offering: PublicSignupOffering;
+	offering: PublicSignupLessonForm;
 	dateOfBirth: string;
 	onSelectClassId: (classId: string | 'waitlist') => void;
 	onDateOfBirth: (dateOfBirth: string) => void;
@@ -352,8 +352,8 @@ function JoinableClassSelection(props: {
 }
 
 function StaffAssignedSelection(props: {
-	offeringName: string;
-	offeringOptions: PublicSignupOfferingOption[];
+	lessonFormName: string;
+	lessonFormOptions: PublicSignupLessonFormOption[];
 	selectedOption: OptionSnapshot | null;
 	dateOfBirth: string | null | undefined;
 	tariffOnDate: string;
@@ -362,19 +362,19 @@ function StaffAssignedSelection(props: {
 	return (
 		<div className="space-y-4">
 			<p className="text-sm text-muted-foreground">
-				Je meldt je aan voor {props.offeringName}. Kies hieronder hoe vaak en hoe lang je per les wilt komen. De
-				prijs wordt direct getoond.
+				Je meldt je aan voor {props.lessonFormName}. Kies hieronder hoe vaak en hoe lang je per les wilt komen.
+				De prijs wordt direct getoond.
 			</p>
-			{props.offeringOptions.length === 0 ? (
+			{props.lessonFormOptions.length === 0 ? (
 				<p className="text-sm text-muted-foreground">
-					Er zijn nog geen opties ingesteld voor dit aanbod. Neem contact op met de school.
+					Er zijn nog geen opties ingesteld voor deze lesvorm. Neem contact op met de school.
 				</p>
 			) : (
 				<div className="space-y-2">
 					<Label htmlFor="signup-option">Duur, frequentie en prijs</Label>
 					<LessonTypeOptionSelect
 						id="signup-option"
-						options={props.offeringOptions}
+						options={props.lessonFormOptions}
 						value={props.selectedOption}
 						onChange={props.onSelectOption}
 						dateOfBirth={props.dateOfBirth}
@@ -395,11 +395,11 @@ function choiceStepCanContinue(
 }
 
 function ChoiceStep(props: {
-	selectedOffering: PublicSignupOffering;
+	selectedOffering: PublicSignupLessonForm;
 	joinableClasses: JoinableClassOption[];
 	classesLoading: boolean;
 	selectedClassId: string | 'waitlist' | null;
-	offeringOptions: PublicSignupOfferingOption[];
+	lessonFormOptions: PublicSignupLessonFormOption[];
 	selectedOption: OptionSnapshot | null;
 	dateOfBirth: string;
 	tariffOnDate: string;
@@ -446,11 +446,11 @@ function ChoiceStepSelection({
 }: {
 	joinClass: boolean;
 	props: {
-		selectedOffering: PublicSignupOffering;
+		selectedOffering: PublicSignupLessonForm;
 		joinableClasses: JoinableClassOption[];
 		classesLoading: boolean;
 		selectedClassId: string | 'waitlist' | null;
-		offeringOptions: PublicSignupOfferingOption[];
+		lessonFormOptions: PublicSignupLessonFormOption[];
 		selectedOption: OptionSnapshot | null;
 		dateOfBirth: string;
 		tariffOnDate: string;
@@ -474,8 +474,8 @@ function ChoiceStepSelection({
 	}
 	return (
 		<StaffAssignedSelection
-			offeringName={props.selectedOffering.name}
-			offeringOptions={props.offeringOptions}
+			lessonFormName={props.selectedOffering.name}
+			lessonFormOptions={props.lessonFormOptions}
 			selectedOption={props.selectedOption}
 			dateOfBirth={signupDateFieldValue(props.dateOfBirth)}
 			tariffOnDate={props.tariffOnDate}
@@ -639,7 +639,7 @@ function SignupOverviewCaptcha(props: {
 
 function OverviewStep(props: {
 	selectedType: LessonType;
-	selectedOffering: PublicSignupOffering;
+	selectedOffering: PublicSignupLessonForm;
 	joinableClasses: JoinableClassOption[];
 	selectedClassId: string | 'waitlist' | null;
 	selectedOption: OptionSnapshot | null;
@@ -655,7 +655,7 @@ function OverviewStep(props: {
 	const headingRef = useStepHeadingFocus('overview');
 	const rows = buildSignupOverviewRows({
 		lessonTypeName: props.selectedType.name,
-		offeringName: props.selectedOffering.name,
+		lessonFormName: props.selectedOffering.name,
 		signupPolicy: props.selectedOffering.signup_policy,
 		paymentMode: props.selectedOffering.payment_mode,
 		isWaitlist: props.selectedClassId === 'waitlist',
@@ -712,7 +712,7 @@ function PublicSignupChoicePanel(props: {
 			joinableClasses={flow.joinableClasses}
 			classesLoading={flow.classesLoading}
 			selectedClassId={flow.selectedClassId}
-			offeringOptions={flow.offeringOptions}
+			lessonFormOptions={flow.lessonFormOptions}
 			selectedOption={flow.selectedOption}
 			dateOfBirth={flow.form.date_of_birth}
 			tariffOnDate={wizardDefaultStartDate()}
@@ -730,7 +730,7 @@ function PublicSignupChoiceUnavailable(props: { flow: PublicSignupFlowProps; onP
 	if (props.flow.offerings.length === 0) {
 		return (
 			<div className="space-y-4">
-				<p className="text-sm text-muted-foreground">Geen aanbod beschikbaar voor deze leeftijd.</p>
+				<p className="text-sm text-muted-foreground">Geen lesvorm beschikbaar voor deze leeftijd.</p>
 				<SignupStepNav onPrevious={props.onPrevious} justifyBetween={false} />
 			</div>
 		);

@@ -44,6 +44,11 @@ const NAV_ITEMS = {
 		icon: LuMusic2,
 		description: 'Beheer alle lestypen en hun configuratie',
 	},
+	lessonForms: {
+		label: 'Lesvormen',
+		icon: LuUsers,
+		description: 'Beheer schoolbrede lesvormen, tarieven en gekoppelde vakken',
+	},
 	rooms: {
 		label: 'Lokalen',
 		icon: LuDoorOpen,

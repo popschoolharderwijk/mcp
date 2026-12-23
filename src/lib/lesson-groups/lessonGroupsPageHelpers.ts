@@ -19,13 +19,13 @@ export async function fetchScheduledClassTableRows(client: SupabaseClient): Prom
 	if (classes.length === 0) return [];
 
 	const lessonTypeIds = [...new Set(classes.map((scheduledClass) => scheduledClass.lesson_type_id))];
-	const offeringIds = [...new Set(classes.map((scheduledClass) => scheduledClass.offering_id))];
+	const lessonFormIds = [...new Set(classes.map((scheduledClass) => scheduledClass.lesson_form_id))];
 	const teacherIds = [...new Set(classes.map((scheduledClass) => scheduledClass.teacher_user_id))];
 	const classIds = classes.map((scheduledClass) => scheduledClass.id);
 
 	const [lessonTypesRes, offeringsRes, profilesRes, agreementsRes] = await Promise.all([
 		client.from('lesson_types').select('id, name').in('id', lessonTypeIds),
-		client.from('offerings').select('id, name').in('id', offeringIds),
+		client.from('lesson_forms').select('id, name').in('id', lessonFormIds),
 		client
 			.from('view_profiles_with_display_name')
 			.select('user_id, first_name, last_name, email, avatar_url')

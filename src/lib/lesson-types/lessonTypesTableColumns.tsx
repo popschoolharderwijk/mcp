@@ -21,11 +21,11 @@ export function buildLessonTypesColumns(): DataTableColumn<LessonTypeListItem>[]
 			),
 		},
 		{
-			key: 'offerings_count',
-			label: 'Aanbod',
+			key: 'lesson_forms_count',
+			label: 'Lesvormen',
 			sortable: true,
-			sortValue: (lt) => lt.offerings_count ?? 0,
-			render: (lt) => <span className="text-muted-foreground">{lt.offerings_count ?? 0} aanbiedingen</span>,
+			sortValue: (lt) => lt.lesson_forms_count ?? 0,
+			render: (lt) => <span className="text-muted-foreground">{lt.lesson_forms_count ?? 0} lesvormen</span>,
 			className: 'text-muted-foreground',
 		},
 		{

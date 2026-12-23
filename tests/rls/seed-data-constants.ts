@@ -74,6 +74,7 @@ export const SCHEDULED_CLASSES = {
 	TOTAL: 102,
 	BAND_ID: '73000000-0001-0000-0000-000000000000',
 	DUO_ID: '73000000-0002-0000-0000-000000000000',
+	KLANKENPALEIS_TODDLER_ID: '73000000-0006-0000-0000-000000000000',
 	BAND_MEMBER_COUNT: 8,
 	TEACHER_ALICE: 17,
 	TEACHER_EVE: 5,
@@ -108,7 +109,7 @@ export const ANNOUNCEMENTS = {
 
 /**
  * Catalog counts from supabase/seeds/lesson-types.sql.
- * Standard grid: 30 and 60 min × weekly/biweekly = 4 options per offering.
+ * Standard grid: 30 and 60 min × weekly/biweekly = 4 options per lesson form.
  */
 export const LESSON_TYPES = {
 	/** All lesson types in lesson-types.sql (all seeded active). */
@@ -116,16 +117,22 @@ export const LESSON_TYPES = {
 	ACTIVE: 17,
 } as const;
 
-export const OFFERINGS = {
-	/** All offerings in lesson-types.sql (all seeded active). */
-	TOTAL: 35,
-	ACTIVE: 35,
+export const LESSON_FORMS = {
+	/** All school-wide lesson forms in lesson-types.sql (all seeded active). */
+	TOTAL: 23,
+	ACTIVE: 23,
 } as const;
 
-export const OFFERING_OPTIONS = {
+export const LESSON_FORM_OPTIONS = {
 	FULL_GRID_ROW_COUNT: 4,
-	/** All option rows across offerings in lesson-types.sql (35 × 4). */
-	TOTAL: 140,
+	/** All option rows across lesson forms in lesson-types.sql (23 × 4). */
+	TOTAL: 92,
+} as const;
+
+export const LESSON_TYPE_LESSON_FORMS = {
+	/** Subject-to-form links in lesson-types.sql (all seeded active). */
+	TOTAL: 39,
+	ACTIVE: 39,
 } as const;
 
 /**

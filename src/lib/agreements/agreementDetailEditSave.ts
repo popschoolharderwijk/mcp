@@ -25,7 +25,7 @@ export async function updateAgreementLessonOption(agreementId: string, snapshot:
 
 	const { error } = await supabase
 		.from('scheduled_classes')
-		.update({ offering_option_id: snapshot.id })
+		.update({ lesson_form_option_id: snapshot.id })
 		.eq('id', agreement.scheduled_class_id);
 
 	if (error) {

@@ -23,7 +23,7 @@ function WizardUserStepPanel({ wizard, updaters }: WizardStepPanelProps) {
 			selectedStudentUserId={wizard.form.studentUserId}
 			studentUserIds={wizard.form.studentUserIds}
 			selectedLessonTypeId={wizard.form.lessonTypeId}
-			selectedOfferingId={wizard.form.offeringId}
+			selectedOfferingId={wizard.form.lessonFormId}
 			scheduledClassId={wizard.form.scheduledClassId}
 			lessonTypes={wizard.lessonTypes.map((lt) => ({
 				id: lt.id,

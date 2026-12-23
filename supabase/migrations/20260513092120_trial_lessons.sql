@@ -8,8 +8,8 @@ CREATE TABLE public.trial_lessons (
   student_user_id uuid NOT NULL REFERENCES auth.users(id) ON DELETE CASCADE,
   teacher_user_id uuid NOT NULL REFERENCES public.teachers(user_id) ON DELETE RESTRICT,
   lesson_type_id uuid NOT NULL REFERENCES public.lesson_types(id) ON DELETE RESTRICT,
-  offering_id uuid REFERENCES public.offerings(id) ON DELETE SET NULL,
-  offering_option_id uuid REFERENCES public.offering_options(id) ON DELETE SET NULL,
+  lesson_form_id uuid REFERENCES public.lesson_forms(id) ON DELETE SET NULL,
+  lesson_form_option_id uuid REFERENCES public.lesson_form_options(id) ON DELETE SET NULL,
   scheduled_class_id uuid REFERENCES public.scheduled_classes(id) ON DELETE SET NULL,
   scheduled_date date NOT NULL,
   scheduled_start_time time NOT NULL,
@@ -95,8 +95,8 @@ BEGIN
   IF NEW.student_user_id IS DISTINCT FROM OLD.student_user_id
      OR NEW.teacher_user_id IS DISTINCT FROM OLD.teacher_user_id
      OR NEW.lesson_type_id IS DISTINCT FROM OLD.lesson_type_id
-     OR NEW.offering_option_id IS DISTINCT FROM OLD.offering_option_id
-     OR NEW.offering_id IS DISTINCT FROM OLD.offering_id
+     OR NEW.lesson_form_option_id IS DISTINCT FROM OLD.lesson_form_option_id
+     OR NEW.lesson_form_id IS DISTINCT FROM OLD.lesson_form_id
      OR NEW.scheduled_class_id IS DISTINCT FROM OLD.scheduled_class_id
      OR NEW.notes IS DISTINCT FROM OLD.notes
      OR NEW.signup_request_id IS DISTINCT FROM OLD.signup_request_id
@@ -1157,8 +1157,8 @@ BEGIN
       SELECT
         lsr.id,
         lsr.lesson_type_id,
-        lsr.offering_id,
-        lsr.offering_option_id,
+        lsr.lesson_form_id,
+        lsr.lesson_form_option_id,
         lsr.scheduled_class_id,
         lsr.first_name,
         lsr.last_name,
@@ -1181,14 +1181,14 @@ BEGIN
         lsr.updated_by,
         lt.id AS lesson_type_rel_id,
         lt.name AS lesson_type_name,
-        o.id AS offering_rel_id,
-        o.name AS offering_name,
+        lf.id AS lesson_form_rel_id,
+        lf.name AS lesson_form_name,
         sc.id AS scheduled_class_rel_id,
         tl.scheduled_date AS trial_scheduled_date,
         tl.scheduled_start_time AS trial_scheduled_start_time
       FROM public.lesson_signup_requests lsr
       INNER JOIN public.lesson_types lt ON lt.id = lsr.lesson_type_id
-      LEFT JOIN public.offerings o ON o.id = lsr.offering_id
+      LEFT JOIN public.lesson_forms lf ON lf.id = lsr.lesson_form_id
       LEFT JOIN public.scheduled_classes sc ON sc.id = lsr.scheduled_class_id
       %s
       LEFT JOIN public.view_profiles_with_display_name tp ON tp.user_id = tl.teacher_user_id
@@ -1215,8 +1215,8 @@ BEGIN
               JSON_BUILD_OBJECT(
                 'id', p.id,
                 'lesson_type_id', p.lesson_type_id,
-                'offering_id', p.offering_id,
-                'offering_option_id', p.offering_option_id,
+                'lesson_form_id', p.lesson_form_id,
+                'lesson_form_option_id', p.lesson_form_option_id,
                 'scheduled_class_id', p.scheduled_class_id,
                 'first_name', p.first_name,
                 'last_name', p.last_name,
@@ -1242,7 +1242,7 @@ BEGIN
                   ELSE JSON_BUILD_OBJECT(
                     'id', p.lesson_type_rel_id,
                     'name', p.lesson_type_name,
-                    'offering_name', p.offering_name
+                    'lesson_form_name', p.lesson_form_name
                   )
                 END,
                 'scheduled_classes', CASE

@@ -59,8 +59,8 @@ DECLARE
 BEGIN
   FOR v_class IN
     SELECT sc.* FROM public.scheduled_classes sc
-    JOIN public.offerings o ON o.id = sc.offering_id
-    WHERE o.event_mode = 'fixed_series' AND sc.series_lesson_count IS NOT NULL
+    JOIN public.lesson_forms lf ON lf.id = sc.lesson_form_id
+    WHERE lf.event_mode = 'fixed_series' AND sc.series_lesson_count IS NOT NULL
   LOOP
     v_count := 0;
     v_day := v_class.start_date;

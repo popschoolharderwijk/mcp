@@ -25,7 +25,7 @@ function freeSlot(overrides: Partial<SlotWithStatus> = {}): SlotWithStatus {
 function optionSnapshot() {
 	return {
 		id: 'opt-1',
-		offering_id: 'off-1',
+		lesson_form_id: 'off-1',
 		duration_minutes: 45,
 		frequency: 'weekly' as const,
 		price_youth_cents: 2000,
@@ -40,8 +40,8 @@ function baseForm(overrides: Partial<WizardFormState> = {}): WizardFormState {
 		studentUserIds: ['stu-1'],
 		students: [],
 		lessonTypeId: 'lt-1',
-		offeringId: 'off-1',
-		offeringOptionId: 'opt-1',
+		lessonFormId: 'off-1',
+		lessonFormOptionId: 'opt-1',
 		scheduledClassId: null,
 		selectedOptionSnapshot: optionSnapshot(),
 		startDate: '2026-09-01',
@@ -68,7 +68,7 @@ describe('buildSelectedLessonType', () => {
 		const matched = { id: 'lt-2', name: 'Gitaar', icon: 'guitar', color: '#ff0000' };
 		const snapshot = {
 			id: 'opt-2',
-			offering_id: 'off-2',
+			lesson_form_id: 'off-2',
 			duration_minutes: 45,
 			frequency: 'biweekly' as const,
 			price_youth_cents: 2200,
@@ -110,7 +110,6 @@ describe('shouldJoinExistingClass', () => {
 			shouldJoinExistingClass(
 				{
 					id: 'off-1',
-					lesson_type_id: 'lt-1',
 					name: 'Band',
 					payment_mode: 'one_off',
 					min_participants: 6,
@@ -133,8 +132,7 @@ describe('shouldJoinExistingClass', () => {
 			shouldJoinExistingClass(
 				{
 					id: 'off-1',
-					lesson_type_id: 'lt-1',
-					name: '1-op-1',
+					name: 'Privé',
 					payment_mode: 'subscription',
 					min_participants: 1,
 					max_participants: 1,
@@ -161,7 +159,7 @@ describe('canProceedFromStep', () => {
 		expect(
 			canProceedFromStep(
 				WizardStep.User,
-				baseForm({ selectedOptionSnapshot: null, offeringOptionId: null }),
+				baseForm({ selectedOptionSnapshot: null, lessonFormOptionId: null }),
 				1,
 				false,
 				false,

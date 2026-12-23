@@ -22,8 +22,8 @@ export function validateScheduleBody(body: Body): Response | null {
 			: null,
 		invalidUuid(body.signup_request_id, 'Ongeldig request id', false),
 		invalidUuid(body.lesson_type_id, 'Ongeldig lestype', false),
-		invalidUuid(body.offering_id, 'Ongeldig aanbod', false),
-		invalidUuid(body.offering_option_id, 'Ongeldige optie', false),
+		invalidUuid(body.lesson_form_id, 'Ongeldige lesvorm', false),
+		invalidUuid(body.lesson_form_option_id, 'Ongeldige optie', false),
 		invalidUuid(body.scheduled_class_id, 'Ongeldige klas', false),
 	];
 	return checks.find((check) => check != null) ?? null;

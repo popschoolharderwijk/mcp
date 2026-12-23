@@ -28,13 +28,10 @@ const modalForm: OptionModalFormState = {
 };
 
 describe('isDuplicateOption', () => {
-	let isDuplicateOption: typeof import('../../../src/pages/lesson-type-info/lessonTypeOptionPersistence').isDuplicateOption;
-	let buildOptionFormRow: typeof import('../../../src/pages/lesson-type-info/lessonTypeOptionPersistence').buildOptionFormRow;
+	let isDuplicateOption: typeof import('../../../src/pages/lesson-form-info/useLessonFormOptionModal').isDuplicateOption;
 
 	beforeAll(async () => {
-		({ isDuplicateOption, buildOptionFormRow } = await import(
-			'../../../src/pages/lesson-type-info/lessonTypeOptionPersistence'
-		));
+		({ isDuplicateOption } = await import('../../../src/pages/lesson-form-info/useLessonFormOptionModal'));
 	});
 
 	it('returns true when duration and frequency match for new options', () => {
@@ -55,16 +52,5 @@ describe('isDuplicateOption', () => {
 		expect(isDuplicateOption(optionsForm, { ...modalForm, duration_minutes: '60' }, optionsForm[0], false)).toBe(
 			false,
 		);
-	});
-
-	it('builds updated option row from modal form', () => {
-		expect(buildOptionFormRow(optionsForm[0], modalForm)).toEqual({
-			_newId: 'new-1',
-			id: 'opt-1',
-			duration_minutes: '45',
-			frequency: 'weekly',
-			price_youth: '25.00',
-			price_adult: '30.00',
-		});
 	});
 });

@@ -3,8 +3,8 @@ import type { LessonGroupFormState } from '@/components/lesson-groups/wizard/les
 
 type LessonGroupFormUpdaters = {
 	setLessonTypeId: (lessonTypeId: string | null) => void;
-	setOfferingId: (offeringId: string | null) => void;
-	setOfferingOption: (
+	setOfferingId: (lessonFormId: string | null) => void;
+	setLessonFormOption: (
 		option: {
 			id: string;
 			duration_minutes: number;
@@ -20,16 +20,16 @@ type LessonGroupFormUpdaters = {
 	setMemberIds: (memberIds: string[]) => void;
 };
 
-function applyLessonGroupOfferingOption(
+function applyLessonGroupLessonFormOption(
 	form: LessonGroupFormState,
-	option: Parameters<LessonGroupFormUpdaters['setOfferingOption']>[0],
+	option: Parameters<LessonGroupFormUpdaters['setLessonFormOption']>[0],
 ): LessonGroupFormState {
 	if (!option) {
-		return { ...form, offeringOptionId: null, priceYouthCents: 0, priceAdultCents: 0, slot: null };
+		return { ...form, lessonFormOptionId: null, priceYouthCents: 0, priceAdultCents: 0, slot: null };
 	}
 	return {
 		...form,
-		offeringOptionId: option.id,
+		lessonFormOptionId: option.id,
 		durationMinutes: option.duration_minutes,
 		frequency: option.frequency,
 		priceYouthCents: option.price_youth_cents,
@@ -46,22 +46,22 @@ export function createLessonGroupFormUpdaters(
 			setForm((f) => ({
 				...f,
 				lessonTypeId,
-				offeringId: null,
-				offeringOptionId: null,
+				lessonFormId: null,
+				lessonFormOptionId: null,
 				teacherUserId: null,
 				slot: null,
 				roomId: null,
 				memberIds: [],
 			})),
-		setOfferingId: (offeringId) =>
+		setOfferingId: (lessonFormId) =>
 			setForm((f) => ({
 				...f,
-				offeringId,
-				offeringOptionId: null,
+				lessonFormId,
+				lessonFormOptionId: null,
 				slot: null,
 				memberIds: [],
 			})),
-		setOfferingOption: (option) => setForm((f) => applyLessonGroupOfferingOption(f, option)),
+		setLessonFormOption: (option) => setForm((f) => applyLessonGroupLessonFormOption(f, option)),
 		setStartDate: (startDate) => setForm((f) => ({ ...f, startDate: startDate ?? '', slot: null })),
 		setEndDate: (endDate) => setForm((f) => ({ ...f, endDate: endDate ?? '', slot: null })),
 		setTeacherUserId: (teacherUserId) => setForm((f) => ({ ...f, teacherUserId, slot: null, roomId: null })),

@@ -14,7 +14,7 @@ export function buildClassSeatAgreementInsert(args: {
 	studentUserId: string;
 	scheduledClassId: string;
 	lessonTypeId: string;
-	offeringOptionId: string;
+	lessonFormOptionId: string;
 	priceYouthCents: number;
 	priceAdultCents: number;
 	startDate: string;
@@ -24,7 +24,7 @@ export function buildClassSeatAgreementInsert(args: {
 		student_user_id: args.studentUserId,
 		scheduled_class_id: args.scheduledClassId,
 		lesson_type_id: args.lessonTypeId,
-		offering_option_id: args.offeringOptionId,
+		lesson_form_option_id: args.lessonFormOptionId,
 		price_youth_cents: args.priceYouthCents,
 		price_adult_cents: args.priceAdultCents,
 		start_date: args.startDate,

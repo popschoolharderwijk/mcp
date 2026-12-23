@@ -3,7 +3,7 @@ import {
 	buildLessonTypePayload,
 	getLessonTypeFormValidationError,
 } from '../../../src/pages/lesson-type-info/validateLessonTypeForm';
-import type { LessonTypeFormState, OfferingOptionFormRow } from '../../../src/types/lesson-agreements';
+import type { LessonTypeFormState } from '../../../src/types/lesson-agreements';
 
 const validForm: LessonTypeFormState = {
 	name: 'Piano',
@@ -14,53 +14,27 @@ const validForm: LessonTypeFormState = {
 	is_active: true,
 };
 
-const validOption: OfferingOptionFormRow = {
-	duration_minutes: '45',
-	frequency: 'weekly',
-	price_youth: '20.00',
-	price_adult: '25.00',
-};
-
 describe('getLessonTypeFormValidationError', () => {
-	it('returns null for a valid form with options', () => {
-		expect(getLessonTypeFormValidationError(validForm, [validOption])).toBe(null);
+	it('returns null for a valid lesson type form', () => {
+		expect(getLessonTypeFormValidationError(validForm)).toBe(null);
 	});
 
 	it('requires a name', () => {
-		expect(getLessonTypeFormValidationError({ ...validForm, name: '   ' }, [validOption])).toBe(
-			'Naam is verplicht',
-		);
+		expect(getLessonTypeFormValidationError({ ...validForm, name: '   ' })).toBe('Naam is verplicht');
 	});
 
 	it('requires an icon', () => {
-		expect(getLessonTypeFormValidationError({ ...validForm, icon: '' }, [validOption])).toBe('Icoon is verplicht');
+		expect(getLessonTypeFormValidationError({ ...validForm, icon: '' })).toBe('Icoon is verplicht');
 	});
 
 	it('requires a color', () => {
-		expect(getLessonTypeFormValidationError({ ...validForm, color: '' }, [validOption])).toBe('Kleur is verplicht');
+		expect(getLessonTypeFormValidationError({ ...validForm, color: '' })).toBe('Kleur is verplicht');
 	});
 
 	it('requires a valid hex color', () => {
-		expect(getLessonTypeFormValidationError({ ...validForm, color: 'red' }, [validOption])).toBe(
+		expect(getLessonTypeFormValidationError({ ...validForm, color: 'red' })).toBe(
 			'Kleur moet een hex code zijn (bijv. #FF5733)',
 		);
-	});
-
-	it('requires at least one option', () => {
-		expect(getLessonTypeFormValidationError(validForm, [])).toBe(
-			'Voeg minimaal één optie toe (duur, frequentie, prijs)',
-		);
-	});
-
-	it('delegates option row validation errors', () => {
-		expect(
-			getLessonTypeFormValidationError(validForm, [
-				{
-					...validOption,
-					duration_minutes: 'abc',
-				},
-			]),
-		).toBe('Optie 1: duur moet een positief getal zijn');
 	});
 });
 

@@ -4,7 +4,7 @@ import type { User } from '@/types/users';
 
 export type WizardOptionSnapshot = {
 	id: string;
-	offering_id: string;
+	lesson_form_id: string;
 	duration_minutes: number;
 	frequency: LessonFrequency;
 	price_youth_cents: number;
@@ -17,8 +17,8 @@ export type WizardFormState = {
 	studentUserIds: string[];
 	students: User[];
 	lessonTypeId: string | null;
-	offeringId: string | null;
-	offeringOptionId: string | null;
+	lessonFormId: string | null;
+	lessonFormOptionId: string | null;
 	scheduledClassId: string | null;
 	selectedOptionSnapshot: WizardOptionSnapshot | null;
 	startDate: string;
@@ -36,8 +36,8 @@ export function createInitialWizardForm(defaultStartDate: string, defaultEndDate
 		studentUserIds: [],
 		students: [],
 		lessonTypeId: null,
-		offeringId: null,
-		offeringOptionId: null,
+		lessonFormId: null,
+		lessonFormOptionId: null,
 		scheduledClassId: null,
 		selectedOptionSnapshot: null,
 		startDate: defaultStartDate,

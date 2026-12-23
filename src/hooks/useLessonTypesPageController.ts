@@ -3,7 +3,10 @@ import type { NavigateFunction } from 'react-router-dom';
 import { toast } from 'sonner';
 import { supabase } from '@/integrations/supabase/client';
 import { runLessonTypeDelete } from '@/lib/lesson-types/lessonTypesPageControllerHelpers';
-import { fetchLessonTypesWithOptionCounts, type LessonTypeListItem } from '@/lib/lesson-types/lessonTypesPageHelpers';
+import {
+	fetchLessonTypesWithLessonFormCounts,
+	type LessonTypeListItem,
+} from '@/lib/lesson-types/lessonTypesPageHelpers';
 import { buildLessonTypesColumns } from '@/lib/lesson-types/lessonTypesTableColumns';
 
 interface UseLessonTypesPageControllerParams {
@@ -25,7 +28,7 @@ export function useLessonTypesPageController(params: UseLessonTypesPageControlle
 		if (!params.hasAccess) return;
 
 		setLoading(true);
-		const result = await fetchLessonTypesWithOptionCounts(supabase);
+		const result = await fetchLessonTypesWithLessonFormCounts(supabase);
 		if (result.error) {
 			console.error('Error loading lesson types:', result.error);
 			toast.error('Fout bij laden lestypen');

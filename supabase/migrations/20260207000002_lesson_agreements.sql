@@ -2,7 +2,7 @@
 -- SCHEDULED CLASSES + LESSON AGREEMENTS
 -- =============================================================================
 -- A scheduled class is one teacher slot with seats. Each seated student has an
--- agreement. Teacher, timetable, and frozen offering option live on the class.
+-- agreement. Teacher, timetable, and frozen lesson-form option live on the class.
 -- =============================================================================
 
 CREATE TYPE public.class_status AS ENUM ('forming', 'active', 'underfilled', 'closed');
@@ -60,8 +60,8 @@ ALTER FUNCTION private.age_in_audience_range(numeric, numeric, numeric) OWNER TO
 CREATE TABLE IF NOT EXISTS public.scheduled_classes (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   lesson_type_id UUID NOT NULL REFERENCES public.lesson_types(id),
-  offering_id UUID NOT NULL REFERENCES public.offerings(id),
-  offering_option_id UUID NOT NULL REFERENCES public.offering_options(id),
+  lesson_form_id UUID NOT NULL REFERENCES public.lesson_forms(id),
+  lesson_form_option_id UUID NOT NULL REFERENCES public.lesson_form_options(id),
   teacher_user_id UUID NOT NULL REFERENCES public.teachers(user_id) ON DELETE CASCADE,
   day_of_week INTEGER NOT NULL CHECK (day_of_week >= 0 AND day_of_week <= 6),
   start_time TIME NOT NULL,
@@ -89,8 +89,8 @@ SELECT public.apply_audit_trail('public.scheduled_classes');
 
 CREATE INDEX IF NOT EXISTS idx_scheduled_classes_teacher_user_id
   ON public.scheduled_classes(teacher_user_id);
-CREATE INDEX IF NOT EXISTS idx_scheduled_classes_offering_id
-  ON public.scheduled_classes(offering_id);
+CREATE INDEX IF NOT EXISTS idx_scheduled_classes_lesson_form_id
+  ON public.scheduled_classes(lesson_form_id);
 CREATE INDEX IF NOT EXISTS idx_scheduled_classes_lesson_type_id
   ON public.scheduled_classes(lesson_type_id);
 CREATE INDEX IF NOT EXISTS idx_scheduled_classes_status
@@ -106,22 +106,31 @@ SET search_path = public
 SET row_security = off
 AS $$
 DECLARE
-  v_offering public.offerings%ROWTYPE;
-  v_option public.offering_options%ROWTYPE;
+  v_form public.lesson_forms%ROWTYPE;
+  v_option public.lesson_form_options%ROWTYPE;
+  v_link_active boolean;
 BEGIN
-  SELECT * INTO v_offering FROM public.offerings WHERE id = NEW.offering_id;
+  SELECT * INTO v_form FROM public.lesson_forms WHERE id = NEW.lesson_form_id;
   IF NOT FOUND THEN
-    RAISE EXCEPTION 'Unknown offering %', NEW.offering_id USING ERRCODE = 'check_violation';
+    RAISE EXCEPTION 'Unknown lesson form %', NEW.lesson_form_id USING ERRCODE = 'check_violation';
   END IF;
 
-  IF NEW.lesson_type_id IS DISTINCT FROM v_offering.lesson_type_id THEN
-    RAISE EXCEPTION 'scheduled_classes.lesson_type_id must equal offerings.lesson_type_id'
+  SELECT ltlf.is_active INTO v_link_active
+  FROM public.lesson_type_lesson_forms ltlf
+  WHERE ltlf.lesson_type_id = NEW.lesson_type_id
+    AND ltlf.lesson_form_id = NEW.lesson_form_id;
+  IF NOT FOUND THEN
+    RAISE EXCEPTION 'Lesson form is not linked to this lesson type'
+      USING ERRCODE = 'check_violation';
+  END IF;
+  IF TG_OP = 'INSERT' AND (v_link_active IS DISTINCT FROM true OR v_form.is_active IS DISTINCT FROM true) THEN
+    RAISE EXCEPTION 'Lesson form link must be active to create a class'
       USING ERRCODE = 'check_violation';
   END IF;
 
-  SELECT * INTO v_option FROM public.offering_options WHERE id = NEW.offering_option_id;
-  IF NOT FOUND OR v_option.offering_id IS DISTINCT FROM NEW.offering_id THEN
-    RAISE EXCEPTION 'offering_option_id must belong to the class offering'
+  SELECT * INTO v_option FROM public.lesson_form_options WHERE id = NEW.lesson_form_option_id;
+  IF NOT FOUND OR v_option.lesson_form_id IS DISTINCT FROM NEW.lesson_form_id THEN
+    RAISE EXCEPTION 'lesson_form_option_id must belong to the class lesson form'
       USING ERRCODE = 'check_violation';
   END IF;
 
@@ -134,32 +143,32 @@ BEGIN
       USING ERRCODE = 'check_violation';
   END IF;
 
-  -- Class may tighten the offering age range; it may not widen past the offering.
-  IF v_offering.min_age IS NOT NULL AND (NEW.min_age IS NULL OR NEW.min_age < v_offering.min_age) THEN
-    RAISE EXCEPTION 'Class min_age may not be below the offering min_age'
+  -- Class may tighten the lesson-form age range; it may not widen past the form.
+  IF v_form.min_age IS NOT NULL AND (NEW.min_age IS NULL OR NEW.min_age < v_form.min_age) THEN
+    RAISE EXCEPTION 'Class min_age may not be below the lesson form min_age'
       USING ERRCODE = 'check_violation';
   END IF;
-  IF v_offering.max_age IS NOT NULL AND (NEW.max_age IS NULL OR NEW.max_age > v_offering.max_age) THEN
-    RAISE EXCEPTION 'Class max_age may not exceed the offering max_age'
+  IF v_form.max_age IS NOT NULL AND (NEW.max_age IS NULL OR NEW.max_age > v_form.max_age) THEN
+    RAISE EXCEPTION 'Class max_age may not exceed the lesson form max_age'
       USING ERRCODE = 'check_violation';
   END IF;
 
-  IF TG_OP = 'INSERT' OR NEW.offering_option_id IS DISTINCT FROM OLD.offering_option_id THEN
+  IF TG_OP = 'INSERT' OR NEW.lesson_form_option_id IS DISTINCT FROM OLD.lesson_form_option_id THEN
     NEW.duration_minutes := v_option.duration_minutes;
     NEW.frequency := v_option.frequency;
     NEW.price_youth_cents := v_option.price_youth_cents;
     NEW.price_adult_cents := v_option.price_adult_cents;
   END IF;
-  IF TG_OP = 'INSERT' OR NEW.offering_id IS DISTINCT FROM OLD.offering_id THEN
-    NEW.empty_class_policy := v_offering.empty_class_policy;
-    NEW.min_participants := v_offering.min_participants;
-    NEW.max_participants := v_offering.max_participants;
-    NEW.series_lesson_count := v_offering.series_lesson_count;
+  IF TG_OP = 'INSERT' OR NEW.lesson_form_id IS DISTINCT FROM OLD.lesson_form_id THEN
+    NEW.empty_class_policy := v_form.empty_class_policy;
+    NEW.min_participants := v_form.min_participants;
+    NEW.max_participants := v_form.max_participants;
+    NEW.series_lesson_count := v_form.series_lesson_count;
     IF NEW.min_age IS NULL THEN
-      NEW.min_age := v_offering.min_age;
+      NEW.min_age := v_form.min_age;
     END IF;
     IF NEW.max_age IS NULL THEN
-      NEW.max_age := v_offering.max_age;
+      NEW.max_age := v_form.max_age;
     END IF;
   END IF;
 
@@ -186,7 +195,7 @@ CREATE TABLE IF NOT EXISTS public.lesson_agreements (
   student_user_id UUID NOT NULL REFERENCES auth.users(id) ON DELETE CASCADE,
   scheduled_class_id UUID NOT NULL REFERENCES public.scheduled_classes(id),
   lesson_type_id UUID NOT NULL REFERENCES public.lesson_types(id),
-  offering_option_id UUID NOT NULL REFERENCES public.offering_options(id),
+  lesson_form_option_id UUID NOT NULL REFERENCES public.lesson_form_options(id),
   price_youth_cents INTEGER NOT NULL CHECK (price_youth_cents >= 0),
   price_adult_cents INTEGER NOT NULL CHECK (price_adult_cents >= 0),
   start_date DATE NOT NULL,
@@ -320,7 +329,7 @@ BEGIN
   END IF;
 
   NEW.lesson_type_id := v_class.lesson_type_id;
-  NEW.offering_option_id := v_class.offering_option_id;
+  NEW.lesson_form_option_id := v_class.lesson_form_option_id;
   NEW.price_youth_cents := v_class.price_youth_cents;
   NEW.price_adult_cents := v_class.price_adult_cents;
 
@@ -788,6 +797,32 @@ CREATE TRIGGER cleanup_student_on_agreement_delete
 AFTER DELETE ON public.lesson_agreements
 FOR EACH ROW
 EXECUTE FUNCTION public.trigger_cleanup_student_on_agreement_delete();
+
+CREATE OR REPLACE FUNCTION public.lesson_forms_sync_class_empty_policy()
+RETURNS TRIGGER
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public
+SET row_security = off
+AS $$
+BEGIN
+  UPDATE public.scheduled_classes
+  SET empty_class_policy = NEW.empty_class_policy
+  WHERE lesson_form_id = NEW.id
+    AND empty_class_policy IS DISTINCT FROM NEW.empty_class_policy;
+  RETURN NEW;
+END;
+$$;
+
+ALTER FUNCTION public.lesson_forms_sync_class_empty_policy() OWNER TO postgres;
+REVOKE ALL ON FUNCTION public.lesson_forms_sync_class_empty_policy() FROM PUBLIC;
+REVOKE ALL ON FUNCTION public.lesson_forms_sync_class_empty_policy() FROM anon;
+REVOKE EXECUTE ON FUNCTION public.lesson_forms_sync_class_empty_policy() FROM authenticated;
+
+CREATE TRIGGER lesson_forms_sync_class_empty_policy_trigger
+AFTER UPDATE OF empty_class_policy ON public.lesson_forms
+FOR EACH ROW
+EXECUTE FUNCTION public.lesson_forms_sync_class_empty_policy();
 
 -- =============================================================================
 -- SECTION 7: PERMISSIONS

@@ -15,7 +15,7 @@ async function readError(response: Response): Promise<string> {
 
 const baseBody = {
 	lesson_type_id: LESSON_TYPE_ID,
-	offering_id: OFFERING_ID,
+	lesson_form_id: OFFERING_ID,
 	first_name: 'Anna',
 	last_name: 'Bakker',
 	email: 'anna@example.com',
@@ -34,9 +34,9 @@ describe('validateBasicFields', () => {
 	});
 
 	it('rejects an invalid offering id', async () => {
-		const response = validateBasicFields({ ...baseBody, offering_id: 'bad' });
+		const response = validateBasicFields({ ...baseBody, lesson_form_id: 'bad' });
 		expect(response?.status).toBe(400);
-		expect(await readError(response as Response)).toBe('Ongeldig aanbod');
+		expect(await readError(response as Response)).toBe('Ongeldige lesvorm');
 	});
 
 	it('rejects missing names and invalid email', async () => {
@@ -74,7 +74,7 @@ describe('buildInsertPayload', () => {
 		const payload = buildInsertPayload(
 			{
 				...baseBody,
-				offering_option_id: LESSON_OPTION_ID,
+				lesson_form_option_id: LESSON_OPTION_ID,
 				scheduled_class_id: CLASS_ID,
 				email: 'Anna@Example.com ',
 				phone_number: ' 0612345678 ',
@@ -82,12 +82,12 @@ describe('buildInsertPayload', () => {
 				notes: '  Voorkeur maandag  ',
 				date_of_birth: '2010-05-01',
 			} as SignupRequest,
-			{ offeringOptionId: LESSON_OPTION_ID, scheduledClassId: CLASS_ID },
+			{ lessonFormOptionId: LESSON_OPTION_ID, scheduledClassId: CLASS_ID },
 		);
 		expect(payload).toEqual({
 			lesson_type_id: LESSON_TYPE_ID,
-			offering_id: OFFERING_ID,
-			offering_option_id: LESSON_OPTION_ID,
+			lesson_form_id: OFFERING_ID,
+			lesson_form_option_id: LESSON_OPTION_ID,
 			scheduled_class_id: CLASS_ID,
 			first_name: 'Anna',
 			last_name: 'Bakker',
@@ -109,7 +109,7 @@ describe('buildInsertPayload', () => {
 		const payload = buildInsertPayload(
 			baseBody as SignupRequest,
 			{
-				offeringOptionId: null,
+				lessonFormOptionId: null,
 				scheduledClassId: null,
 			},
 			{

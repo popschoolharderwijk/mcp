@@ -23,7 +23,7 @@ describe('mapScheduledClassTableRow', () => {
 		const scheduledClass = {
 			id: 'c1',
 			lesson_type_id: 'lt1',
-			offering_id: 'off1',
+			lesson_form_id: 'off1',
 			teacher_user_id: 't1',
 			day_of_week: 1,
 			start_time: '09:00:00',
@@ -38,7 +38,7 @@ describe('mapScheduledClassTableRow', () => {
 			'09:00',
 		);
 		expect(mapped.lesson_type_name).toBe('Gitaar');
-		expect(mapped.offering_name).toBe('Duo');
+		expect(mapped.lesson_form_name).toBe('Duo');
 		expect(mapped.display_name).toBe('Duo · Maandag 09:00');
 		expect(mapped.teacher_first_name).toBeNull();
 		expect(mapped.members).toEqual([]);
@@ -48,7 +48,7 @@ describe('mapScheduledClassTableRow', () => {
 		const scheduledClass = {
 			id: 'c2',
 			lesson_type_id: 'missing',
-			offering_id: 'missing',
+			lesson_form_id: 'missing',
 			teacher_user_id: 't1',
 		} as ScheduledClassRow;
 		const mapped = mapScheduledClassTableRow(
@@ -61,6 +61,6 @@ describe('mapScheduledClassTableRow', () => {
 			'10:00',
 		);
 		expect(mapped.lesson_type_name).toBe('—');
-		expect(mapped.offering_name).toBe('—');
+		expect(mapped.lesson_form_name).toBe('—');
 	});
 });

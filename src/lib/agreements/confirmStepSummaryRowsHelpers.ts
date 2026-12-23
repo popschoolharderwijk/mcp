@@ -3,7 +3,7 @@ import type { WizardLessonTypeInfo } from '@/types/lesson-agreements';
 
 interface ConfirmLessonTypeRowValues {
 	lessonTypeName: string | null | undefined;
-	offeringName: string | null | undefined;
+	lessonFormName: string | null | undefined;
 	frequency: WizardLessonTypeInfo['frequency'] | undefined;
 	durationMinutes: number | null | undefined;
 	pricePerLesson: number | null | undefined;
@@ -18,13 +18,13 @@ export function mapConfirmSelectedLessonTypeValues(
 		onDate: string;
 		ageThresholdYears?: number;
 	},
-	offeringName?: string | null,
+	lessonFormName?: string | null,
 ): ConfirmLessonTypeRowValues {
 	const ageTariff = tariff ? pickAgeTariff(tariff.dateOfBirth, tariff.onDate, tariff.ageThresholdYears) : 'adult';
 	const cents = lessonType ? pickPriceCents(lessonType, ageTariff) : null;
 	return {
 		lessonTypeName: lessonType?.name,
-		offeringName,
+		lessonFormName,
 		frequency: lessonType?.frequency,
 		durationMinutes: lessonType?.duration_minutes,
 		pricePerLesson: cents == null ? undefined : cents / 100,

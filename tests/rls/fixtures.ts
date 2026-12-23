@@ -12,8 +12,13 @@ const { data: allUserRoles, error: rolesError } = await dbNoRLS.from('user_roles
 const { data: allStudents, error: studentsError } = await dbNoRLS.from('students').select('*');
 const { data: allTeachers, error: teachersError } = await dbNoRLS.from('teachers').select('*');
 const { data: allLessonTypes, error: lessonTypesError } = await dbNoRLS.from('lesson_types').select('*');
-const { data: allOfferings, error: offeringsError } = await dbNoRLS.from('offerings').select('*');
-const { data: allOfferingOptions, error: offeringOptionsError } = await dbNoRLS.from('offering_options').select('*');
+const { data: allLessonForms, error: lessonFormsError } = await dbNoRLS.from('lesson_forms').select('*');
+const { data: allLessonFormOptions, error: lessonFormOptionsError } = await dbNoRLS
+	.from('lesson_form_options')
+	.select('*');
+const { data: allLessonTypeLessonForms, error: lessonTypeLessonFormsError } = await dbNoRLS
+	.from('lesson_type_lesson_forms')
+	.select('*');
 const { data: allScheduledClasses, error: scheduledClassesError } = await dbNoRLS.from('scheduled_classes').select('*');
 const { data: allLessonAgreements, error: agreementsError } = await dbNoRLS.from('lesson_agreements').select('*');
 const { data: allProjectDomains, error: domainsError } = await dbNoRLS.from('project_domains').select('*');
@@ -40,12 +45,16 @@ if (lessonTypesError || !allLessonTypes) {
 	throw new Error(`Failed to fetch lesson types: ${lessonTypesError?.message}`);
 }
 
-if (offeringsError || !allOfferings) {
-	throw new Error(`Failed to fetch offerings: ${offeringsError?.message}`);
+if (lessonFormsError || !allLessonForms) {
+	throw new Error(`Failed to fetch lesson forms: ${lessonFormsError?.message}`);
 }
 
-if (offeringOptionsError || !allOfferingOptions) {
-	throw new Error(`Failed to fetch offering options: ${offeringOptionsError?.message}`);
+if (lessonFormOptionsError || !allLessonFormOptions) {
+	throw new Error(`Failed to fetch lesson form options: ${lessonFormOptionsError?.message}`);
+}
+
+if (lessonTypeLessonFormsError || !allLessonTypeLessonForms) {
+	throw new Error(`Failed to fetch lesson type lesson forms: ${lessonTypeLessonFormsError?.message}`);
 }
 
 if (scheduledClassesError || !allScheduledClasses) {
@@ -75,9 +84,17 @@ const teacherByUserId = new Map(allTeachers.map((t) => [t.user_id, t]));
 const classById = new Map(allScheduledClasses.map((row) => [row.id, row]));
 
 export type ScheduledClassRow = Tables<'scheduled_classes'>;
-type OfferingRow = Tables<'offerings'>;
-type OfferingOptionRow = Tables<'offering_options'>;
+type LessonFormRow = Tables<'lesson_forms'>;
+type LessonFormOptionRow = Tables<'lesson_form_options'>;
 type LessonAgreementRow = Tables<'lesson_agreements'>;
+
+const DEFAULT_LESSON_FORM_BY_TYPE: Record<string, string> = {
+	Band: 'Bandcoaching',
+	Klankenpaleis: 'Klankenpaleis tot 4 jaar',
+	Muziekclub: 'De Muziekclub',
+	Anders: 'Maatwerk',
+	'Meerdere instrumenten': 'Intake',
+};
 
 export const fixtures = {
 	allProfiles,
@@ -85,8 +102,9 @@ export const fixtures = {
 	allStudents,
 	allTeachers,
 	allLessonTypes,
-	allOfferings,
-	allOfferingOptions,
+	allLessonForms,
+	allLessonFormOptions,
+	allLessonTypeLessonForms,
 	allScheduledClasses,
 	allLessonAgreements,
 	allProjectDomains,
@@ -173,43 +191,60 @@ export const fixtures = {
 		return lt.id;
 	},
 
-	requireOffering: (lessonTypeName: string, offeringName: string): OfferingRow => {
-		const lessonTypeId = fixtures.requireLessonTypeId(lessonTypeName);
-		const offering = allOfferings.find((row) => row.lesson_type_id === lessonTypeId && row.name === offeringName);
-		if (!offering) {
-			throw new Error(`Offering not found: ${lessonTypeName} / ${offeringName}`);
+	requireLessonFormByName: (lessonFormName: string): LessonFormRow => {
+		const form = allLessonForms.find((row) => row.name === lessonFormName);
+		if (!form) {
+			throw new Error(`Lesson form not found: ${lessonFormName}`);
 		}
-		return offering;
+		return form;
 	},
 
-	requireOfferingId: (lessonTypeName: string, offeringName: string) => {
-		return fixtures.requireOffering(lessonTypeName, offeringName).id;
-	},
-
-	requireDefaultOfferingId: (lessonTypeName: string) => {
+	requireLessonForm: (lessonTypeName: string, lessonFormName: string): LessonFormRow => {
 		const lessonTypeId = fixtures.requireLessonTypeId(lessonTypeName);
-		const preferred = allOfferings.find((row) => row.lesson_type_id === lessonTypeId && row.name === '1-op-1');
-		if (preferred) return preferred.id;
-		const fallback = allOfferings.find((row) => row.lesson_type_id === lessonTypeId);
-		if (!fallback) {
-			throw new Error(`No offering found for lesson type: ${lessonTypeName}`);
+		const form = fixtures.requireLessonFormByName(lessonFormName);
+		const linked = allLessonTypeLessonForms.some(
+			(row) => row.lesson_type_id === lessonTypeId && row.lesson_form_id === form.id,
+		);
+		if (!linked) {
+			throw new Error(`Lesson form not linked: ${lessonTypeName} / ${lessonFormName}`);
 		}
-		return fallback.id;
+		return form;
 	},
 
-	requireOfferingOption: (
-		offeringId: string,
+	requireLessonFormId: (lessonTypeName: string, lessonFormName: string) => {
+		return fixtures.requireLessonForm(lessonTypeName, lessonFormName).id;
+	},
+
+	requireDefaultLessonFormId: (lessonTypeName: string) => {
+		const lessonTypeId = fixtures.requireLessonTypeId(lessonTypeName);
+		const preferredName = DEFAULT_LESSON_FORM_BY_TYPE[lessonTypeName] ?? 'Privé';
+		const form = allLessonForms.find((row) => row.name === preferredName);
+		const linked =
+			form &&
+			allLessonTypeLessonForms.some(
+				(row) => row.lesson_type_id === lessonTypeId && row.lesson_form_id === form.id,
+			);
+		if (linked && form) return form.id;
+		const fallbackLink = allLessonTypeLessonForms.find((row) => row.lesson_type_id === lessonTypeId);
+		if (!fallbackLink) {
+			throw new Error(`No lesson form found for lesson type: ${lessonTypeName}`);
+		}
+		return fallbackLink.lesson_form_id;
+	},
+
+	requireLessonFormOption: (
+		lessonFormId: string,
 		durationMinutes: number,
-		frequency: OfferingOptionRow['frequency'],
-	): OfferingOptionRow => {
-		const option = allOfferingOptions.find(
+		frequency: LessonFormOptionRow['frequency'],
+	): LessonFormOptionRow => {
+		const option = allLessonFormOptions.find(
 			(row) =>
-				row.offering_id === offeringId &&
+				row.lesson_form_id === lessonFormId &&
 				row.duration_minutes === durationMinutes &&
 				row.frequency === frequency,
 		);
 		if (!option) {
-			throw new Error(`Offering option not found: ${offeringId} ${durationMinutes} ${frequency}`);
+			throw new Error(`Lesson form option not found: ${lessonFormId} ${durationMinutes} ${frequency}`);
 		}
 		return option;
 	},
@@ -254,7 +289,7 @@ export function agreementInsertFromClass(
 		student_user_id: studentUserId,
 		scheduled_class_id: scheduledClass.id,
 		lesson_type_id: scheduledClass.lesson_type_id,
-		offering_option_id: scheduledClass.offering_option_id,
+		lesson_form_option_id: scheduledClass.lesson_form_option_id,
 		price_youth_cents: scheduledClass.price_youth_cents,
 		price_adult_cents: scheduledClass.price_adult_cents,
 		start_date: startDate,
@@ -265,9 +300,9 @@ export function agreementInsertFromClass(
 export type TempClassSlot = {
 	teacherUserId: string;
 	lessonTypeName: string;
-	offeringName: string;
+	lessonFormName: string;
 	durationMinutes: number;
-	frequency: OfferingOptionRow['frequency'];
+	frequency: LessonFormOptionRow['frequency'];
 	dayOfWeek: number;
 	startTime: string;
 	startDate: string;
@@ -275,12 +310,12 @@ export type TempClassSlot = {
 };
 
 export function scheduledClassInsertFromSlot(slot: TempClassSlot): ScheduledClassInsert {
-	const offering = fixtures.requireOffering(slot.lessonTypeName, slot.offeringName);
-	const option = fixtures.requireOfferingOption(offering.id, slot.durationMinutes, slot.frequency);
+	const form = fixtures.requireLessonForm(slot.lessonTypeName, slot.lessonFormName);
+	const option = fixtures.requireLessonFormOption(form.id, slot.durationMinutes, slot.frequency);
 	return {
-		lesson_type_id: offering.lesson_type_id,
-		offering_id: offering.id,
-		offering_option_id: option.id,
+		lesson_type_id: fixtures.requireLessonTypeId(slot.lessonTypeName),
+		lesson_form_id: form.id,
+		lesson_form_option_id: option.id,
 		teacher_user_id: slot.teacherUserId,
 		day_of_week: slot.dayOfWeek,
 		start_time: slot.startTime,
@@ -290,9 +325,9 @@ export function scheduledClassInsertFromSlot(slot: TempClassSlot): ScheduledClas
 		price_adult_cents: option.price_adult_cents,
 		start_date: slot.startDate,
 		end_date: slot.endDate ?? null,
-		empty_class_policy: offering.empty_class_policy,
-		min_participants: offering.min_participants,
-		max_participants: offering.max_participants,
+		empty_class_policy: form.empty_class_policy,
+		min_participants: form.min_participants,
+		max_participants: form.max_participants,
 	};
 }
 

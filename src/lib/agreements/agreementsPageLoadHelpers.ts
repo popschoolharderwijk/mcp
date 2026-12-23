@@ -41,7 +41,7 @@ function mapPaginatedAgreementToTableRow(row: PaginatedAgreementRow): AgreementT
 		duration_minutes: row.duration_minutes,
 		frequency: row.frequency as LessonFrequency,
 		scheduled_class_id: row.scheduled_class_id,
-		offering_option_id: row.offering_option_id,
+		lesson_form_option_id: row.lesson_form_option_id,
 		price_youth_cents: row.price_youth_cents,
 		price_adult_cents: row.price_adult_cents,
 		stripe_schedule_id: null,

@@ -143,7 +143,7 @@ export function agreementOptionSnapshotFromRow(
 		'duration_minutes' | 'frequency' | 'price_youth_cents' | 'price_adult_cents' | 'start_date'
 	> & {
 		student?: { date_of_birth?: string | null };
-		offering_option_id?: string;
+		lesson_form_option_id?: string;
 	},
 	dateOfBirth?: string | null,
 	ageThresholdYears?: number,
@@ -152,7 +152,7 @@ export function agreementOptionSnapshotFromRow(
 	const tariff = pickAgeTariff(resolvedDob, agreement.start_date, ageThresholdYears);
 	const cents = pickPriceCents(agreement, tariff) ?? agreement.price_adult_cents;
 	return {
-		id: agreement.offering_option_id,
+		id: agreement.lesson_form_option_id,
 		duration_minutes: agreement.duration_minutes,
 		frequency: agreement.frequency,
 		price_euros: cents / 100,

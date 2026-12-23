@@ -16,7 +16,7 @@ export interface CalendarEventResource {
 	lessonTypeIcon: string | null;
 	/** Lesson type id when the event is linked to a scheduled_class */
 	lessonTypeId?: string | null;
-	offeringId?: string | null;
+	lessonFormId?: string | null;
 	isDeviation: boolean;
 	/** True when deviation changed date/time (not only title/description/color/participants). Used for "Gewijzigde afspraak" icon and banner. */
 	hasTimeOrDateChange?: boolean;

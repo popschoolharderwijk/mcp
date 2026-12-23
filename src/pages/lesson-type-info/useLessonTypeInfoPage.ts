@@ -1,7 +1,11 @@
-import { useCallback, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { useBreadcrumb } from '@/contexts/BreadcrumbContext';
 import { useAuth } from '@/hooks/useAuth';
+import {
+	setLessonTypeLessonFormActive,
+	setLessonTypeLessonFormLinked,
+} from '@/lib/lesson-forms/lessonTypeLessonFormLinks';
 import {
 	resolveLessonTypeInfoAccess,
 	resolveLessonTypeInfoEditMode,
@@ -14,12 +18,9 @@ import {
 	resolveLessonTypeInfoTabRedirect,
 	resolveLessonTypeInfoTabRoute,
 } from '@/lib/lesson-types/lessonTypeInfoTabsHelpers';
+import type { LessonTypeLinkedFormRow } from '@/pages/lesson-type-info/LessonTypeLinkedFormsPanel';
 import { useLessonTypeLoader } from '@/pages/lesson-type-info/useLessonTypeLoader';
-import { useLessonTypeOfferingModal } from '@/pages/lesson-type-info/useLessonTypeOfferingModal';
-import { useLessonTypeOptionModal } from '@/pages/lesson-type-info/useLessonTypeOptionModal';
-import { useLessonTypeBreadcrumb, useLessonTypeOptionsTable } from '@/pages/lesson-type-info/useLessonTypeOptionsTable';
 import { useLessonTypeSubmit } from '@/pages/lesson-type-info/useLessonTypeSubmit';
-import type { OfferingRow } from '@/types/lesson-agreements';
 
 function lessonTypeInfoTabRedirect(
 	isEditMode: boolean,
@@ -53,43 +54,22 @@ export function useLessonTypeInfoPage() {
 	const loader = useLessonTypeLoader({ id, isEditMode, authLoading });
 	const [saving, setSaving] = useState(false);
 
-	const optionsTable = useLessonTypeOptionsTable({
-		optionsForm: loader.optionsForm,
-		setOptionsForm: loader.setOptionsForm,
-	});
-
-	const offeringModal = useLessonTypeOfferingModal({
-		lessonTypeId: loader.lessonType?.id,
-		offerings: loader.offerings,
-		setOfferings: loader.setOfferings,
-		selectedOfferingId: loader.selectedOfferingId,
-		setSelectedOfferingId: loader.setSelectedOfferingId,
-	});
-
-	const optionModal = useLessonTypeOptionModal({
-		isEditMode,
-		lessonType: loader.lessonType,
-		offeringId: loader.selectedOfferingId,
-		optionsForm: loader.optionsForm,
-		setOptionsForm: loader.setOptionsForm,
-		setOptions: loader.setOptions,
-		findOptionIndex: optionsTable.findOptionIndex,
-		removeOption: optionsTable.removeOption,
-		setSaving,
-	});
-
 	const submit = useLessonTypeSubmit({
 		isEditMode,
 		lessonType: loader.lessonType,
 		form: loader.form,
-		optionsForm: loader.optionsForm,
-		options: loader.options,
-		offeringId: loader.selectedOfferingId,
 		setSaving,
 		saving,
 	});
 
-	useLessonTypeBreadcrumb(isEditMode, loader.lessonType?.name, setBreadcrumbSuffix);
+	useEffect(() => {
+		if (!isEditMode || !loader.lessonType) {
+			setBreadcrumbSuffix([]);
+			return;
+		}
+		setBreadcrumbSuffix([{ label: loader.lessonType.name }]);
+		return () => setBreadcrumbSuffix([]);
+	}, [isEditMode, loader.lessonType, setBreadcrumbSuffix]);
 
 	const lessonTypeTitle = useMemo(
 		() => resolveLessonTypeTitle(loader.form.name, isEditMode, loader.lessonType?.name),
@@ -99,9 +79,9 @@ export function useLessonTypeInfoPage() {
 	const tabItems = useMemo(
 		() =>
 			buildLessonTypeInfoTabItems({
-				offeringsCount: loader.offerings.length,
+				lessonFormsCount: loader.linkedForms.filter((form) => form.linked).length,
 			}),
-		[loader.offerings.length],
+		[loader.linkedForms],
 	);
 
 	const onTabChange = useCallback(
@@ -112,13 +92,34 @@ export function useLessonTypeInfoPage() {
 		[id, navigate],
 	);
 
-	const openOfferingOptions = useCallback(
-		(offering: OfferingRow) => {
-			loader.setSelectedOfferingId(offering.id);
-			if (!id) return;
-			navigate(resolveLessonTypeInfoTabRoute(id, 'opties'), { replace: true });
+	const toggleLinked = useCallback(
+		async (form: LessonTypeLinkedFormRow) => {
+			if (!loader.lessonType) return;
+			loader.setLinkSaving(true);
+			const ok = await setLessonTypeLessonFormLinked({
+				lessonTypeId: loader.lessonType.id,
+				lessonFormId: form.id,
+				linked: !form.linked,
+			});
+			loader.setLinkSaving(false);
+			if (ok) await loader.reloadLinkedForms();
 		},
-		[id, loader.setSelectedOfferingId, navigate],
+		[loader],
+	);
+
+	const toggleActive = useCallback(
+		async (form: LessonTypeLinkedFormRow) => {
+			if (!loader.lessonType || !form.linked) return;
+			loader.setLinkSaving(true);
+			const ok = await setLessonTypeLessonFormActive({
+				lessonTypeId: loader.lessonType.id,
+				lessonFormId: form.id,
+				isActive: !form.link_is_active,
+			});
+			loader.setLinkSaving(false);
+			if (ok) await loader.reloadLinkedForms();
+		},
+		[loader],
 	);
 
 	return {
@@ -130,21 +131,16 @@ export function useLessonTypeInfoPage() {
 		activeTab,
 		tabItems,
 		onTabChange,
-		openOfferingOptions,
 		loading: loader.loading,
 		lessonType: loader.lessonType,
-		offerings: loader.offerings,
-		selectedOfferingId: loader.selectedOfferingId,
-		setSelectedOfferingId: loader.setSelectedOfferingId,
-		offeringModal,
+		linkedForms: loader.linkedForms,
 		form: loader.form,
 		setForm: loader.setForm,
-		sortedOptionsForm: optionsTable.sortedOptionsForm,
-		optionColumns: optionsTable.optionColumns,
-		getOptionRowKey: optionsTable.getOptionRowKey,
 		lessonTypeTitle,
 		saving,
 		submit,
-		optionModal,
+		linkSaving: loader.linkSaving,
+		toggleLinked,
+		toggleActive,
 	};
 }

@@ -35,7 +35,7 @@ function TriggerLabel({
 	const fixedLabel = fixedSelectionLabel(selection);
 	if (fixedLabel) return <span className="truncate">{fixedLabel}</span>;
 	if (selection.kind === 'offering') {
-		const offering = options.flatMap((item) => item.offerings).find((item) => item.id === selection.offeringId);
+		const offering = options.flatMap((item) => item.offerings).find((item) => item.id === selection.lessonFormId);
 		return <span className="truncate">{offering?.name ?? 'Alle afspraken'}</span>;
 	}
 	if (selection.kind !== 'lesson-type') return <span className="truncate">Alle afspraken</span>;
@@ -45,7 +45,7 @@ function TriggerLabel({
 	return <LessonTypeBadge lessonType={option} size="sm" />;
 }
 
-/** Toolbar select: all appointments, non-lessons, trials, a lesson type, or an offering. */
+/** Toolbar select: all appointments, non-lessons, trials, a lesson type, or a lesson form. */
 export function AgendaLessonTypeFilter() {
 	const filter = useAgendaLessonTypeFilter();
 	const [open, setOpen] = useState(false);
@@ -158,7 +158,7 @@ export function AgendaLessonTypeFilter() {
 														onSelect={() =>
 															selectAndClose({
 																kind: 'offering',
-																offeringId: offering.id,
+																lessonFormId: offering.id,
 															})
 														}
 														className="pl-8"

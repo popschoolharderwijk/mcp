@@ -4,8 +4,8 @@ import { formatDateToDb, now } from '@/lib/date/date-format';
 
 type CreateScheduledClassInput = {
 	lessonTypeId: string;
-	offeringId: string;
-	offeringOptionId: string;
+	lessonFormId: string;
+	lessonFormOptionId: string;
 	teacherUserId: string;
 	dayOfWeek: number;
 	startTime: string;
@@ -32,8 +32,8 @@ export async function createScheduledClass(
 		.from('scheduled_classes')
 		.insert({
 			lesson_type_id: input.lessonTypeId,
-			offering_id: input.offeringId,
-			offering_option_id: input.offeringOptionId,
+			lesson_form_id: input.lessonFormId,
+			lesson_form_option_id: input.lessonFormOptionId,
 			teacher_user_id: input.teacherUserId,
 			day_of_week: input.dayOfWeek,
 			start_time: input.startTime,
@@ -78,14 +78,14 @@ export async function insertAgreementOnClass(params: {
 	studentUserId: string;
 	scheduledClassId: string;
 	lessonTypeId: string;
-	offeringOptionId: string;
+	lessonFormOptionId: string;
 	startDate: string;
 	endDate: string | null;
 	signupSource: string;
 }): Promise<{ id: string } | { error: string }> {
 	const { data: cls, error: classError } = await supabase
 		.from('scheduled_classes')
-		.select('offering_option_id, price_youth_cents, price_adult_cents, lesson_type_id')
+		.select('lesson_form_option_id, price_youth_cents, price_adult_cents, lesson_type_id')
 		.eq('id', params.scheduledClassId)
 		.single();
 	if (classError || !cls) {
@@ -98,7 +98,7 @@ export async function insertAgreementOnClass(params: {
 			student_user_id: params.studentUserId,
 			scheduled_class_id: params.scheduledClassId,
 			lesson_type_id: cls.lesson_type_id,
-			offering_option_id: cls.offering_option_id,
+			lesson_form_option_id: cls.lesson_form_option_id,
 			price_youth_cents: cls.price_youth_cents,
 			price_adult_cents: cls.price_adult_cents,
 			start_date: params.startDate,

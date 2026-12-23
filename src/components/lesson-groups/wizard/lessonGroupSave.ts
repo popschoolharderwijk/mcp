@@ -8,7 +8,7 @@ import type { LessonGroupFormState } from '@/components/lesson-groups/wizard/les
 import { supabase } from '@/integrations/supabase/client';
 import type { SlotWithStatus } from '@/lib/agreementSlots';
 import { loadOpenClassSeatRanges } from '@/lib/agreements/createScheduledClass';
-import { classRoomSaveErrorForOffering } from '@/lib/classes/classRoomLoad';
+import { classRoomSaveErrorForLessonForm } from '@/lib/classes/classRoomLoad';
 import { sendAgreementCreatedMails } from '@/lib/email/sendAgreementCreatedMails';
 
 interface SaveLessonGroupParams {
@@ -20,13 +20,13 @@ interface SaveLessonGroupParams {
 
 export async function saveLessonGroup(params: SaveLessonGroupParams): Promise<string> {
 	const { form, slot, isEditMode, groupId } = params;
-	if (!form.lessonTypeId || !form.teacherUserId || !form.offeringId || !form.offeringOptionId) {
+	if (!form.lessonTypeId || !form.teacherUserId || !form.lessonFormId || !form.lessonFormOptionId) {
 		throw new Error('Missing required class fields');
 	}
 
 	const startTime = normalizeLessonGroupStartTime(slot.start_time);
-	const roomError = await classRoomSaveErrorForOffering({
-		offeringId: form.offeringId,
+	const roomError = await classRoomSaveErrorForLessonForm({
+		lessonFormId: form.lessonFormId,
 		roomId: form.roomId,
 		dayOfWeek: slot.day_of_week,
 		startTime,
@@ -49,7 +49,7 @@ export async function saveLessonGroup(params: SaveLessonGroupParams): Promise<st
 		startDate: form.startDate,
 		endDate: form.endDate || null,
 		lessonTypeId: form.lessonTypeId,
-		offeringOptionId: form.offeringOptionId,
+		lessonFormOptionId: form.lessonFormOptionId,
 	});
 	const classActive = await activateClassWhenMinReached(supabase, savedClassId);
 	if (classActive) {

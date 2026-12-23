@@ -1,12 +1,12 @@
 import { useCallback, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import {
+	useLessonFormOptions,
 	useLessonGroupClassRooms,
 	useLessonGroupEditLoad,
 	useLessonGroupTeacherSlots,
 	useLessonGroupTeachers,
 	useLessonGroupTypes,
-	useOfferingOptions,
 	useOfferings,
 } from '@/components/lesson-groups/wizard/lessonGroupDataHooks';
 import {
@@ -15,8 +15,8 @@ import {
 } from '@/components/lesson-groups/wizard/lessonGroupWizardActions';
 import { lessonGroupDefaultEndDate } from '@/components/lesson-groups/wizard/lessonGroupWizardDateDefaults';
 import type {
+	LessonFormOptionSnapshot,
 	LessonTypeOpt,
-	OfferingOptionSnapshot,
 	TeacherOpt,
 } from '@/components/lesson-groups/wizard/lessonGroupWizardTypes';
 import {
@@ -45,13 +45,13 @@ function lessonGroupOfferingMax(offering: { max_participants: number } | undefin
 function lessonGroupWizardSelections(params: {
 	lessonTypes: LessonTypeOpt[];
 	teachers: TeacherOpt[];
-	offeringOptions: OfferingOptionSnapshot[];
-	form: { lessonTypeId: string | null; teacherUserId: string | null; offeringOptionId: string | null };
+	lessonFormOptions: LessonFormOptionSnapshot[];
+	form: { lessonTypeId: string | null; teacherUserId: string | null; lessonFormOptionId: string | null };
 }) {
 	return {
 		selectedLessonType: params.lessonTypes.find((lt) => lt.id === params.form.lessonTypeId),
 		selectedTeacher: params.teachers.find((teacher) => teacher.userId === params.form.teacherUserId),
-		selectedOption: params.offeringOptions.find((option) => option.id === params.form.offeringOptionId),
+		selectedOption: params.lessonFormOptions.find((option) => option.id === params.form.lessonFormOptionId),
 	};
 }
 
@@ -74,11 +74,11 @@ function useLessonGroupWizardRoute() {
 	};
 }
 
-function useLessonGroupWizardCatalog(lessonTypeId: string | null, offeringId: string | null) {
+function useLessonGroupWizardCatalog(lessonTypeId: string | null, lessonFormId: string | null) {
 	return {
 		lessonTypes: useLessonGroupTypes(),
 		offerings: useOfferings(lessonTypeId),
-		offeringOptions: useOfferingOptions(offeringId),
+		lessonFormOptions: useLessonFormOptions(lessonFormId),
 		teachers: useLessonGroupTeachers(lessonTypeId),
 		rooms: useLessonGroupClassRooms(),
 	};
@@ -117,8 +117,8 @@ export function useLessonGroupWizard() {
 		lessonGroupDefaultEndDate(),
 	);
 	const { form, setForm, formUpdaters } = useLessonGroupForm(initial);
-	const catalog = useLessonGroupWizardCatalog(form.lessonTypeId, form.offeringId);
-	const selectedOffering = catalog.offerings.find((offering) => offering.id === form.offeringId);
+	const catalog = useLessonGroupWizardCatalog(form.lessonTypeId, form.lessonFormId);
+	const selectedOffering = catalog.offerings.find((offering) => offering.id === form.lessonFormId);
 	const steps = useLessonGroupWizardSteps(form, lessonGroupEditLoaded(initial), selectedOffering, route.isEditMode);
 	const { slots, loadingSlots } = useLessonGroupTeacherSlots({
 		step: steps.step,
@@ -133,7 +133,7 @@ export function useLessonGroupWizard() {
 	const selected = lessonGroupWizardSelections({
 		lessonTypes: catalog.lessonTypes,
 		teachers: catalog.teachers,
-		offeringOptions: catalog.offeringOptions,
+		lessonFormOptions: catalog.lessonFormOptions,
 		form,
 	});
 	const actions = useLessonGroupWizardActions({
@@ -156,7 +156,7 @@ export function useLessonGroupWizard() {
 		formUpdaters,
 		lessonTypes: catalog.lessonTypes,
 		offerings: catalog.offerings,
-		offeringOptions: catalog.offeringOptions,
+		lessonFormOptions: catalog.lessonFormOptions,
 		teachers: catalog.teachers,
 		rooms: catalog.rooms,
 		slots,

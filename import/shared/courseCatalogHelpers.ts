@@ -1,23 +1,23 @@
-export type OfferingPaymentMode = 'subscription' | 'one_off';
-export type OfferingEventMode = 'recurring' | 'fixed_series';
+export type LessonFormPaymentMode = 'subscription' | 'one_off';
+export type LessonFormEventMode = 'recurring' | 'fixed_series';
 export type EmptyClassPolicy = 'keep' | 'close';
-export type OfferingSignupPolicy = 'join_class' | 'staff_assigned';
+export type LessonFormSignupPolicy = 'join_class' | 'staff_assigned';
 
 export type CourseCatalogEntry = {
 	lessonType: string;
-	offering: string;
+	lessonForm: string;
 	classMinAge: number | null;
 	classMaxAge: number | null;
 };
 
-export type OfferingKnobs = {
-	paymentMode: OfferingPaymentMode;
+export type LessonFormKnobs = {
+	paymentMode: LessonFormPaymentMode;
 	minParticipants: number;
 	defaultMaxParticipants: number;
-	eventMode: OfferingEventMode;
+	eventMode: LessonFormEventMode;
 	seriesLessonCount: number | null;
 	emptyClassPolicy: EmptyClassPolicy;
-	signupPolicy: OfferingSignupPolicy;
+	signupPolicy: LessonFormSignupPolicy;
 	minAge: number | null;
 	maxAge: number | null;
 };
@@ -50,125 +50,102 @@ export const TARGET_LESSON_TYPES: readonly LessonTypeCatalogRow[] = [
 	{ name: 'Meerdere instrumenten', description: 'Intake of combinatie', icon: 'LuLayers', color: '#78716C' },
 ];
 
-function soloKnobs(overrides: Partial<OfferingKnobs> = {}): OfferingKnobs {
-	return {
+function withDerivedPolicies(knobs: Omit<LessonFormKnobs, 'emptyClassPolicy' | 'signupPolicy'>): LessonFormKnobs {
+	if (knobs.paymentMode === 'one_off' && knobs.eventMode === 'fixed_series') {
+		return { ...knobs, emptyClassPolicy: 'keep', signupPolicy: 'join_class' };
+	}
+	return { ...knobs, emptyClassPolicy: 'close', signupPolicy: 'staff_assigned' };
+}
+
+function soloKnobs(
+	overrides: Partial<Omit<LessonFormKnobs, 'emptyClassPolicy' | 'signupPolicy'>> = {},
+): LessonFormKnobs {
+	return withDerivedPolicies({
 		paymentMode: 'subscription',
 		minParticipants: 1,
 		defaultMaxParticipants: 1,
 		eventMode: 'recurring',
 		seriesLessonCount: null,
-		emptyClassPolicy: 'close',
-		signupPolicy: 'staff_assigned',
 		minAge: null,
 		maxAge: null,
 		...overrides,
-	};
+	});
 }
 
-function duoKnobs(): OfferingKnobs {
+function duoKnobs(): LessonFormKnobs {
 	return soloKnobs({ minParticipants: 2, defaultMaxParticipants: 2 });
 }
 
-function groupKnobs(overrides: Partial<OfferingKnobs> = {}): OfferingKnobs {
-	return {
+function groupKnobs(
+	overrides: Partial<Omit<LessonFormKnobs, 'emptyClassPolicy' | 'signupPolicy'>> = {},
+): LessonFormKnobs {
+	return withDerivedPolicies({
 		paymentMode: 'one_off',
 		minParticipants: 6,
 		defaultMaxParticipants: 10,
 		eventMode: 'fixed_series',
 		seriesLessonCount: 8,
-		emptyClassPolicy: 'keep',
-		signupPolicy: 'join_class',
 		minAge: null,
 		maxAge: null,
 		...overrides,
-	};
+	});
 }
 
-/** Offering knobs keyed by `${lessonType}\\0${offering}`. */
-const OFFERING_KNOBS: Readonly<Record<string, OfferingKnobs>> = {
-	[offeringKnobsKey('Gitaar', '1-op-1')]: soloKnobs(),
-	[offeringKnobsKey('Gitaar', 'Duo')]: duoKnobs(),
-	[offeringKnobsKey('Gitaar', 'Kampvuurgitaar')]: groupKnobs(),
-	[offeringKnobsKey('Gitaar', 'Laatbloeiers 21+')]: soloKnobs({ minAge: 21 }),
-	[offeringKnobsKey('Drums', '1-op-1')]: soloKnobs(),
-	[offeringKnobsKey('Drums', 'Duo')]: duoKnobs(),
-	[offeringKnobsKey('Drums', 'Laatbloeiers 21+')]: soloKnobs({ minAge: 21 }),
-	[offeringKnobsKey('Toetsen', '1-op-1')]: soloKnobs(),
-	[offeringKnobsKey('Toetsen', 'Duo')]: duoKnobs(),
-	[offeringKnobsKey('Toetsen', 'Laatbloeiers 21+')]: soloKnobs({ minAge: 21 }),
-	[offeringKnobsKey('Zang', '1-op-1')]: soloKnobs(),
-	[offeringKnobsKey('Zang', 'Duo')]: duoKnobs(),
-	[offeringKnobsKey('Zang', 'Zangkoor kids 8–12')]: groupKnobs({
-		defaultMaxParticipants: 12,
-		minAge: 8,
-		maxAge: 12,
-	}),
-	[offeringKnobsKey('Zang', 'Zangkoor 13+')]: groupKnobs({ defaultMaxParticipants: 12, minAge: 13 }),
-	[offeringKnobsKey('Zang', 'Singer/Songwriter')]: soloKnobs(),
-	[offeringKnobsKey('Bas', '1-op-1')]: soloKnobs(),
-	[offeringKnobsKey('Saxofoon', '1-op-1')]: soloKnobs(),
-	[offeringKnobsKey('Trompet', '1-op-1')]: soloKnobs(),
-	[offeringKnobsKey('DJ', '1-op-1')]: soloKnobs(),
-	[offeringKnobsKey('DJ', 'DJ School 8–12')]: groupKnobs({ minAge: 8, maxAge: 12 }),
-	[offeringKnobsKey('DJ', 'DJ School 12–16')]: groupKnobs({ minAge: 12, maxAge: 16 }),
-	[offeringKnobsKey('DJ', 'DJ School 18+')]: groupKnobs({ minAge: 18 }),
-	[offeringKnobsKey('DJ', 'Young Beats')]: groupKnobs(),
-	[offeringKnobsKey('DJ', 'Summer school / City Beats')]: groupKnobs({ defaultMaxParticipants: 12 }),
-	[offeringKnobsKey('Band', 'Spelen in een band')]: {
+function bandKnobs(
+	overrides: Partial<Omit<LessonFormKnobs, 'emptyClassPolicy' | 'signupPolicy'>> = {},
+): LessonFormKnobs {
+	return withDerivedPolicies({
 		paymentMode: 'subscription',
 		minParticipants: 1,
 		defaultMaxParticipants: 10,
 		eventMode: 'recurring',
 		seriesLessonCount: null,
-		emptyClassPolicy: 'keep',
-		signupPolicy: 'join_class',
 		minAge: null,
 		maxAge: null,
-	},
-	[offeringKnobsKey('Band', 'Laatbloeiers Band 21+')]: {
-		paymentMode: 'subscription',
-		minParticipants: 1,
-		defaultMaxParticipants: 10,
-		eventMode: 'recurring',
-		seriesLessonCount: null,
-		emptyClassPolicy: 'keep',
-		signupPolicy: 'join_class',
-		minAge: 21,
-		maxAge: null,
-	},
-	[offeringKnobsKey('Klankenpaleis', 'tot 4 jaar')]: groupKnobs({
+		...overrides,
+	});
+}
+
+/** School-wide knobs keyed by lesson form name. */
+const LESSON_FORM_KNOBS: Readonly<Record<string, LessonFormKnobs>> = {
+	Privé: soloKnobs(),
+	Duo: duoKnobs(),
+	Trio: soloKnobs({ minParticipants: 3, defaultMaxParticipants: 3 }),
+	Laatbloeiers: soloKnobs({ minAge: 21 }),
+	Bandcoaching: bandKnobs(),
+	'Laatbloeiers Band': bandKnobs({ minAge: 21 }),
+	Kampvuurgitaar: groupKnobs(),
+	'Popkids 8–12': groupKnobs({ defaultMaxParticipants: 12, minAge: 8, maxAge: 12 }),
+	'Popkoor 12–18': groupKnobs({ defaultMaxParticipants: 12, minAge: 12, maxAge: 18 }),
+	'Popkoor 18+': groupKnobs({ defaultMaxParticipants: 12, minAge: 18 }),
+	'DJ School 8–12': groupKnobs({ minAge: 8, maxAge: 12 }),
+	'DJ School 12–16': groupKnobs({ minAge: 12, maxAge: 16 }),
+	'DJ School 18+': groupKnobs({ minAge: 18 }),
+	'Young Beats': groupKnobs(),
+	'Summer school / City Beats': groupKnobs({ defaultMaxParticipants: 12 }),
+	'Klankenpaleis tot 4 jaar': groupKnobs({
 		minParticipants: 4,
 		defaultMaxParticipants: 8,
 		minAge: 0.5,
 		maxAge: 4,
 	}),
-	[offeringKnobsKey('Klankenpaleis', '4–6 jaar')]: groupKnobs({
+	'Klankenpaleis 4–6 jaar': groupKnobs({
 		minParticipants: 4,
 		defaultMaxParticipants: 8,
 		minAge: 4,
 		maxAge: 6,
 	}),
-	[offeringKnobsKey('Muziekclub', 'Groep')]: groupKnobs({ defaultMaxParticipants: 12 }),
-	[offeringKnobsKey('Muziekproductie', 'Groep')]: groupKnobs({
-		minParticipants: 4,
-		defaultMaxParticipants: 8,
-	}),
-	[offeringKnobsKey('Muziektheorie', 'Groep')]: groupKnobs({ defaultMaxParticipants: 12 }),
-	[offeringKnobsKey('Podiumpresentatie', 'Groep')]: groupKnobs({
-		minParticipants: 4,
-		defaultMaxParticipants: 10,
-	}),
-	[offeringKnobsKey('Faders up', '1-op-1')]: soloKnobs(),
-	[offeringKnobsKey('Anders', 'Maatwerk')]: soloKnobs(),
-	[offeringKnobsKey('Meerdere instrumenten', 'Intake')]: soloKnobs(),
+	'De Muziekclub': groupKnobs({ defaultMaxParticipants: 12 }),
+	Muziekproductie: groupKnobs({ minParticipants: 4, defaultMaxParticipants: 8 }),
+	Muziektheorie: groupKnobs({ defaultMaxParticipants: 12 }),
+	Podiumpresentatie: groupKnobs({ minParticipants: 4, defaultMaxParticipants: 10 }),
+	Maatwerk: soloKnobs(),
+	Intake: soloKnobs(),
+	'Singer/Songwriter': soloKnobs(),
 };
 
-export function offeringKnobsKey(lessonType: string, offering: string): string {
-	return `${lessonType}\0${offering}`;
-}
-
-export function getOfferingKnobs(lessonType: string, offering: string): OfferingKnobs | null {
-	return OFFERING_KNOBS[offeringKnobsKey(lessonType, offering)] ?? null;
+export function getLessonFormKnobs(lessonForm: string): LessonFormKnobs | null {
+	return LESSON_FORM_KNOBS[lessonForm] ?? null;
 }
 
 function parseOptionalAge(
@@ -194,7 +171,7 @@ function parseCourseCatalogEntry(
 	if (!record.ok) return record;
 	const names = parseCatalogNames(canonical, record.value);
 	if (!names.ok) return names;
-	return parseCatalogAges(canonical, record.value, names.lessonType, names.offering);
+	return parseCatalogAges(canonical, record.value, names.lessonType, names.lessonForm);
 }
 
 function parseCatalogRecord(
@@ -213,7 +190,7 @@ function parseCatalogRecord(
 function parseCatalogNames(
 	canonical: string,
 	record: Record<string, unknown>,
-): { ok: true; lessonType: string; offering: string } | { ok: false; error: string } {
+): { ok: true; lessonType: string; lessonForm: string } | { ok: false; error: string } {
 	const lessonType = requiredCatalogString(record.lessonType);
 	if (!lessonType) {
 		return {
@@ -221,14 +198,14 @@ function parseCatalogNames(
 			error: `settings.json courseCatalog[${JSON.stringify(canonical)}].lessonType must be a non-empty string`,
 		};
 	}
-	const offering = requiredCatalogString(record.offering);
-	if (!offering) {
+	const lessonForm = requiredCatalogString(record.lessonForm);
+	if (!lessonForm) {
 		return {
 			ok: false,
-			error: `settings.json courseCatalog[${JSON.stringify(canonical)}].offering must be a non-empty string`,
+			error: `settings.json courseCatalog[${JSON.stringify(canonical)}].lessonForm must be a non-empty string`,
 		};
 	}
-	return validateCatalogNames(canonical, lessonType, offering);
+	return validateCatalogNames(canonical, lessonType, lessonForm);
 }
 
 function requiredCatalogString(value: unknown): string | null {
@@ -241,28 +218,28 @@ function requiredCatalogString(value: unknown): string | null {
 function validateCatalogNames(
 	canonical: string,
 	lessonType: string,
-	offering: string,
-): { ok: true; lessonType: string; offering: string } | { ok: false; error: string } {
+	lessonForm: string,
+): { ok: true; lessonType: string; lessonForm: string } | { ok: false; error: string } {
 	if (!TARGET_LESSON_TYPES.some((row) => row.name === lessonType)) {
 		return {
 			ok: false,
 			error: `settings.json courseCatalog[${JSON.stringify(canonical)}].lessonType ${JSON.stringify(lessonType)} is not one of the 17 subjects`,
 		};
 	}
-	if (getOfferingKnobs(lessonType, offering) == null) {
+	if (getLessonFormKnobs(lessonForm) == null) {
 		return {
 			ok: false,
-			error: `settings.json courseCatalog[${JSON.stringify(canonical)}] offering ${JSON.stringify(offering)} is not defined for ${JSON.stringify(lessonType)}`,
+			error: `settings.json courseCatalog[${JSON.stringify(canonical)}] lessonForm ${JSON.stringify(lessonForm)} is not a known school-wide form`,
 		};
 	}
-	return { ok: true, lessonType, offering };
+	return { ok: true, lessonType, lessonForm };
 }
 
 function parseCatalogAges(
 	canonical: string,
 	record: Record<string, unknown>,
 	lessonType: string,
-	offering: string,
+	lessonForm: string,
 ): { ok: true; value: CourseCatalogEntry } | { ok: false; error: string } {
 	const classMinAge = parseOptionalAge(record.classMinAge, 'classMinAge', canonical);
 	if (!classMinAge.ok) return classMinAge;
@@ -276,7 +253,7 @@ function parseCatalogAges(
 	}
 	return {
 		ok: true,
-		value: { lessonType, offering, classMinAge: classMinAge.value, classMaxAge: classMaxAge.value },
+		value: { lessonType, lessonForm, classMinAge: classMinAge.value, classMaxAge: classMaxAge.value },
 	};
 }
 
@@ -286,7 +263,7 @@ function catalogAgesOutOfOrder(minAge: number | null, maxAge: number | null): bo
 	return minAge > maxAge;
 }
 
-/** Validate raw `courseCatalog` (canonical course name → lesson type + offering + optional class ages). */
+/** Validate raw `courseCatalog` (canonical course name → lesson type + lesson form + optional class ages). */
 export function parseCourseCatalog(
 	raw: unknown,
 ): { ok: true; value: Record<string, CourseCatalogEntry> } | { ok: false; error: string } {
@@ -342,14 +319,14 @@ export function resolveCourseCatalog(params: {
 	return { ok: true, canonical, entry };
 }
 
-/** Mongo maxparticipants when present and >= 1; otherwise the offering default. */
-export function resolveOfferingMaxParticipants(mongoMax: number | null, knobs: OfferingKnobs): number {
+/** Mongo maxparticipants when present and >= 1; otherwise the form default. */
+export function resolveLessonFormMaxParticipants(mongoMax: number | null, knobs: LessonFormKnobs): number {
 	if (mongoMax != null && Number.isFinite(mongoMax) && mongoMax >= 1) {
 		return Math.trunc(mongoMax);
 	}
 	return knobs.defaultMaxParticipants;
 }
 
-export function offeringOptionMapKey(courseOid: string, durationMinutes: number, frequency: string): string {
-	return `${courseOid}:${durationMinutes}:${frequency}`;
+export function lessonFormOptionMapKey(ownerKey: string, durationMinutes: number, frequency: string): string {
+	return `${ownerKey}:${durationMinutes}:${frequency}`;
 }

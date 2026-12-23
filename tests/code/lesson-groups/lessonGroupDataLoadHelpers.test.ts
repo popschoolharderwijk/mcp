@@ -2,8 +2,8 @@ import { beforeAll, beforeEach, describe, expect, it, mock } from 'bun:test';
 
 const classRow = {
 	lesson_type_id: 'lt-1',
-	offering_id: 'off-1',
-	offering_option_id: 'opt-1',
+	lesson_form_id: 'off-1',
+	lesson_form_option_id: 'opt-1',
 	duration_minutes: 45,
 	frequency: 'weekly' as const,
 	price_youth_cents: 2500,
@@ -95,8 +95,8 @@ describe('fetchLessonGroupForEdit', () => {
 		});
 		expect(result).toEqual({
 			lessonTypeId: 'lt-1',
-			offeringId: 'off-1',
-			offeringOptionId: 'opt-1',
+			lessonFormId: 'off-1',
+			lessonFormOptionId: 'opt-1',
 			durationMinutes: 45,
 			frequency: 'weekly',
 			priceYouthCents: 2500,

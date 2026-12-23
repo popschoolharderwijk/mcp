@@ -47,7 +47,7 @@ export function getSignupLessonTypeCellContent(row: SignupRequestRowBase): Signu
 					name: row.lesson_type_name,
 				}
 			: null,
-		offeringLabel: row.offering_name,
+		offeringLabel: row.lesson_form_name,
 		classLabel: secondary?.kind === 'class' ? `Klas: ${secondary.classLabel}` : null,
 		showWaitlistBadge: secondary?.kind === 'waitlist',
 		optionLabel: row.option_label,
@@ -163,7 +163,7 @@ export function listSignupRequestDialogActions(
 	return actions;
 }
 
-/** Trial-tab actions shown under the Proefles panel. */
+/** Trial-tab actions shown under the trial lesson panel. */
 export function listSignupRequestDialogTrialActions(
 	row: SignupRequestDialogActionRow | null,
 	busyId: string | null,

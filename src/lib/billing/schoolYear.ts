@@ -16,7 +16,7 @@ import {
 } from '../../../supabase/functions/_shared/billing/schoolYearBoundsHelpers.ts';
 
 export type { SchoolYearBounds };
-export { clampToSchoolYear, getSchoolYearForDateString, isNonBillingMonthString };
+export { billingMonthsPerSchoolYear, clampToSchoolYear, getSchoolYearForDateString, isNonBillingMonthString };
 
 /** Default agreement/group end date: end of the school year that `asOf` belongs to. */
 export function resolveDefaultAgreementEndDate(asOf: Date, bounds: SchoolYearBounds): string {

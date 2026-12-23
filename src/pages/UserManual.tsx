@@ -1,4 +1,4 @@
-import { LuDatabase, LuShieldCheck } from 'react-icons/lu';
+import { LuDatabase, LuLayers, LuShieldCheck } from 'react-icons/lu';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { NAV_ICONS, NAV_LABELS } from '@/config/nav-items';
 
@@ -34,14 +34,24 @@ const sections: ManualSection[] = [
 		],
 	},
 	{
+		icon: LuLayers,
+		title: 'Lesvormen',
+		description: 'Beheer de schoolbrede lesvormen: betaling, plaatsen, planning, inschrijving en tarieven.',
+		details: [
+			'Lesvorm aanmaken: geef een naam, betalingswijze, min- en max-deelnemers, planning (doorlopend of vaste reeks) en leeftijdsbereik op. Aanmeld- en lege-klasbeleid volgen uit betaling en planning. 1-op-1, duo of groep volgt uit het maximum aantal plaatsen.',
+			'Tarieven: stel per lesvorm frequentie, duur (in minuten) en jongeren- plus volwassenentarief in. Een lesvorm kan meerdere opties hebben.',
+			'Schoolbreed: dezelfde lesvorm (bijvoorbeeld Privé of Duo) kan aan meerdere vakken gekoppeld worden.',
+			'Actief/inactief: deactiveer een lesvorm zodat die niet meer gekozen kan worden voor nieuwe overeenkomsten of aanmeldingen.',
+		],
+	},
+	{
 		icon: NAV_ICONS.lessonTypes,
 		title: NAV_LABELS.lessonTypes,
-		description: 'Definieer de soorten lessen die de muziekschool aanbiedt.',
+		description: 'Definieer de vakken die de muziekschool aanbiedt.',
 		details: [
 			'Lestype aanmaken: geef een naam, kleur, icoon en optionele beschrijving op.',
-			'Detailpagina: tab Lestype voor het vak, tab Aanbod voor de verkoopvormen, tab Lesopties voor duur, frequentie en tarieven.',
-			'Aanbod: koppel per lestype één of meer aanbiedingen met min- en max-deelnemers, betalingswijze en inschrijfregels. 1-op-1, duo of groep volgt uit het maximum aantal plaatsen.',
-			'Opties: stel per aanbod frequentie, duur (in minuten) en jongeren- plus volwassenentarief in. Een aanbod kan meerdere opties hebben.',
+			'Detailpagina: tab Lestype voor het vak, tab Lesvormen om dit vak te koppelen aan schoolbrede lesvormen.',
+			'Lesvormen-tab: vink aan welke schoolbrede lesvormen bij dit vak horen. Tarieven en opties staan op de lesvorm, niet op het vak.',
 			'Kostenplaats: koppel optioneel een kostenplaats voor rapportages.',
 			'Actief/inactief: deactiveer een lestype zodat het niet meer gekozen kan worden voor nieuwe overeenkomsten of aanmeldingen.',
 		],
@@ -49,10 +59,10 @@ const sections: ManualSection[] = [
 	{
 		icon: NAV_ICONS.lessonGroups,
 		title: NAV_LABELS.lessonGroups,
-		description: 'Beheer geplande klassen bij een aanbod en de leerlingen die eraan deelnemen.',
+		description: 'Beheer geplande klassen bij een lesvorm en de leerlingen die eraan deelnemen.',
 		details: [
-			'Klas plannen: kies een aanbod, een docent, dag/tijd en frequentie. Het systeem genereert automatisch agenda-events.',
-			'Deelnemers: leerlingen nemen deel via hun overeenkomst op dezelfde klas; het aantal plaatsen volgt uit het aanbod.',
+			'Klas plannen: kies een lestype, een gekoppelde lesvorm, een docent, dag/tijd en frequentie. Het systeem genereert automatisch agenda-events.',
+			'Deelnemers: leerlingen nemen deel via hun overeenkomst op dezelfde klas; het aantal plaatsen volgt uit de lesvorm.',
 			'Gedeelde klas: meerdere leerlingen hebben elk een eigen overeenkomst en betaling, maar volgen samen één les op hetzelfde tijdslot.',
 		],
 	},
@@ -87,7 +97,7 @@ const sections: ManualSection[] = [
 		description:
 			'Aanmeldingen via het publieke formulier of via een losse proefles. Status en afhandeling leven hier; proefles is een optionele planningstap.',
 		details: [
-			'Publiek formulier: leerlingen kiezen lestype en optie; na e-mailbevestiging staat de aanmelding op "Nieuw".',
+			'Publiek formulier: leerlingen kiezen lestype, lesvorm en optie; na e-mailbevestiging staat de aanmelding op "Nieuw".',
 			'Statusflow: nieuw → optioneel proefles ingepland/gegeven → wil doorgaan of stopt → overeenkomst gemaakt, of afgewezen.',
 			'Acties: vanuit het detaildialoog kun je een proefles inplannen, als gegeven markeren, annuleren, een overeenkomst maken of afwijzen. Afwijzen opent een keuze: alleen afwijzen (status Afgewezen) of alles verwijderen. Afgesloten aanmeldingen kun je opruimen met verwijderen.',
 			'Overeenkomst maken: opent de wizard met leerling, lestype en optie voorgevuld; na opslaan wordt de status "Overeenkomst gemaakt".',
@@ -115,7 +125,7 @@ const sections: ManualSection[] = [
 		details: [
 			'Nieuwe overeenkomst: doorloop vier stappen — leerling, lestype + optie, docent + planning, bevestiging.',
 			'Stap 1 – Leerling: kies een bestaande gebruiker of voeg een nieuwe toe.',
-			'Stap 2 – Lestype & optie: kies een lestype, aanbod en optie (duur, frequentie, tarief op basis van geboortedatum). Bij verwerking van een aanmelding voorgevuld.',
+			'Stap 2 – Lestype & optie: kies een lestype, lesvorm en optie (duur, frequentie, tarief op basis van geboortedatum). Bij verwerking van een aanmelding voorgevuld.',
 			'Stap 3 – Docent & planning: selecteer een beschikbare docent, kies een klas-tijdslot en startdatum. Extra leerlingen kunnen later aan dezelfde klas worden gekoppeld.',
 			'Stap 4 – Bevestiging: controleer en bevestig.',
 			'Gedeelde klas: bij een klas met meerdere plaatsen volgt elke leerling dezelfde les. In de agenda toont het event een badge met het aantal leerlingen en de namen.',

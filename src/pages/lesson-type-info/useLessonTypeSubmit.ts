@@ -1,41 +1,28 @@
 import { useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { toast } from 'sonner';
-import { persistLessonTypeWithOptions } from '@/pages/lesson-type-info/lessonTypeSubmit';
+import { persistLessonType } from '@/pages/lesson-type-info/lessonTypeSubmit';
 import {
 	resolveLessonTypeCanSubmit,
 	resolveLessonTypeSubmitLabels,
 } from '@/pages/lesson-type-info/lessonTypeSubmitHelpers';
-import type { OptionRowWithKey } from '@/pages/lesson-type-info/types';
 import { getLessonTypeFormValidationError } from '@/pages/lesson-type-info/validateLessonTypeForm';
-import type { LessonTypeFormState, LessonTypeRow, OfferingOptionRow } from '@/types/lesson-agreements';
+import type { LessonTypeFormState, LessonTypeRow } from '@/types/lesson-agreements';
 
 interface UseLessonTypeSubmitParams {
 	isEditMode: boolean;
 	lessonType: LessonTypeRow | null;
 	form: LessonTypeFormState;
-	optionsForm: OptionRowWithKey[];
-	options: OfferingOptionRow[];
-	offeringId: string | null;
 	setSaving: (saving: boolean) => void;
 	saving: boolean;
 }
 
-export function useLessonTypeSubmit({
-	isEditMode,
-	lessonType,
-	form,
-	optionsForm,
-	options,
-	offeringId,
-	setSaving,
-	saving,
-}: UseLessonTypeSubmitParams) {
+export function useLessonTypeSubmit({ isEditMode, lessonType, form, setSaving, saving }: UseLessonTypeSubmitParams) {
 	const navigate = useNavigate();
 	const labels = resolveLessonTypeSubmitLabels(isEditMode);
 
 	const handleSubmit = useCallback(async () => {
-		const validationError = getLessonTypeFormValidationError(form, optionsForm);
+		const validationError = getLessonTypeFormValidationError(form);
 		if (validationError) {
 			toast.error(validationError);
 			return;
@@ -43,13 +30,10 @@ export function useLessonTypeSubmit({
 
 		setSaving(true);
 		try {
-			const saveResult = await persistLessonTypeWithOptions({
+			const saveResult = await persistLessonType({
 				isEditMode,
 				lessonType,
 				form,
-				options,
-				optionsForm,
-				offeringId,
 			});
 			if (!saveResult.ok) return;
 
@@ -61,9 +45,9 @@ export function useLessonTypeSubmit({
 		} finally {
 			setSaving(false);
 		}
-	}, [form, isEditMode, labels.successMessage, lessonType, navigate, offeringId, options, optionsForm, setSaving]);
+	}, [form, isEditMode, labels.successMessage, lessonType, navigate, setSaving]);
 
-	const canSubmit = resolveLessonTypeCanSubmit(form, optionsForm, saving);
+	const canSubmit = resolveLessonTypeCanSubmit(form, saving);
 
 	return {
 		handleSubmit,

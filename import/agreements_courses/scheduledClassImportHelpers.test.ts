@@ -11,7 +11,7 @@ const CLASS_A = 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa';
 const CLASS_B = 'bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb';
 const TEACHER = 'cccccccc-cccc-cccc-cccc-cccccccccccc';
 const LESSON_TYPE = 'dddddddd-dddd-dddd-dddd-dddddddddddd';
-const OFFERING = 'eeeeeeee-eeee-eeee-eeee-eeeeeeeeeeee';
+const LESSON_FORM = 'eeeeeeee-eeee-eeee-eeee-eeeeeeeeeeee';
 const OPTION = 'ffffffff-ffff-ffff-ffff-ffffffffffff';
 const STUDENT_1 = '11111111-1111-1111-1111-111111111111';
 const STUDENT_2 = '22222222-2222-2222-2222-222222222222';
@@ -26,9 +26,9 @@ function baseRow(overrides: Partial<AgreementCourseSqlRow> = {}): AgreementCours
 		studentMongoOid: 'student-oid',
 		teacherMongoOid: 'teacher-oid',
 		lessonTypeId: LESSON_TYPE,
-		offeringId: OFFERING,
-		offeringOptionId: OPTION,
-		offeringMaxParticipants: 8,
+		lessonFormId: LESSON_FORM,
+		lessonFormOptionId: OPTION,
+		lessonFormMaxParticipants: 8,
 		classMinAge: null,
 		classMaxAge: null,
 		courseOid: 'course-group',
@@ -44,7 +44,7 @@ function baseRow(overrides: Partial<AgreementCourseSqlRow> = {}): AgreementCours
 		isActive: true,
 		notes: null,
 		signupSource: 'staff',
-		synthesizeOfferingOption: false,
+		synthesizeLessonFormOption: false,
 		optionWarning: null,
 		eventsMismatchWarning: null,
 		scheduledClassId: null,
@@ -75,13 +75,13 @@ describe('attachScheduledClassesToAgreementRows', () => {
 			baseRow({
 				mongoOid: 'solo-a',
 				agreementId: 'a1-uuid',
-				offeringMaxParticipants: 1,
+				lessonFormMaxParticipants: 1,
 			}),
 			baseRow({
 				mongoOid: 'solo-b',
 				agreementId: 'a2-uuid',
 				studentUserId: STUDENT_2,
-				offeringMaxParticipants: 1,
+				lessonFormMaxParticipants: 1,
 			}),
 		];
 		const result = attachWithIds(rows, [CLASS_A, CLASS_B]);
@@ -95,13 +95,13 @@ describe('attachScheduledClassesToAgreementRows', () => {
 			baseRow({
 				mongoOid: 'duo-a',
 				agreementId: 'a1-uuid',
-				offeringMaxParticipants: 2,
+				lessonFormMaxParticipants: 2,
 			}),
 			baseRow({
 				mongoOid: 'duo-b',
 				agreementId: 'a2-uuid',
 				studentUserId: STUDENT_2,
-				offeringMaxParticipants: 2,
+				lessonFormMaxParticipants: 2,
 			}),
 		];
 		const result = attachWithIds(rows, [CLASS_A, CLASS_B]);

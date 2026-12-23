@@ -13,12 +13,12 @@ import {
 	type SignupFormFields,
 } from '@/lib/signup/publicSignupHelpers';
 import { publicSignupHasOfferingStep, publicSignupStepNumber } from './publicSignupStepSwitchHelpers';
-import type { LessonType, PublicSignupOffering } from './types';
+import type { LessonType, PublicSignupLessonForm } from './types';
 import {
 	usePublicSignupJoinableClasses,
+	usePublicSignupLessonFormOptions,
+	usePublicSignupLessonForms,
 	usePublicSignupLessonTypes,
-	usePublicSignupOfferingOptions,
-	usePublicSignupOfferings,
 } from './usePublicSignupData';
 import { usePublicSignupSubmit } from './usePublicSignupSubmit';
 
@@ -28,7 +28,7 @@ function publicSignupNeedsOffering(
 	next: number,
 	hasOfferingStep: boolean,
 	offeringStep: number,
-	selectedOffering: PublicSignupOffering | null,
+	selectedOffering: PublicSignupLessonForm | null,
 ): boolean {
 	if (!hasOfferingStep) return false;
 	if (next <= offeringStep) return false;
@@ -38,7 +38,7 @@ function publicSignupNeedsOffering(
 function resolvePublicSignupStepBlock(params: {
 	next: number;
 	hasOfferingStep: boolean;
-	selectedOffering: PublicSignupOffering | null;
+	selectedOffering: PublicSignupLessonForm | null;
 	selectedOption: OptionSnapshot | null;
 	optionCount: number;
 	selectedClassId: string | null;
@@ -58,7 +58,7 @@ function resolvePublicSignupStepBlock(params: {
 	return resolvePublicSignupOverviewStepBlock(params, choiceStep, detailsStep);
 }
 
-function publicSignupCollectingJoinClassDob(offering: PublicSignupOffering | null, dateOfBirth: string): boolean {
+function publicSignupCollectingJoinClassDob(offering: PublicSignupLessonForm | null, dateOfBirth: string): boolean {
 	if (offering?.signup_policy !== 'join_class') return false;
 	return !dateOfBirth.trim();
 }
@@ -66,7 +66,7 @@ function publicSignupCollectingJoinClassDob(offering: PublicSignupOffering | nul
 function resolvePublicSignupCatalogStepBlock(
 	params: {
 		next: number;
-		selectedOffering: PublicSignupOffering | null;
+		selectedOffering: PublicSignupLessonForm | null;
 		selectedOption: OptionSnapshot | null;
 		optionCount: number;
 		selectedClassId: string | null;
@@ -90,7 +90,7 @@ function resolvePublicSignupCatalogStepBlock(
 
 function resolvePublicSignupOverviewStepBlock(
 	params: {
-		selectedOffering: PublicSignupOffering | null;
+		selectedOffering: PublicSignupLessonForm | null;
 		selectedClassId: string | null;
 		form: SignupFormFields;
 	},
@@ -111,17 +111,17 @@ function publicSignupOverviewDobInvalid(): boolean {
 }
 
 function publicSignupAudienceBlock(
-	offering: PublicSignupOffering | null,
+	offering: PublicSignupLessonForm | null,
 	dateOfBirth: string,
 	detailsStep: number,
 ): PublicSignupStepBlock | null {
 	if (!offering) return null;
 	if (dateOfBirthMatchesAudience(dateOfBirth, offering.min_age, offering.max_age, publicSignupToday())) return null;
-	return { kind: 'error', message: 'Leeftijd valt buiten dit aanbod', step: detailsStep };
+	return { kind: 'error', message: 'Leeftijd valt buiten deze lesvorm', step: detailsStep };
 }
 
 function publicSignupJoinClassBlock(
-	offering: PublicSignupOffering | null,
+	offering: PublicSignupLessonForm | null,
 	selectedClassId: string | null,
 	choiceStep: number,
 ): PublicSignupStepBlock {
@@ -133,19 +133,19 @@ function publicSignupJoinClassBlock(
 
 type PublicSignupSelectionState = ReturnType<typeof usePublicSignupSelection>;
 
-function autoSelectSinglePublicSignupOffering(
+function autoSelectSinglePublicSignupLessonForm(
 	selection: PublicSignupSelectionState,
-	allOfferings: PublicSignupOffering[],
-	offerings: PublicSignupOffering[],
+	allLessonForms: PublicSignupLessonForm[],
+	offerings: PublicSignupLessonForm[],
 ): void {
 	if (selection.selectedOffering) return;
-	if (allOfferings.length !== 1) return;
-	const visible = offerings.find((offering) => offering.id === allOfferings[0]?.id);
+	if (allLessonForms.length !== 1) return;
+	const visible = offerings.find((offering) => offering.id === allLessonForms[0]?.id);
 	if (!visible) return;
 	selection.setSelectedOffering(visible);
 }
 
-function clearHiddenPublicSignupOffering(
+function clearHiddenPublicSignupLessonForm(
 	selection: PublicSignupSelectionState,
 	dateOfBirth: string,
 	hasOfferingStep: boolean,
@@ -168,13 +168,13 @@ function publicSignupAudienceFallbackStep(hasOfferingStep: boolean): number {
 
 function refreshPublicSignupOptionTariff(
 	selection: PublicSignupSelectionState,
-	offeringOptions: ReturnType<typeof usePublicSignupOfferingOptions>,
+	lessonFormOptions: ReturnType<typeof usePublicSignupLessonFormOptions>,
 	dateOfBirth: string,
 ): void {
 	const current = selection.selectedOption;
 	if (!current) return;
 	const next = resolveUpdatedOptionTariffSnapshot({
-		options: offeringOptions,
+		options: lessonFormOptions,
 		current,
 		dateOfBirth: dateOfBirth || null,
 		onDate: wizardDefaultStartDate(),
@@ -219,7 +219,7 @@ function usePublicSignupSelection() {
 	const [step, setStep] = useState(1);
 	const [highestReachedStep, setHighestReachedStep] = useState(1);
 	const [selectedType, setSelectedType] = useState<LessonType | null>(null);
-	const [selectedOffering, setSelectedOffering] = useState<PublicSignupOffering | null>(null);
+	const [selectedOffering, setSelectedOffering] = useState<PublicSignupLessonForm | null>(null);
 	const [selectedClassId, setSelectedClassId] = useState<string | 'waitlist' | null>(null);
 	const [selectedOption, setSelectedOption] = useState<OptionSnapshot | null>(null);
 
@@ -233,7 +233,7 @@ function usePublicSignupSelection() {
 		setHighestReachedStep(typeChanged ? 2 : (highest) => Math.max(highest, 2));
 	};
 
-	const handleSelectOffering = (offering: PublicSignupOffering) => {
+	const handleSelectOffering = (offering: PublicSignupLessonForm) => {
 		const offeringChanged = selectedOffering?.id !== offering.id;
 		setSelectedOffering(offering);
 		setSelectedClassId(null);
@@ -300,27 +300,28 @@ export function usePublicSignupController() {
 	const formState = usePublicSignupFormState();
 	const {
 		offerings,
-		allOfferings,
+		allLessonForms,
 		loading: offeringsLoading,
-	} = usePublicSignupOfferings(selection.selectedType, formState.form.date_of_birth);
-	const hasOfferingStep = publicSignupHasOfferingStep(allOfferings.length);
+	} = usePublicSignupLessonForms(selection.selectedType, formState.form.date_of_birth);
+	const hasOfferingStep = publicSignupHasOfferingStep(allLessonForms.length);
 	const { joinableClasses, loading: classesLoading } = usePublicSignupJoinableClasses(
+		selection.selectedType?.id ?? null,
 		selection.selectedOffering,
 		formState.form.date_of_birth,
 	);
-	const offeringOptions = usePublicSignupOfferingOptions(selection.selectedOffering);
+	const lessonFormOptions = usePublicSignupLessonFormOptions(selection.selectedOffering);
 
 	useEffect(() => {
-		autoSelectSinglePublicSignupOffering(selection, allOfferings, offerings);
-	}, [allOfferings, offerings, selection]);
+		autoSelectSinglePublicSignupLessonForm(selection, allLessonForms, offerings);
+	}, [allLessonForms, offerings, selection]);
 
 	useEffect(() => {
-		clearHiddenPublicSignupOffering(selection, formState.form.date_of_birth, hasOfferingStep);
+		clearHiddenPublicSignupLessonForm(selection, formState.form.date_of_birth, hasOfferingStep);
 	}, [formState.form.date_of_birth, hasOfferingStep, selection]);
 
 	useEffect(() => {
-		refreshPublicSignupOptionTariff(selection, offeringOptions, formState.form.date_of_birth);
-	}, [formState.form.date_of_birth, offeringOptions, selection]);
+		refreshPublicSignupOptionTariff(selection, lessonFormOptions, formState.form.date_of_birth);
+	}, [formState.form.date_of_birth, lessonFormOptions, selection]);
 
 	useEffect(() => {
 		clearMissingPublicSignupClass(selection, classesLoading, joinableClasses);
@@ -332,7 +333,7 @@ export function usePublicSignupController() {
 			hasOfferingStep,
 			selectedOffering: selection.selectedOffering,
 			selectedOption: selection.selectedOption,
-			optionCount: offeringOptions.length,
+			optionCount: lessonFormOptions.length,
 			selectedClassId: selection.selectedClassId,
 			form: formState.form,
 		});
@@ -351,7 +352,7 @@ export function usePublicSignupController() {
 		selectedOffering: selection.selectedOffering,
 		selectedClassId: selection.selectedClassId,
 		selectedOption: selection.selectedOption,
-		offeringOptions,
+		lessonFormOptions,
 		form: formState.form,
 		captchaToken: formState.captchaToken,
 		onCaptchaReset: formState.onCaptchaReset,
@@ -372,7 +373,7 @@ export function usePublicSignupController() {
 		joinableClasses,
 		classesLoading,
 		selectedClassId: selection.selectedClassId,
-		offeringOptions,
+		lessonFormOptions,
 		selectedOption: selection.selectedOption,
 		form: formState.form,
 		submitting: formState.submitting,

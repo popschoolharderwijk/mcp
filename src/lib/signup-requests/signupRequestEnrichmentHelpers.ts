@@ -9,7 +9,7 @@ import type {
 	SignupRequestTrialOverlay,
 } from '@/lib/signup-requests/signupRequestsPageHelpers';
 import { formatTime } from '@/lib/time/time-format';
-import type { LessonFrequency, OfferingPaymentMode } from '@/types/lesson-agreements';
+import type { LessonFormPaymentMode, LessonFrequency } from '@/types/lesson-agreements';
 import type { User, UserOptional } from '@/types/users';
 
 type SignupApplicantProfileRow = Pick<User, 'user_id' | 'first_name' | 'last_name' | 'email' | 'avatar_url'>;
@@ -73,7 +73,7 @@ export function enrichSignupRequestRow(
 	trialMap: Map<string, SignupRequestTrialOverlay>,
 	teacherProfiles: Map<string, SignupTrialTeacherProfile>,
 ): SignupRequestRowBase {
-	const optionLabel = row.offering_option_id ? (optionMap.get(row.offering_option_id) ?? null) : null;
+	const optionLabel = row.lesson_form_option_id ? (optionMap.get(row.lesson_form_option_id) ?? null) : null;
 	return {
 		...row,
 		option_label: optionLabel,
@@ -82,11 +82,11 @@ export function enrichSignupRequestRow(
 }
 
 export function collectUniqueOptionIds(rows: SignupRequestRowBase[]): string[] {
-	return [...new Set(rows.map((r) => r.offering_option_id).filter((v): v is string => Boolean(v)))];
+	return [...new Set(rows.map((r) => r.lesson_form_option_id).filter((v): v is string => Boolean(v)))];
 }
 
 export function collectUniqueOfferingIds(rows: SignupRequestRowBase[]): string[] {
-	return [...new Set(rows.map((r) => r.offering_id).filter((v): v is string => Boolean(v)))];
+	return [...new Set(rows.map((r) => r.lesson_form_id).filter((v): v is string => Boolean(v)))];
 }
 
 export function collectUniqueScheduledClassIds(rows: SignupRequestRowBase[]): string[] {
@@ -112,7 +112,7 @@ export function buildOptionLabelMap(
 		price_adult_cents: number;
 	}> | null,
 	dateOfBirth: string | null,
-	paymentMode: OfferingPaymentMode | null,
+	paymentMode: LessonFormPaymentMode | null,
 ): Map<string, string> {
 	const optionMap = new Map<string, string>();
 	for (const option of options ?? []) {

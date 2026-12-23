@@ -1,4 +1,4 @@
--- Signup requests: offering + optional option + optional scheduled class.
+-- Signup requests: lesson form + optional option + optional scheduled class.
 -- Public signup writes only via service_role edge (submit/confirm).
 
 DO $$ BEGIN
@@ -17,8 +17,8 @@ EXCEPTION WHEN duplicate_object THEN NULL; END $$;
 CREATE TABLE IF NOT EXISTS public.lesson_signup_requests (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   lesson_type_id uuid NOT NULL REFERENCES public.lesson_types(id) ON DELETE RESTRICT,
-  offering_id uuid NOT NULL REFERENCES public.offerings(id) ON DELETE RESTRICT,
-  offering_option_id uuid NULL REFERENCES public.offering_options(id) ON DELETE SET NULL,
+  lesson_form_id uuid NOT NULL REFERENCES public.lesson_forms(id) ON DELETE RESTRICT,
+  lesson_form_option_id uuid NULL REFERENCES public.lesson_form_options(id) ON DELETE SET NULL,
   scheduled_class_id uuid NULL REFERENCES public.scheduled_classes(id) ON DELETE SET NULL,
   first_name text NOT NULL,
   last_name text NOT NULL,
@@ -41,8 +41,8 @@ CREATE TABLE IF NOT EXISTS public.lesson_signup_requests (
 
 CREATE INDEX IF NOT EXISTS idx_lesson_signup_requests_status
   ON public.lesson_signup_requests(status);
-CREATE INDEX IF NOT EXISTS idx_lesson_signup_requests_offering_id
-  ON public.lesson_signup_requests(offering_id);
+CREATE INDEX IF NOT EXISTS idx_lesson_signup_requests_lesson_form_id
+  ON public.lesson_signup_requests(lesson_form_id);
 CREATE INDEX IF NOT EXISTS idx_lesson_signup_requests_scheduled_class_id
   ON public.lesson_signup_requests(scheduled_class_id);
 CREATE UNIQUE INDEX IF NOT EXISTS lesson_signup_requests_confirmation_token_hash_uidx
@@ -130,7 +130,8 @@ REVOKE ALL ON FUNCTION private.scheduled_class_peak_seats(uuid) FROM anon, authe
 
 -- Joinable keep-policy classes for public signup. Anon reads this RPC.
 CREATE OR REPLACE FUNCTION public.get_public_signup_joinable_classes(
-  p_offering_id uuid,
+  p_lesson_type_id uuid,
+  p_lesson_form_id uuid,
   p_date_of_birth date
 )
 RETURNS TABLE (
@@ -154,14 +155,28 @@ SET search_path = public
 SET row_security = off
 AS $$
 DECLARE
-  v_offering public.offerings%ROWTYPE;
+  v_form public.lesson_forms%ROWTYPE;
   v_age numeric;
 BEGIN
-  SELECT * INTO v_offering FROM public.offerings WHERE id = p_offering_id AND is_active = true;
+  SELECT lf.* INTO v_form
+  FROM public.lesson_forms lf
+  WHERE lf.id = p_lesson_form_id
+    AND lf.is_active = true;
   IF NOT FOUND THEN
     RETURN;
   END IF;
-  IF v_offering.signup_policy <> 'join_class' THEN
+  IF v_form.signup_policy <> 'join_class' THEN
+    RETURN;
+  END IF;
+  IF NOT EXISTS (
+    SELECT 1
+    FROM public.lesson_type_lesson_forms ltlf
+    JOIN public.lesson_types lt ON lt.id = ltlf.lesson_type_id
+    WHERE ltlf.lesson_type_id = p_lesson_type_id
+      AND ltlf.lesson_form_id = p_lesson_form_id
+      AND ltlf.is_active = true
+      AND lt.is_active = true
+  ) THEN
     RETURN;
   END IF;
 
@@ -186,18 +201,19 @@ BEGIN
     sc.start_date
   FROM public.scheduled_classes sc
   JOIN public.profiles p ON p.user_id = sc.teacher_user_id
-  WHERE sc.offering_id = p_offering_id
+  WHERE sc.lesson_type_id = p_lesson_type_id
+    AND sc.lesson_form_id = p_lesson_form_id
     AND sc.class_status IN ('forming', 'active')
     AND sc.empty_class_policy = 'keep'
     AND private.age_in_audience_range(v_age, sc.min_age, sc.max_age)
     AND (
-      v_offering.event_mode <> 'fixed_series'
+      v_form.event_mode <> 'fixed_series'
       OR sc.start_date > CURRENT_DATE
     )
     AND private.scheduled_class_peak_seats(sc.id) < sc.max_participants;
 END;
 $$;
 
-ALTER FUNCTION public.get_public_signup_joinable_classes(uuid, date) OWNER TO postgres;
-REVOKE ALL ON FUNCTION public.get_public_signup_joinable_classes(uuid, date) FROM PUBLIC;
-GRANT EXECUTE ON FUNCTION public.get_public_signup_joinable_classes(uuid, date) TO anon, authenticated;
+ALTER FUNCTION public.get_public_signup_joinable_classes(uuid, uuid, date) OWNER TO postgres;
+REVOKE ALL ON FUNCTION public.get_public_signup_joinable_classes(uuid, uuid, date) FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION public.get_public_signup_joinable_classes(uuid, uuid, date) TO anon, authenticated;

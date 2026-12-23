@@ -12,14 +12,14 @@ import {
 	shouldShowLessonGroupWizardLoading,
 } from '@/lib/lesson-groups/lessonGroupWizardShellHelpers';
 
-function lessonGroupWizardOfferingName(offering: { name: string } | undefined): string {
+function lessonGroupWizardLessonFormName(offering: { name: string } | undefined): string {
 	if (!offering) return '';
 	return offering.name;
 }
 
-function resolveLessonGroupWizardTitle(isEditMode: boolean, offeringName: string): string {
+function resolveLessonGroupWizardTitle(isEditMode: boolean, lessonFormName: string): string {
 	if (isEditMode) {
-		return offeringName || 'Klas bewerken';
+		return lessonFormName || 'Klas bewerken';
 	}
 	return 'Nieuwe klas';
 }
@@ -48,7 +48,7 @@ export default function LessonGroupWizard() {
 				<PageHeader
 					title={resolveLessonGroupWizardTitle(
 						wizard.isEditMode,
-						lessonGroupWizardOfferingName(wizard.selectedOffering),
+						lessonGroupWizardLessonFormName(wizard.selectedOffering),
 					)}
 					subtitle={resolveLessonGroupWizardSubtitle(wizard.isEditMode)}
 				/>

@@ -1,6 +1,6 @@
-export type LessonTypeInfoTabId = 'lestype' | 'aanbod' | 'opties';
+export type LessonTypeInfoTabId = 'lestype' | 'lesvormen';
 
-const LESSON_TYPE_INFO_TABS = new Set<LessonTypeInfoTabId>(['lestype', 'aanbod', 'opties']);
+const LESSON_TYPE_INFO_TABS = new Set<LessonTypeInfoTabId>(['lestype', 'lesvormen']);
 
 export function isLessonTypeInfoTabId(value: string): value is LessonTypeInfoTabId {
 	return LESSON_TYPE_INFO_TABS.has(value as LessonTypeInfoTabId);
@@ -31,14 +31,13 @@ export function resolveLessonTypeInfoTabRedirect(id: string | undefined, tabPara
 }
 
 export function buildLessonTypeInfoTabItems(params: {
-	offeringsCount: number;
+	lessonFormsCount: number;
 }): { value: LessonTypeInfoTabId; label: string }[] {
 	return [
 		{ value: 'lestype', label: 'Lestype' },
 		{
-			value: 'aanbod',
-			label: params.offeringsCount > 0 ? `Aanbod (${params.offeringsCount})` : 'Aanbod',
+			value: 'lesvormen',
+			label: params.lessonFormsCount > 0 ? `Lesvormen (${params.lessonFormsCount})` : 'Lesvormen',
 		},
-		{ value: 'opties', label: 'Lesopties' },
 	];
 }

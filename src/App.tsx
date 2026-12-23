@@ -14,6 +14,8 @@ import AppSettings from './pages/AppSettings';
 import AuthCallback from './pages/AuthCallback';
 import AuthConfirm from './pages/AuthConfirm';
 import Dashboard from './pages/Dashboard';
+import LessonFormInfo from './pages/LessonFormInfo';
+import LessonForms from './pages/LessonForms';
 import LessonGroups from './pages/LessonGroups';
 import LessonGroupWizard from './pages/LessonGroupWizard';
 import LessonTypeInfo from './pages/LessonTypeInfo';
@@ -74,6 +76,10 @@ const App = () => (
 						<Route path="/lesson-types/new" element={<LessonTypeInfo />} />
 						<Route path="/lesson-types/:id/:tab" element={<LessonTypeInfo />} />
 						<Route path="/lesson-types/:id" element={<LessonTypeInfo />} />
+						<Route path="/lesson-forms" element={<LessonForms />} />
+						<Route path="/lesson-forms/new" element={<LessonFormInfo />} />
+						<Route path="/lesson-forms/:id/:tab" element={<LessonFormInfo />} />
+						<Route path="/lesson-forms/:id" element={<LessonFormInfo />} />
 						<Route path="/rooms" element={<Rooms />} />
 						<Route path="/rooms/new" element={<RoomInfo />} />
 						<Route path="/rooms/:id" element={<RoomInfo />} />

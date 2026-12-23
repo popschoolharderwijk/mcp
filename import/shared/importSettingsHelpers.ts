@@ -11,7 +11,7 @@ export type ImportSettings = {
 	useLessonTypeAliases: boolean;
 	/** Canonical Mongo course name → exact Mongo course `name`s that collapse onto it. */
 	lessonTypeAliases: Record<string, string[]>;
-	/** Canonical Mongo course name → lesson type + offering (+ class ages when the cohort is a class). */
+	/** Canonical Mongo course name → lesson type + lesson form (+ class ages when the cohort is a class). */
 	courseCatalog: Record<string, CourseCatalogEntry>;
 };
 

@@ -21,7 +21,7 @@ import { validateApproveBody } from './validation.ts';
 type ClassForSeat = {
 	id: string;
 	lesson_type_id: string;
-	offering_option_id: string;
+	lesson_form_option_id: string;
 	price_youth_cents: number;
 	price_adult_cents: number;
 	start_date: string;
@@ -34,7 +34,7 @@ async function loadClassForSeat(admin: SupabaseClient, scheduledClassId: string)
 	const { data } = await admin
 		.from('scheduled_classes')
 		.select(
-			'id, lesson_type_id, offering_option_id, price_youth_cents, price_adult_cents, start_date, min_participants, max_participants, class_status',
+			'id, lesson_type_id, lesson_form_option_id, price_youth_cents, price_adult_cents, start_date, min_participants, max_participants, class_status',
 		)
 		.eq('id', scheduledClassId)
 		.maybeSingle();
@@ -72,7 +72,7 @@ async function insertClassSeatAgreement(
 				studentUserId,
 				scheduledClassId,
 				lessonTypeId: scheduledClass.lesson_type_id,
-				offeringOptionId: scheduledClass.offering_option_id,
+				lessonFormOptionId: scheduledClass.lesson_form_option_id,
 				priceYouthCents: scheduledClass.price_youth_cents,
 				priceAdultCents: scheduledClass.price_adult_cents,
 				startDate: resolveAgreementSeatStartDate(today, scheduledClass.start_date),

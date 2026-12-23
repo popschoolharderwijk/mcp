@@ -152,7 +152,7 @@ describe('RLS: anonymous user – lesson_agreements', () => {
 			student_user_id: fakeId,
 			scheduled_class_id: fakeId,
 			lesson_type_id: fakeId,
-			offering_option_id: fakeId,
+			lesson_form_option_id: fakeId,
 			price_youth_cents: 0,
 			price_adult_cents: 0,
 			start_date: '2026-01-01',

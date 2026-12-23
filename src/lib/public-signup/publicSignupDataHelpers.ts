@@ -1,16 +1,14 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 import type { Database } from '@/integrations/supabase/types';
+import { fetchLinkedLessonForms } from '@/lib/lesson-forms/linkedLessonFormsHelpers';
 import type {
 	JoinableClassOption,
 	LessonType,
-	PublicSignupOffering,
-	PublicSignupOfferingOption,
+	PublicSignupLessonForm,
+	PublicSignupLessonFormOption,
 } from '@/pages/public-signup/types';
 
 type PublicSignupClient = SupabaseClient<Database>;
-
-const OFFERING_SELECT =
-	'id, lesson_type_id, name, payment_mode, min_participants, max_participants, event_mode, empty_class_policy, signup_policy, min_age, max_age, is_active';
 
 export async function fetchPublicSignupLessonTypes(supabase: PublicSignupClient): Promise<LessonType[]> {
 	const { data } = await supabase
@@ -21,27 +19,21 @@ export async function fetchPublicSignupLessonTypes(supabase: PublicSignupClient)
 	return data ?? [];
 }
 
-export async function fetchPublicSignupOfferings(
+export async function fetchPublicSignupLessonForms(
 	supabase: PublicSignupClient,
 	lessonTypeId: string,
-): Promise<PublicSignupOffering[]> {
-	const { data } = await supabase
-		.from('offerings')
-		.select(OFFERING_SELECT)
-		.eq('lesson_type_id', lessonTypeId)
-		.eq('is_active', true)
-		.order('name');
-	return data ?? [];
+): Promise<PublicSignupLessonForm[]> {
+	return fetchLinkedLessonForms(supabase, lessonTypeId);
 }
 
-export async function fetchPublicSignupOfferingOptions(
+export async function fetchPublicSignupLessonFormOptions(
 	supabase: PublicSignupClient,
-	offeringId: string,
-): Promise<PublicSignupOfferingOption[]> {
+	lessonFormId: string,
+): Promise<PublicSignupLessonFormOption[]> {
 	const { data } = await supabase
-		.from('offering_options')
+		.from('lesson_form_options')
 		.select('id, duration_minutes, frequency, price_youth_cents, price_adult_cents')
-		.eq('offering_id', offeringId)
+		.eq('lesson_form_id', lessonFormId)
 		.order('duration_minutes')
 		.order('frequency');
 	return data ?? [];
@@ -69,11 +61,13 @@ function mapJoinableClassRow(
 /** Joinable keep-policy classes for public signup via get_public_signup_joinable_classes. */
 export async function fetchPublicSignupJoinableClasses(
 	supabase: PublicSignupClient,
-	offeringId: string,
+	lessonTypeId: string,
+	lessonFormId: string,
 	dateOfBirth: string,
 ): Promise<JoinableClassOption[]> {
 	const { data, error } = await supabase.rpc('get_public_signup_joinable_classes', {
-		p_offering_id: offeringId,
+		p_lesson_type_id: lessonTypeId,
+		p_lesson_form_id: lessonFormId,
 		p_date_of_birth: dateOfBirth,
 	});
 	if (error || !data) return [];

@@ -29,7 +29,7 @@ const dbNoRLS = createClientBypassRLS();
 const TEMP_SLOT: TempClassSlot = {
 	teacherUserId: fixtures.requireTeacherId(TestUsers.TEACHER_EVE),
 	lessonTypeName: 'Band',
-	offeringName: 'Spelen in een band',
+	lessonFormName: 'Bandcoaching',
 	durationMinutes: 60,
 	frequency: 'biweekly',
 	dayOfWeek: 4,

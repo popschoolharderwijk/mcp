@@ -127,7 +127,7 @@ describe('RLS: users without role/teacher/student - INSERT/UPDATE/DELETE', () =>
 			const scheduledClass = await insertTempScheduledClass({
 				teacherUserId: lessonAgreementTeacherUserId,
 				lessonTypeName: 'Gitaar',
-				offeringName: '1-op-1',
+				lessonFormName: 'Privé',
 				durationMinutes: 30,
 				frequency: 'weekly',
 				dayOfWeek: 5,

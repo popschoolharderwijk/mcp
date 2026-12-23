@@ -15,9 +15,9 @@ export type MappedAgreementCourseRow = MappedImportRow & {
 	studentMongoOid: string;
 	teacherMongoOid: string;
 	lessonTypeId: string;
-	offeringId: string;
-	offeringOptionId: string | null;
-	offeringMaxParticipants: number;
+	lessonFormId: string;
+	lessonFormOptionId: string | null;
+	lessonFormMaxParticipants: number;
 	classMinAge: number | null;
 	classMaxAge: number | null;
 	courseOid: string;
@@ -34,8 +34,8 @@ export type MappedAgreementCourseRow = MappedImportRow & {
 	isActive: true;
 	notes: string | null;
 	signupSource: 'staff';
-	/** When true, SQL also upserts this duration/frequency onto offering_options. */
-	synthesizeOfferingOption: boolean;
+	/** When true, SQL also upserts this duration/frequency onto lesson_form_options. */
+	synthesizeLessonFormOption: boolean;
 	optionWarning: string | null;
 	eventsMismatchWarning: string | null;
 };

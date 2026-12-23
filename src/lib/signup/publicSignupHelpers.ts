@@ -6,7 +6,7 @@ import { getFrequencyLabel } from '@/lib/frequencies';
 import { isValidNlPhone } from '@/lib/profile/phoneHelpers';
 import { dateOfBirthMatchesAudience, formatAudienceAgeRange } from '@/lib/signup/audienceAgeHelpers';
 import { formatTime } from '@/lib/time/time-format';
-import type { LessonFrequency, OfferingPaymentMode, OfferingSignupPolicy } from '@/types/lesson-agreements';
+import type { LessonFormPaymentMode, LessonFormSignupPolicy, LessonFrequency } from '@/types/lesson-agreements';
 
 export function publicSignupToday(): string {
 	return formatDateToDb(now());
@@ -32,7 +32,7 @@ export function resolveSelectedJoinableClass<T extends { id: string }>(
 	return classes.find((scheduledClass) => scheduledClass.id === selectedClassId) ?? null;
 }
 
-interface OfferingOptionMatch {
+interface LessonFormOptionMatch {
 	id: string;
 	duration_minutes: number;
 	frequency: string;
@@ -52,19 +52,19 @@ export interface SignupFormFields {
 
 interface SignupOfferingSelection {
 	id: string;
-	signup_policy: OfferingSignupPolicy;
-	payment_mode: OfferingPaymentMode;
+	signup_policy: LessonFormSignupPolicy;
+	payment_mode: LessonFormPaymentMode;
 	min_age: number | null;
 	max_age: number | null;
 }
 
-function resolveOfferingOptionId(
-	offeringOptions: OfferingOptionMatch[],
+function resolveLessonFormOptionId(
+	lessonFormOptions: LessonFormOptionMatch[],
 	selectedOption: OptionSnapshot | null,
 ): string | null {
 	if (!selectedOption) return null;
 	if (selectedOption.id) return selectedOption.id;
-	const match = offeringOptions.find(
+	const match = lessonFormOptions.find(
 		(option) =>
 			option.duration_minutes === selectedOption.duration_minutes &&
 			option.frequency === selectedOption.frequency,
@@ -73,7 +73,7 @@ function resolveOfferingOptionId(
 }
 
 function resolveScheduledClassId(
-	signupPolicy: OfferingSignupPolicy | null,
+	signupPolicy: LessonFormSignupPolicy | null,
 	selectedClassId: string | 'waitlist' | null,
 ): string | null {
 	if (signupPolicy !== 'join_class') return null;
@@ -83,7 +83,7 @@ function resolveScheduledClassId(
 
 function buildSignupRequestBody(
 	lessonTypeId: string,
-	offeringId: string,
+	lessonFormId: string,
 	form: SignupFormFields,
 	scheduledClassId: string | null,
 	optionId: string | null,
@@ -91,8 +91,8 @@ function buildSignupRequestBody(
 ) {
 	return {
 		lesson_type_id: lessonTypeId,
-		offering_id: offeringId,
-		offering_option_id: optionId,
+		lesson_form_id: lessonFormId,
+		lesson_form_option_id: optionId,
 		scheduled_class_id: scheduledClassId,
 		...form,
 		captchaToken,
@@ -110,7 +110,7 @@ function resolvePublicSignupSubmitPayload(params: {
 	offering: SignupOfferingSelection;
 	selectedClassId: string | 'waitlist' | null;
 	selectedOption: OptionSnapshot | null;
-	offeringOptions: OfferingOptionMatch[];
+	lessonFormOptions: LessonFormOptionMatch[];
 	form: SignupFormFields;
 	captchaToken: string;
 }) {
@@ -118,7 +118,7 @@ function resolvePublicSignupSubmitPayload(params: {
 	const optionId =
 		params.offering.signup_policy === 'join_class'
 			? null
-			: resolveOfferingOptionId(params.offeringOptions, params.selectedOption);
+			: resolveLessonFormOptionId(params.lessonFormOptions, params.selectedOption);
 	return buildSignupRequestBody(
 		params.lessonTypeId,
 		params.offering.id,
@@ -183,7 +183,7 @@ export function canAdvancePublicSignupToOverview(form: SignupFormFields): boolea
 
 export function getPublicSignupCatalogSelectionError(input: {
 	offering: {
-		signup_policy: OfferingSignupPolicy;
+		signup_policy: LessonFormSignupPolicy;
 		min_age: number | null;
 		max_age: number | null;
 	} | null;
@@ -193,12 +193,12 @@ export function getPublicSignupCatalogSelectionError(input: {
 	dateOfBirth: string;
 	onDate: string;
 }): string | null {
-	if (!input.offering) return 'Kies een aanbod';
+	if (!input.offering) return 'Kies een lesvorm';
 	if (
 		input.dateOfBirth.trim() &&
 		!dateOfBirthMatchesAudience(input.dateOfBirth, input.offering.min_age, input.offering.max_age, input.onDate)
 	) {
-		return 'Leeftijd valt buiten dit aanbod';
+		return 'Leeftijd valt buiten deze lesvorm';
 	}
 	if (input.offering.signup_policy === 'staff_assigned') {
 		if (!input.selectedOption) return 'Kies een lesoptie';
@@ -213,7 +213,7 @@ export async function executePublicSignupSubmit(params: {
 	offering: SignupOfferingSelection | null;
 	selectedClassId: string | 'waitlist' | null;
 	selectedOption: OptionSnapshot | null;
-	offeringOptions: OfferingOptionMatch[];
+	lessonFormOptions: LessonFormOptionMatch[];
 	optionCount: number;
 	form: SignupFormFields;
 	captchaToken: string | null;
@@ -227,7 +227,7 @@ export async function executePublicSignupSubmit(params: {
 	const validationError = getPublicSignupFormValidationError(params.form);
 	if (validationError) return { kind: 'response-error', message: validationError };
 	if (!params.lessonTypeId || !params.offering) {
-		return { kind: 'response-error', message: 'Kies een lestype en aanbod' };
+		return { kind: 'response-error', message: 'Kies een lestype en lesvorm' };
 	}
 	const catalogError = getPublicSignupCatalogSelectionError({
 		offering: params.offering,
@@ -247,7 +247,7 @@ export async function executePublicSignupSubmit(params: {
 		offering: params.offering,
 		selectedClassId: params.selectedClassId,
 		selectedOption: params.selectedOption,
-		offeringOptions: params.offeringOptions,
+		lessonFormOptions: params.lessonFormOptions,
 		form: params.form,
 		captchaToken: params.captchaToken,
 	});
@@ -281,7 +281,7 @@ export function applyPublicSignupSubmitOutcome(
 }
 
 /** Stepper label for the catalog choice step. */
-export function resolveSignupChoiceStepLabel(signupPolicy: OfferingSignupPolicy | null | undefined): string {
+export function resolveSignupChoiceStepLabel(signupPolicy: LessonFormSignupPolicy | null | undefined): string {
 	if (signupPolicy === 'join_class') return 'Kies klas';
 	return 'Hoe vaak?';
 }
@@ -308,13 +308,13 @@ export function formatSignupTariffEuros(
 	return (cents ?? priceAdultCents) / 100;
 }
 
-export function formatSignupPriceLabel(priceEuros: number, paymentMode: OfferingPaymentMode): string {
+export function formatSignupPriceLabel(priceEuros: number, paymentMode: LessonFormPaymentMode): string {
 	const amount = `€${priceEuros.toFixed(2)}`;
 	if (paymentMode === 'one_off') return `${amount} voor de serie`;
 	return `${amount} per les`;
 }
 
-function formatSignupOptionLine(option: OptionSnapshot, paymentMode: OfferingPaymentMode): string {
+function formatSignupOptionLine(option: OptionSnapshot, paymentMode: LessonFormPaymentMode): string {
 	const freq = getFrequencyLabel(option.frequency);
 	return `${option.duration_minutes} min · ${freq} · ${formatSignupPriceLabel(option.price_euros, paymentMode)}`;
 }
@@ -332,7 +332,7 @@ function formatSignupClassLine(
 		max_age: number | null;
 		seats_left: number;
 	},
-	paymentMode: OfferingPaymentMode,
+	paymentMode: LessonFormPaymentMode,
 	dateOfBirth: string,
 	onDate: string,
 ): string {
@@ -356,9 +356,9 @@ function formatSignupClassLine(
 /** Flat label/value rows for the public signup review step. */
 export function buildSignupOverviewRows(input: {
 	lessonTypeName: string;
-	offeringName: string;
-	signupPolicy: OfferingSignupPolicy;
-	paymentMode: OfferingPaymentMode;
+	lessonFormName: string;
+	signupPolicy: LessonFormSignupPolicy;
+	paymentMode: LessonFormPaymentMode;
 	isWaitlist: boolean;
 	scheduledClass: {
 		day_of_week: number;
@@ -378,7 +378,7 @@ export function buildSignupOverviewRows(input: {
 }): SignupOverviewRow[] {
 	const rows: SignupOverviewRow[] = [
 		{ label: 'Lestype', value: input.lessonTypeName },
-		{ label: 'Aanbod', value: input.offeringName },
+		{ label: 'Lesvorm', value: input.lessonFormName },
 	];
 
 	if (input.signupPolicy === 'join_class') {

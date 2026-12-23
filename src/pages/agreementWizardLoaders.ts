@@ -120,10 +120,10 @@ export async function loadAgreementDetail(id: string): Promise<AgreementLoadResu
 		.from('lesson_agreements')
 		.select(
 			`id, created_at, start_date, end_date, is_active, notes, student_user_id, lesson_type_id,
-			scheduled_class_id, offering_option_id, price_youth_cents, price_adult_cents,
+			scheduled_class_id, lesson_form_option_id, price_youth_cents, price_adult_cents,
 			stripe_schedule_id, commitment_end, cancellation_requested_at, cancellation_effective_date,
 			lesson_types(id, name, icon, color),
-			scheduled_classes(id, teacher_user_id, day_of_week, start_time, duration_minutes, frequency, max_participants, class_status, offering_id)`,
+			scheduled_classes(id, teacher_user_id, day_of_week, start_time, duration_minutes, frequency, max_participants, class_status, lesson_form_id)`,
 		)
 		.eq('id', id)
 		.single();

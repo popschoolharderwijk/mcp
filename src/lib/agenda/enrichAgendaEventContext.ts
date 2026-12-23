@@ -10,8 +10,8 @@ export interface ScheduledClassInfo {
 	lessonTypeName: string | null;
 	lessonTypeIcon: string | null;
 	lessonTypeColor: string | null;
-	offeringId?: string | null;
-	offeringName?: string | null;
+	lessonFormId?: string | null;
+	lessonFormName?: string | null;
 	teacherUserId: string;
 	memberUserIds: string[];
 	/** Combined non-empty notes from active member agreements */

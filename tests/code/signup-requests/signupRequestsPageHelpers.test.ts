@@ -14,23 +14,23 @@ describe('signupRequestsPageHelpers', () => {
 				requestId: 'req-1',
 				studentUserId: 'student-1',
 				lessonTypeId: 'lt-1',
-				offeringId: 'off-1',
-				offeringOptionId: 'opt-1',
+				lessonFormId: 'off-1',
+				lessonFormOptionId: 'opt-1',
 				scheduledClassId: 'cls-1',
 			}),
 		).toBe(
-			'/agreements/new?fromRequest=req-1&studentUserId=student-1&lessonTypeId=lt-1&offeringId=off-1&optionId=opt-1&scheduledClassId=cls-1',
+			'/agreements/new?fromRequest=req-1&studentUserId=student-1&lessonTypeId=lt-1&lessonFormId=off-1&optionId=opt-1&scheduledClassId=cls-1',
 		);
 		expect(
 			buildAgreementWizardUrl({
 				requestId: 'req-1',
 				studentUserId: 'student-1',
 				lessonTypeId: 'lt-1',
-				offeringId: 'off-1',
-				offeringOptionId: null,
+				lessonFormId: 'off-1',
+				lessonFormOptionId: null,
 				scheduledClassId: null,
 			}),
-		).toBe('/agreements/new?fromRequest=req-1&studentUserId=student-1&lessonTypeId=lt-1&offeringId=off-1');
+		).toBe('/agreements/new?fromRequest=req-1&studentUserId=student-1&lessonTypeId=lt-1&lessonFormId=off-1');
 	});
 
 	it('skips the agreement wizard when approve already created an agreement', () => {
@@ -42,20 +42,20 @@ describe('signupRequestsPageHelpers', () => {
 	it('maps base signup request row from relations', () => {
 		const mapped = mapSignupRequestBaseRow({
 			id: 'req-1',
-			offering_id: 'off-1',
+			lesson_form_id: 'off-1',
 			lesson_types: {
 				id: 'lt-1',
 				name: 'Piano',
 			},
-			offerings: {
+			lesson_forms: {
 				id: 'off-1',
-				name: '1-op-1',
+				name: 'Privé',
 				signup_policy: 'staff_assigned',
 				payment_mode: 'subscription',
 			},
 		} as never);
 		expect(mapped.lesson_type_name).toBe('Piano');
-		expect(mapped.offering_name).toBe('1-op-1');
+		expect(mapped.lesson_form_name).toBe('Privé');
 		expect(mapped.signup_policy).toBe('staff_assigned');
 		expect(mapped.option_label).toBeNull();
 		expect(mapped.scheduled_class_label).toBeNull();
@@ -67,10 +67,10 @@ describe('signupRequestsPageHelpers', () => {
 		const mapped = mapSignupRequestBaseRow({
 			id: 'req-2',
 			lesson_types: [{ id: 'lt-2', name: 'Gitaar' }],
-			offerings: [{ id: 'off-2', name: 'Duo', signup_policy: 'join_class', payment_mode: 'subscription' }],
+			lesson_forms: [{ id: 'off-2', name: 'Duo', signup_policy: 'join_class', payment_mode: 'subscription' }],
 		} as never);
 		expect(mapped.lesson_type_name).toBe('Gitaar');
-		expect(mapped.offering_name).toBe('Duo');
+		expect(mapped.lesson_form_name).toBe('Duo');
 		expect(mapped.signup_policy).toBe('join_class');
 	});
 

@@ -27,7 +27,7 @@ const agreement = {
 	lesson_type_id: 'lt1',
 	is_active: true,
 	stripe_schedule_id: null as string | null,
-	offering_option_id: 'opt-1',
+	lesson_form_option_id: 'opt-1',
 	price_youth_cents: 2000,
 	price_adult_cents: 2500,
 	payment_mode: 'subscription' as const,

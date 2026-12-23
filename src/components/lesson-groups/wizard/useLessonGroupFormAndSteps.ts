@@ -10,17 +10,17 @@ import {
 	lessonGroupDefaultStartDate,
 } from '@/components/lesson-groups/wizard/lessonGroupWizardDateDefaults';
 import {
+	type LessonFormOpt,
 	type LessonGroupFormState,
 	LG_STEP_ORDER,
 	LGStep,
-	type OfferingOpt,
 } from '@/components/lesson-groups/wizard/lessonGroupWizardTypes';
 
 function createInitialForm(defaultStart: string, defaultEnd: string): LessonGroupFormState {
 	return {
 		lessonTypeId: null,
-		offeringId: null,
-		offeringOptionId: null,
+		lessonFormId: null,
+		lessonFormOptionId: null,
 		durationMinutes: 60,
 		frequency: 'weekly',
 		priceYouthCents: 0,
@@ -44,8 +44,8 @@ export function useLessonGroupForm(initial: ReturnType<typeof useLessonGroupEdit
 		setForm((f) => ({
 			...f,
 			lessonTypeId: initial.lessonTypeId,
-			offeringId: initial.offeringId,
-			offeringOptionId: initial.offeringOptionId,
+			lessonFormId: initial.lessonFormId,
+			lessonFormOptionId: initial.lessonFormOptionId,
 			durationMinutes: initial.durationMinutes,
 			frequency: initial.frequency,
 			priceYouthCents: initial.priceYouthCents,
@@ -64,12 +64,12 @@ export function useLessonGroupForm(initial: ReturnType<typeof useLessonGroupEdit
 	return { form, setForm, formUpdaters };
 }
 
-function lessonGroupStepMaxParticipants(offering: OfferingOpt | undefined): number {
+function lessonGroupStepMaxParticipants(offering: LessonFormOpt | undefined): number {
 	if (!offering) return 1;
 	return offering.max_participants;
 }
 
-function lessonGroupStepEmptyPolicy(offering: OfferingOpt | undefined): OfferingOpt['empty_class_policy'] | null {
+function lessonGroupStepEmptyPolicy(offering: LessonFormOpt | undefined): LessonFormOpt['empty_class_policy'] | null {
 	if (!offering) return null;
 	return offering.empty_class_policy;
 }
@@ -82,7 +82,7 @@ function nextLessonGroupStepIndex(isLast: boolean, stepIndex: number): number | 
 export function useLessonGroupWizardSteps(
 	form: LessonGroupFormState,
 	initialLoaded: boolean,
-	selectedOffering: OfferingOpt | undefined,
+	selectedOffering: LessonFormOpt | undefined,
 	isEditMode: boolean,
 ) {
 	const [step, setStep] = useState<LGStep>(LGStep.Basics);
@@ -101,8 +101,8 @@ export function useLessonGroupWizardSteps(
 	const stepCanProceed = canProceedFromLessonGroupStep({
 		step,
 		lessonTypeId: form.lessonTypeId,
-		offeringId: form.offeringId,
-		offeringOptionId: form.offeringOptionId,
+		lessonFormId: form.lessonFormId,
+		lessonFormOptionId: form.lessonFormOptionId,
 		durationMinutes: form.durationMinutes,
 		startDate: form.startDate,
 		endDate: form.endDate,

@@ -8,14 +8,14 @@ import {
 	publicSignupToday,
 	type SignupFormFields,
 } from '@/lib/signup/publicSignupHelpers';
-import type { LessonType, PublicSignupOffering, PublicSignupOfferingOption } from './types';
+import type { LessonType, PublicSignupLessonForm, PublicSignupLessonFormOption } from './types';
 
 interface UsePublicSignupSubmitParams {
 	selectedType: LessonType | null;
-	selectedOffering: PublicSignupOffering | null;
+	selectedOffering: PublicSignupLessonForm | null;
 	selectedClassId: string | 'waitlist' | null;
 	selectedOption: OptionSnapshot | null;
-	offeringOptions: PublicSignupOfferingOption[];
+	lessonFormOptions: PublicSignupLessonFormOption[];
 	form: SignupFormFields;
 	captchaToken: string | null;
 	onCaptchaReset: () => void;
@@ -29,7 +29,7 @@ export function usePublicSignupSubmit({
 	selectedOffering,
 	selectedClassId,
 	selectedOption,
-	offeringOptions,
+	lessonFormOptions,
 	form,
 	captchaToken,
 	onCaptchaReset,
@@ -50,8 +50,8 @@ export function usePublicSignupSubmit({
 				offering: selectedOffering,
 				selectedClassId,
 				selectedOption,
-				offeringOptions,
-				optionCount: offeringOptions.length,
+				lessonFormOptions,
+				optionCount: lessonFormOptions.length,
 				form,
 				captchaToken,
 				onDate: publicSignupToday(),
@@ -70,7 +70,7 @@ export function usePublicSignupSubmit({
 			selectedOffering,
 			selectedClassId,
 			selectedOption,
-			offeringOptions,
+			lessonFormOptions,
 			form,
 			captchaToken,
 			onCaptchaReset,

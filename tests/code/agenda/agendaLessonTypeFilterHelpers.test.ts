@@ -27,7 +27,7 @@ function mockAgreement(overrides: {
 		duration_minutes: 30,
 		frequency: 'weekly',
 		scheduled_class_id: 'cls-1',
-		offering_option_id: 'opt-1',
+		lesson_form_option_id: 'opt-1',
 		teacher_user_id: 'tea-1',
 		price_youth_cents: 2500,
 		price_adult_cents: 3000,
@@ -125,13 +125,13 @@ describe('collectAgendaLessonTypeFilterOptions', () => {
 			[
 				{
 					...mockScheduledClass({ id: 'cls-duo', lessonTypeId: 'lt-guitar', lessonTypeName: 'Gitaar' }),
-					offeringId: 'off-duo',
-					offeringName: 'Duo',
+					lessonFormId: 'off-duo',
+					lessonFormName: 'Duo',
 				},
 				{
 					...mockScheduledClass({ id: 'cls-solo', lessonTypeId: 'lt-guitar', lessonTypeName: 'Gitaar' }),
-					offeringId: 'off-solo',
-					offeringName: '1-op-1',
+					lessonFormId: 'off-solo',
+					lessonFormName: 'Privé',
 				},
 			],
 		);
@@ -142,8 +142,8 @@ describe('collectAgendaLessonTypeFilterOptions', () => {
 				icon: null,
 				color: null,
 				offerings: [
-					{ id: 'off-solo', name: '1-op-1' },
 					{ id: 'off-duo', name: 'Duo' },
+					{ id: 'off-solo', name: 'Privé' },
 				],
 			},
 		]);
@@ -205,9 +205,9 @@ describe('filterAgendaEventsByLessonTypeSelection', () => {
 
 	it('keeps guitar events of every offering when the lesson type is selected', () => {
 		const duo = mockEvent({ lessonTypeId: 'lt-guitar', isLesson: true, title: 'Duo' });
-		duo.resource.offeringId = 'off-duo';
+		duo.resource.lessonFormId = 'off-duo';
 		const solo = mockEvent({ lessonTypeId: 'lt-guitar', isLesson: true, title: 'Solo' });
-		solo.resource.offeringId = 'off-solo';
+		solo.resource.lessonFormId = 'off-solo';
 		const drums = mockEvent({ lessonTypeId: 'lt-drums', isLesson: true, title: 'Drum' });
 		const result = filterAgendaEventsByLessonTypeSelection([duo, solo, drums], {
 			kind: 'lesson-type',
@@ -231,7 +231,7 @@ describe('resolveAgendaLessonTypeFilterSelection', () => {
 
 	it('falls back to all when the selected offering is gone', () => {
 		expect(
-			resolveAgendaLessonTypeFilterSelection({ kind: 'offering', offeringId: 'off-gone' }, [
+			resolveAgendaLessonTypeFilterSelection({ kind: 'offering', lessonFormId: 'off-gone' }, [
 				{
 					id: 'lt-guitar',
 					name: 'Gitaar',
@@ -247,12 +247,12 @@ describe('resolveAgendaLessonTypeFilterSelection', () => {
 describe('filterAgendaEventsByLessonTypeSelection offering', () => {
 	it('keeps only events of the selected offering', () => {
 		const duo = mockEvent({ lessonTypeId: 'lt-guitar', isLesson: true, title: 'Duo' });
-		duo.resource.offeringId = 'off-duo';
+		duo.resource.lessonFormId = 'off-duo';
 		const solo = mockEvent({ lessonTypeId: 'lt-guitar', isLesson: true, title: 'Solo' });
-		solo.resource.offeringId = 'off-solo';
+		solo.resource.lessonFormId = 'off-solo';
 		const result = filterAgendaEventsByLessonTypeSelection([duo, solo], {
 			kind: 'offering',
-			offeringId: 'off-duo',
+			lessonFormId: 'off-duo',
 		});
 		expect(result).toEqual([duo]);
 	});

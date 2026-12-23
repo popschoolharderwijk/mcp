@@ -48,7 +48,7 @@ export function LessonGroupsTable({
 				searchFields={[
 					(scheduledClass) => scheduledClass.display_name,
 					(scheduledClass) => scheduledClass.lesson_type_name,
-					(scheduledClass) => scheduledClass.offering_name,
+					(scheduledClass) => scheduledClass.lesson_form_name,
 				]}
 				loading={loading}
 				getRowKey={(scheduledClass) => scheduledClass.id}

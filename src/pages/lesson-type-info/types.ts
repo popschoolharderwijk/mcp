@@ -1,14 +1,14 @@
 import { DEFAULT_DURATION_MINUTES } from '@/pages/lesson-type-info/constants';
 import type {
 	EmptyClassPolicy,
+	LessonFormEventMode,
+	LessonFormOptionFormRow,
+	LessonFormPaymentMode,
+	LessonFormSignupPolicy,
 	LessonFrequency,
-	OfferingEventMode,
-	OfferingOptionFormRow,
-	OfferingPaymentMode,
-	OfferingSignupPolicy,
 } from '@/types/lesson-agreements';
 
-export type OptionRowWithKey = OfferingOptionFormRow & { _newId?: string };
+export type OptionRowWithKey = LessonFormOptionFormRow & { _newId?: string };
 
 export interface OptionModalFormState {
 	duration_minutes: string;
@@ -26,13 +26,13 @@ export const emptyOptionModalForm: OptionModalFormState = {
 
 export type OfferingFormState = {
 	name: string;
-	payment_mode: OfferingPaymentMode;
+	payment_mode: LessonFormPaymentMode;
 	min_participants: string;
 	max_participants: string;
-	event_mode: OfferingEventMode;
+	event_mode: LessonFormEventMode;
 	series_lesson_count: string;
 	empty_class_policy: EmptyClassPolicy;
-	signup_policy: OfferingSignupPolicy;
+	signup_policy: LessonFormSignupPolicy;
 	min_age: string;
 	max_age: string;
 	is_active: boolean;

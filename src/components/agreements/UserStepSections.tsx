@@ -1,6 +1,6 @@
 import { useAppSettingsContext } from '@/components/AppSettingsProvider';
-import { optionSnapshotFromOfferingOption } from '@/components/agreements/wizard/useWizardOptionPrefill';
-import type { WizardJoinableClass, WizardOffering } from '@/components/agreements/wizard/wizardDataHooks';
+import { optionSnapshotFromLessonFormOption } from '@/components/agreements/wizard/useWizardOptionPrefill';
+import type { WizardJoinableClass, WizardLessonForm } from '@/components/agreements/wizard/wizardDataHooks';
 import type { WizardOptionSnapshot } from '@/components/agreements/wizard/wizardFormTypes';
 import { LessonTypeOptionSelect } from '@/components/lesson-type-options/LessonTypeOptionSelect';
 import { Label } from '@/components/ui/label';
@@ -12,7 +12,7 @@ import { buildLessonOptionPriceSnapshot, type LessonOptionPriceSnapshot } from '
 import { DAY_NAMES } from '@/lib/date/day-index';
 import { getFrequencyLabel } from '@/lib/frequencies';
 import { formatTime } from '@/lib/time/time-format';
-import type { OfferingOptionSnapshot } from '@/types/lesson-agreements';
+import type { LessonFormOptionSnapshot } from '@/types/lesson-agreements';
 import type { User } from '@/types/users';
 
 function formatJoinableClassLabel(row: WizardJoinableClass): string {
@@ -71,28 +71,28 @@ function WizardStudentPicker({
 	);
 }
 
-function formatWizardOfferingAgeHint(offering: WizardOffering): string {
+function formatWizardLessonFormAgeHint(offering: WizardLessonForm): string {
 	if (!wizardOfferingHasAge(offering)) return '';
 	return ` · ${offering.min_age ?? '…'}–${offering.max_age ?? '…'} jaar`;
 }
 
-function wizardOfferingHasAge(offering: WizardOffering): boolean {
+function wizardOfferingHasAge(offering: WizardLessonForm): boolean {
 	if (offering.min_age != null) return true;
 	return offering.max_age != null;
 }
 
-function WizardOfferingRadioList({
+function WizardLessonFormRadioList({
 	offerings,
-	offeringId,
+	lessonFormId,
 	onOfferingChange,
 }: {
-	offerings: WizardOffering[];
-	offeringId: string | null;
-	onOfferingChange: (offeringId: string | null) => void;
+	offerings: WizardLessonForm[];
+	lessonFormId: string | null;
+	onOfferingChange: (lessonFormId: string | null) => void;
 }) {
 	return (
 		<RadioGroup
-			value={offeringId ?? ''}
+			value={lessonFormId ?? ''}
 			onValueChange={(value) => onOfferingChange(value || null)}
 			className="gap-3"
 		>
@@ -103,7 +103,7 @@ function WizardOfferingRadioList({
 						{offering.name}
 						<span className="block text-xs text-muted-foreground">
 							{offering.min_participants}–{offering.max_participants} deelnemers
-							{formatWizardOfferingAgeHint(offering)}
+							{formatWizardLessonFormAgeHint(offering)}
 						</span>
 					</Label>
 				</div>
@@ -112,33 +112,33 @@ function WizardOfferingRadioList({
 	);
 }
 
-function WizardOfferingPicker({
+function WizardLessonFormPicker({
 	offerings,
-	offeringId,
+	lessonFormId,
 	onOfferingChange,
 }: {
-	offerings: WizardOffering[];
-	offeringId: string | null;
-	onOfferingChange: (offeringId: string | null) => void;
+	offerings: WizardLessonForm[];
+	lessonFormId: string | null;
+	onOfferingChange: (lessonFormId: string | null) => void;
 }) {
 	if (offerings.length === 0) {
-		return <p className="text-sm text-muted-foreground">Geen aanbod voor dit lestype.</p>;
+		return <p className="text-sm text-muted-foreground">Geen lesvorm voor dit lestype.</p>;
 	}
 
 	if (offerings.length <= 5) {
 		return (
-			<WizardOfferingRadioList
+			<WizardLessonFormRadioList
 				offerings={offerings}
-				offeringId={offeringId}
+				lessonFormId={lessonFormId}
 				onOfferingChange={onOfferingChange}
 			/>
 		);
 	}
 
 	return (
-		<Select value={offeringId ?? ''} onValueChange={(value) => onOfferingChange(value || null)}>
+		<Select value={lessonFormId ?? ''} onValueChange={(value) => onOfferingChange(value || null)}>
 			<SelectTrigger id="wizard-offering">
-				<SelectValue placeholder="Selecteer aanbod..." />
+				<SelectValue placeholder="Selecteer lesvorm..." />
 			</SelectTrigger>
 			<SelectContent>
 				{offerings.map((offering) => (
@@ -151,10 +151,10 @@ function WizardOfferingPicker({
 	);
 }
 
-function classSnapshot(row: WizardJoinableClass, offeringId: string | null): WizardOptionSnapshot {
+function classSnapshot(row: WizardJoinableClass, lessonFormId: string | null): WizardOptionSnapshot {
 	return {
-		id: row.offering_option_id,
-		offering_id: offeringId ?? '',
+		id: row.lesson_form_option_id,
+		lesson_form_id: lessonFormId ?? '',
 		duration_minutes: row.duration_minutes,
 		frequency: row.frequency,
 		price_youth_cents: row.price_youth_cents,
@@ -165,12 +165,12 @@ function classSnapshot(row: WizardJoinableClass, offeringId: string | null): Wiz
 function WizardJoinableClassPicker({
 	classes,
 	scheduledClassId,
-	offeringId,
+	lessonFormId,
 	onJoinableClassChange,
 }: {
 	classes: WizardJoinableClass[];
 	scheduledClassId: string | null;
-	offeringId: string | null;
+	lessonFormId: string | null;
 	onJoinableClassChange: (scheduledClass: WizardJoinableClass | null, snapshot: WizardOptionSnapshot | null) => void;
 }) {
 	return (
@@ -178,7 +178,7 @@ function WizardJoinableClassPicker({
 			value={scheduledClassId ?? ''}
 			onValueChange={(value) => {
 				const selected = classes.find((row) => row.id === value) ?? null;
-				onJoinableClassChange(selected, selected ? classSnapshot(selected, offeringId) : null);
+				onJoinableClassChange(selected, selected ? classSnapshot(selected, lessonFormId) : null);
 			}}
 			className="gap-3"
 		>
@@ -217,7 +217,7 @@ function WizardJoinableClassSection({
 			<WizardJoinableClassPicker
 				classes={joinableClasses}
 				scheduledClassId={scheduledClassId}
-				offeringId={selectedOfferingId}
+				lessonFormId={selectedOfferingId}
 				onJoinableClassChange={onJoinableClassChange}
 			/>
 		</div>
@@ -225,9 +225,9 @@ function WizardJoinableClassSection({
 }
 
 function resolveWizardOptionFromSnapshot(
-	lessonTypeOptions: OfferingOptionSnapshot[],
+	lessonTypeOptions: LessonFormOptionSnapshot[],
 	snap: LessonOptionPriceSnapshot,
-): OfferingOptionSnapshot | undefined {
+): LessonFormOptionSnapshot | undefined {
 	return (
 		(snap.id ? lessonTypeOptions.find((row) => row.id === snap.id) : undefined) ??
 		lessonTypeOptions.find(
@@ -258,12 +258,12 @@ function WizardOptionSection({
 }: {
 	selectedOfferingId: string | null;
 	joinExistingClass: boolean;
-	lessonTypeOptions: OfferingOptionSnapshot[];
+	lessonTypeOptions: LessonFormOptionSnapshot[];
 	selectedOptionSnapshot: WizardOptionSnapshot | null;
 	dateOfBirth: string | null | undefined;
 	startDate: string;
 	ageThresholdYears: number;
-	onOptionSnapshotChange: (snap: WizardOptionSnapshot | null, option?: OfferingOptionSnapshot | null) => void;
+	onOptionSnapshotChange: (snap: WizardOptionSnapshot | null, option?: LessonFormOptionSnapshot | null) => void;
 }) {
 	if (wizardOptionSectionHidden(selectedOfferingId, joinExistingClass, lessonTypeOptions.length)) return null;
 	return (
@@ -290,7 +290,7 @@ function WizardOptionSection({
 						return;
 					}
 					const option = resolveWizardOptionFromSnapshot(lessonTypeOptions, snap);
-					onOptionSnapshotChange(option ? optionSnapshotFromOfferingOption(option) : null, option ?? null);
+					onOptionSnapshotChange(option ? optionSnapshotFromLessonFormOption(option) : null, option ?? null);
 				}}
 				dateOfBirth={dateOfBirth}
 				onDate={startDate}
@@ -307,8 +307,8 @@ export interface UserStepCreateContentProps {
 	selectedOfferingId: string | null;
 	scheduledClassId: string | null;
 	lessonTypes: LessonTypeOption[];
-	offerings: WizardOffering[];
-	lessonTypeOptions: OfferingOptionSnapshot[];
+	offerings: WizardLessonForm[];
+	lessonTypeOptions: LessonFormOptionSnapshot[];
 	joinableClasses: WizardJoinableClass[];
 	joinExistingClass: boolean;
 	maxParticipants: number;
@@ -319,26 +319,26 @@ export interface UserStepCreateContentProps {
 	onUserChange: (user: User | null) => void;
 	onStudentsChange: (students: User[]) => void;
 	onLessonTypeChange: (lessonTypeId: string | null) => void;
-	onOfferingChange: (offeringId: string | null) => void;
-	onOptionSnapshotChange: (snap: WizardOptionSnapshot | null, option?: OfferingOptionSnapshot | null) => void;
+	onOfferingChange: (lessonFormId: string | null) => void;
+	onOptionSnapshotChange: (snap: WizardOptionSnapshot | null, option?: LessonFormOptionSnapshot | null) => void;
 	onJoinableClassChange: (scheduledClass: WizardJoinableClass | null, snapshot: WizardOptionSnapshot | null) => void;
 }
 
 function UserStepOfferingBlock(props: {
 	selectedLessonTypeId: string | null;
-	offerings: WizardOffering[];
+	offerings: WizardLessonForm[];
 	selectedOfferingId: string | null;
-	onOfferingChange: (offeringId: string | null) => void;
+	onOfferingChange: (lessonFormId: string | null) => void;
 }) {
 	if (!props.selectedLessonTypeId) return null;
 	return (
 		<div className="space-y-3">
 			<Label className="text-base" htmlFor="wizard-offering">
-				Aanbod
+				Lesvorm
 			</Label>
-			<WizardOfferingPicker
+			<WizardLessonFormPicker
 				offerings={props.offerings}
-				offeringId={props.selectedOfferingId}
+				lessonFormId={props.selectedOfferingId}
 				onOfferingChange={props.onOfferingChange}
 			/>
 		</div>

@@ -10,9 +10,9 @@ const sampleRow: AgreementCourseSqlRow = {
 	studentMongoOid: 'student-oid',
 	teacherMongoOid: 'teacher-oid',
 	lessonTypeId: 'dddddddd-dddd-dddd-dddd-dddddddddddd',
-	offeringId: '12121212-1212-1212-1212-121212121212',
-	offeringOptionId: '34343434-3434-3434-3434-343434343434',
-	offeringMaxParticipants: 1,
+	lessonFormId: '12121212-1212-1212-1212-121212121212',
+	lessonFormOptionId: '34343434-3434-3434-3434-343434343434',
+	lessonFormMaxParticipants: 1,
 	classMinAge: null,
 	classMaxAge: null,
 	courseOid: 'course-oid',
@@ -28,7 +28,7 @@ const sampleRow: AgreementCourseSqlRow = {
 	isActive: true,
 	notes: 'AGR-1001\nDesc',
 	signupSource: 'staff',
-	synthesizeOfferingOption: false,
+	synthesizeLessonFormOption: false,
 	optionWarning: null,
 	eventsMismatchWarning: null,
 	scheduledClassId: '56565656-5656-5656-5656-565656565656',
@@ -41,7 +41,7 @@ const groupMemberA: AgreementCourseSqlRow = {
 	mongoOid: 'group-a',
 	agreementId: 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa',
 	studentUserId: 'bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb',
-	offeringMaxParticipants: 8,
+	lessonFormMaxParticipants: 8,
 	courseOid: 'course-group',
 	durationMinutes: 60,
 	startTime: '19:00:00',
@@ -69,7 +69,7 @@ describe('buildAgreementsCoursesSql', () => {
 		expect(sql).toContain('INSERT INTO public.scheduled_classes');
 		expect(sql).toContain('INSERT INTO public.lesson_agreements');
 		expect(sql).toContain('scheduled_class_id');
-		expect(sql).toContain('offering_option_id');
+		expect(sql).toContain('lesson_form_option_id');
 		expect(sql).toContain('price_youth_cents');
 		expect(sql).toContain('price_adult_cents');
 		expect(sql).toContain("'active'::public.class_status");
@@ -127,7 +127,7 @@ describe('buildAgreementsCoursesSql', () => {
 		expect(sql).toContain("'2025-01-01'::date");
 	});
 
-	it('emits synthesized offering_options before classes when needed', () => {
+	it('emits synthesized lesson_form_options before classes when needed', () => {
 		const sql = buildAgreementsCoursesSql([
 			{
 				...sampleRow,
@@ -135,7 +135,7 @@ describe('buildAgreementsCoursesSql', () => {
 				frequency: 'biweekly',
 				priceYouthCents: 1634,
 				priceAdultCents: 1634,
-				synthesizeOfferingOption: true,
+				synthesizeLessonFormOption: true,
 				optionWarning: 'synth',
 			},
 			{
@@ -146,17 +146,17 @@ describe('buildAgreementsCoursesSql', () => {
 				frequency: 'biweekly',
 				priceYouthCents: 1634,
 				priceAdultCents: 1634,
-				synthesizeOfferingOption: true,
+				synthesizeLessonFormOption: true,
 				optionWarning: 'synth',
 			},
 		]);
 
-		expect(sql).toContain('INSERT INTO public.offering_options');
+		expect(sql).toContain('INSERT INTO public.lesson_form_options');
 		expect(sql).toContain('1634');
 		expect(sql.slice(sql.indexOf('INSERT INTO public.scheduled_classes'))).not.toContain(
-			'INSERT INTO public.offering_options',
+			'INSERT INTO public.lesson_form_options',
 		);
-		expect(sql).toContain('INSERT INTO public.offering_options');
+		expect(sql).toContain('INSERT INTO public.lesson_form_options');
 	});
 
 	it('emits one scheduled class for shared group slots', () => {

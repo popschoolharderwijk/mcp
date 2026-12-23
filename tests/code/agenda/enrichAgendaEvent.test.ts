@@ -402,7 +402,7 @@ describe('enrichAgendaEvent', () => {
 						student_user_id: 'stu-1',
 						lesson_type_id: 'lt-1',
 						scheduled_class_id: 'cls-1',
-						offering_option_id: 'opt-1',
+						lesson_form_option_id: 'opt-1',
 						price_youth_cents: 2500,
 						price_adult_cents: 3000,
 						start_date: '2026-09-01',

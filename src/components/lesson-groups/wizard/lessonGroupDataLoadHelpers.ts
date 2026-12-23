@@ -1,14 +1,15 @@
 import type { NavigateFunction } from 'react-router-dom';
 import { toast } from 'sonner';
 import type {
+	LessonFormOpt,
+	LessonFormOptionSnapshot,
 	LessonTypeOpt,
-	OfferingOpt,
-	OfferingOptionSnapshot,
 	TeacherOpt,
 } from '@/components/lesson-groups/wizard/lessonGroupWizardTypes';
 import { supabase } from '@/integrations/supabase/client';
 import { getSlotStatuses, type SlotWithStatus } from '@/lib/agreementSlots';
 import { formatDateToDb, now } from '@/lib/date/date-format';
+import { fetchLinkedLessonForms } from '@/lib/lesson-forms/linkedLessonFormsHelpers';
 import { OCCUPYING_CLASS_STATUSES } from '@/lib/lesson-groups/lessonGroupsMappers';
 import { buildTeacherOptsFromActives, filterRowsInDateRange } from '@/lib/teachers/teacherOptHelpers';
 import type { LessonFrequency } from '@/types/lesson-agreements';
@@ -22,31 +23,23 @@ export async function fetchClassLessonTypes(): Promise<LessonTypeOpt[]> {
 	return data ?? [];
 }
 
-export async function fetchOfferingsForLessonType(lessonTypeId: string): Promise<OfferingOpt[]> {
-	const { data } = await supabase
-		.from('offerings')
-		.select(
-			'id, lesson_type_id, name, payment_mode, event_mode, min_participants, max_participants, empty_class_policy, min_age, max_age',
-		)
-		.eq('lesson_type_id', lessonTypeId)
-		.eq('is_active', true)
-		.order('name');
-	return data ?? [];
+export async function fetchLessonFormsForLessonType(lessonTypeId: string): Promise<LessonFormOpt[]> {
+	return fetchLinkedLessonForms(supabase, lessonTypeId);
 }
 
-export async function fetchOfferingOptions(offeringId: string): Promise<OfferingOptionSnapshot[]> {
+export async function fetchLessonFormOptions(lessonFormId: string): Promise<LessonFormOptionSnapshot[]> {
 	const { data } = await supabase
-		.from('offering_options')
-		.select('id, offering_id, duration_minutes, frequency, price_youth_cents, price_adult_cents')
-		.eq('offering_id', offeringId)
+		.from('lesson_form_options')
+		.select('id, lesson_form_id, duration_minutes, frequency, price_youth_cents, price_adult_cents')
+		.eq('lesson_form_id', lessonFormId)
 		.order('duration_minutes');
 	return data ?? [];
 }
 
 export interface LessonGroupEditInitial {
 	lessonTypeId: string;
-	offeringId: string;
-	offeringOptionId: string;
+	lessonFormId: string;
+	lessonFormOptionId: string;
 	durationMinutes: number;
 	frequency: LessonFrequency;
 	priceYouthCents: number;
@@ -62,8 +55,8 @@ export interface LessonGroupEditInitial {
 function buildLessonGroupEditInitial(
 	data: {
 		lesson_type_id: string;
-		offering_id: string;
-		offering_option_id: string;
+		lesson_form_id: string;
+		lesson_form_option_id: string;
 		duration_minutes: number;
 		frequency: LessonFrequency;
 		price_youth_cents: number;
@@ -80,8 +73,8 @@ function buildLessonGroupEditInitial(
 ): LessonGroupEditInitial {
 	return {
 		lessonTypeId: data.lesson_type_id,
-		offeringId: data.offering_id,
-		offeringOptionId: data.offering_option_id,
+		lessonFormId: data.lesson_form_id,
+		lessonFormOptionId: data.lesson_form_option_id,
 		durationMinutes: data.duration_minutes,
 		frequency: data.frequency,
 		priceYouthCents: data.price_youth_cents,

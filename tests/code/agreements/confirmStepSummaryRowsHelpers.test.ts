@@ -19,7 +19,7 @@ describe('mapConfirmSelectedLessonTypeValues', () => {
 			),
 		).toEqual({
 			lessonTypeName: 'Piano',
-			offeringName: undefined,
+			lessonFormName: undefined,
 			frequency: 'weekly',
 			durationMinutes: 45,
 			pricePerLesson: 20,
@@ -31,7 +31,7 @@ describe('mapConfirmSelectedLessonTypeValues', () => {
 	it('returns undefined fields when lesson type is missing', () => {
 		expect(mapConfirmSelectedLessonTypeValues(undefined)).toEqual({
 			lessonTypeName: undefined,
-			offeringName: undefined,
+			lessonFormName: undefined,
 			frequency: undefined,
 			durationMinutes: undefined,
 			pricePerLesson: undefined,

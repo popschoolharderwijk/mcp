@@ -15,7 +15,7 @@
  *   removeOutdatedStudents — boolean
  *   useLessonTypeAliases — boolean (master switch for lessonTypeAliases)
  *   lessonTypeAliases — canonical Mongo course name → season names (when useLessonTypeAliases)
- *   courseCatalog — canonical Mongo course name → lesson type + offering (+ class ages)
+ *   courseCatalog — canonical Mongo course name → lesson type + lesson form (+ class ages)
  */
 
 import { resolve } from 'node:path';

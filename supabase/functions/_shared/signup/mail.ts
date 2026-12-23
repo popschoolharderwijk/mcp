@@ -14,7 +14,7 @@ async function loadSignupMailContext(
 	body: SignupMailPersonFields & {
 		lesson_type_id: string;
 	},
-	offeringOptionId: string | null,
+	lessonFormOptionId: string | null,
 ): Promise<{
 	lessonTypeName: string | null | undefined;
 	optionDetails: ReturnType<typeof buildSignupConfirmationOptionDetails>;
@@ -27,11 +27,11 @@ async function loadSignupMailContext(
 		.maybeSingle();
 
 	let optionDetails = buildSignupConfirmationOptionDetails(null);
-	if (offeringOptionId) {
+	if (lessonFormOptionId) {
 		const { data: opt } = await supabase
-			.from('offering_options')
+			.from('lesson_form_options')
 			.select('frequency, price_youth_cents, price_adult_cents')
-			.eq('id', offeringOptionId)
+			.eq('id', lessonFormOptionId)
 			.maybeSingle();
 		optionDetails = buildSignupConfirmationOptionDetails(opt, body.date_of_birth);
 	}
@@ -47,11 +47,11 @@ export async function sendSignupConfirmEmail(
 	supabase: SupabaseClient,
 	req: Request,
 	body: SignupMailPersonFields & { lesson_type_id: string },
-	offeringOptionId: string | null,
+	lessonFormOptionId: string | null,
 	siteUrl: string,
 	rawToken: string,
 ): Promise<SendTemplateEmailResult> {
-	const ctx = await loadSignupMailContext(supabase, body, offeringOptionId);
+	const ctx = await loadSignupMailContext(supabase, body, lessonFormOptionId);
 	return sendTemplateEmail({
 		event_key: 'signup_confirm',
 		to: ctx.to,
@@ -69,9 +69,9 @@ export async function sendSignupReceivedEmail(
 	supabase: SupabaseClient,
 	req: Request,
 	body: SignupMailPersonFields & { lesson_type_id: string },
-	offeringOptionId: string | null,
+	lessonFormOptionId: string | null,
 ): Promise<SendTemplateEmailResult> {
-	const ctx = await loadSignupMailContext(supabase, body, offeringOptionId);
+	const ctx = await loadSignupMailContext(supabase, body, lessonFormOptionId);
 	return sendTemplateEmail({
 		event_key: 'signup_received',
 		to: ctx.to,

@@ -11,10 +11,10 @@ export interface LessonTypeListItem {
 	is_active: boolean;
 	created_at: string;
 	updated_at: string;
-	offerings_count?: number;
+	lesson_forms_count?: number;
 }
 
-export async function fetchLessonTypesWithOptionCounts(
+export async function fetchLessonTypesWithLessonFormCounts(
 	client: SupabaseClient,
 ): Promise<{ lessonTypes: LessonTypeListItem[]; error: string | null }> {
 	const { data, error } = await client.from('lesson_types').select('*').order('name', { ascending: true });
@@ -27,22 +27,22 @@ export async function fetchLessonTypesWithOptionCounts(
 		return { lessonTypes: [], error: null };
 	}
 
-	const { data: offeringRows, error: offeringsError } = await client
-		.from('offerings')
+	const { data: lessonFormRows, error: lessonFormsError } = await client
+		.from('lesson_type_lesson_forms')
 		.select('lesson_type_id')
 		.in(
 			'lesson_type_id',
 			types.map((type) => type.id),
 		);
-	if (offeringsError) {
-		return { lessonTypes: [], error: offeringsError.message };
+	if (lessonFormsError) {
+		return { lessonTypes: [], error: lessonFormsError.message };
 	}
 
-	const countMap = buildOptionsCountMap(offeringRows ?? []);
+	const countMap = buildOptionsCountMap(lessonFormRows ?? []);
 	return {
 		lessonTypes: types.map((type) => ({
 			...type,
-			offerings_count: countMap.get(type.id) ?? 0,
+			lesson_forms_count: countMap.get(type.id) ?? 0,
 		})),
 		error: null,
 	};

@@ -34,7 +34,7 @@ function aliceGitaarSlot(dayOfWeek: number, startTime: string, startDate: string
 	return {
 		teacherUserId: teacherAliceUserId,
 		lessonTypeName: 'Gitaar',
-		offeringName: '1-op-1',
+		lessonFormName: 'Privé',
 		durationMinutes: 30,
 		frequency: 'weekly',
 		dayOfWeek,

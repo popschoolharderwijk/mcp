@@ -29,8 +29,8 @@ export function buildScheduledClassInsertPayload(
 ) {
 	return {
 		lesson_type_id: catalog.lesson_type_id,
-		offering_id: form.offeringId,
-		offering_option_id: form.offeringOptionId,
+		lesson_form_id: form.lessonFormId,
+		lesson_form_option_id: form.lessonFormOptionId,
 		teacher_user_id: form.teacherUserId,
 		day_of_week: slot.day_of_week,
 		start_time: startTime,
@@ -66,8 +66,9 @@ function buildScheduledClassUpdatePayload(form: LessonGroupFormState, slot: Slot
 
 async function loadClassCatalogSnapshot(
 	supabase: SupabaseClient,
-	offeringId: string,
-	offeringOptionId: string,
+	lessonTypeId: string,
+	lessonFormId: string,
+	lessonFormOptionId: string,
 ): Promise<{
 	lesson_type_id: string;
 	duration_minutes: number;
@@ -80,32 +81,32 @@ async function loadClassCatalogSnapshot(
 	min_age: number | null;
 	max_age: number | null;
 }> {
-	const [{ data: offering, error: offeringError }, { data: option, error: optionError }] = await Promise.all([
+	const [{ data: form, error: formError }, { data: option, error: optionError }] = await Promise.all([
 		supabase
-			.from('offerings')
-			.select('lesson_type_id, empty_class_policy, min_participants, max_participants, min_age, max_age')
-			.eq('id', offeringId)
+			.from('lesson_forms')
+			.select('empty_class_policy, min_participants, max_participants, min_age, max_age')
+			.eq('id', lessonFormId)
 			.single(),
 		supabase
-			.from('offering_options')
-			.select('duration_minutes, frequency, price_youth_cents, price_adult_cents, offering_id')
-			.eq('id', offeringOptionId)
+			.from('lesson_form_options')
+			.select('duration_minutes, frequency, price_youth_cents, price_adult_cents, lesson_form_id')
+			.eq('id', lessonFormOptionId)
 			.single(),
 	]);
-	if (offeringError || !offering) throw offeringError ?? new Error('Aanbod niet gevonden');
+	if (formError || !form) throw formError ?? new Error('Lesvorm niet gevonden');
 	if (optionError || !option) throw optionError ?? new Error('Lesoptie niet gevonden');
-	if (option.offering_id !== offeringId) throw new Error('Lesoptie hoort niet bij dit aanbod');
+	if (option.lesson_form_id !== lessonFormId) throw new Error('Lesoptie hoort niet bij deze lesvorm');
 	return {
-		lesson_type_id: offering.lesson_type_id,
+		lesson_type_id: lessonTypeId,
 		duration_minutes: option.duration_minutes,
 		frequency: option.frequency,
 		price_youth_cents: option.price_youth_cents,
 		price_adult_cents: option.price_adult_cents,
-		empty_class_policy: offering.empty_class_policy,
-		min_participants: offering.min_participants,
-		max_participants: offering.max_participants,
-		min_age: offering.min_age,
-		max_age: offering.max_age,
+		empty_class_policy: form.empty_class_policy,
+		min_participants: form.min_participants,
+		max_participants: form.max_participants,
+		min_age: form.min_age,
+		max_age: form.max_age,
 	};
 }
 
@@ -126,16 +127,21 @@ export async function persistScheduledClassRecord(
 		return classId;
 	}
 
-	if (!form.offeringId || !form.offeringOptionId || !form.teacherUserId) {
-		throw new Error('Missing offering option');
+	if (!form.lessonTypeId || !form.lessonFormId || !form.lessonFormOptionId || !form.teacherUserId) {
+		throw new Error('Missing lesson form option');
 	}
-	const catalog = await loadClassCatalogSnapshot(supabase, form.offeringId, form.offeringOptionId);
+	const catalog = await loadClassCatalogSnapshot(
+		supabase,
+		form.lessonTypeId,
+		form.lessonFormId,
+		form.lessonFormOptionId,
+	);
 	const { data, error } = await supabase
 		.from('scheduled_classes')
 		.insert({
 			...buildScheduledClassInsertPayload(form, slot, startTime, catalog),
-			offering_id: form.offeringId,
-			offering_option_id: form.offeringOptionId,
+			lesson_form_id: form.lessonFormId,
+			lesson_form_option_id: form.lessonFormOptionId,
 			teacher_user_id: form.teacherUserId,
 		})
 		.select('id')

@@ -37,7 +37,7 @@ beforeAll(async () => {
 		slot: {
 			teacherUserId,
 			lessonTypeName: 'Gitaar',
-			offeringName: '1-op-1',
+			lessonFormName: 'Privé',
 			durationMinutes: 30,
 			frequency: 'weekly',
 			dayOfWeek: 1,

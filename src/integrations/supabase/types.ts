@@ -365,9 +365,9 @@ export type Database = {
 					end_date: string | null;
 					id: string;
 					is_active: boolean;
+					lesson_form_option_id: string;
 					lesson_type_id: string;
 					notes: string | null;
-					offering_option_id: string;
 					price_adult_cents: number;
 					price_youth_cents: number;
 					scheduled_class_id: string;
@@ -389,9 +389,9 @@ export type Database = {
 					end_date?: string | null;
 					id?: string;
 					is_active?: boolean;
+					lesson_form_option_id: string;
 					lesson_type_id: string;
 					notes?: string | null;
-					offering_option_id: string;
 					price_adult_cents: number;
 					price_youth_cents: number;
 					scheduled_class_id: string;
@@ -412,9 +412,9 @@ export type Database = {
 					end_date?: string | null;
 					id?: string;
 					is_active?: boolean;
+					lesson_form_option_id?: string;
 					lesson_type_id?: string;
 					notes?: string | null;
-					offering_option_id?: string;
 					price_adult_cents?: number;
 					price_youth_cents?: number;
 					scheduled_class_id?: string;
@@ -428,17 +428,17 @@ export type Database = {
 				};
 				Relationships: [
 					{
+						foreignKeyName: 'lesson_agreements_lesson_form_option_id_fkey';
+						columns: ['lesson_form_option_id'];
+						isOneToOne: false;
+						referencedRelation: 'lesson_form_options';
+						referencedColumns: ['id'];
+					},
+					{
 						foreignKeyName: 'lesson_agreements_lesson_type_id_fkey';
 						columns: ['lesson_type_id'];
 						isOneToOne: false;
 						referencedRelation: 'lesson_types';
-						referencedColumns: ['id'];
-					},
-					{
-						foreignKeyName: 'lesson_agreements_offering_option_id_fkey';
-						columns: ['offering_option_id'];
-						isOneToOne: false;
-						referencedRelation: 'offering_options';
 						referencedColumns: ['id'];
 					},
 					{
@@ -449,6 +449,112 @@ export type Database = {
 						referencedColumns: ['id'];
 					},
 				];
+			};
+			lesson_form_options: {
+				Row: {
+					created_at: string;
+					created_by: string | null;
+					duration_minutes: number;
+					frequency: Database['public']['Enums']['lesson_frequency'];
+					id: string;
+					lesson_form_id: string;
+					price_adult_cents: number;
+					price_youth_cents: number;
+					updated_at: string;
+					updated_by: string | null;
+				};
+				ComputedFields: never;
+				Insert: {
+					created_at?: string;
+					created_by?: string | null;
+					duration_minutes: number;
+					frequency: Database['public']['Enums']['lesson_frequency'];
+					id?: string;
+					lesson_form_id: string;
+					price_adult_cents: number;
+					price_youth_cents: number;
+					updated_at?: string;
+					updated_by?: string | null;
+				};
+				Update: {
+					created_at?: string;
+					created_by?: string | null;
+					duration_minutes?: number;
+					frequency?: Database['public']['Enums']['lesson_frequency'];
+					id?: string;
+					lesson_form_id?: string;
+					price_adult_cents?: number;
+					price_youth_cents?: number;
+					updated_at?: string;
+					updated_by?: string | null;
+				};
+				Relationships: [
+					{
+						foreignKeyName: 'lesson_form_options_lesson_form_id_fkey';
+						columns: ['lesson_form_id'];
+						isOneToOne: false;
+						referencedRelation: 'lesson_forms';
+						referencedColumns: ['id'];
+					},
+				];
+			};
+			lesson_forms: {
+				Row: {
+					created_at: string;
+					created_by: string | null;
+					empty_class_policy: Database['public']['Enums']['empty_class_policy'];
+					event_mode: Database['public']['Enums']['lesson_form_event_mode'];
+					id: string;
+					is_active: boolean;
+					max_age: number | null;
+					max_participants: number;
+					min_age: number | null;
+					min_participants: number;
+					name: string;
+					payment_mode: Database['public']['Enums']['lesson_form_payment_mode'];
+					series_lesson_count: number | null;
+					signup_policy: Database['public']['Enums']['lesson_form_signup_policy'];
+					updated_at: string;
+					updated_by: string | null;
+				};
+				ComputedFields: never;
+				Insert: {
+					created_at?: string;
+					created_by?: string | null;
+					empty_class_policy: Database['public']['Enums']['empty_class_policy'];
+					event_mode: Database['public']['Enums']['lesson_form_event_mode'];
+					id?: string;
+					is_active?: boolean;
+					max_age?: number | null;
+					max_participants: number;
+					min_age?: number | null;
+					min_participants: number;
+					name: string;
+					payment_mode: Database['public']['Enums']['lesson_form_payment_mode'];
+					series_lesson_count?: number | null;
+					signup_policy: Database['public']['Enums']['lesson_form_signup_policy'];
+					updated_at?: string;
+					updated_by?: string | null;
+				};
+				Update: {
+					created_at?: string;
+					created_by?: string | null;
+					empty_class_policy?: Database['public']['Enums']['empty_class_policy'];
+					event_mode?: Database['public']['Enums']['lesson_form_event_mode'];
+					id?: string;
+					is_active?: boolean;
+					max_age?: number | null;
+					max_participants?: number;
+					min_age?: number | null;
+					min_participants?: number;
+					name?: string;
+					payment_mode?: Database['public']['Enums']['lesson_form_payment_mode'];
+					series_lesson_count?: number | null;
+					signup_policy?: Database['public']['Enums']['lesson_form_signup_policy'];
+					updated_at?: string;
+					updated_by?: string | null;
+				};
+				Relationships: [];
 			};
 			lesson_signup_requests: {
 				Row: {
@@ -462,10 +568,10 @@ export type Database = {
 					first_name: string;
 					id: string;
 					last_name: string;
+					lesson_form_id: string;
+					lesson_form_option_id: string | null;
 					lesson_type_id: string;
 					notes: string | null;
-					offering_id: string;
-					offering_option_id: string | null;
 					parent_email: string | null;
 					parent_name: string | null;
 					parent_phone_number: string | null;
@@ -491,10 +597,10 @@ export type Database = {
 					first_name: string;
 					id?: string;
 					last_name: string;
+					lesson_form_id: string;
+					lesson_form_option_id?: string | null;
 					lesson_type_id: string;
 					notes?: string | null;
-					offering_id: string;
-					offering_option_id?: string | null;
 					parent_email?: string | null;
 					parent_name?: string | null;
 					parent_phone_number?: string | null;
@@ -519,10 +625,10 @@ export type Database = {
 					first_name?: string;
 					id?: string;
 					last_name?: string;
+					lesson_form_id?: string;
+					lesson_form_option_id?: string | null;
 					lesson_type_id?: string;
 					notes?: string | null;
-					offering_id?: string;
-					offering_option_id?: string | null;
 					parent_email?: string | null;
 					parent_name?: string | null;
 					parent_phone_number?: string | null;
@@ -545,6 +651,20 @@ export type Database = {
 						referencedColumns: ['id'];
 					},
 					{
+						foreignKeyName: 'lesson_signup_requests_lesson_form_id_fkey';
+						columns: ['lesson_form_id'];
+						isOneToOne: false;
+						referencedRelation: 'lesson_forms';
+						referencedColumns: ['id'];
+					},
+					{
+						foreignKeyName: 'lesson_signup_requests_lesson_form_option_id_fkey';
+						columns: ['lesson_form_option_id'];
+						isOneToOne: false;
+						referencedRelation: 'lesson_form_options';
+						referencedColumns: ['id'];
+					},
+					{
 						foreignKeyName: 'lesson_signup_requests_lesson_type_id_fkey';
 						columns: ['lesson_type_id'];
 						isOneToOne: false;
@@ -552,24 +672,56 @@ export type Database = {
 						referencedColumns: ['id'];
 					},
 					{
-						foreignKeyName: 'lesson_signup_requests_offering_id_fkey';
-						columns: ['offering_id'];
-						isOneToOne: false;
-						referencedRelation: 'offerings';
-						referencedColumns: ['id'];
-					},
-					{
-						foreignKeyName: 'lesson_signup_requests_offering_option_id_fkey';
-						columns: ['offering_option_id'];
-						isOneToOne: false;
-						referencedRelation: 'offering_options';
-						referencedColumns: ['id'];
-					},
-					{
 						foreignKeyName: 'lesson_signup_requests_scheduled_class_id_fkey';
 						columns: ['scheduled_class_id'];
 						isOneToOne: false;
 						referencedRelation: 'scheduled_classes';
+						referencedColumns: ['id'];
+					},
+				];
+			};
+			lesson_type_lesson_forms: {
+				Row: {
+					created_at: string;
+					created_by: string | null;
+					is_active: boolean;
+					lesson_form_id: string;
+					lesson_type_id: string;
+					updated_at: string;
+					updated_by: string | null;
+				};
+				ComputedFields: never;
+				Insert: {
+					created_at?: string;
+					created_by?: string | null;
+					is_active?: boolean;
+					lesson_form_id: string;
+					lesson_type_id: string;
+					updated_at?: string;
+					updated_by?: string | null;
+				};
+				Update: {
+					created_at?: string;
+					created_by?: string | null;
+					is_active?: boolean;
+					lesson_form_id?: string;
+					lesson_type_id?: string;
+					updated_at?: string;
+					updated_by?: string | null;
+				};
+				Relationships: [
+					{
+						foreignKeyName: 'lesson_type_lesson_forms_lesson_form_id_fkey';
+						columns: ['lesson_form_id'];
+						isOneToOne: false;
+						referencedRelation: 'lesson_forms';
+						referencedColumns: ['id'];
+					},
+					{
+						foreignKeyName: 'lesson_type_lesson_forms_lesson_type_id_fkey';
+						columns: ['lesson_type_id'];
+						isOneToOne: false;
+						referencedRelation: 'lesson_types';
 						referencedColumns: ['id'];
 					},
 				];
@@ -653,123 +805,6 @@ export type Database = {
 					updated_by?: string | null;
 				};
 				Relationships: [];
-			};
-			offering_options: {
-				Row: {
-					created_at: string;
-					created_by: string | null;
-					duration_minutes: number;
-					frequency: Database['public']['Enums']['lesson_frequency'];
-					id: string;
-					offering_id: string;
-					price_adult_cents: number;
-					price_youth_cents: number;
-					updated_at: string;
-					updated_by: string | null;
-				};
-				ComputedFields: never;
-				Insert: {
-					created_at?: string;
-					created_by?: string | null;
-					duration_minutes: number;
-					frequency: Database['public']['Enums']['lesson_frequency'];
-					id?: string;
-					offering_id: string;
-					price_adult_cents: number;
-					price_youth_cents: number;
-					updated_at?: string;
-					updated_by?: string | null;
-				};
-				Update: {
-					created_at?: string;
-					created_by?: string | null;
-					duration_minutes?: number;
-					frequency?: Database['public']['Enums']['lesson_frequency'];
-					id?: string;
-					offering_id?: string;
-					price_adult_cents?: number;
-					price_youth_cents?: number;
-					updated_at?: string;
-					updated_by?: string | null;
-				};
-				Relationships: [
-					{
-						foreignKeyName: 'offering_options_offering_id_fkey';
-						columns: ['offering_id'];
-						isOneToOne: false;
-						referencedRelation: 'offerings';
-						referencedColumns: ['id'];
-					},
-				];
-			};
-			offerings: {
-				Row: {
-					created_at: string;
-					created_by: string | null;
-					empty_class_policy: Database['public']['Enums']['empty_class_policy'];
-					event_mode: Database['public']['Enums']['offering_event_mode'];
-					id: string;
-					is_active: boolean;
-					lesson_type_id: string;
-					max_age: number | null;
-					max_participants: number;
-					min_age: number | null;
-					min_participants: number;
-					name: string;
-					payment_mode: Database['public']['Enums']['offering_payment_mode'];
-					series_lesson_count: number | null;
-					signup_policy: Database['public']['Enums']['offering_signup_policy'];
-					updated_at: string;
-					updated_by: string | null;
-				};
-				ComputedFields: never;
-				Insert: {
-					created_at?: string;
-					created_by?: string | null;
-					empty_class_policy: Database['public']['Enums']['empty_class_policy'];
-					event_mode: Database['public']['Enums']['offering_event_mode'];
-					id?: string;
-					is_active?: boolean;
-					lesson_type_id: string;
-					max_age?: number | null;
-					max_participants: number;
-					min_age?: number | null;
-					min_participants: number;
-					name: string;
-					payment_mode: Database['public']['Enums']['offering_payment_mode'];
-					series_lesson_count?: number | null;
-					signup_policy: Database['public']['Enums']['offering_signup_policy'];
-					updated_at?: string;
-					updated_by?: string | null;
-				};
-				Update: {
-					created_at?: string;
-					created_by?: string | null;
-					empty_class_policy?: Database['public']['Enums']['empty_class_policy'];
-					event_mode?: Database['public']['Enums']['offering_event_mode'];
-					id?: string;
-					is_active?: boolean;
-					lesson_type_id?: string;
-					max_age?: number | null;
-					max_participants?: number;
-					min_age?: number | null;
-					min_participants?: number;
-					name?: string;
-					payment_mode?: Database['public']['Enums']['offering_payment_mode'];
-					series_lesson_count?: number | null;
-					signup_policy?: Database['public']['Enums']['offering_signup_policy'];
-					updated_at?: string;
-					updated_by?: string | null;
-				};
-				Relationships: [
-					{
-						foreignKeyName: 'offerings_lesson_type_id_fkey';
-						columns: ['lesson_type_id'];
-						isOneToOne: false;
-						referencedRelation: 'lesson_types';
-						referencedColumns: ['id'];
-					},
-				];
 			};
 			payment_link_requests: {
 				Row: {
@@ -1046,13 +1081,13 @@ export type Database = {
 					end_date: string | null;
 					frequency: Database['public']['Enums']['lesson_frequency'];
 					id: string;
+					lesson_form_id: string;
+					lesson_form_option_id: string;
 					lesson_type_id: string;
 					max_age: number | null;
 					max_participants: number;
 					min_age: number | null;
 					min_participants: number;
-					offering_id: string;
-					offering_option_id: string;
 					price_adult_cents: number;
 					price_youth_cents: number;
 					room_id: string | null;
@@ -1074,13 +1109,13 @@ export type Database = {
 					end_date?: string | null;
 					frequency: Database['public']['Enums']['lesson_frequency'];
 					id?: string;
+					lesson_form_id: string;
+					lesson_form_option_id: string;
 					lesson_type_id: string;
 					max_age?: number | null;
 					max_participants: number;
 					min_age?: number | null;
 					min_participants: number;
-					offering_id: string;
-					offering_option_id: string;
 					price_adult_cents: number;
 					price_youth_cents: number;
 					room_id?: string | null;
@@ -1101,13 +1136,13 @@ export type Database = {
 					end_date?: string | null;
 					frequency?: Database['public']['Enums']['lesson_frequency'];
 					id?: string;
+					lesson_form_id?: string;
+					lesson_form_option_id?: string;
 					lesson_type_id?: string;
 					max_age?: number | null;
 					max_participants?: number;
 					min_age?: number | null;
 					min_participants?: number;
-					offering_id?: string;
-					offering_option_id?: string;
 					price_adult_cents?: number;
 					price_youth_cents?: number;
 					room_id?: string | null;
@@ -1120,24 +1155,24 @@ export type Database = {
 				};
 				Relationships: [
 					{
+						foreignKeyName: 'scheduled_classes_lesson_form_id_fkey';
+						columns: ['lesson_form_id'];
+						isOneToOne: false;
+						referencedRelation: 'lesson_forms';
+						referencedColumns: ['id'];
+					},
+					{
+						foreignKeyName: 'scheduled_classes_lesson_form_option_id_fkey';
+						columns: ['lesson_form_option_id'];
+						isOneToOne: false;
+						referencedRelation: 'lesson_form_options';
+						referencedColumns: ['id'];
+					},
+					{
 						foreignKeyName: 'scheduled_classes_lesson_type_id_fkey';
 						columns: ['lesson_type_id'];
 						isOneToOne: false;
 						referencedRelation: 'lesson_types';
-						referencedColumns: ['id'];
-					},
-					{
-						foreignKeyName: 'scheduled_classes_offering_id_fkey';
-						columns: ['offering_id'];
-						isOneToOne: false;
-						referencedRelation: 'offerings';
-						referencedColumns: ['id'];
-					},
-					{
-						foreignKeyName: 'scheduled_classes_offering_option_id_fkey';
-						columns: ['offering_option_id'];
-						isOneToOne: false;
-						referencedRelation: 'offering_options';
 						referencedColumns: ['id'];
 					},
 					{
@@ -1543,10 +1578,10 @@ export type Database = {
 					duration_minutes: number;
 					given_at: string | null;
 					id: string;
+					lesson_form_id: string | null;
+					lesson_form_option_id: string | null;
 					lesson_type_id: string;
 					notes: string | null;
-					offering_id: string | null;
-					offering_option_id: string | null;
 					room_id: string | null;
 					scheduled_class_id: string | null;
 					scheduled_date: string;
@@ -1566,10 +1601,10 @@ export type Database = {
 					duration_minutes: number;
 					given_at?: string | null;
 					id?: string;
+					lesson_form_id?: string | null;
+					lesson_form_option_id?: string | null;
 					lesson_type_id: string;
 					notes?: string | null;
-					offering_id?: string | null;
-					offering_option_id?: string | null;
 					room_id?: string | null;
 					scheduled_class_id?: string | null;
 					scheduled_date: string;
@@ -1588,10 +1623,10 @@ export type Database = {
 					duration_minutes?: number;
 					given_at?: string | null;
 					id?: string;
+					lesson_form_id?: string | null;
+					lesson_form_option_id?: string | null;
 					lesson_type_id?: string;
 					notes?: string | null;
-					offering_id?: string | null;
-					offering_option_id?: string | null;
 					room_id?: string | null;
 					scheduled_class_id?: string | null;
 					scheduled_date?: string;
@@ -1611,24 +1646,24 @@ export type Database = {
 						referencedColumns: ['id'];
 					},
 					{
+						foreignKeyName: 'trial_lessons_lesson_form_id_fkey';
+						columns: ['lesson_form_id'];
+						isOneToOne: false;
+						referencedRelation: 'lesson_forms';
+						referencedColumns: ['id'];
+					},
+					{
+						foreignKeyName: 'trial_lessons_lesson_form_option_id_fkey';
+						columns: ['lesson_form_option_id'];
+						isOneToOne: false;
+						referencedRelation: 'lesson_form_options';
+						referencedColumns: ['id'];
+					},
+					{
 						foreignKeyName: 'trial_lessons_lesson_type_id_fkey';
 						columns: ['lesson_type_id'];
 						isOneToOne: false;
 						referencedRelation: 'lesson_types';
-						referencedColumns: ['id'];
-					},
-					{
-						foreignKeyName: 'trial_lessons_offering_id_fkey';
-						columns: ['offering_id'];
-						isOneToOne: false;
-						referencedRelation: 'offerings';
-						referencedColumns: ['id'];
-					},
-					{
-						foreignKeyName: 'trial_lessons_offering_option_id_fkey';
-						columns: ['offering_option_id'];
-						isOneToOne: false;
-						referencedRelation: 'offering_options';
 						referencedColumns: ['id'];
 					},
 					{
@@ -1831,7 +1866,7 @@ export type Database = {
 			get_mandates_tab_counts: { Args: Record<PropertyKey, never>; Returns: Json };
 			get_public_function_pronames: { Args: Record<PropertyKey, never>; Returns: string[] };
 			get_public_signup_joinable_classes: {
-				Args: { p_date_of_birth: string; p_offering_id: string };
+				Args: { p_date_of_birth: string; p_lesson_form_id: string; p_lesson_type_id: string };
 				Returns: {
 					day_of_week: number;
 					duration_minutes: number;
@@ -1935,10 +1970,10 @@ export type Database = {
 					duration_minutes: number;
 					given_at: string | null;
 					id: string;
+					lesson_form_id: string | null;
+					lesson_form_option_id: string | null;
 					lesson_type_id: string;
 					notes: string | null;
-					offering_id: string | null;
-					offering_option_id: string | null;
 					room_id: string | null;
 					scheduled_class_id: string | null;
 					scheduled_date: string;
@@ -1964,10 +1999,10 @@ export type Database = {
 			cancellation_type: 'student' | 'teacher';
 			class_status: 'forming' | 'active' | 'underfilled' | 'closed';
 			empty_class_policy: 'keep' | 'close';
+			lesson_form_event_mode: 'recurring' | 'fixed_series';
+			lesson_form_payment_mode: 'subscription' | 'one_off';
+			lesson_form_signup_policy: 'join_class' | 'staff_assigned';
 			lesson_frequency: 'daily' | 'weekly' | 'biweekly' | 'monthly';
-			offering_event_mode: 'recurring' | 'fixed_series';
-			offering_payment_mode: 'subscription' | 'one_off';
-			offering_signup_policy: 'join_class' | 'staff_assigned';
 			room_visibility: 'public' | 'internal' | 'hidden';
 			signup_request_status:
 				| 'awaiting_confirmation'
@@ -2092,10 +2127,10 @@ export const Constants = {
 			cancellation_type: ['student', 'teacher'],
 			class_status: ['forming', 'active', 'underfilled', 'closed'],
 			empty_class_policy: ['keep', 'close'],
+			lesson_form_event_mode: ['recurring', 'fixed_series'],
+			lesson_form_payment_mode: ['subscription', 'one_off'],
+			lesson_form_signup_policy: ['join_class', 'staff_assigned'],
 			lesson_frequency: ['daily', 'weekly', 'biweekly', 'monthly'],
-			offering_event_mode: ['recurring', 'fixed_series'],
-			offering_payment_mode: ['subscription', 'one_off'],
-			offering_signup_policy: ['join_class', 'staff_assigned'],
 			room_visibility: ['public', 'internal', 'hidden'],
 			signup_request_status: [
 				'awaiting_confirmation',

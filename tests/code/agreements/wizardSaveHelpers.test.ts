@@ -28,7 +28,7 @@ let failAgreementInsertOn = 0;
 
 const classRow = {
 	id: 'cls-new',
-	offering_option_id: 'opt-1',
+	lesson_form_option_id: 'opt-1',
 	lesson_type_id: 'lt-1',
 	price_youth_cents: 2000,
 	price_adult_cents: 2500,
@@ -50,8 +50,8 @@ function defaultTableResult(table: string, op: 'insert' | 'update' | 'select'): 
 	if (table === 'lesson_agreements' && op === 'select') {
 		return { data: [{ id: 'agr-new', start_date: '2026-09-01', end_date: null }], error: null };
 	}
-	if (table === 'offerings') return { data: { max_participants: 1 }, error: null };
-	if (table === 'offering_options') return { data: { id: 'opt-1' }, error: null };
+	if (table === 'lesson_forms') return { data: { max_participants: 1 }, error: null };
+	if (table === 'lesson_form_options') return { data: { id: 'opt-1' }, error: null };
 	return { data: null, error: null };
 }
 
@@ -153,8 +153,8 @@ function baseForm(overrides: Partial<WizardSaveForm> = {}): WizardSaveForm {
 	return {
 		studentUserId: 'stu-1',
 		lessonTypeId: 'lt-1',
-		offeringId: 'off-1',
-		offeringOptionId: 'opt-1',
+		lessonFormId: 'off-1',
+		lessonFormOptionId: 'opt-1',
 		scheduledClassId: null,
 		teacherUserId: 'tea-1',
 		slot: freeSlot(),
@@ -218,7 +218,7 @@ describe('saveWizardAgreement', () => {
 
 	it('returns false when no offering option is selected', async () => {
 		const result = await saveWizardAgreement({
-			form: baseForm({ offeringOptionId: null, selectedOptionSnapshot: null }),
+			form: baseForm({ lessonFormOptionId: null, selectedOptionSnapshot: null }),
 			fromRequestId: null,
 			returnTo: null,
 			navigate: recordNavigate,

@@ -28,14 +28,14 @@ async function insertClassAgreements(
 	startDate: string,
 	endDate: string | null,
 	lessonTypeId: string,
-	offeringOptionId: string,
+	lessonFormOptionId: string,
 ): Promise<void> {
 	for (const studentUserId of studentUserIds) {
 		const inserted = await insertAgreementOnClass({
 			studentUserId,
 			scheduledClassId: classId,
 			lessonTypeId,
-			offeringOptionId,
+			lessonFormOptionId,
 			startDate,
 			endDate,
 			signupSource: 'staff',
@@ -69,7 +69,7 @@ export async function applyGroupMemberSync(
 		startDate: string;
 		endDate: string | null;
 		lessonTypeId: string;
-		offeringOptionId: string;
+		lessonFormOptionId: string;
 	},
 ): Promise<void> {
 	const existing = await fetchOpenClassAgreements(supabase, classId);
@@ -80,7 +80,7 @@ export async function applyGroupMemberSync(
 		params.startDate,
 		params.endDate,
 		params.lessonTypeId,
-		params.offeringOptionId,
+		params.lessonFormOptionId,
 	);
 	await endClassAgreements(supabase, toRemove);
 }

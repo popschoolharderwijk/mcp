@@ -7,12 +7,6 @@ import { PriceInput } from '@/components/ui/price-input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { frequencyOptions } from '@/lib/frequencies';
 import { DURATION_OPTIONS } from '@/pages/lesson-type-info/constants';
-import {
-	updateOptionModalDuration,
-	updateOptionModalFrequency,
-	updateOptionModalPriceAdult,
-	updateOptionModalPriceYouth,
-} from '@/pages/lesson-type-info/optionModalFormHelpers';
 import type { OptionModalFormState, OptionRowWithKey } from '@/pages/lesson-type-info/types';
 import type { LessonFrequency } from '@/types/lesson-agreements';
 
@@ -51,7 +45,7 @@ export function LessonTypeOptionEditDialog({
 						<Select
 							value={optionModalForm.duration_minutes}
 							onValueChange={(value) =>
-								setOptionModalForm((prev) => updateOptionModalDuration(prev, value))
+								setOptionModalForm((prev) => ({ ...prev, duration_minutes: value }))
 							}
 						>
 							<SelectTrigger id="option-duration" type="button">
@@ -71,7 +65,7 @@ export function LessonTypeOptionEditDialog({
 						<Select
 							value={optionModalForm.frequency}
 							onValueChange={(value) =>
-								setOptionModalForm((prev) => updateOptionModalFrequency(prev, value as LessonFrequency))
+								setOptionModalForm((prev) => ({ ...prev, frequency: value as LessonFrequency }))
 							}
 						>
 							<SelectTrigger id="option-frequency" type="button">
@@ -93,7 +87,7 @@ export function LessonTypeOptionEditDialog({
 								id="option-price-youth"
 								value={optionModalForm.price_youth}
 								onChange={(e) =>
-									setOptionModalForm((prev) => updateOptionModalPriceYouth(prev, e.target.value))
+									setOptionModalForm((prev) => ({ ...prev, price_youth: e.target.value }))
 								}
 								className="h-10"
 							/>
@@ -104,7 +98,7 @@ export function LessonTypeOptionEditDialog({
 								id="option-price-adult"
 								value={optionModalForm.price_adult}
 								onChange={(e) =>
-									setOptionModalForm((prev) => updateOptionModalPriceAdult(prev, e.target.value))
+									setOptionModalForm((prev) => ({ ...prev, price_adult: e.target.value }))
 								}
 								className="h-10"
 							/>

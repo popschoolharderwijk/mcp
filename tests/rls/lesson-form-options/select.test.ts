@@ -3,7 +3,7 @@ import { createClientAs, createClientBypassRLS } from '../../db';
 import { unwrap } from '../../utils';
 import { type DatabaseState, setupDatabaseStateVerification } from '../db-state';
 import { fixtures } from '../fixtures';
-import { OFFERING_OPTIONS } from '../seed-data-constants';
+import { LESSON_FORM_OPTIONS } from '../seed-data-constants';
 import { TestUsers } from '../test-users';
 
 let initialState: DatabaseState;
@@ -17,16 +17,18 @@ afterAll(async () => {
 	await verifyState(initialState);
 });
 
-describe('RLS: offering_options SELECT', () => {
-	it('authenticated student can read full Gitaar 1-op-1 option grid (matches seed)', async () => {
+describe('RLS: lesson_form_options SELECT', () => {
+	it('authenticated student can read full guitar Privé option grid (matches seed)', async () => {
 		const db = await createClientAs(TestUsers.STUDENT_001);
 		const dbNoRLS = createClientBypassRLS();
-		const offeringId = fixtures.requireOfferingId('Gitaar', '1-op-1');
+		const lessonFormId = fixtures.requireLessonFormId('Gitaar', 'Privé');
 
-		const expectedIds = unwrap(await dbNoRLS.from('offering_options').select('id').eq('offering_id', offeringId));
-		expect(expectedIds).toHaveLength(OFFERING_OPTIONS.FULL_GRID_ROW_COUNT);
+		const expectedIds = unwrap(
+			await dbNoRLS.from('lesson_form_options').select('id').eq('lesson_form_id', lessonFormId),
+		);
+		expect(expectedIds).toHaveLength(LESSON_FORM_OPTIONS.FULL_GRID_ROW_COUNT);
 
-		const data = unwrap(await db.from('offering_options').select('id').eq('offering_id', offeringId));
+		const data = unwrap(await db.from('lesson_form_options').select('id').eq('lesson_form_id', lessonFormId));
 		expect(data.map((r) => r.id).sort()).toEqual(expectedIds.map((r) => r.id).sort());
 	});
 });

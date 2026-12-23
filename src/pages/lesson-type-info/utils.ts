@@ -1,11 +1,11 @@
-import type { LessonFrequency, OfferingOptionFormRow } from '@/types/lesson-agreements';
+import type { LessonFormOptionFormRow, LessonFrequency } from '@/types/lesson-agreements';
 
 export const centsToInput = (cents: number | null | undefined): string =>
 	cents == null ? '' : (cents / 100).toFixed(2);
 
 const inputToCents = (input: string): number => Math.round((parseFloat(input) || 0) * 100);
 
-export function optionSort(a: OfferingOptionFormRow, b: OfferingOptionFormRow): number {
+export function optionSort(a: LessonFormOptionFormRow, b: LessonFormOptionFormRow): number {
 	const durA = parseInt(a.duration_minutes, 10) || 0;
 	const durB = parseInt(b.duration_minutes, 10) || 0;
 	if (durA !== durB) return durA - durB;

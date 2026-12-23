@@ -28,7 +28,7 @@ function toPaymentLinkInfoAgreement(
 		lesson_type_id: loaded.lesson_type_id,
 		is_active: loaded.is_active,
 		stripe_schedule_id: loaded.stripe_schedule_id,
-		offering_option_id: loaded.offering_option_id,
+		lesson_form_option_id: loaded.lesson_form_option_id,
 		price_youth_cents: loaded.price_youth_cents,
 		price_adult_cents: loaded.price_adult_cents,
 		payment_mode: loaded.payment_mode,

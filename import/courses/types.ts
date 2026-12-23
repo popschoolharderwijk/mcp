@@ -1,9 +1,9 @@
 import type { MappedImportRow } from '../shared/converterTypes';
 import type {
 	EmptyClassPolicy,
-	OfferingEventMode,
-	OfferingPaymentMode,
-	OfferingSignupPolicy,
+	LessonFormEventMode,
+	LessonFormPaymentMode,
+	LessonFormSignupPolicy,
 } from '../shared/courseCatalogHelpers';
 
 export type LessonFrequency = 'weekly' | 'biweekly' | 'monthly';
@@ -30,30 +30,31 @@ export type MappedCourseRow = MappedImportRow & {
 	optionWarnings: string[];
 };
 
-export type OfferingOptionSqlRow = MappedCourseOption & {
+export type LessonFormOptionSqlRow = MappedCourseOption & {
 	optionId: string;
 };
 
-export type CourseSqlRow = {
+export type LessonTypeFormLink = {
 	lessonTypeId: string;
 	lessonTypeName: string;
-	description: string | null;
-	icon: string;
-	color: string;
 	costCenter: string | null;
-	offeringId: string;
-	offeringName: string;
-	paymentMode: OfferingPaymentMode;
+};
+
+export type CourseSqlRow = {
+	lessonFormId: string;
+	lessonFormName: string;
+	paymentMode: LessonFormPaymentMode;
 	minParticipants: number;
 	maxParticipants: number;
-	eventMode: OfferingEventMode;
+	eventMode: LessonFormEventMode;
 	seriesLessonCount: number | null;
 	emptyClassPolicy: EmptyClassPolicy;
-	signupPolicy: OfferingSignupPolicy;
+	signupPolicy: LessonFormSignupPolicy;
 	minAge: number | null;
 	maxAge: number | null;
-	options: OfferingOptionSqlRow[];
+	options: LessonFormOptionSqlRow[];
 	optionWarnings: string[];
+	subjectLinks: LessonTypeFormLink[];
 };
 
 export type CourseMapResult = { ok: true; row: MappedCourseRow } | { ok: false; oid: string | null; reason: string };

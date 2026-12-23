@@ -55,11 +55,11 @@ function mockSignupRequestRow(overrides: Partial<SignupRequestRowBase> = {}): Si
 		confirmation_token_hash: null,
 		confirmation_expires_at: null,
 		lesson_type_id: 'lt-1',
-		offering_id: 'off-1',
-		offering_option_id: 'opt-1',
+		lesson_form_id: 'off-1',
+		lesson_form_option_id: 'opt-1',
 		scheduled_class_id: null,
 		lesson_type_name: 'Piano',
-		offering_name: '1-op-1',
+		lesson_form_name: 'Privé',
 		signup_policy: 'staff_assigned',
 		payment_mode: 'subscription',
 		scheduled_class_label: null,
@@ -139,7 +139,7 @@ describe('processSignupRequest', () => {
 			reload: () => {},
 		});
 		expect(navigateCalls).toEqual([
-			'/agreements/new?fromRequest=req-1&studentUserId=user-1&lessonTypeId=lt-1&offeringId=off-1&optionId=opt-1',
+			'/agreements/new?fromRequest=req-1&studentUserId=user-1&lessonTypeId=lt-1&lessonFormId=off-1&optionId=opt-1',
 		]);
 	});
 });

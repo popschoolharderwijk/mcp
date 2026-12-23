@@ -37,7 +37,7 @@ const paginatedAgreement = {
 	duration_minutes: 60,
 	frequency: 'weekly',
 	scheduled_class_id: 'cls-1',
-	offering_option_id: 'opt-1',
+	lesson_form_option_id: 'opt-1',
 	price_youth_cents: 2500,
 	price_adult_cents: 3000,
 	subscription_status: 'active',

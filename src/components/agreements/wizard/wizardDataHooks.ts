@@ -6,13 +6,14 @@ import type { SlotWithStatus } from '@/lib/agreementSlots';
 import type { ClassRoomOption } from '@/lib/classes/classRoomHelpers';
 import { loadClassRooms } from '@/lib/classes/classRoomLoad';
 import { classHasFreeSeat, peakOverlappingClassSeats } from '@/lib/classes/classSeatHelpers';
+import { fetchLinkedLessonForms } from '@/lib/lesson-forms/linkedLessonFormsHelpers';
 import { runWizardLoad, shouldLoadTeacherSlots, shouldLoadTeachers } from '@/pages/agreementWizardLoaders';
 import type {
 	AgreementTableRow,
+	LessonFormOptionSnapshot,
+	LessonFormRow,
 	LessonFrequency,
 	LessonTypeDisplayFields,
-	OfferingOptionSnapshot,
-	OfferingRow,
 	ScheduledClassRow,
 	WizardTeacherInfo,
 } from '@/types/lesson-agreements';
@@ -24,10 +25,9 @@ type TeacherSlotsLoadResult = {
 	statuses: SlotWithStatus[] | null;
 };
 
-export type WizardOffering = Pick<
-	OfferingRow,
+export type WizardLessonForm = Pick<
+	LessonFormRow,
 	| 'id'
-	| 'lesson_type_id'
 	| 'name'
 	| 'payment_mode'
 	| 'min_participants'
@@ -48,7 +48,7 @@ export type WizardJoinableClass = Pick<
 	| 'start_time'
 	| 'duration_minutes'
 	| 'frequency'
-	| 'offering_option_id'
+	| 'lesson_form_option_id'
 	| 'price_youth_cents'
 	| 'price_adult_cents'
 	| 'max_participants'
@@ -188,31 +188,23 @@ export function useWizardLessonTypes() {
 	return types;
 }
 
-export function useWizardOfferings(lessonTypeId: string | null) {
-	const [offerings, setOfferings] = useState<WizardOffering[]>([]);
+export function useWizardLessonForms(lessonTypeId: string | null) {
+	const [offerings, setLessonForms] = useState<WizardLessonForm[]>([]);
 
 	useEffect(() => {
 		if (!lessonTypeId) {
-			setOfferings([]);
+			setLessonForms([]);
 			return;
 		}
-		void supabase
-			.from('offerings')
-			.select(
-				'id, lesson_type_id, name, payment_mode, min_participants, max_participants, event_mode, signup_policy, min_age, max_age, empty_class_policy, series_lesson_count',
-			)
-			.eq('lesson_type_id', lessonTypeId)
-			.eq('is_active', true)
-			.order('name')
-			.then(({ data }) => setOfferings(data ?? []));
+		void fetchLinkedLessonForms(supabase, lessonTypeId).then((forms) => setLessonForms(forms));
 	}, [lessonTypeId]);
 
 	return offerings;
 }
 
-/** Loads offering options for the class that owns this agreement. */
+/** Loads lesson form options for the class that owns this agreement. */
 export function useWizardLessonTypeOptions(scheduledClassId: string | null) {
-	const [offeringId, setOfferingId] = useState<string | null>(null);
+	const [lessonFormId, setOfferingId] = useState<string | null>(null);
 
 	useEffect(() => {
 		if (!scheduledClassId) {
@@ -221,31 +213,31 @@ export function useWizardLessonTypeOptions(scheduledClassId: string | null) {
 		}
 		void supabase
 			.from('scheduled_classes')
-			.select('offering_id')
+			.select('lesson_form_id')
 			.eq('id', scheduledClassId)
 			.maybeSingle()
-			.then(({ data }) => setOfferingId(data?.offering_id ?? null));
+			.then(({ data }) => setOfferingId(data?.lesson_form_id ?? null));
 	}, [scheduledClassId]);
 
-	return useWizardOfferingOptions(offeringId);
+	return useWizardLessonFormOptions(lessonFormId);
 }
 
-export function useWizardOfferingOptions(offeringId: string | null) {
-	const [options, setOptions] = useState<OfferingOptionSnapshot[]>([]);
+export function useWizardLessonFormOptions(lessonFormId: string | null) {
+	const [options, setOptions] = useState<LessonFormOptionSnapshot[]>([]);
 
 	useEffect(() => {
-		if (!offeringId) {
+		if (!lessonFormId) {
 			setOptions([]);
 			return;
 		}
 		void supabase
-			.from('offering_options')
-			.select('id, offering_id, duration_minutes, frequency, price_youth_cents, price_adult_cents')
-			.eq('offering_id', offeringId)
+			.from('lesson_form_options')
+			.select('id, lesson_form_id, duration_minutes, frequency, price_youth_cents, price_adult_cents')
+			.eq('lesson_form_id', lessonFormId)
 			.order('duration_minutes')
 			.order('frequency')
 			.then(({ data }) => setOptions(data ?? []));
-	}, [offeringId]);
+	}, [lessonFormId]);
 
 	return options;
 }
@@ -256,13 +248,13 @@ function joinableClassQueryEmpty(error: unknown, classes: unknown[] | null): boo
 	return classes.length === 0;
 }
 
-async function loadJoinableClasses(offeringId: string): Promise<WizardJoinableClass[]> {
+async function loadJoinableClasses(lessonFormId: string): Promise<WizardJoinableClass[]> {
 	const { data: classes, error } = await supabase
 		.from('scheduled_classes')
 		.select(
-			'id, teacher_user_id, day_of_week, start_time, duration_minutes, frequency, offering_option_id, price_youth_cents, price_adult_cents, max_participants, min_participants, class_status, start_date, end_date, min_age, max_age',
+			'id, teacher_user_id, day_of_week, start_time, duration_minutes, frequency, lesson_form_option_id, price_youth_cents, price_adult_cents, max_participants, min_participants, class_status, start_date, end_date, min_age, max_age',
 		)
-		.eq('offering_id', offeringId)
+		.eq('lesson_form_id', lessonFormId)
 		.in('class_status', [...JOINABLE_CLASS_STATUSES])
 		.order('day_of_week')
 		.order('start_time');
@@ -367,16 +359,19 @@ export function useWizardClassRooms() {
 	return rooms;
 }
 
-export function useWizardJoinableClasses(offeringId: string | null, signupPolicy: OfferingRow['signup_policy'] | null) {
+export function useWizardJoinableClasses(
+	lessonFormId: string | null,
+	signupPolicy: LessonFormRow['signup_policy'] | null,
+) {
 	const [classes, setClasses] = useState<WizardJoinableClass[]>([]);
 
 	useEffect(() => {
-		if (!offeringId || signupPolicy !== 'join_class') {
+		if (!lessonFormId || signupPolicy !== 'join_class') {
 			setClasses([]);
 			return;
 		}
-		void loadJoinableClasses(offeringId).then(setClasses);
-	}, [offeringId, signupPolicy]);
+		void loadJoinableClasses(lessonFormId).then(setClasses);
+	}, [lessonFormId, signupPolicy]);
 
 	return classes;
 }
